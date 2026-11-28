@@ -85,6 +85,42 @@ Deno.serve(async (req) => {
   if (!/^[0-9a-f-]{36}$/i.test(threadId)) return reply(req, { error: "Invalid conversation ID." }, 400);
   try {
     await ensureThread(threadId, String(body.title || "Claudia conversation"));
+    if (action === "intake_url") {
+      const sourceUrl = clip(body.source_url, 2048);
+      let parsed: URL;
+      try { parsed = new URL(sourceUrl); } catch { return reply(req, { error: "Enter a valid HTTPS source link." }, 400); }
+      const host = parsed.hostname.toLowerCase();
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^127\\.|^10\\.|^192\\.168\\.|^169\\.254\\.|^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host) || host === "::1" || host.startsWith("[")) {
+        return reply(req, { error: "Only public HTTPS links are accepted." }, 400);
+      }
+      const { data, error } = await DB.from("claudia_story_intake").insert({ conversation_id: threadId, intake_kind: "url", source_url: parsed.toString(), status: "queued", processing_notes: "Link received. Extraction and source verification are pending." }).select("id,intake_kind,source_url,status,created_at").single();
+      if (error) throw error;
+      return reply(req, { ok: true, intake: data, message: "Source link securely queued. It has not been fetched, verified, or published yet." });
+    }
+    if (action === "intake_file") {
+      const name = clip(body.file_name, 255);
+      const mime = clip(body.media_type, 160).toLowerCase();
+      const encoded = String(body.file_base64 || "");
+      const allowed = new Set(["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/msword","text/plain","text/markdown","text/csv","text/html","application/json","image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif","audio/mpeg","audio/mp4","audio/wav","audio/x-wav","audio/aac","audio/ogg","audio/flac","video/mp4","video/webm","video/quicktime"]);
+      if (!name || !allowed.has(mime) || !encoded || encoded.length > 35_000_000) return reply(req, { error: "Unsupported file or file exceeds the 25 MB upload limit." }, 400);
+      const raw = encoded.replace(/^data:[^,]+;base64,/, "");
+      let bytes: Uint8Array;
+      try { bytes = Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)); } catch { return reply(req, { error: "File data could not be decoded." }, 400); }
+      if (!bytes.length || bytes.length > 25 * 1024 * 1024) return reply(req, { error: "File must be between 1 byte and 25 MB." }, 400);
+      const digest = hex(await crypto.subtle.digest("SHA-256", bytes));
+      const safeName = name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 120) || "source";
+      const objectPath = threadId + "/" + crypto.randomUUID() + "-" + safeName;
+      const { error: uploadError } = await DB.storage.from("claudia-story-intake").upload(objectPath, bytes, { contentType: mime, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data, error } = await DB.from("claudia_story_intake").insert({ conversation_id: threadId, intake_kind: "file", original_name: name, media_type: mime, size_bytes: bytes.length, sha256: digest, bucket: "claudia-story-intake", object_path: objectPath, status: "queued", processing_notes: "Private upload received. Format-specific extraction and editorial checks are pending." }).select("id,intake_kind,original_name,media_type,size_bytes,status,created_at").single();
+      if (error) { await DB.storage.from("claudia-story-intake").remove([objectPath]); throw error; }
+      return reply(req, { ok: true, intake: data, message: "File stored privately and queued. It has not been extracted, verified, attached, or published yet." });
+    }
+    if (action === "intake_list") {
+      const { data, error } = await DB.from("claudia_story_intake").select("id,intake_kind,source_url,original_name,media_type,size_bytes,status,processing_notes,created_at").eq("conversation_id", threadId).order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return reply(req, { intake: data || [] });
+    }
     if (action === "history") {
       const { data, error } = await DB.from("claudia_workspace_messages").select("id,role,content,created_at").eq("conversation_id", threadId).order("created_at", { ascending: true }).limit(100);
       if (error) throw error;
