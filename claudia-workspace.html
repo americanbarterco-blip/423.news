@@ -69,7 +69,7 @@ async function loadHistory(){
 }
 function context(){return{saved_prompts:data.prompts.slice(0,12),task_scratchpad:String(data.tasks||'').slice(0,5000),files:data.files.slice(0,5).map(f=>({name:f.name,type:f.type,excerpt:String(f.text||'').slice(0,5000)}))}}
 async function send(){let text=$('#chatInput').value.trim();if(!text||!token)return;$('#send').disabled=true;showStatus('Claudia is thinking…');try{const r=await api('chat',{message:text,context:context(),title:text.slice(0,80)});$('#chatInput').value='';await loadHistory();showStatus(r.reply||'Reply received.')}catch(e){showStatus(e.message)}finally{$('#send').disabled=false}}
-document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pane').forEach(p=>p.classList.add('hidden'));$('#'+b.dataset.pane).classList.remove('hidden')});
+document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pane').forEach(p=>p.classList.add('hidden'));$('#'+b.dataset.pane).classList.remove('hidden');if(b.dataset.pane==='intake')loadIntake()});
 $('#retryAuth').onclick=loadHistory;
 $('#send').onclick=send;$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 $('#clearDraft').onclick=()=>{$('#chatInput').value='';$('#chatInput').focus()};
