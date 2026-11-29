@@ -2,7 +2,7 @@
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('claudia-story-intake','claudia-story-intake',false,26214400,array[
 'application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-'application/msword','text/plain','text/markdown','text/csv','text/html','application/json','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/rtf','text/rtf','application/vnd.oasis.opendocument.text','application/vnd.oasis.opendocument.spreadsheet','application/vnd.oasis.opendocument.presentation',
+'application/msword','text/plain','text/markdown','text/csv','text/html','application/json','application/xml','text/xml','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/rtf','text/rtf','application/vnd.oasis.opendocument.text','application/vnd.oasis.opendocument.spreadsheet','application/vnd.oasis.opendocument.presentation',
 'image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif','image/tiff','image/svg+xml',
 'audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/aac','audio/ogg','audio/flac',
 'video/mp4','video/webm','video/quicktime'
