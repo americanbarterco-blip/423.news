@@ -355,7 +355,7 @@ def save_intake_review_draft(base,key,lead,classification,evidence,reason,verifi
         else:
             api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
         api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),"PATCH",
-            json.dumps({"status":"researching","notes":(str(lead.get("notes") or "")+"\\nCLAUDIA_INTAKE_REVIEW: "+str(reason))[-2000:]}).encode(),"return=minimal")
+            json.dumps({"status":"researching","notes":(str(lead.get("notes") or "")+"\nCLAUDIA_INTAKE_REVIEW: "+str(reason))[-2000:]}).encode(),"return=minimal")
         print("INTAKE HELD FOR EDITORIAL REVIEW (not published): %s — %s"%(lead.get("title","Untitled"),reason))
         return True
     except Exception as exc:
@@ -488,7 +488,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "author_name":"Claudia Green","status":"published"}
     if image_url:
         row["image_url"]=image_url
-        if image_credit: row["body"] += "\\n\\n*Image credit: "+image_credit[:300]+"*"
+        if image_credit: row["body"] += "\n\n*Image credit: "+image_credit[:300]+"*"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
