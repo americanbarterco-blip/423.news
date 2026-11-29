@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       let parsed: URL;
       try { parsed = new URL(sourceUrl); } catch { return reply(req, { error: "Enter a valid HTTPS source link." }, 400); }
       const host = parsed.hostname.toLowerCase();
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password || !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^127\\.|^10\\.|^192\\.168\\.|^169\\.254\\.|^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host) || host === "::1" || host.startsWith("[")) {
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":") || host.endsWith(".")) {
         return reply(req, { error: "Only public HTTPS links are accepted." }, 400);
       }
       const { data, error } = await DB.from("claudia_story_intake").insert({ conversation_id: threadId, intake_kind: "url", source_url: parsed.toString(), status: "queued", processing_notes: "Link received. Extraction and source verification are pending." }).select("id,intake_kind,source_url,status,created_at").single();
