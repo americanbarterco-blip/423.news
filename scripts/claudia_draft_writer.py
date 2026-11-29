@@ -464,6 +464,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     status_block="> **Editorial status:** "+editorial_status+"\n> **"+sensitivity_note+"**\n\n"
     source_links=source_list(evidence) if evidence else "\n\n### Source status\nOriginal source details were not attached to the incoming lead.\n"
     image_url=None
+    image_credit=None
     if intake:
         if not independently_checked:
             save_intake_review_draft(base,key,lead,classification,evidence,"Independent factual verification did not pass; an AI fallback is not eligible for automatic publication.",verification)
@@ -476,6 +477,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                     save_intake_review_draft(base,key,lead,classification,evidence,"Submitted image is awaiting explicit rights approval.",verification)
                     return False
                 image_url=publish_approved_media(base,key,approved[0])
+                image_credit=str(approved[0].get("credit") or "").strip()
         except Exception as media_error:
             save_intake_review_draft(base,key,lead,classification,evidence,"Approved image could not be safely attached: "+str(media_error)[:300],verification)
             return False
@@ -484,7 +486,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
          "; sensitivity_flag="+("true" if sensitive else "false")+" -->",
          "author_name":"Claudia Green","status":"published"}
-    if image_url: row["image_url"]=image_url
+    if image_url:
+        row["image_url"]=image_url
+        if image_credit: row["body"] += "\\n\\n*Image credit: "+image_credit[:300]+"*"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
