@@ -328,6 +328,68 @@ def fallback_draft(lead,evidence,classification):
     return {"title":title,"summary":summary[:1500],"body_markdown":body,"editor_notes":"Fallback source-attributed brief; no unsupported details added."}
 
 
+
+def is_intake_lead(lead):
+    return "CLAUDIA_INTAKE:" in str(lead.get("notes") or "")
+
+def save_intake_review_draft(base,key,lead,classification,evidence,reason,verification=None):
+    """Persist a review draft; never create a public news_posts row."""
+    lead_id=lead.get("id")
+    if not lead_id:return False
+    checked=bool(verification and verification.get("passed"))
+    row={
+        "lead_id":lead_id,"title":str(lead.get("title") or "Submitted source")[:300],
+        "slug":"claudia-intake-review-"+str(lead_id),
+        "body_markdown":fallback_draft(lead,evidence,classification)["body_markdown"],
+        "summary":str(lead.get("summary") or "")[:1600],"status":"needs_review",
+        "verification_status":"verified" if checked else "in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
+        "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
+        "editor_notes":("Multimedia intake held from auto-publication: "+str(reason))[:2000],
+        "section":classification.get("section","news"),"topic":classification.get("topic")
+    }
+    try:
+        _,raw=api(base,key,"rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1")
+        found=json.loads(raw)
+        if found:
+            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(found[0]["id"],safe=""),"PATCH",json.dumps(row).encode(),"return=minimal")
+        else:
+            api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
+        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),"PATCH",
+            json.dumps({"status":"researching","notes":(str(lead.get("notes") or "")+"\\nCLAUDIA_INTAKE_REVIEW: "+str(reason))[-2000:]}).encode(),"return=minimal")
+        print("INTAKE HELD FOR EDITORIAL REVIEW (not published): %s — %s"%(lead.get("title","Untitled"),reason))
+        return True
+    except Exception as exc:
+        print("Could not save intake review draft for %s: %s"%(lead_id,str(exc)[:240]))
+        return False
+
+def approved_media_rows(base,key,lead_id):
+    _,raw=api(base,key,"rest/v1/claudia_story_media?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id,bucket,object_path,media_type,size_bytes,sha256,caption,alt_text,credit,source_url,rights_basis,status&order=created_at.asc")
+    return json.loads(raw)
+
+def publish_approved_media(base,key,media):
+    """Copy only an explicitly approved image from private staging into public news-media."""
+    if media.get("status") not in ("approved","attached") or not str(media.get("rights_basis","")).strip():
+        raise ValueError("Image rights are not approved.")
+    if media.get("media_type") not in ("image/jpeg","image/png","image/webp","image/gif"):
+        raise ValueError("Only approved image assets can be attached to a news post.")
+    path=str(media.get("object_path") or "")
+    if not path or ".." in path.split("/"):raise ValueError("Invalid staged media path.")
+    source=base.rstrip("/")+"/storage/v1/object/"+str(media.get("bucket") or "claudia-media-staging")+"/"+urllib.parse.quote(path,safe="/")
+    req=urllib.request.Request(source,headers={"apikey":key,"Authorization":"Bearer "+key})
+    with urllib.request.urlopen(req,timeout=40) as response:data=response.read(50*1024*1024+1)
+    if not data or len(data)>50*1024*1024:raise ValueError("Staged image size is invalid.")
+    digest=__import__("hashlib").sha256(data).hexdigest()
+    if digest!=media.get("sha256"):raise ValueError("Staged image hash mismatch.")
+    ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[media["media_type"]]
+    public_path="claudia/"+str(media["id"])+"."+ext
+    target=base.rstrip("/")+"/storage/v1/object/news-media/"+urllib.parse.quote(public_path,safe="/")
+    upload=urllib.request.Request(target,data=data,headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":media["media_type"],"x-upsert":"false"},method="POST")
+    with urllib.request.urlopen(upload,timeout=40) as response:
+        if response.status not in (200,201):raise RuntimeError("Public image copy failed.")
+    api(base,key,"rest/v1/claudia_story_media?id=eq."+urllib.parse.quote(str(media["id"]),safe=""),
+        "PATCH",json.dumps({"status":"attached"}).encode(),"return=minimal")
+    return base.rstrip("/")+"/storage/v1/object/public/news-media/"+public_path
+
 def process_lead(base, key, ai_key, model, lead, classification, lessons=None, ai_base_url=None):
     lead_id=lead.get("id")
     if not lead_id:
