@@ -398,6 +398,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if existing_post(base,key,lead_id):
         print("Already published lead %s; idempotency guard." % lead_id)
         return False
+    intake=is_intake_lead(lead)
     try:
         _, raw = api(base,key,"rest/v1/claudia_story_evidence?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+
             "&select=evidence_type,url,source_name,excerpt,reliability_notes,observed_at&order=observed_at.desc")
@@ -414,6 +415,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                        "excerpt":summary or str(lead.get("title") or "Source item received"),
                        "reliability_notes":"Original ingested lead; not independently corroborated."}]
     sensitive=requires_strong_verification(lead,evidence)
+    if intake and len(distinct_domains(evidence)) < 2:
+        save_intake_review_draft(base,key,lead,classification,evidence,"Fewer than two independent publisher domains are attached.")
+        return False
     verification=None
     draft=None
     if ai_key and ai_base_url and model:
@@ -437,11 +441,28 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                       else "Sensitivity flag: none triggered by the current text scan.")
     status_block="> **Editorial status:** "+editorial_status+"\n> **"+sensitivity_note+"**\n\n"
     source_links=source_list(evidence) if evidence else "\n\n### Source status\nOriginal source details were not attached to the incoming lead.\n"
+    image_url=None
+    if intake:
+        if not independently_checked:
+            save_intake_review_draft(base,key,lead,classification,evidence,"Independent factual verification did not pass; an AI fallback is not eligible for automatic publication.",verification)
+            return False
+        try:
+            media_rows=approved_media_rows(base,key,lead_id)
+            if media_rows:
+                approved=[m for m in media_rows if m.get("status") in ("approved","attached")]
+                if not approved:
+                    save_intake_review_draft(base,key,lead,classification,evidence,"Submitted image is awaiting explicit rights approval.",verification)
+                    return False
+                image_url=publish_approved_media(base,key,approved[0])
+        except Exception as media_error:
+            save_intake_review_draft(base,key,lead,classification,evidence,"Approved image could not be safely attached: "+str(media_error)[:300],verification)
+            return False
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
          "title":draft["title"],"body":status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
          "; sensitivity_flag="+("true" if sensitive else "false")+" -->",
          "author_name":"Claudia Green","status":"published"}
+    if image_url: row["image_url"]=image_url
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
@@ -468,7 +489,7 @@ def main():
     batch_size = max(1, min(batch_size, MAX_BATCH_SIZE))
     # Drain the oldest queued leads first in small batches. The next 15-minute
     # schedule continues the queue; new arrivals cannot starve older items.
-    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at&order=discovered_at.asc&limit="+str(batch_size))
+    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
     leads=leads_with_evidence(base,key,json.loads(raw))
     print("Writer selected oldest queued batch: %s lead(s) (batch limit %s)" % (len(leads), batch_size))
     lessons=load_flag_lessons(base,key)
