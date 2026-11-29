@@ -197,7 +197,7 @@ def extract_bytes(data, mime, filename, source_url=""):
             extracted=result.stdout
     elif mime.startswith("text/") or mime in ("application/json","application/xml") or ext in (".txt",".md",".csv",".json",".xml",".log"):
         extracted=data.decode("utf-8-sig","replace")
-    elif mime.startswith(("image/","audio/","video/")) or ext in (".jpg",".jpeg",".png",".webp",".gif",".heic",".heif",".mp3",".m4a",".wav",".aac",".ogg",".flac",".mp4",".webm",".mov"):
+    elif mime.startswith(("image/","audio/","video/")) or ext in (".jpg",".jpeg",".png",".webp",".gif",".heic",".heif",".tif",".tiff",".mp3",".m4a",".wav",".aac",".ogg",".flac",".mp4",".webm",".mov"):
         if mime.startswith("image/") and not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY")):
             extracted="Image submitted. OCR is pending because the Gemini vision service is not configured."
         else:
@@ -215,7 +215,7 @@ def extract_with_gemini(data, filename, mime):
     key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY")
     if not key: raise RuntimeError("Gemini is not configured for image OCR or audio/video transcription.")
     from google import genai
-    client=genai.Client(api_key=key)
+    client=genai.Client(api_key=key,http_options={"api_version":"v1beta"})
     suffix=Path(filename).suffix or mimetypes.guess_extension(mime) or ".bin"
     with tempfile.NamedTemporaryFile(suffix=suffix) as f:
         f.write(data); f.flush()
