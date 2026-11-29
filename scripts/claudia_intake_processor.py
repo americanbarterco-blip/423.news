@@ -127,6 +127,21 @@ def html_text(data):
     text=re.sub(r"\s+"," ",html.unescape(" ".join(p.parts))).strip()
     return title[:300], summary[:1600], text[:MAX_TEXT], p.meta.get("og:image","")
 
+def guard_archive(data):
+    with zipfile.ZipFile(BytesIO(data)) as archive:
+        infos=archive.infolist()
+        if len(infos)>5000: raise ValueError("Office archive contains too many entries.")
+        total=0
+        for info in infos:
+            name=info.filename.replace("\\","/")
+            if name.startswith("/") or ".." in name.split("/"):
+                raise ValueError("Office archive contains an unsafe path.")
+            total+=info.file_size
+            if info.file_size>100*1024*1024 or info.file_size/max(1,info.compress_size)>1000:
+                raise ValueError("Office archive contains an oversized or highly compressed entry.")
+            if total>100*1024*1024:
+                raise ValueError("Office archive expands beyond the 100 MB extraction cap.")
+
 def extract_bytes(data, mime, filename, source_url=""):
     ext=Path(filename or urllib.parse.urlsplit(source_url).path).suffix.lower()
     title=Path(filename or "Submitted source").stem.replace("_"," ").replace("-"," ").strip()
@@ -139,11 +154,13 @@ def extract_bytes(data, mime, filename, source_url=""):
         extracted="\n".join(page.extract_text() or "" for page in reader.pages)
         if not extracted.strip(): extracted=extract_with_gemini(data, filename or "source.pdf", "application/pdf")
     elif ext==".docx" or mime=="application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        guard_archive(data)
         from docx import Document
         doc=Document(BytesIO(data))
         extracted="\n".join(p.text for p in doc.paragraphs)
         extracted += "\n" + "\n".join(" | ".join(c.text for c in row.cells) for table in doc.tables for row in table.rows)
     elif ext in (".xlsx",".xlsm") or mime=="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+        guard_archive(data)
         from openpyxl import load_workbook
         book=load_workbook(BytesIO(data),read_only=True,data_only=True)
         lines=[]
@@ -164,6 +181,7 @@ def extract_bytes(data, mime, filename, source_url=""):
                 if values: lines.append(" | ".join(values))
         extracted="\n".join(lines)
     elif ext==".pptx" or mime=="application/vnd.openxmlformats-officedocument.presentationml.presentation":
+        guard_archive(data)
         from pptx import Presentation
         deck=Presentation(BytesIO(data)); lines=[]
         for n,slide in enumerate(deck.slides,1):
@@ -183,6 +201,7 @@ def extract_bytes(data, mime, filename, source_url=""):
         from striprtf.striprtf import rtf_to_text
         extracted=rtf_to_text(data.decode("utf-8","replace"))
     elif ext in (".odt",".ods",".odp") or mime in ("application/vnd.oasis.opendocument.text","application/vnd.oasis.opendocument.spreadsheet","application/vnd.oasis.opendocument.presentation"):
+        guard_archive(data)
         from odf.opendocument import load
         from odf import teletype
         from odf.text import P
