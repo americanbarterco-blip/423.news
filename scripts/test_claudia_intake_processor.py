@@ -18,7 +18,7 @@ class ClaudiaIntakeProcessorTests(unittest.TestCase):
         self.assertEqual(summary, "Bridge work begins")
         self.assertIn("Crews begin work Monday", text)
         self.assertNotIn("ignore this", text)
-        self.assertEqual(image_url, "")
+        self.assertEqual(image_url, "/media/bridge.jpg")
 
     @patch("scripts.claudia_intake_processor.socket.getaddrinfo",
            return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))])
