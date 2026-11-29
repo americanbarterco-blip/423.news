@@ -20,7 +20,10 @@ create table if not exists public.claudia_story_intake (
  sha256 text null check (sha256 is null or char_length(sha256)=64),
  bucket text null check (bucket is null or bucket='claudia-story-intake'),
  object_path text null,
- status text not null default 'queued' check (status in ('queued','extracting','researching','needs_review','ready','published','failed')),
+ status text not null default 'queued' check (status in ('uploading','queued','extracting','researching','needs_review','ready','published','failed')),
+ lead_id uuid null references public.claudia_story_leads(id) on delete set null,
+ extracted_title text null check (extracted_title is null or char_length(extracted_title)<=300),
+ processed_at timestamptz null,
  extracted_text text not null default '' check (char_length(extracted_text)<=30000),
  processing_notes text not null default '',
  created_at timestamptz not null default now(),
@@ -31,5 +34,6 @@ alter table public.claudia_story_intake enable row level security;
 alter table public.claudia_story_intake force row level security;
 revoke all on public.claudia_story_intake from anon,authenticated;
 grant all on public.claudia_story_intake to service_role;
+create index if not exists claudia_story_intake_lead on public.claudia_story_intake(lead_id);
 create index if not exists claudia_story_intake_status_time on public.claudia_story_intake(status,created_at desc);
 create index if not exists claudia_story_intake_conversation on public.claudia_story_intake(conversation_id,created_at desc);
