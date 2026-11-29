@@ -97,24 +97,45 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return reply(req, { ok: true, intake: data, message: "Source link securely queued. It has not been fetched, verified, or published yet." });
     }
-    if (action === "intake_file") {
+    if (action === "intake_file_prepare") {
       const name = clip(body.file_name, 255);
       const mime = clip(body.media_type, 160).toLowerCase();
-      const encoded = String(body.file_base64 || "");
+      const size = Number(body.size_bytes);
       const allowed = new Set(["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/msword","text/plain","text/markdown","text/csv","text/html","application/json","image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif","audio/mpeg","audio/mp4","audio/wav","audio/x-wav","audio/aac","audio/ogg","audio/flac","video/mp4","video/webm","video/quicktime"]);
-      if (!name || !allowed.has(mime) || !encoded || encoded.length > 35_000_000) return reply(req, { error: "Unsupported file or file exceeds the 25 MB upload limit." }, 400);
-      const raw = encoded.replace(/^data:[^,]+;base64,/, "");
-      let bytes: Uint8Array;
-      try { bytes = Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)); } catch { return reply(req, { error: "File data could not be decoded." }, 400); }
-      if (!bytes.length || bytes.length > 25 * 1024 * 1024) return reply(req, { error: "File must be between 1 byte and 25 MB." }, 400);
-      const digest = hex(await crypto.subtle.digest("SHA-256", bytes));
+      if (!name || !allowed.has(mime) || !Number.isInteger(size) || size < 1 || size > 25 * 1024 * 1024) return reply(req, { error: "Unsupported file or file exceeds the 25 MB upload limit." }, 400);
       const safeName = name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 120) || "source";
       const objectPath = threadId + "/" + crypto.randomUUID() + "-" + safeName;
-      const { error: uploadError } = await DB.storage.from("claudia-story-intake").upload(objectPath, bytes, { contentType: mime, upsert: false });
-      if (uploadError) throw uploadError;
-      const { data, error } = await DB.from("claudia_story_intake").insert({ conversation_id: threadId, intake_kind: "file", original_name: name, media_type: mime, size_bytes: bytes.length, sha256: digest, bucket: "claudia-story-intake", object_path: objectPath, status: "queued", processing_notes: "Private upload received. Format-specific extraction and editorial checks are pending." }).select("id,intake_kind,original_name,media_type,size_bytes,status,created_at").single();
-      if (error) { await DB.storage.from("claudia-story-intake").remove([objectPath]); throw error; }
-      return reply(req, { ok: true, intake: data, message: "File stored privately and queued. It has not been extracted, verified, attached, or published yet." });
+      const { data: signed, error: signError } = await DB.storage.from("claudia-story-intake").createSignedUploadUrl(objectPath);
+      if (signError || !signed?.signedUrl) throw signError || new Error("Could not create a signed upload URL.");
+      const { data, error } = await DB.from("claudia_story_intake").insert({
+        conversation_id: threadId, intake_kind: "file", original_name: name, media_type: mime,
+        size_bytes: size, bucket: "claudia-story-intake", object_path: objectPath, status: "uploading",
+        processing_notes: "Waiting for direct private Storage upload to complete."
+      }).select("id,intake_kind,original_name,media_type,size_bytes,status,created_at").single();
+      if (error) throw error;
+      return reply(req, { ok: true, intake: data, upload_url: signed.signedUrl, object_path: objectPath,
+        message: "Secure upload authorization created. The file will be queued after Storage confirms it." });
+    }
+    if (action === "intake_file_complete") {
+      const intakeId = clip(body.intake_id, 64);
+      if (!/^[0-9a-f-]{36}$/i.test(intakeId)) return reply(req, { error: "Invalid intake ID." }, 400);
+      const { data: item, error: itemError } = await DB.from("claudia_story_intake").select("id,object_path,size_bytes,media_type").eq("id", intakeId).eq("conversation_id", threadId).eq("status", "uploading").maybeSingle();
+      if (itemError) throw itemError;
+      if (!item) return reply(req, { error: "Upload record was not found or is no longer awaiting upload." }, 404);
+      const { data: file, error: downloadError } = await DB.storage.from("claudia-story-intake").download(item.object_path);
+      if (downloadError || !file) throw downloadError || new Error("Uploaded object could not be verified.");
+      if (file.size !== item.size_bytes || file.size < 1 || file.size > 25 * 1024 * 1024) {
+        await DB.storage.from("claudia-story-intake").remove([item.object_path]);
+        await DB.from("claudia_story_intake").update({ status: "failed", processing_notes: "Uploaded file size did not match the authorized size." }).eq("id", intakeId);
+        return reply(req, { error: "Uploaded file size did not match the authorized size." }, 400);
+      }
+      const digest = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+      const { data, error } = await DB.from("claudia_story_intake").update({
+        sha256: digest, status: "queued", processed_at: new Date().toISOString(),
+        processing_notes: "Private upload verified by size and SHA-256; awaiting extraction."
+      }).eq("id", intakeId).eq("status", "uploading").select("id,status,original_name,media_type,size_bytes,created_at").single();
+      if (error) throw error;
+      return reply(req, { ok: true, intake: data, message: "File verified and queued for Claudia's extraction and research pipeline." });
     }
     if (action === "intake_list") {
       const { data, error } = await DB.from("claudia_story_intake").select("id,intake_kind,source_url,original_name,media_type,size_bytes,status,processing_notes,created_at").eq("conversation_id", threadId).order("created_at", { ascending: false }).limit(30);
