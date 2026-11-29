@@ -262,6 +262,9 @@ def process_one(item):
             filename=Path(urllib.parse.urlsplit(final_url).path).name or "web-source"
         else:
             data,mime=storage_download(BUCKET,item["object_path"])
+            if len(data)!=int(item.get("size_bytes") or -1): raise ValueError("Stored object size does not match the authorized upload.")
+            expected=item.get("sha256")
+            if expected and hashlib.sha256(data).hexdigest()!=expected: raise ValueError("Stored object SHA-256 does not match the verified upload.")
             final_url=""
             filename=item.get("original_name") or "uploaded-source"
             mime=item.get("media_type") or mime
