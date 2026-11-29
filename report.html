@@ -394,7 +394,8 @@ if (id) {
     fetchReports('select=*&id=eq.' + encodeURIComponent(id) + '&published=eq.true&limit=1'),
     latest
   ]).then(function (parts) {
-    var r = localReports(parts[0])[0];
+    // A direct notification link identifies an already-published report. Do not re-run the broad locality filter here: that filter is for discovery lists, and can reject valid published reports after the push has already been sent.
+    var r = parts[0] && parts[0][0];
     var all = parts[1];
     if (!r) {
       app.innerHTML = '<div class="state"><h1>Report not found</h1><p>This report is no longer published in the local 423 wire.</p><p><a class="btn pri" href="live-wire.html">View Live Wire</a></p></div>';
