@@ -24,7 +24,7 @@ create table if not exists public.claudia_story_intake (
  lead_id uuid null references public.claudia_story_leads(id) on delete set null,
  extracted_title text null check (extracted_title is null or char_length(extracted_title)<=300),
  processed_at timestamptz null,
- extracted_text text not null default '' check (char_length(extracted_text)<=30000),
+ extracted_text text not null default '' check (char_length(extracted_text)<=100000),
  processing_notes text not null default '',
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
