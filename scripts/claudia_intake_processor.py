@@ -264,7 +264,7 @@ def mark_image_pending(lead_id, reason):
         rows=api("claudia_story_leads?id=eq."+lead_id+"&select=notes&limit=1")
         notes=str(rows[0].get("notes") or "") if rows else ""
         if "CLAUDIA_IMAGE_PENDING" not in notes:
-            api("claudia_story_leads?id=eq."+lead_id,"PATCH",json.dumps({"notes":(notes+"\\nCLAUDIA_IMAGE_PENDING: "+str(reason))[-2000:]}).encode(),"return=minimal")
+            api("claudia_story_leads?id=eq."+lead_id,"PATCH",json.dumps({"notes":(notes+"\nCLAUDIA_IMAGE_PENDING: "+str(reason))[-2000:]}).encode(),"return=minimal")
     except Exception as exc:
         print("Could not flag pending image review: %s"%str(exc)[:180])
 
