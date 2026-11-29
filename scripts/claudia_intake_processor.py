@@ -266,7 +266,7 @@ def mark_image_pending(lead_id, reason):
         if "CLAUDIA_IMAGE_PENDING" not in notes:
             api("claudia_story_leads?id=eq."+lead_id,"PATCH",json.dumps({"notes":(notes+"\nCLAUDIA_IMAGE_PENDING: "+str(reason))[-2000:]}).encode(),"return=minimal")
     except Exception as exc:
-        print("Could not flag pending image review: %s"%str(exc)[:180])
+        raise RuntimeError("Could not record the required image-rights review gate.") from exc
 
 def process_one(item):
     iid=item["id"]
