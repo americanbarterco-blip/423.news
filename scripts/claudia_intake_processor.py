@@ -108,7 +108,7 @@ def html_text(data):
             a=dict(attrs)
             if tag=="title": self.title=True
             if tag in ("script","style","noscript","svg"): self.skip+=1
-            if tag=="meta" and (a.get("property") in ("og:title","og:description") or a.get("name") in ("description","twitter:description")):
+            if tag=="meta" and (a.get("property") in ("og:title","og:description","og:image") or a.get("name") in ("description","twitter:description")):
                 self.meta[a.get("property") or a.get("name")]=a.get("content","")
         def handle_endtag(self, tag):
             if tag=="title": self.title=False
@@ -121,14 +121,14 @@ def html_text(data):
     title=" ".join(p.title_parts).strip() or p.meta.get("og:title","")
     summary=p.meta.get("og:description") or p.meta.get("description") or ""
     text=re.sub(r"\s+"," ",html.unescape(" ".join(p.parts))).strip()
-    return title[:300], summary[:1600], text[:MAX_TEXT]
+    return title[:300], summary[:1600], text[:MAX_TEXT], p.meta.get("og:image","")
 
 def extract_bytes(data, mime, filename, source_url=""):
     ext=Path(filename or urllib.parse.urlsplit(source_url).path).suffix.lower()
     title=Path(filename or "Submitted source").stem.replace("_"," ").replace("-"," ").strip()
-    summary=""; extracted=""
+    summary=""; extracted=""; image_url=""
     if mime in ("text/html","application/xhtml+xml") or ext in (".html",".htm"):
-        title,summary,extracted=html_text(data)
+        title,summary,extracted,image_url=html_text(data)
     elif mime=="application/pdf" or ext==".pdf" or data.startswith(b"%PDF"):
         from pypdf import PdfReader
         reader=PdfReader(BytesIO(data))
@@ -150,7 +150,7 @@ def extract_bytes(data, mime, filename, source_url=""):
     if not title or title.lower() in ("submitted source","source"):
         title=(extracted[:90].rsplit(" ",1)[0] or "Submitted source")
     if not summary: summary=extracted[:1500]
-    return title[:300], summary[:1600], extracted
+    return title[:300], summary[:1600], extracted, image_url
 
 def extract_with_gemini(data, filename, mime):
     key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY")
@@ -171,6 +171,25 @@ def extract_with_gemini(data, filename, mime):
         if not text.strip(): raise RuntimeError("Gemini OCR returned no text.")
         return text.strip()
 
+
+def stage_image(data, mime, filename, lead_id, source_url=""):
+    if mime not in ("image/jpeg","image/png","image/webp","image/gif") or not data:
+        return False
+    digest=hashlib.sha256(data).hexdigest()
+    ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[mime]
+    path="intake/"+lead_id+"/"+hashlib.sha256((digest+filename).encode()).hexdigest()[:24]+"."+ext
+    url=BASE+"/storage/v1/object/"+STAGING_BUCKET+"/"+urllib.parse.quote(path,safe="/")
+    req=urllib.request.Request(url,data=data,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":mime,"x-upsert":"false"},method="POST")
+    with urllib.request.urlopen(req,timeout=45) as response:
+        if response.status not in (200,201): raise RuntimeError("Could not stage source image.")
+    row={"lead_id":lead_id,"bucket":STAGING_BUCKET,"object_path":path,"media_type":mime,"size_bytes":len(data),
+         "sha256":digest,"caption":("Submitted image: "+filename)[:500],"alt_text":None,
+         "credit":"Administrator-submitted; attribution pending","source_url":source_url or None,
+         "rights_basis":"UNVERIFIED — administrator must confirm ownership or documented publication license before use.",
+         "status":"staged"}
+    api("claudia_story_media","POST",json.dumps(row).encode(),"return=minimal")
+    return True
+
 def process_one(item):
     iid=item["id"]
     api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps({"status":"extracting","processing_notes":"Extracting source content; no publication action is permitted."}).encode(),"return=minimal")
@@ -184,7 +203,7 @@ def process_one(item):
             filename=item.get("original_name") or "uploaded-source"
             mime=item.get("media_type") or mime
         if len(data)>MAX_BYTES: raise ValueError("Source exceeds the processing size limit.")
-        title,summary,extracted=extract_bytes(data,mime,filename,final_url)
+        title,summary,extracted,image_url=extract_bytes(data,mime,filename,final_url)
         fingerprint=hashlib.sha256(("claudia-intake:"+iid).encode()).hexdigest()
         canonical=final_url or "https://423.news/"
         existing=api("claudia_story_leads?fingerprint=eq."+fingerprint+"&select=id&limit=1")
@@ -199,6 +218,14 @@ def process_one(item):
             }
             created=api("claudia_story_leads","POST",json.dumps(lead).encode(),"return=representation")
             lead_id=created[0]["id"]
+        if mime in ("image/jpeg","image/png","image/webp","image/gif"):
+            stage_image(data,mime,filename,lead_id,final_url)
+        elif image_url and final_url:
+            try:
+                image_data,image_mime,image_final=fetch_public(urllib.parse.urljoin(final_url,image_url))
+                stage_image(image_data,image_mime,Path(urllib.parse.urlsplit(image_final).path).name or "source-image",lead_id,image_final)
+            except Exception as image_error:
+                print("Image candidate not staged for intake %s: %s"%(iid,str(image_error)[:180]))
         evidence={
             "lead_id":lead_id,"evidence_type":"source","url":final_url or None,
             "source_name":urllib.parse.urlsplit(final_url).hostname if final_url else "Administrator-submitted file: "+filename,
