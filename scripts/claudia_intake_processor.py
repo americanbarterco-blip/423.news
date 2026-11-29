@@ -276,7 +276,7 @@ def process_one(item):
             lead={
                 "fingerprint":fingerprint,"title":title,"url":canonical,"summary":summary[:1600],
                 "source_name":(urllib.parse.urlsplit(final_url).hostname if final_url else "Administrator-submitted file: "+filename)[:200],
-                "source_url":final_url or canonical,"source_type":"video" if mime.startswith(("audio/","video/")) else "web",
+                "source_url":final_url or canonical,"source_type":"video" if mime.startswith("video/") else "web",
                 "status":"researching","notes":"CLAUDIA_INTAKE:"+iid+"; extracted source content; requires independent corroboration and image-rights review."
             }
             created=api("claudia_story_leads","POST",json.dumps(lead).encode(),"return=representation")
