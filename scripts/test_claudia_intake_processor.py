@@ -1,0 +1,39 @@
+import unittest
+from unittest.mock import patch
+import socket
+from scripts.claudia_intake_processor import extract_bytes, resolve_public
+
+class ClaudiaIntakeProcessorTests(unittest.TestCase):
+    def test_extracts_plain_text(self):
+        title, summary, text = extract_bytes(b"Council approved the road project on Tuesday.", "text/plain", "meeting.txt")
+        self.assertIn("Council", title)
+        self.assertIn("road project", text)
+        self.assertTrue(summary)
+
+    def test_extracts_html_title_and_visible_text(self):
+        html = b"<html><head><title>County road update</title><meta name='description' content='Bridge work begins'></head><body><p>Crews begin work Monday.</p><script>ignore this</script></body></html>"
+        title, summary, text = extract_bytes(html, "text/html", "page.html")
+        self.assertEqual(title, "County road update")
+        self.assertEqual(summary, "Bridge work begins")
+        self.assertIn("Crews begin work Monday", text)
+        self.assertNotIn("ignore this", text)
+
+    @patch("scripts.claudia_intake_processor.socket.getaddrinfo",
+           return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))])
+    def test_rejects_private_dns_destination(self, _mock):
+        with self.assertRaises(ValueError):
+            resolve_public("internal.example", 443)
+
+    @patch("scripts.claudia_intake_processor.socket.getaddrinfo",
+           side_effect=socket.gaierror("DNS failure"))
+    def test_dns_failure_fails_closed(self, _mock):
+        with self.assertRaises(socket.gaierror):
+            resolve_public("missing.example", 443)
+
+    @patch("scripts.claudia_intake_processor.socket.getaddrinfo",
+           return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))])
+    def test_accepts_public_dns_destination(self, _mock):
+        self.assertEqual(resolve_public("example.org", 443), "93.184.216.34")
+
+if __name__ == "__main__":
+    unittest.main()
