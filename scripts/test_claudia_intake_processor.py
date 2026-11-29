@@ -8,7 +8,8 @@ class ClaudiaIntakeProcessorTests(unittest.TestCase):
         title, summary, text, image_url = extract_bytes(b"Council approved the road project on Tuesday.", "text/plain", "meeting.txt")
         self.assertIn("Council", title)
         self.assertIn("road project", text)
-        self.assertTrue(summary)\n        self.assertEqual(image_url, "")
+        self.assertTrue(summary)
+        self.assertEqual(image_url, "")
 
     def test_extracts_html_title_and_visible_text(self):
         html = b"<html><head><title>County road update</title><meta name='description' content='Bridge work begins'></head><body><p>Crews begin work Monday.</p><script>ignore this</script></body></html>"
@@ -16,7 +17,8 @@ class ClaudiaIntakeProcessorTests(unittest.TestCase):
         self.assertEqual(title, "County road update")
         self.assertEqual(summary, "Bridge work begins")
         self.assertIn("Crews begin work Monday", text)
-        self.assertNotIn("ignore this", text)\n        self.assertEqual(image_url, "")
+        self.assertNotIn("ignore this", text)
+        self.assertEqual(image_url, "")
 
     @patch("scripts.claudia_intake_processor.socket.getaddrinfo",
            return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.8", 443))])
