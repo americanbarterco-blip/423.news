@@ -370,6 +370,9 @@ def publish_approved_media(base,key,media):
     """Copy only an explicitly approved image from private staging into public news-media."""
     if media.get("status") not in ("approved","attached") or not str(media.get("rights_basis","")).strip():
         raise ValueError("Image rights are not approved.")
+    ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}.get(media.get("media_type"))
+    if media.get("status")=="attached" and ext:
+        return base.rstrip("/")+"/storage/v1/object/public/news-media/claudia/"+str(media["id"])+"."+ext
     if media.get("media_type") not in ("image/jpeg","image/png","image/webp","image/gif"):
         raise ValueError("Only approved image assets can be attached to a news post.")
     path=str(media.get("object_path") or "")
