@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
       }
       const digest = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
       const { data, error } = await DB.from("claudia_story_intake").update({
-        sha256: digest, status: "queued", processed_at: new Date().toISOString(),
+        sha256: digest, status: "queued",
         processing_notes: "Private upload verified by size and SHA-256; awaiting extraction."
       }).eq("id", intakeId).eq("status", "uploading").select("id,status,original_name,media_type,size_bytes,created_at").single();
       if (error) throw error;
