@@ -1,7 +1,8 @@
 import unittest
 from unittest.mock import patch
-import socket
-from scripts.claudia_intake_processor import extract_bytes, resolve_public
+import socket, zipfile
+from io import BytesIO
+from scripts.claudia_intake_processor import extract_bytes, resolve_public, guard_archive
 
 class ClaudiaIntakeProcessorTests(unittest.TestCase):
     def test_extracts_plain_text(self):
@@ -36,6 +37,14 @@ class ClaudiaIntakeProcessorTests(unittest.TestCase):
            return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))])
     def test_accepts_public_dns_destination(self, _mock):
         self.assertEqual(resolve_public("example.org", 443), "93.184.216.34")
+
+
+    def test_rejects_unsafe_office_archive_paths(self):
+        archive=BytesIO()
+        with zipfile.ZipFile(archive,"w") as z:
+            z.writestr("../escape.txt","not safe")
+        with self.assertRaises(ValueError):
+            guard_archive(archive.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
