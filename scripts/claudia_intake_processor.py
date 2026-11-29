@@ -6,7 +6,7 @@ it never publishes, never grants image rights, and never changes voice services.
 """
 from __future__ import annotations
 import hashlib, html, http.client, ipaddress, json, mimetypes, os, re, socket, ssl
-import tempfile, time, subprocess, urllib.parse, urllib.request
+import tempfile, time, subprocess, zipfile, xml.etree.ElementTree as ET, urllib.parse, urllib.request
 from email.message import Message
 from pathlib import Path
 from io import BytesIO
@@ -140,6 +140,56 @@ def extract_bytes(data, mime, filename, source_url=""):
         doc=Document(BytesIO(data))
         extracted="\n".join(p.text for p in doc.paragraphs)
         extracted += "\n" + "\n".join(" | ".join(c.text for c in row.cells) for table in doc.tables for row in table.rows)
+    elif ext in (".xlsx",".xlsm") or mime=="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+        from openpyxl import load_workbook
+        book=load_workbook(BytesIO(data),read_only=True,data_only=True)
+        lines=[]
+        for sheet in book.worksheets:
+            lines.append("SHEET: "+sheet.title)
+            for row in sheet.iter_rows(values_only=True):
+                values=[str(v) for v in row if v is not None]
+                if values: lines.append(" | ".join(values))
+        extracted="\n".join(lines)
+    elif ext==".xls" or mime=="application/vnd.ms-excel":
+        import xlrd
+        book=xlrd.open_workbook(file_contents=data)
+        lines=[]
+        for sheet in book.sheets():
+            lines.append("SHEET: "+sheet.name)
+            for row in range(sheet.nrows):
+                values=[str(v) for v in sheet.row_values(row) if str(v).strip()]
+                if values: lines.append(" | ".join(values))
+        extracted="\n".join(lines)
+    elif ext==".pptx" or mime=="application/vnd.openxmlformats-officedocument.presentationml.presentation":
+        from pptx import Presentation
+        deck=Presentation(BytesIO(data)); lines=[]
+        for n,slide in enumerate(deck.slides,1):
+            lines.append("SLIDE "+str(n))
+            for shape in slide.shapes:
+                if getattr(shape,"has_text_frame",False):
+                    lines.extend(p.text for p in shape.text_frame.paragraphs if p.text.strip())
+                if getattr(shape,"has_table",False):
+                    lines.extend(" | ".join(cell.text for cell in row.cells) for row in shape.table.rows)
+        extracted="\n".join(lines)
+    elif ext==".ppt" or mime=="application/vnd.ms-powerpoint":
+        with tempfile.NamedTemporaryFile(suffix=".ppt") as f:
+            f.write(data); f.flush()
+            result=subprocess.run(["catppt",f.name],capture_output=True,text=True,timeout=45,check=True)
+            extracted=result.stdout
+    elif ext==".rtf" or mime in ("application/rtf","text/rtf"):
+        from striprtf.striprtf import rtf_to_text
+        extracted=rtf_to_text(data.decode("utf-8","replace"))
+    elif ext in (".odt",".ods",".odp") or mime in ("application/vnd.oasis.opendocument.text","application/vnd.oasis.opendocument.spreadsheet","application/vnd.oasis.opendocument.presentation"):
+        from odf.opendocument import load
+        from odf import teletype
+        from odf.text import P
+        from odf.table import TableCell
+        document=load(BytesIO(data))
+        nodes=document.getElementsByType(P)+document.getElementsByType(TableCell)
+        extracted="\n".join(teletype.extractText(node) for node in nodes if teletype.extractText(node).strip())
+    elif ext==".svg" or mime=="image/svg+xml":
+        root=ET.fromstring(data)
+        extracted=" ".join(t.strip() for t in root.itertext() if t.strip())
     elif ext==".doc" or mime=="application/msword":
         with tempfile.NamedTemporaryFile(suffix=".doc") as f:
             f.write(data); f.flush()
