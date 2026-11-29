@@ -32,7 +32,7 @@
 (function(){
 const KEY='423_claudia_workspace_v1', THREAD_KEY='423_claudia_workspace_thread_v2';
 const API='https://kdiwehqtezlhecxsoysj.supabase.co/functions/v1/claudia-workspace';
-const PUBLIC_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE;
+const PUBLIC_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 let data={messages:[],prompts:[],files:[],tasks:''};try{data=Object.assign(data,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 let token=sessionStorage.getItem('t423')||'';
 let thread=localStorage.getItem(THREAD_KEY);if(!/^[0-9a-f-]{36}$/i.test(thread||'')){thread=crypto.randomUUID();localStorage.setItem(THREAD_KEY,thread)}
