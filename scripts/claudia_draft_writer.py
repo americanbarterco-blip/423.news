@@ -471,6 +471,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             return False
         try:
             media_rows=approved_media_rows(base,key,lead_id)
+            if "CLAUDIA_IMAGE_PENDING" in str(lead.get("notes") or "") and not media_rows:
+                save_intake_review_draft(base,key,lead,classification,evidence,"A source image was expected but could not be safely staged; attach a cleared image or explicitly resolve the image issue.",verification)
+                return False
             if media_rows:
                 approved=[m for m in media_rows if m.get("status") in ("approved","attached")]
                 if not approved:
