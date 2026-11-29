@@ -10,13 +10,7 @@
 </style>
 </head>
 <body>
-<div id="authGate" class="card" style="max-width:560px;margin:12vh auto;padding:24px">
-  <h1>Private administrator workspace</h1>
-  <p class="muted">Verifying the existing 423.news Admin session. Access is checked automatically.</p>
-  <p id="gateStatus" class="status" role="status" aria-live="polite">Checking administrator access…</p>
-  <div class="row" style="margin-top:12px"><button id="retryAuth" class="btn primary" type="button">Retry verification</button><a href="/admin.html" class="btn">Return to Admin sign-in</a></div>
-</div>
-<div id="workspaceApp" style="display:none">
+<div id="workspaceApp">
 <header><div><h1>Claudia Green — Private Admin Workspace</h1><small>423.news · Voice, chat, memory, files, tasks and approvals</small></div><div class="row" style="flex:0 0 auto"><a href="/admin.html" class="btn">← Admin</a><button id="voice" class="btn primary">🎙 Talk to Claudia</button></div></header>
 <main>
 <aside>
@@ -49,28 +43,29 @@ function showStatus(s){$('#chatStatus').textContent=s}
 function renderChat(messages){const log=$('#chatLog');log.innerHTML=(messages||[]).map(m=>'<div class="bubble '+(m.role==='user'?'user':'assistant')+'"><div class="who">'+(m.role==='user'?'You':'Claudia')+' · '+esc(new Date(m.created_at||Date.now()).toLocaleString())+'</div>'+esc(m.content)+'</div>').join('');log.scrollTop=log.scrollHeight}
 async function loadHistory(){
   token=sessionStorage.getItem('t423')||'';
-  if(!token){$('#gateStatus').textContent='No Admin session token was found in this browser tab. Open Admin, sign in, then open Claudia Workspace from the Admin page.';$('#workspaceApp').style.display='none';return}
-  $('#gateStatus').textContent='Verifying administrator session…';
-  $('#retryAuth').disabled=true;
+  if(!token){
+    $('#authStatus').textContent='Admin sign-in is required for private actions. Open Admin and sign in, then return here.';
+    showStatus('Workspace is open. Private chat, intake, and review requests require the existing Admin session.');
+    renderChat([]);
+    return;
+  }
+  $('#authStatus').textContent='Loading private conversation…';
   try{
     const r=await api('history');
     renderChat(r.messages);
-    $('#authStatus').textContent='Authenticated · private workspace ready';
+    $('#authStatus').textContent='Admin session accepted · private workspace ready';
     showStatus('Claudia is ready.');
-    $('#workspaceApp').style.display='block';
-    $('#authGate').style.display='none';
   }catch(e){
     const status=e.status||0;
-    if(status===401) $('#gateStatus').textContent='Admin session rejected or expired. Return to Admin, sign in again, and reopen Claudia Workspace.';
-    else if(status===503) $('#gateStatus').textContent='The server could not verify the Admin session. The workspace remains locked. Retry shortly; if this continues, the session-verification service needs attention.';
-    else $('#gateStatus').textContent=e.message||'Could not verify the Admin session. Check your connection and retry.';
-    $('#workspaceApp').style.display='none';
-  }finally{$('#retryAuth').disabled=false}
+    if(status===401) $('#authStatus').textContent='Admin session expired or was rejected. Sign in through Admin, then refresh this workspace.';
+    else if(status===503) $('#authStatus').textContent='Session verification service is temporarily unavailable. The workspace remains visible; private actions will work when the service recovers.';
+    else $('#authStatus').textContent=e.message||'Conversation could not be loaded. Retry from Refresh conversation.';
+    showStatus('Workspace is open. '+(e.message||'Private conversation unavailable.'));
+  }
 }
 function context(){return{saved_prompts:data.prompts.slice(0,12),task_scratchpad:String(data.tasks||'').slice(0,5000),files:data.files.slice(0,5).map(f=>({name:f.name,type:f.type,excerpt:String(f.text||'').slice(0,5000)}))}}
 async function send(){let text=$('#chatInput').value.trim();if(!text||!token)return;$('#send').disabled=true;showStatus('Claudia is thinking…');try{const r=await api('chat',{message:text,context:context(),title:text.slice(0,80)});$('#chatInput').value='';await loadHistory();showStatus(r.reply||'Reply received.')}catch(e){showStatus(e.message)}finally{$('#send').disabled=false}}
 document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pane').forEach(p=>p.classList.add('hidden'));$('#'+b.dataset.pane).classList.remove('hidden');if(b.dataset.pane==='intake')loadIntake()});
-$('#retryAuth').onclick=loadHistory;
 $('#send').onclick=send;$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 $('#clearDraft').onclick=()=>{$('#chatInput').value='';$('#chatInput').focus()};
 $('#refreshHistory').onclick=loadHistory;
