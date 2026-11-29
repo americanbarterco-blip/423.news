@@ -6,7 +6,7 @@ from scripts.claudia_intake_processor import extract_bytes, resolve_public
 class ClaudiaIntakeProcessorTests(unittest.TestCase):
     def test_extracts_plain_text(self):
         title, summary, text, image_url = extract_bytes(b"Council approved the road project on Tuesday.", "text/plain", "meeting.txt")
-        self.assertIn("Council", title)
+        self.assertEqual(title, "meeting")
         self.assertIn("road project", text)
         self.assertTrue(summary)
         self.assertEqual(image_url, "")
