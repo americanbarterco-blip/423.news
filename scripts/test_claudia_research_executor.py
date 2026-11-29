@@ -19,6 +19,9 @@ class ResearchExecutorTests(unittest.TestCase):
     def test_local_urls_rejected(self):
         for url in ("http://localhost/a","http://127.0.0.1/","file:///etc/passwd","https://host.local/a"):
             with self.assertRaises(ValueError):safe_url(url)
+    @patch("scripts.claudia_research_executor.socket.getaddrinfo",side_effect=__import__("socket").gaierror("DNS unavailable"))
+    def test_dns_resolution_failure_fails_closed(self,_mock):
+        with self.assertRaises(ValueError):safe_url("https://unresolvable.example/news")
     @patch("scripts.claudia_research_executor.socket.getaddrinfo",return_value=[(2,1,6,"",("93.184.216.34",0))])
     def test_public_https_accepted(self,_mock):
         self.assertEqual(safe_url("https://example.org/news"),"https://example.org/news")
