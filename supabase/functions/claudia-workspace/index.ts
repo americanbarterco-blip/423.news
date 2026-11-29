@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     if (action === "intake_url") {
       const sourceUrl = clip(body.source_url, 2048);
       let parsed: URL;
-      try { parsed = new URL(sourceUrl); } catch { return reply(req, { error: "Enter a valid HTTPS source link." }, 400); }
+      try { parsed = new globalThis.URL(sourceUrl); } catch { return reply(req, { error: "Enter a valid HTTPS source link." }, 400); }
       const host = parsed.hostname.toLowerCase();
       if (parsed.protocol !== "https:" || parsed.username || parsed.password || !host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":") || host.endsWith(".")) {
         return reply(req, { error: "Only public HTTPS links are accepted." }, 400);
