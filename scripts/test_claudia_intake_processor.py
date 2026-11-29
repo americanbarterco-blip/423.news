@@ -12,7 +12,7 @@ class ClaudiaIntakeProcessorTests(unittest.TestCase):
         self.assertEqual(image_url, "")
 
     def test_extracts_html_title_and_visible_text(self):
-        html = b"<html><head><title>County road update</title><meta name='description' content='Bridge work begins'></head><body><p>Crews begin work Monday.</p><script>ignore this</script></body></html>"
+        html = b"<html><head><title>County road update</title><meta name='description' content='Bridge work begins'><meta property='og:image' content='/media/bridge.jpg'></head><body><p>Crews begin work Monday.</p><script>ignore this</script></body></html>"
         title, summary, text, image_url = extract_bytes(html, "text/html", "page.html")
         self.assertEqual(title, "County road update")
         self.assertEqual(summary, "Bridge work begins")
