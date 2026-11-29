@@ -150,22 +150,38 @@ Deno.serve(async (req) => {
       if (itemError) throw itemError;
       if (!item) return reply(req, { error: "Upload record was not found or is no longer awaiting upload." }, 404);
       const { data: file, error: downloadError } = await DB.storage.from("claudia-story-intake").download(item.object_path);
-      if (downloadError || !file) throw downloadError || new Error("Uploaded object    await saveMessage(threadId, "user", message);
-    const openAITools = tools.map((tool: any) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }));
-    const systemText = SYSTEM + "\n\nRelevant saved memory:\n" + memoryText;
-    let finalText = "";
-    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "";
-    const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "", cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || Deno.env.get("CLOUDFLARE_AUTH_TOKEN") || "";
-    const providers: Array<{ name: string; run: () => Promise<string> }> = [];
-    if (openAIKey) providers.push({ name: "OpenAI GPT-4.1 mini", run: () => runOpenAICompatible("https://api.openai.com/v1/chat/completions", openAIKey, "gpt-4.1-mini", systemText, msgs, openAITools) });
-    if (geminiKey) providers.push({ name: "Google Gemini 2.5 Flash", run: () => runGemini(geminiKey, systemText, msgs, tools) });
-    if (cloudflareAccount && cloudflareToken) providers.push({ name: "Cloudflare GLM-4.7-Flash", run: () => runOpenAICompatible("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cloudflareAccount) + "/ai/v1/chat/completions", cloudflareToken, "@cf/zai-org/glm-4.7-flash", systemText, msgs, openAITools) });
-    if (!providers.length) return reply(req, { error: "No AI providers are configured. Configure OpenAI, Gemini, or Cloudflare Workers AI secrets for Claudia." }, 503);
-    let selectedProvider = "";
-    for (const provider of providers) { try { finalText = await provider.run(); selectedProvider = provider.name; break; } catch (providerError) { console.error("Claudia provider failed:", provider.name, providerError); if (Boolean((providerError as any)?.toolExecuted)) return reply(req, { error: "A provider failed after a workspace tool ran. Automatic fallback stopped to prevent duplicate actions. Check the task or memory record before retrying." }, 502); } }
-    if (!selectedProvider) return reply(req, { error: "All configured AI providers are unavailable." }, 503);
-    finalText = clip(finalText || "I could not form a response. Please try again.", 20000); await saveMessage(threadId, "assistant", finalText);
-    return reply(req, { reply: finalText, provider: selectedProvider, fallback_used: selectedProvider !== "OpenAI GPT-4.1 mini" });requestId) return reply(req, { error: "Request ID required." }, 400);
+      if (downloadError || !file) throw downloadError || new Error("Uploaded object could not be verified.");
+      if (file.size !== item.size_bytes || file.size < 1 || file.size > 25 * 1024 * 1024) {
+        await DB.storage.from("claudia-story-intake").remove([item.object_path]);
+        await DB.from("claudia_story_intake").update({ status: "failed", processing_notes: "Uploaded file size did not match the authorized size." }).eq("id", intakeId);
+        return reply(req, { error: "Uploaded file size did not match the authorized size." }, 400);
+      }
+      const digest = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+      const { data, error } = await DB.from("claudia_story_intake").update({
+        sha256: digest, status: "queued",
+        processing_notes: "Private upload verified by size and SHA-256; awaiting extraction."
+      }).eq("id", intakeId).eq("status", "uploading").select("id,status,original_name,media_type,size_bytes,created_at").single();
+      if (error) throw error;
+      return reply(req, { ok: true, intake: data, message: "File verified and queued for Claudia's extraction and research pipeline." });
+    }
+    if (action === "intake_list") {
+      const { data, error } = await DB.from("claudia_story_intake").select("id,intake_kind,source_url,original_name,media_type,size_bytes,status,processing_notes,created_at").eq("conversation_id", threadId).order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return reply(req, { intake: data || [] });
+    }
+    if (action === "history") {
+      const { data, error } = await DB.from("claudia_workspace_messages").select("id,role,content,created_at").eq("conversation_id", threadId).order("created_at", { ascending: true }).limit(100);
+      if (error) throw error;
+      return reply(req, { messages: data || [] });
+    }
+    if (action === "requests") {
+      const { data, error } = await DB.from("claudia_workspace_action_requests").select("id,summary,details,action_type,status,created_at").order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return reply(req, { requests: data || [] });
+    }
+    if (action === "approve" || action === "reject") {
+      const requestId = String(body.request_id || "");
+      if (!requestId) return reply(req, { error: "Request ID required." }, 400);
       const next = action === "approve" ? "approved" : "rejected";
       const { data, error } = await DB.from("claudia_workspace_action_requests").update({ status: next, reviewed_at: new Date().toISOString() }).eq("id", requestId).eq("status", "pending").select("id,status").maybeSingle();
       if (error) throw error;
@@ -187,33 +203,23 @@ Deno.serve(async (req) => {
     const memoryText = (memory || []).map((m: any) => `[${m.kind} / ${m.project}] ${m.content}`).join("\n");
     const msgs: any[] = [...(prior || []).reverse().map((m: any) => ({ role: m.role, content: m.content }))];
     msgs.push({ role: "user", content: "Workspace context (files/prompt/task scratchpad):\n" + context + "\n\nUser request:\n" + message });
-    const providerKey = Deno.env.get("OPENAI_API_KEY") || "";
-    if (!providerKey) return reply(req, { error: "AI secret not configured. Add OPENAI_API_KEY to the Supabase Edge Function secrets for the Claudia workspace." }, 503);
     await saveMessage(threadId, "user", message);
-    let finalText = "";
     const openAITools = tools.map((tool: any) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }));
-    const openAIMessages: any[] = [{ role: "system", content: SYSTEM + "\n\nRelevant saved memory:\n" + memoryText }, ...msgs];
-    for (let step = 0; step < 4; step++) {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", "authorization": "Bearer " + providerKey }, body: JSON.stringify({ model: "gpt-4.1-mini", max_completion_tokens: 1400, messages: openAIMessages, tools: openAITools, tool_choice: "auto" }) });
-      if (response.status === 401 || response.status === 403) return reply(req, { error: "OpenAI API key is missing or rejected. Claudia workspace chat is safely stopped." }, 503);
-      if (!response.ok) return reply(req, { error: "OpenAI request failed (" + response.status + ")." }, 502);
-      const result = await response.json();
-      const assistant = result.choices?.[0]?.message;
-      if (!assistant) return reply(req, { error: "OpenAI returned an empty response." }, 502);
-      const calls = assistant.tool_calls || [];
-      if (!calls.length) { finalText = assistant.content || ""; break; }
-      openAIMessages.push(assistant);
-      for (const call of calls) {
-        let input: Record<string, unknown> = {};
-        try { input = JSON.parse(call.function?.arguments || "{}"); } catch { input = {}; }
-        const outcome = await toolCall(call.function?.name || "", input);
-        openAIMessages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(outcome) });
-      }
-      if (step === 3) finalText = assistant.content || "I completed the allowed tool steps. Ask me for the result if it isn't shown.";
-    }
-    finalText = clip(finalText || "I couldn't form a response. Please try again.", 20000);
+    const systemText = SYSTEM + "\n\nRelevant saved memory:\n" + memoryText;
+    let finalText = "";
+    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "";
+    const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "", cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || Deno.env.get("CLOUDFLARE_AUTH_TOKEN") || "";
+    const providers: Array<{ name: string; run: () => Promise<string> }> = [];
+    if (openAIKey) providers.push({ name: "OpenAI GPT-4.1 mini", run: () => runOpenAICompatible("https://api.openai.com/v1/chat/completions", openAIKey, "gpt-4.1-mini", systemText, msgs, openAITools) });
+    if (geminiKey) providers.push({ name: "Google Gemini 2.5 Flash", run: () => runGemini(geminiKey, systemText, msgs, tools) });
+    if (cloudflareAccount && cloudflareToken) providers.push({ name: "Cloudflare GLM-4.7-Flash", run: () => runOpenAICompatible("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cloudflareAccount) + "/ai/v1/chat/completions", cloudflareToken, "@cf/zai-org/glm-4.7-flash", systemText, msgs, openAITools) });
+    if (!providers.length) return reply(req, { error: "No AI providers are configured. Configure OpenAI, Gemini, or Cloudflare Workers AI secrets for Claudia." }, 503);
+    let selectedProvider = "";
+    for (const provider of providers) { try { finalText = await provider.run(); selectedProvider = provider.name; break; } catch (providerError) { console.error("Claudia provider failed:", provider.name, providerError); if (Boolean((providerError as any)?.toolExecuted)) return reply(req, { error: "A provider failed after a workspace tool ran. Automatic fallback stopped to prevent duplicate actions. Check the task or memory record before retrying." }, 502); } }
+    if (!selectedProvider) return reply(req, { error: "All configured AI providers are unavailable." }, 503);
+    finalText = clip(finalText || "I could not form a response. Please try again.", 20000);
     await saveMessage(threadId, "assistant", finalText);
-    return reply(req, { reply: finalText });
+    return reply(req, { reply: finalText, provider: selectedProvider, fallback_used: selectedProvider !== "OpenAI GPT-4.1 mini" });
   } catch (error) {
     console.error("Claudia workspace error", error);
     return reply(req, { error: "Workspace request failed. Please try again." }, 500);
