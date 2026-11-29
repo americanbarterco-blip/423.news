@@ -250,7 +250,7 @@ def process_one(item):
         try: api("claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
         except Exception as exc:
             if "duplicate" not in str(exc).lower() and "unique" not in str(exc).lower(): raise
-        patch={"status":"researching","lead_id":lead_id,"extracted_title":title,"extracted_text":extracted[:MAX_TEXT],"processing_notes":"Content extracted and added to Claudia's evidence ledger. Independent corroboration is pending."}
+        patch={"status":"researching","lead_id":lead_id,"extracted_title":title,"extracted_text":extracted[:MAX_TEXT],"processed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"processing_notes":"Content extracted and added to Claudia's evidence ledger. Independent corroboration is pending."}
         api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps(patch).encode(),"return=minimal")
         print("Processed intake %s -> lead %s (%s chars)"%(iid,lead_id,len(extracted)))
         return True
