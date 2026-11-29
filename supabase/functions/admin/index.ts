@@ -55,7 +55,12 @@ Deno.serve(async (req) => {
   if (!await valid(b.token)) return j({ error: 'auth' }, 401);
   const tables = (Deno.env.get('ADMIN_TABLES') || DEFAULT_TABLES).split(',').map(s => s.trim()).filter(s => /^[a-z0-9_]+$/.test(s));
   for (const t of ['news_ads', 'news_ad_settings']) if (!tables.includes(t)) tables.push(t);
-  if (a === 'gamehubStats') {\n    const r = await fetch(`${URL_}/rest/v1/rpc/gamehub_admin_stats`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' });\n    if (!r.ok) return j({ error: 'stats' }, 502);\n    return j(await r.json());\n  }\n  if (a === 'tables') return j({ tables });
+  if (a === 'gamehubStats') {
+    const r = await fetch(`${URL_}/rest/v1/rpc/gamehub_admin_stats`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) return j({ error: 'stats' }, 502);
+    return j(await r.json());
+  }
+  if (a === 'tables') return j({ tables });
   if (a === 'change') {
     const nw = String(b.next || '');
     if (nw.length < 10) return j({ error: 'short' }, 400);
@@ -88,7 +93,7 @@ Deno.serve(async (req) => {
     if (!bytes.length || bytes.length > 3 * 1024 * 1024) return j({ error: 'size' }, 400);
     const path = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
     const r = await fetch(`${URL_}/storage/v1/object/news-ads/${path}`, {
-      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': mime, 'x-upsert': 'false' }, body: bytes });
+      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': mime, 'x-upsert': 'false' }, body: new Uint8Array(bytes).buffer });
     return r.ok ? j({ url: `${URL_}/storage/v1/object/public/news-ads/${path}` }) : j({ error: 'upload' }, 400);
   }
   if (a === 'adUploadUrl') { // returns a one-time upload URL so the browser can send a big file (video) straight to storage
@@ -113,10 +118,21 @@ Deno.serve(async (req) => {
   if (a === 'claudiaQueue') {
     const [draftsR, mediaR] = await Promise.all([
       rest('claudia_story_drafts?select=id,lead_id,title,summary,body_markdown,status,verification_status,source_count,author_agent,editor_notes,created_at&order=created_at.desc&limit=100'),
-      rest('claudia_story_media?select=id,lead_id,object_path,media_type,size_bytes,caption,alt_text,credit,source_url,rights_basis,status,created_at&order=created_at.desc&limit=100')
+      rest('claudia_story_media?select=id,lead_id,bucket,object_path,media_type,size_bytes,caption,alt_text,credit,source_url,rights_basis,status,created_at&order=created_at.desc&limit=100')
     ]);
     if (!draftsR.ok || !mediaR.ok) return j({error:'claudia_review_read'},500);
-    return j({drafts:await draftsR.json(),media:await mediaR.json()});
+    const drafts=await draftsR.json(), rawMedia=await mediaR.json();
+    const media=await Promise.all(rawMedia.map(async (item:any)=>{
+      const bucket=String(item.bucket||'claudia-media-staging');
+      const objectPath=String(item.object_path||'').split('/').map(encodeURIComponent).join('/');
+      const signedR=await fetch(URL_+'/storage/v1/object/sign/'+bucket+'/'+objectPath,{method:'POST',
+        headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
+      if(!signedR.ok)return {...item,preview_url:null};
+      const signed=await signedR.json(), path=String(signed.signedURL||signed.signedUrl||'');
+      const preview=path.startsWith('http')?path:path?URL_+'/storage/v1'+path:null;
+      return {...item,preview_url:preview};
+    }));
+    return j({drafts,media});
   }
   if (a === 'claudiaDraftReview') {
     const id=String(b.id||''), status=String(b.status||'');
@@ -129,7 +145,16 @@ Deno.serve(async (req) => {
   if (a === 'claudiaMediaReview') {
     const id=String(b.id||''), status=String(b.status||'');
     if (!/^[0-9a-f-]{36}$/i.test(id) || !['approved','rejected'].includes(status)) return j({error:'review_input'},400);
-    const r=await rest('claudia_story_media?id=eq.'+encodeURIComponent(id)+'&status=eq.staged',{method:'PATCH',body:JSON.stringify({status}),prefer:'return=representation'});
+    const patch:any={status};
+    if(status==='approved'){
+      const rights=String(b.rights_basis||'').trim(), credit=String(b.credit||'').trim(), source=String(b.source_url||'').trim();
+      if(rights.length<30 || !/(own|permission|licen[cs]e|public domain|creative commons|authorized|written consent|work for hire)/i.test(rights))
+        return j({error:'Approval requires a specific ownership, license, or permission statement (at least 30 characters).'},400);
+      if(!credit || credit.length>300) return j({error:'A valid image credit is required.'},400);
+      if(source && !/^https:\/\//i.test(source)) return j({error:'Image source must be an HTTPS URL.'},400);
+      patch.rights_basis=rights.slice(0,500); patch.credit=credit; if(source)patch.source_url=source;
+    }
+    const r=await rest('claudia_story_media?id=eq.'+encodeURIComponent(id)+'&status=eq.staged',{method:'PATCH',body:JSON.stringify(patch),prefer:'return=representation'});
     if (!r.ok) return j({error:'media_review'},400);
     const rows=await r.json(); if(!rows.length) return j({error:'media_not_staged'},409);
     return j({ok:true,media:rows[0]});
@@ -137,7 +162,7 @@ Deno.serve(async (req) => {
   // Spanish editorial workflow. Source material is read-only; only approved translations
   // are exposed to public visitors by the migration's RLS policy.
   const translationSources = ['news_posts', 'events', 'news_headlines'];
-  const contentFor = (table: string, row: any) => table === 'news_posts'
+  const contentFor = (table: string, row: any): Record<string, string> => table === 'news_posts'
     ? { title: row.title || '', body: row.body || '' }
     : table === 'events'
       ? { title: row.title || '', description: row.description || '' }

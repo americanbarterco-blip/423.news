@@ -35,7 +35,7 @@ def safe_url(url):
             for info in socket.getaddrinfo(host,None):
                 addr=ipaddress.ip_address(info[4][0])
                 if not addr.is_global: raise ValueError("DNS resolved to non-public IP")
-        except socket.gaierror: pass
+        except socket.gaierror as exc: raise ValueError("DNS resolution failed; refusing to fetch host") from exc
     return url
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -111,7 +111,7 @@ class PageParser(HTMLParser):
         title=" ".join(self.title_parts).strip() if self.title_parts else self.meta.get("og:title","")
         desc=self.meta.get("og:description") or self.meta.get("description") or self.meta.get("twitter:description","")
         body=" ".join(self.text)
-        body=re.sub(r"\\s+"," ",html.unescape(body))
+        body=re.sub(r"\s+"," ",html.unescape(body))
         return {"title":title[:300],"summary":desc[:1500],"excerpt":body[:5000],"links":self.links}
 
 def tokens(text):
