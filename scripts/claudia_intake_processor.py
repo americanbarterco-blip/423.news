@@ -6,7 +6,7 @@ it never publishes, never grants image rights, and never changes voice services.
 """
 from __future__ import annotations
 import hashlib, html, http.client, ipaddress, json, mimetypes, os, re, socket, ssl
-import tempfile, time, urllib.parse, urllib.request
+import tempfile, time, subprocess, urllib.parse, urllib.request
 from email.message import Message
 from pathlib import Path
 from io import BytesIO
@@ -133,16 +133,24 @@ def extract_bytes(data, mime, filename, source_url=""):
         from pypdf import PdfReader
         reader=PdfReader(BytesIO(data))
         extracted="\n".join(page.extract_text() or "" for page in reader.pages)
-        if not extracted.strip(): raise ValueError("PDF has no extractable text; use OCR or a text-based copy.")
+        if not extracted.strip(): extracted=extract_with_gemini(data, filename or "source.pdf", "application/pdf")
     elif ext==".docx" or mime=="application/vnd.openxmlformats-officedocument.wordprocessingml.document":
         from docx import Document
         doc=Document(BytesIO(data))
         extracted="\n".join(p.text for p in doc.paragraphs)
         extracted += "\n" + "\n".join(" | ".join(c.text for c in row.cells) for table in doc.tables for row in table.rows)
+    elif ext==".doc" or mime=="application/msword":
+        with tempfile.NamedTemporaryFile(suffix=".doc") as f:
+            f.write(data); f.flush()
+            result=subprocess.run(["antiword",f.name],capture_output=True,text=True,timeout=30,check=True)
+            extracted=result.stdout
     elif mime.startswith("text/") or mime in ("application/json","application/xml") or ext in (".txt",".md",".csv",".json",".xml",".log"):
         extracted=data.decode("utf-8-sig","replace")
     elif mime.startswith(("image/","audio/","video/")) or ext in (".jpg",".jpeg",".png",".webp",".gif",".heic",".heif",".mp3",".m4a",".wav",".aac",".ogg",".flac",".mp4",".webm",".mov"):
-        extracted=extract_with_gemini(data, filename or ("source"+ext), mime)
+        if mime.startswith("image/") and not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY")):
+            extracted="Image submitted. OCR is pending because the Gemini vision service is not configured."
+        else:
+            extracted=extract_with_gemini(data, filename or ("source"+ext), mime)
     else:
         raise ValueError("Unsupported source format. Upload PDF, DOCX, text, HTML, image, audio or video.")
     extracted=re.sub(r"\s+"," ",extracted).strip()[:MAX_TEXT]
@@ -164,9 +172,11 @@ def extract_with_gemini(data, filename, mime):
             from claudia_audio_transcribe import transcribe_file
             return transcribe_file(Path(f.name), client=client)
         uploaded=client.files.upload(file=f.name)
+        prompt=("Transcribe the document text faithfully, preserving names, dates, figures, headings and paragraph structure. Do not infer missing text." if mime=="application/pdf" else
+                "Transcribe all readable text in this image faithfully. Preserve names, dates, numbers, labels and line breaks. Do not infer missing text. If no text is legible, say so.")
         response=client.models.generate_content(
             model=os.getenv("CLAUDIA_OCR_MODEL","gemini-2.5-flash"),
-            contents=["Transcribe all readable text in this image faithfully. Preserve names, dates, numbers, labels and line breaks. Do not infer missing text. If no text is legible, say so.", uploaded])
+            contents=[prompt, uploaded])
         text=getattr(response,"text","")
         if not text.strip(): raise RuntimeError("Gemini OCR returned no text.")
         return text.strip()
