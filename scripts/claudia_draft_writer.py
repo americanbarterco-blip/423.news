@@ -340,7 +340,7 @@ def save_intake_review_draft(base,key,lead,classification,evidence,reason,verifi
     row={
         "lead_id":lead_id,"title":str(lead.get("title") or "Submitted source")[:300],
         "slug":"claudia-intake-review-"+str(lead_id),
-        "body_markdown":fallback_draft(lead,evidence,classification)["body_markdown"],
+        "body_markdown":fallback_draft(lead,evidence,classification)["body_markdown"]+source_list(evidence),
         "summary":str(lead.get("summary") or "")[:1600],"status":"needs_review",
         "verification_status":"verified" if checked else "in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
         "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
@@ -386,7 +386,7 @@ def publish_approved_media(base,key,media):
     ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[media["media_type"]]
     public_path="claudia/"+str(media["id"])+"."+ext
     target=base.rstrip("/")+"/storage/v1/object/news-media/"+urllib.parse.quote(public_path,safe="/")
-    upload=urllib.request.Request(target,data=data,headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":media["media_type"],"x-upsert":"false"},method="POST")
+    upload=urllib.request.Request(target,data=data,headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":media["media_type"],"x-upsert":"true"},method="POST")
     with urllib.request.urlopen(upload,timeout=40) as response:
         if response.status not in (200,201):raise RuntimeError("Public image copy failed.")
     api(base,key,"rest/v1/claudia_story_media?id=eq."+urllib.parse.quote(str(media["id"]),safe=""),
