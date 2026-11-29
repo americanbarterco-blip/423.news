@@ -234,12 +234,18 @@ def extract_with_gemini(data, filename, mime):
 
 
 def stage_image(data, mime, filename, lead_id, source_url=""):
+    if mime=="image/tiff" and data:
+        from PIL import Image
+        with Image.open(BytesIO(data)) as original:
+            frame=original.convert("RGB")
+            buffer=BytesIO(); frame.save(buffer,format="JPEG",quality=90,optimize=True)
+            data=buffer.getvalue(); mime="image/jpeg"; filename=Path(filename).stem+".jpg"
     if mime not in ("image/jpeg","image/png","image/webp","image/gif") or not data:
         return False
     digest=hashlib.sha256(data).hexdigest()
     ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[mime]
     prior=api("claudia_story_media?lead_id=eq."+lead_id+"&sha256=eq."+digest+"&select=id&limit=1")
-    if prior:return False
+    if prior:return True
     path="intake/"+lead_id+"/"+hashlib.sha256((digest+filename).encode()).hexdigest()[:24]+"."+ext
     url=BASE+"/storage/v1/object/"+STAGING_BUCKET+"/"+urllib.parse.quote(path,safe="/")
     req=urllib.request.Request(url,data=data,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":mime,"x-upsert":"true"},method="POST")
@@ -252,6 +258,15 @@ def stage_image(data, mime, filename, lead_id, source_url=""):
          "status":"staged"}
     api("claudia_story_media","POST",json.dumps(row).encode(),"return=minimal")
     return True
+
+def mark_image_pending(lead_id, reason):
+    try:
+        rows=api("claudia_story_leads?id=eq."+lead_id+"&select=notes&limit=1")
+        notes=str(rows[0].get("notes") or "") if rows else ""
+        if "CLAUDIA_IMAGE_PENDING" not in notes:
+            api("claudia_story_leads?id=eq."+lead_id,"PATCH",json.dumps({"notes":(notes+"\\nCLAUDIA_IMAGE_PENDING: "+str(reason))[-2000:]}).encode(),"return=minimal")
+    except Exception as exc:
+        print("Could not flag pending image review: %s"%str(exc)[:180])
 
 def process_one(item):
     iid=item["id"]
@@ -284,14 +299,19 @@ def process_one(item):
             }
             created=api("claudia_story_leads","POST",json.dumps(lead).encode(),"return=representation")
             lead_id=created[0]["id"]
-        if mime in ("image/jpeg","image/png","image/webp","image/gif"):
-            try: stage_image(data,mime,filename,lead_id,final_url)
-            except Exception as image_error: print("Submitted image staging deferred: %s"%str(image_error)[:180])
+        if mime.startswith("image/") and mime!="image/svg+xml":
+            try:
+                if not stage_image(data,mime,filename,lead_id,final_url): mark_image_pending(lead_id,"Uploaded image format could not be staged for publication.")
+            except Exception as image_error:
+                mark_image_pending(lead_id,"Uploaded image could not be staged: "+str(image_error)[:180])
+                print("Submitted image staging deferred: %s"%str(image_error)[:180])
         elif image_url and final_url:
             try:
                 image_data,image_mime,image_final=fetch_public(urllib.parse.urljoin(final_url,image_url))
-                stage_image(image_data,image_mime,Path(urllib.parse.urlsplit(image_final).path).name or "source-image",lead_id,image_final)
+                if not stage_image(image_data,image_mime,Path(urllib.parse.urlsplit(image_final).path).name or "source-image",lead_id,image_final):
+                    mark_image_pending(lead_id,"The source preview image format is not supported for staging.")
             except Exception as image_error:
+                mark_image_pending(lead_id,"The source preview image could not be retrieved: "+str(image_error)[:180])
                 print("Image candidate not staged for intake %s: %s"%(iid,str(image_error)[:180]))
         evidence={
             "lead_id":lead_id,"evidence_type":"source","url":final_url or None,
