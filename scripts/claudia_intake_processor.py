@@ -16,7 +16,7 @@ KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 BUCKET = "claudia-story-intake"
 STAGING_BUCKET = "claudia-media-staging"
 MAX_BYTES = 25 * 1024 * 1024
-MAX_TEXT = 30000
+MAX_TEXT = 100000
 UA = "423.news-Claudia-Intake/1.0 (+https://423.news/)"
 
 def api(path, method="GET", body=None, prefer=None, raw=False):
