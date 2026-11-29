@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 import socket, zipfile
 from io import BytesIO
-from scripts.claudia_intake_processor import extract_bytes, resolve_public, guard_archive
+from scripts.claudia_intake_processor import extract_bytes, resolve_public, guard_archive, youtube_url
 
 class ClaudiaIntakeProcessorTests(unittest.TestCase):
     def test_extracts_plain_text(self):
@@ -45,6 +45,12 @@ class ClaudiaIntakeProcessorTests(unittest.TestCase):
             z.writestr("../escape.txt","not safe")
         with self.assertRaises(ValueError):
             guard_archive(archive.getvalue())
+
+
+    def test_youtube_allowlist_is_exact(self):
+        self.assertTrue(youtube_url("https://youtu.be/abc123"))
+        self.assertTrue(youtube_url("https://www.youtube.com/watch?v=abc123"))
+        self.assertFalse(youtube_url("https://youtube.com.evil.example/watch?v=abc123"))
 
 if __name__ == "__main__":
     unittest.main()
