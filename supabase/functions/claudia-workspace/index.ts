@@ -66,6 +66,33 @@ const tools = [
   { name: "create_task", description: "Add a research, verification, draft, media-review, or coverage-audit task to the existing Claudia task queue. This only queues work.", input_schema: { type: "object", properties: { title: { type: "string" }, details: { type: "string" }, task_type: { type: "string", enum: ["research_lead", "verify", "draft", "media_review", "coverage_audit"] }, priority: { type: "integer", minimum: 0, maximum: 100 } }, required: ["title", "details"] } },
   { name: "request_admin_action", description: "Stage a site/admin change request for approval. Never directly publish, delete, change settings, or deploy code.", input_schema: { type: "object", properties: { summary: { type: "string" }, details: { type: "string" }, action_type: { type: "string" } }, required: ["summary", "details"] } }
 ];
+async function runOpenAICompatible(endpoint: string, apiKey: string, model: string, systemText: string, messages: any[], openAITools: any[]) {
+  const conversation: any[] = [{ role: "system", content: systemText }, ...messages]; let finalText = ""; let toolExecuted = false;
+  for (let step = 0; step < 4; step++) {
+    const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json", "authorization": "Bearer " + apiKey }, signal: AbortSignal.timeout(25000), body: JSON.stringify({ model, max_completion_tokens: 1400, messages: conversation, tools: openAITools, tool_choice: "auto" }) });
+    if (!response.ok) { const err = new Error("Provider HTTP " + response.status); (err as any).toolExecuted = toolExecuted; throw err; }
+    const result = await response.json(), assistant = result.choices?.[0]?.message;
+    if (!assistant) { const err = new Error("Provider returned an empty response."); (err as any).toolExecuted = toolExecuted; throw err; }
+    const calls = assistant.tool_calls || []; if (!calls.length) { finalText = assistant.content || ""; break; } conversation.push(assistant);
+    for (const call of calls) { let input: Record<string, unknown> = {}; try { input = JSON.parse(call.function?.arguments || "{}"); } catch {} toolExecuted = true; const outcome = await toolCall(call.function?.name || "", input); conversation.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(outcome) }); }
+    if (step === 3) finalText = assistant.content || "I completed the allowed tool steps. Ask me for the result if it is not shown.";
+  }
+  if (!finalText.trim()) { const err = new Error("Provider returned no text."); (err as any).toolExecuted = toolExecuted; throw err; } return finalText;
+}
+function geminiSchema(schema: any): any { if (!schema || typeof schema !== "object") return { type: "OBJECT", properties: {} }; const out: any = {}; if (schema.type) out.type = String(schema.type).toUpperCase(); if (schema.description) out.description = schema.description; if (schema.enum) out.enum = schema.enum; if (schema.required) out.required = schema.required; if (schema.properties) { out.properties = {}; for (const [key, value] of Object.entries(schema.properties)) out.properties[key] = geminiSchema(value); } if (schema.items) out.items = geminiSchema(schema.items); return out; }
+async function runGemini(apiKey: string, systemText: string, messages: any[], toolDefs: any[]) {
+  const contents: any[] = messages.map((m: any) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "") }] }));
+  const declarations = toolDefs.map((t: any) => ({ name: t.name, description: t.description, parameters: geminiSchema(t.input_schema) })); let toolExecuted = false, finalText = "";
+  for (let step = 0; step < 4; step++) {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(25000), body: JSON.stringify({ systemInstruction: { parts: [{ text: systemText }] }, contents, tools: [{ functionDeclarations: declarations }], toolConfig: { functionCallingConfig: { mode: "AUTO" } }, generationConfig: { maxOutputTokens: 1400 } }) });
+    if (!response.ok) { const err = new Error("Gemini HTTP " + response.status); (err as any).toolExecuted = toolExecuted; throw err; }
+    const result = await response.json(), parts = result.candidates?.[0]?.content?.parts || [], calls = parts.filter((p: any) => p.functionCall?.name), textOut = parts.filter((p: any) => typeof p.text === "string").map((p: any) => p.text).join("\n");
+    if (!calls.length) { finalText = textOut; break; } contents.push({ role: "model", parts }); const responses = [];
+    for (const part of calls) { toolExecuted = true; const call = part.functionCall; responses.push({ functionResponse: { name: call.name, response: await toolCall(call.name, call.args || {}) } }); } contents.push({ role: "user", parts: responses });
+    if (step === 3) finalText = textOut || "I completed the allowed tool steps. Ask me for the result if it is not shown.";
+  }
+  if (!finalText.trim()) { const err = new Error("Gemini returned no text."); (err as any).toolExecuted = toolExecuted; throw err; } return finalText;
+}
 const SYSTEM = `You are Claudia Green, the unified AI assistant and digital newsroom aide for 423.news. You are transparent that you are an AI. This workspace connects chat, saved context, project memory, research tasks, and a controlled admin approval queue.
 
 Be helpful, candid, and action-oriented. Do not claim you executed work that you did not. You can save persistent memories, queue supported research tasks, and stage admin requests; these tools are narrow and never publish or deploy. Ask for confirmation before storing sensitive personal details. Do not store secrets, keys, passwords, or tokens.
@@ -176,29 +203,23 @@ Deno.serve(async (req) => {
     const memoryText = (memory || []).map((m: any) => `[${m.kind} / ${m.project}] ${m.content}`).join("\n");
     const msgs: any[] = [...(prior || []).reverse().map((m: any) => ({ role: m.role, content: m.content }))];
     msgs.push({ role: "user", content: "Workspace context (files/prompt/task scratchpad):\n" + context + "\n\nUser request:\n" + message });
-    const providerKey = Deno.env.get("ANTHROPIC_API_KEY") || "";
-    if (!providerKey) return reply(req, { error: "AI secret not configured. Admin must add ANTHROPIC_API_KEY to Supabase Edge Function secrets." }, 503);
     await saveMessage(threadId, "user", message);
+    const openAITools = tools.map((tool: any) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }));
+    const systemText = SYSTEM + "\n\nRelevant saved memory:\n" + memoryText;
     let finalText = "";
-    for (let step = 0; step < 4; step++) {
-      const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": providerKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "false" }, body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 1400, system: SYSTEM + "\n\nRelevant saved memory:\n" + memoryText, messages: msgs, tools }) });
-      if (response.status === 401 || response.status === 403) return reply(req, { error: "AI provider key is missing or rejected. Chat backend is safely stopped." }, 503);
-      if (!response.ok) return reply(req, { error: "AI provider request failed (" + response.status + ")." }, 502);
-      const result = await response.json();
-      const blocks = result.content || [];
-      const textOut = blocks.filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n");
-      const calls = blocks.filter((b: any) => b.type === "tool_use");
-      if (!calls.length) { finalText = textOut; break; }
-      msgs.push({ role: "assistant", content: blocks });
-      for (const call of calls) {
-        const outcome = await toolCall(call.name, call.input || {});
-        msgs.push({ role: "user", content: [{ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(outcome) }] });
-      }
-      if (step === 3) finalText = textOut || "I completed the allowed tool steps. Ask me for the result if it isn't shown.";
-    }
-    finalText = clip(finalText || "I couldn't form a response. Please try again.", 20000);
+    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "";
+    const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "", cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || Deno.env.get("CLOUDFLARE_AUTH_TOKEN") || "";
+    const providers: Array<{ name: string; run: () => Promise<string> }> = [];
+    if (openAIKey) providers.push({ name: "OpenAI GPT-4.1 mini", run: () => runOpenAICompatible("https://api.openai.com/v1/chat/completions", openAIKey, "gpt-4.1-mini", systemText, msgs, openAITools) });
+    if (geminiKey) providers.push({ name: "Google Gemini 2.5 Flash", run: () => runGemini(geminiKey, systemText, msgs, tools) });
+    if (cloudflareAccount && cloudflareToken) providers.push({ name: "Cloudflare GLM-4.7-Flash", run: () => runOpenAICompatible("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cloudflareAccount) + "/ai/v1/chat/completions", cloudflareToken, "@cf/zai-org/glm-4.7-flash", systemText, msgs, openAITools) });
+    if (!providers.length) return reply(req, { error: "No AI providers are configured. Configure OpenAI, Gemini, or Cloudflare Workers AI secrets for Claudia." }, 503);
+    let selectedProvider = "";
+    for (const provider of providers) { try { finalText = await provider.run(); selectedProvider = provider.name; break; } catch (providerError) { console.error("Claudia provider failed:", provider.name, providerError); if (Boolean((providerError as any)?.toolExecuted)) return reply(req, { error: "A provider failed after a workspace tool ran. Automatic fallback stopped to prevent duplicate actions. Check the task or memory record before retrying." }, 502); } }
+    if (!selectedProvider) return reply(req, { error: "All configured AI providers are unavailable." }, 503);
+    finalText = clip(finalText || "I could not form a response. Please try again.", 20000);
     await saveMessage(threadId, "assistant", finalText);
-    return reply(req, { reply: finalText });
+    return reply(req, { reply: finalText, provider: selectedProvider, fallback_used: selectedProvider !== "OpenAI GPT-4.1 mini" });
   } catch (error) {
     console.error("Claudia workspace error", error);
     return reply(req, { error: "Workspace request failed. Please try again." }, 500);
