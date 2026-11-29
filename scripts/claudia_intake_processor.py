@@ -290,6 +290,25 @@ def mark_image_pending(lead_id, reason):
     except Exception as exc:
         raise RuntimeError("Could not record the required image-rights review gate.") from exc
 
+def youtube_url(url):
+    host=(urllib.parse.urlsplit(url).hostname or "").lower()
+    return host in ("youtube.com","www.youtube.com","m.youtube.com","youtu.be","youtube-nocookie.com","www.youtube-nocookie.com")
+
+def transcribe_youtube(url):
+    if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY")):
+        raise RuntimeError("Gemini API key is required to transcribe a submitted YouTube video.")
+    with tempfile.TemporaryDirectory(prefix="claudia-youtube-intake-") as td:
+        target=str(Path(td)/"audio.%(ext)s")
+        command=["yt-dlp","--no-playlist","--max-filesize","25M","--match-filter","duration <= 1800",
+                 "--format","bestaudio/best","--extract-audio","--audio-format","mp3","--audio-quality","5",
+                 "--output",target,url]
+        subprocess.run(command,check=True,timeout=240,capture_output=True,text=True)
+        files=list(Path(td).glob("audio.*"))
+        if not files:raise RuntimeError("YouTube audio extraction returned no media file.")
+        media=files[0]
+        if media.stat().st_size>MAX_BYTES:raise ValueError("YouTube audio exceeds the 25 MB transcription cap.")
+        return extract_with_gemini(media.read_bytes(),media.name,"audio/mpeg")
+
 def process_one(item):
     iid=item["id"]
     api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps({"status":"extracting","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"processing_notes":"Extracting source content; no publication action is permitted."}).encode(),"return=minimal")
@@ -297,6 +316,15 @@ def process_one(item):
         if item["intake_kind"]=="url":
             data,mime,final_url=fetch_public(item["source_url"])
             filename=Path(urllib.parse.urlsplit(final_url).path).name or "web-source"
+            if youtube_url(final_url):
+                title,summary,page_text,image_url=html_text(data)
+                transcript=transcribe_youtube(final_url)
+                extracted=("VIDEO PAGE DETAILS: "+page_text+"\\n\\nVIDEO TRANSCRIPT: "+transcript)[:MAX_TEXT]
+                if not title:title="YouTube video submitted to Claudia"
+                if not summary:summary=page_text[:1500]
+                mime="video/mp4"
+            else:
+                title=summary=extracted=image_url=None
         else:
             data,mime=storage_download(BUCKET,item["object_path"])
             if len(data)!=int(item.get("size_bytes") or -1): raise ValueError("Stored object size does not match the authorized upload.")
@@ -306,7 +334,8 @@ def process_one(item):
             filename=item.get("original_name") or "uploaded-source"
             mime=item.get("media_type") or mime
         if len(data)>MAX_BYTES: raise ValueError("Source exceeds the processing size limit.")
-        title,summary,extracted,image_url=extract_bytes(data,mime,filename,final_url)
+        if item["intake_kind"]!="url" or not youtube_url(final_url):
+            title,summary,extracted,image_url=extract_bytes(data,mime,filename,final_url)
         fingerprint=hashlib.sha256(("claudia-intake:"+iid).encode()).hexdigest()
         canonical=final_url or "https://423.news/claudia-intake/"+iid
         existing=api("claudia_story_leads?fingerprint=eq."+fingerprint+"&select=id&limit=1")
