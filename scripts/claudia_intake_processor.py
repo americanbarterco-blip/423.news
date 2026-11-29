@@ -71,7 +71,8 @@ def fetch_public(url):
         ip = resolve_public(host, port)
         conn = PinnedHTTPS(host, port, ip, timeout=18)
         target = urllib.parse.urlunsplit(("", "", p.path or "/", p.query, ""))
-        conn.request("GET", target, headers={"Host": host, "User-Agent": UA, "Accept": "text/html,application/pdf,text/plain,image/*,audio/*,video/*"})
+        host_header=host if port==443 else host+":"+str(port)
+        conn.request("GET", target, headers={"Host": host_header, "User-Agent": UA, "Accept": "text/html,application/pdf,text/plain,image/*,audio/*,video/*"})
         response = conn.getresponse()
         if response.status in (301, 302, 303, 307, 308):
             location = response.getheader("Location")
@@ -187,9 +188,11 @@ def stage_image(data, mime, filename, lead_id, source_url=""):
         return False
     digest=hashlib.sha256(data).hexdigest()
     ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[mime]
+    prior=api("claudia_story_media?lead_id=eq."+lead_id+"&sha256=eq."+digest+"&select=id&limit=1")
+    if prior:return False
     path="intake/"+lead_id+"/"+hashlib.sha256((digest+filename).encode()).hexdigest()[:24]+"."+ext
     url=BASE+"/storage/v1/object/"+STAGING_BUCKET+"/"+urllib.parse.quote(path,safe="/")
-    req=urllib.request.Request(url,data=data,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":mime,"x-upsert":"false"},method="POST")
+    req=urllib.request.Request(url,data=data,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":mime,"x-upsert":"true"},method="POST")
     with urllib.request.urlopen(req,timeout=45) as response:
         if response.status not in (200,201): raise RuntimeError("Could not stage source image.")
     row={"lead_id":lead_id,"bucket":STAGING_BUCKET,"object_path":path,"media_type":mime,"size_bytes":len(data),
@@ -215,21 +218,22 @@ def process_one(item):
         if len(data)>MAX_BYTES: raise ValueError("Source exceeds the processing size limit.")
         title,summary,extracted,image_url=extract_bytes(data,mime,filename,final_url)
         fingerprint=hashlib.sha256(("claudia-intake:"+iid).encode()).hexdigest()
-        canonical=final_url or "https://423.news/"
+        canonical=final_url or "https://423.news/claudia-intake/"+iid
         existing=api("claudia_story_leads?fingerprint=eq."+fingerprint+"&select=id&limit=1")
         if existing:
             lead_id=existing[0]["id"]
         else:
             lead={
                 "fingerprint":fingerprint,"title":title,"url":canonical,"summary":summary[:1600],
-                "source_name":urllib.parse.urlsplit(final_url).hostname if final_url else "Administrator-submitted file: "+filename,
-                "source_url":final_url or "https://423.news/","source_type":"video" if mime.startswith(("audio/","video/")) else "web",
+                "source_name":(urllib.parse.urlsplit(final_url).hostname if final_url else "Administrator-submitted file: "+filename)[:200],
+                "source_url":final_url or canonical,"source_type":"video" if mime.startswith(("audio/","video/")) else "web",
                 "status":"researching","notes":"CLAUDIA_INTAKE:"+iid+"; extracted source content; requires independent corroboration and image-rights review."
             }
             created=api("claudia_story_leads","POST",json.dumps(lead).encode(),"return=representation")
             lead_id=created[0]["id"]
         if mime in ("image/jpeg","image/png","image/webp","image/gif"):
-            stage_image(data,mime,filename,lead_id,final_url)
+            try: stage_image(data,mime,filename,lead_id,final_url)
+            except Exception as image_error: print("Submitted image staging deferred: %s"%str(image_error)[:180])
         elif image_url and final_url:
             try:
                 image_data,image_mime,image_final=fetch_public(urllib.parse.urljoin(final_url,image_url))
@@ -242,14 +246,14 @@ def process_one(item):
             "excerpt":extracted[:MAX_TEXT],
             "reliability_notes":"Administrator-submitted source material. Treat as unverified; corroborate material claims independently."
         }
-        api("claudia_story_evidence","POST",json.dumps(evidence).encode(),"return=minimal")
+        api("claudia_story_evidence?on_conflict=lead_id,evidence_type,url","POST",json.dumps(evidence).encode(),"resolution=merge-duplicates,return=minimal")
         task={
             "lead_id":lead_id,"task_type":"research_lead","title":title[:300],"priority":75,"status":"queued",
             "result":{"lead_url":canonical,"summary":summary,"origin":"claudia_story_intake","intake_id":iid,"submitted_source_url":final_url,"extracted_text":extracted[:MAX_TEXT]}
         }
-        try: api("claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
-        except Exception as exc:
-            if "duplicate" not in str(exc).lower() and "unique" not in str(exc).lower(): raise
+        prior_task=api("claudia_research_tasks?lead_id=eq."+lead_id+"&task_type=eq.research_lead&select=id&limit=1")
+        if not prior_task:
+            api("claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
         patch={"status":"researching","lead_id":lead_id,"extracted_title":title,"extracted_text":extracted[:MAX_TEXT],"processed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"processing_notes":"Content extracted and added to Claudia's evidence ledger. Independent corroboration is pending."}
         api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps(patch).encode(),"return=minimal")
         print("Processed intake %s -> lead %s (%s chars)"%(iid,lead_id,len(extracted)))
