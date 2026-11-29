@@ -409,7 +409,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     except Exception as exc:
         print("Evidence lookup unavailable for lead %s; publishing attributed intake brief: %s"%(lead_id,str(exc)[:180]))
         evidence=[]
-    if not evidence:
+    if not evidence and not intake:
         source_url=str(lead.get("url") or "").strip()
         source_name=str(lead.get("source_name") or "Incoming source").strip()
         summary=str(lead.get("summary") or "").strip()
