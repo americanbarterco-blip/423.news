@@ -109,8 +109,11 @@ def html_text(data):
             a=dict(attrs)
             if tag=="title": self.title=True
             if tag in ("script","style","noscript","svg"): self.skip+=1
-            if tag=="meta" and (a.get("property") in ("og:title","og:description","og:image") or a.get("name") in ("description","twitter:description")):
+            if tag=="meta" and (a.get("property") in ("og:title","og:description","og:image") or a.get("name") in ("description","twitter:description","twitter:image")):
                 self.meta[a.get("property") or a.get("name")]=a.get("content","")
+            if tag=="img" and not self.meta.get("og:image"):
+                candidate=a.get("src") or a.get("data-src") or ""
+                if candidate:self.meta["og:image"]=candidate
         def handle_endtag(self, tag):
             if tag=="title": self.title=False
             if tag in ("script","style","noscript","svg") and self.skip: self.skip-=1
