@@ -305,6 +305,8 @@ def process_one(item):
             except Exception as image_error:
                 mark_image_pending(lead_id,"Uploaded image could not be staged: "+str(image_error)[:180])
                 print("Submitted image staging deferred: %s"%str(image_error)[:180])
+        elif mime=="image/svg+xml":
+            mark_image_pending(lead_id,"SVG source image needs a supported raster version before publication.")
         elif image_url and final_url:
             try:
                 image_data,image_mime,image_final=fetch_public(urllib.parse.urljoin(final_url,image_url))
