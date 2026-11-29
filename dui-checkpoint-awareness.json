@@ -1,8 +1,12 @@
 {
-  "updated": "2026-11-29T13:21:45.662860+00:00",
+  "updated": "2026-11-29T22:40:08.156716+00:00",
   "source": "Tennessee Highway Patrol monthly checkpoint bulletins",
   "scope": "Statewide monthly count; no checkpoint dates or locations",
   "months": [
+    {
+      "month": "2026-10",
+      "announced_count": 25
+    },
     {
       "month": "2026-11",
       "announced_count": 25
