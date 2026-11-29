@@ -59,7 +59,8 @@ Deno.serve(async (req) => {
     const r = await fetch(`${URL_}/rest/v1/rpc/gamehub_admin_stats`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' });
     if (!r.ok) return j({ error: 'stats' }, 502);
     return j(await r.json());
-  }\n  if (a === 'tables') return j({ tables });
+  }
+  if (a === 'tables') return j({ tables });
   if (a === 'change') {
     const nw = String(b.next || '');
     if (nw.length < 10) return j({ error: 'short' }, 400);
