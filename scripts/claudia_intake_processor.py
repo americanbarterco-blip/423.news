@@ -255,7 +255,7 @@ def stage_image(data, mime, filename, lead_id, source_url=""):
 
 def process_one(item):
     iid=item["id"]
-    api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps({"status":"extracting","processing_notes":"Extracting source content; no publication action is permitted."}).encode(),"return=minimal")
+    api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps({"status":"extracting","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"processing_notes":"Extracting source content; no publication action is permitted."}).encode(),"return=minimal")
     try:
         if item["intake_kind"]=="url":
             data,mime,final_url=fetch_public(item["source_url"])
@@ -305,12 +305,13 @@ def process_one(item):
         if not prior_task:
             api("claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
         patch={"status":"researching","lead_id":lead_id,"extracted_title":title,"extracted_text":extracted[:MAX_TEXT],"processed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"processing_notes":"Content extracted and added to Claudia's evidence ledger. Independent corroboration is pending."}
+        patch["updated_at"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
         api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps(patch).encode(),"return=minimal")
         print("Processed intake %s -> lead %s (%s chars)"%(iid,lead_id,len(extracted)))
         return True
     except Exception as exc:
         message=(type(exc).__name__+": "+str(exc))[:1200]
-        api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps({"status":"failed","processing_notes":"Processing failed: "+message}).encode(),"return=minimal")
+        api("claudia_story_intake?id=eq."+iid,"PATCH",json.dumps({"status":"failed","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"processing_notes":"Processing failed: "+message}).encode(),"return=minimal")
         print("Intake %s failed: %s"%(iid,message))
         return False
 
@@ -318,7 +319,12 @@ def main():
     if not BASE or not KEY:
         print("Intake processor skipped: Supabase credentials are unavailable."); return 0
     rows=api("claudia_story_intake?status=eq.queued&select=*&order=created_at.asc&limit=4")
-    print("Queued administrator submissions: %d"%len(rows))
+    stale_before=urllib.parse.quote(time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(time.time()-1800)),safe="")
+    stale=api("claudia_story_intake?status=eq.extracting&updated_at=lt."+stale_before+"&select=*&order=updated_at.asc&limit=4")
+    seen={row["id"] for row in rows}
+    rows.extend(row for row in stale if row["id"] not in seen)
+    rows=rows[:4]
+    print("Queued or stale administrator submissions: %d"%len(rows))
     failed=0
     for row in rows:
         if not process_one(row): failed+=1
