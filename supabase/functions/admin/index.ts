@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     if (!bytes.length || bytes.length > 3 * 1024 * 1024) return j({ error: 'size' }, 400);
     const path = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
     const r = await fetch(`${URL_}/storage/v1/object/news-ads/${path}`, {
-      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': mime, 'x-upsert': 'false' }, body: bytes });
+      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': mime, 'x-upsert': 'false' }, body: new Uint8Array(bytes).buffer });
     return r.ok ? j({ url: `${URL_}/storage/v1/object/public/news-ads/${path}` }) : j({ error: 'upload' }, 400);
   }
   if (a === 'adUploadUrl') { // returns a one-time upload URL so the browser can send a big file (video) straight to storage
@@ -123,8 +123,14 @@ Deno.serve(async (req) => {
     if (!draftsR.ok || !mediaR.ok) return j({error:'claudia_review_read'},500);
     const drafts=await draftsR.json(), rawMedia=await mediaR.json();
     const media=await Promise.all(rawMedia.map(async (item:any)=>{
-      const {data}=await DB.storage.from(item.bucket||'claudia-media-staging').createSignedUrl(item.object_path,600);
-      return {...item,preview_url:data?.signedUrl||null};
+      const bucket=String(item.bucket||'claudia-media-staging');
+      const objectPath=String(item.object_path||'').split('/').map(encodeURIComponent).join('/');
+      const signedR=await fetch(URL_+'/storage/v1/object/sign/'+bucket+'/'+objectPath,{method:'POST',
+        headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
+      if(!signedR.ok)return {...item,preview_url:null};
+      const signed=await signedR.json(), path=String(signed.signedURL||signed.signedUrl||'');
+      const preview=path.startsWith('http')?path:path?URL_+'/storage/v1'+path:null;
+      return {...item,preview_url:preview};
     }));
     return j({drafts,media});
   }
@@ -156,7 +162,7 @@ Deno.serve(async (req) => {
   // Spanish editorial workflow. Source material is read-only; only approved translations
   // are exposed to public visitors by the migration's RLS policy.
   const translationSources = ['news_posts', 'events', 'news_headlines'];
-  const contentFor = (table: string, row: any) => table === 'news_posts'
+  const contentFor = (table: string, row: any): Record<string, string> => table === 'news_posts'
     ? { title: row.title || '', body: row.body || '' }
     : table === 'events'
       ? { title: row.title || '', description: row.description || '' }
