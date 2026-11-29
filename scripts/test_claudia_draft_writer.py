@@ -143,5 +143,30 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         mocked_api.return_value=(200,json.dumps([{"id":1},{"id":2}]))
         self.assertEqual(verification_attempts("db","key"),2)
 
+
+    def test_intake_leads_are_explicitly_marked(self):
+        from scripts.claudia_draft_writer import is_intake_lead
+        self.assertTrue(is_intake_lead({"notes":"CLAUDIA_INTAKE:abc"}))
+        self.assertFalse(is_intake_lead({"notes":"ordinary discovery lead"}))
+
+    @patch("scripts.claudia_draft_writer.api")
+    def test_unverified_intake_is_saved_for_review_not_published(self, mocked_api):
+        from scripts.claudia_draft_writer import process_lead
+        mocked_api.side_effect=[
+            (200,"[]"), (200,"[]"), (200,"[]"), (201,"[]"), (204,"")
+        ]
+        lead={"id":"intake-1","title":"Submitted local report","summary":"Details from a submitted file.","url":"https://423.news/","source_name":"Administrator upload","notes":"CLAUDIA_INTAKE:source-1"}
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
+        self.assertFalse(result)
+        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST" for call in mocked_api.call_args_list))
+        review_insert=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST"]
+        self.assertEqual(len(review_insert),1)
+        self.assertEqual(json.loads(review_insert[0].args[4].decode())["status"],"needs_review")
+
+    def test_unapproved_image_cannot_be_copied_to_public_bucket(self):
+        from scripts.claudia_draft_writer import publish_approved_media
+        with self.assertRaises(ValueError):
+            publish_approved_media("https://db.example","service-key",{"status":"staged","rights_basis":"UNVERIFIED","media_type":"image/jpeg"})
+
 if __name__=="__main__":
     unittest.main()
