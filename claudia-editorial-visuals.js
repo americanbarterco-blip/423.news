@@ -21,6 +21,7 @@
     '.cg-editorial-small-image{width:64px;height:64px;flex:none;border-radius:10px}',
     '.cg-editorial-figure img{background:#0b1927}',
     '.incident .cg-editorial-figure figcaption{display:none}',
+    '.cg-wire-caption{grid-column:2;color:#91a8bd;font:9px/1.3 system-ui,sans-serif;margin-top:-2px}',
     '.incident .cg-editorial-wire-image{width:58px;height:58px}',
     '.cg-editorial-figure.cg-editorial-wire-image{border-radius:11px}',
     '.ph.cg-editorial-ready{padding:0!important;overflow:hidden;display:block!important;background:#0b1927!important}',
@@ -112,6 +113,13 @@
       var art = el.querySelector('.incident-art');
       if (art) art.replaceWith(image);
       else el.insertBefore(image, el.firstChild);
+      var detail = el.querySelector('.area,.agency');
+      if (detail && !el.querySelector('.cg-wire-caption')) {
+        var note = document.createElement('small');
+        note.className = 'cg-wire-caption';
+        note.textContent = CAPTION;
+        (detail.classList.contains('area') ? detail : detail.parentNode).appendChild(note);
+      }
     } else {
       var content = el.querySelector('.npad,.pad,.content,.card-body');
       if (content) content.insertBefore(image, content.firstChild);
