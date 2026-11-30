@@ -1,0 +1,150 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+// 423.news utility outage watcher. Scheduled every five minutes by pg_cron.
+// ODIN is the only automatic electric-outage source used here; only participating
+// utilities report, and the public endpoint is county-level. Never infer "normal"
+// from an empty feed. Water utilities are not auto-scraped: no stable, licensed
+// common feed has been verified for the 423 providers.
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+const COUNTY: Record<string, string> = {
+  "47011": "Bradley", "47139": "Polk", "47065": "Hamilton", "47107": "McMinn",
+  "47121": "Meigs", "47143": "Rhea", "47061": "Grundy", "47115": "Marion"
+};
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+});
+async function cfg(key: string): Promise<string | null> {
+  const { data, error } = await admin.from("news_push_config").select("v").eq("k", key).maybeSingle();
+  if (error) throw error;
+  return data?.v ?? null;
+}
+function fips(value: unknown): string {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  if (digits.length === 6 && digits.startsWith("0")) return digits.slice(1);
+  return digits.length >= 5 ? digits.slice(-5) : "";
+}
+function utilityNames(row: any): string[] {
+  const names = Array.isArray(row?.names) ? row.names : [];
+  return names.map((n: any) => String(n?.UtilityName ?? n?.utilityName ?? n?.name ?? n?.value ?? n?.Name?.name ?? "").trim())
+    .filter(Boolean).map((s: string) => s.slice(0, 100));
+}
+async function fetchJson(url: string) {
+  const response = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "423.news Utility Watch (https://423.news)" },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error("ODIN " + response.status + " at " + new URL(url).pathname);
+  return await response.json();
+}
+async function stableId(row: any, county: string): Promise<string> {
+  const raw = String(row?.mRID ?? row?.mrid ?? row?.id ?? "").trim();
+  if (raw) return "odin:" + raw.slice(0, 180);
+  const key = [county, row?.reportedStartTime, row?.metersAffected, utilityNames(row).join(",")].join("|");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return "odin:" + [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const supplied = req.headers.get("x-push-secret") ?? "";
+  const secret = await cfg("shared_secret");
+  if (!secret || supplied !== secret) return json({ error: "not_allowed" }, 403);
+  const dry = new URL(req.url).searchParams.has("dry");
+  try {
+    const [payload, statusPayload] = await Promise.all([
+      fetchJson("https://odin.ornl.gov/odi?format=JSON"),
+      fetchJson("https://odin.ornl.gov/odi/status")
+    ]);
+    if (!payload || !Array.isArray(payload.outage)) throw new Error("ODIN outage schema changed; no alerts sent");
+    const statusRows = Array.isArray(statusPayload) ? statusPayload :
+      Array.isArray(statusPayload?.status) ? statusPayload.status :
+      Array.isArray(statusPayload?.utilities) ? statusPayload.utilities : null;
+    if (!statusRows) throw new Error("ODIN status schema changed; no alerts sent");
+    const now = Date.now();
+    const events: any[] = [];
+    let stale = 0, ignored = 0;
+    for (const row of payload.outage) {
+      if (!row || typeof row !== "object") { ignored++; continue; }
+      const code = fips(row.communityDescriptor);
+      const county = COUNTY[code];
+      const meters = Number(row.metersAffected);
+      if (!county || !Number.isFinite(meters) || meters <= 0) { ignored++; continue; }
+      const start = Date.parse(String(row.reportedStartTime ?? ""));
+      const ertObj = row.estimatedRestorationTime && typeof row.estimatedRestorationTime === "object"
+        ? row.estimatedRestorationTime : {};
+      const ertRaw = String(ertObj.ert ?? "");
+      const ert = Date.parse(ertRaw);
+      if ((Number.isFinite(start) && start < now - 7 * 86400000) ||
+          (Number.isFinite(ert) && ert < now - 86400000) ||
+          (ertRaw && Number.isFinite(ert) && new Date(ert).getUTCFullYear() < 2000)) {
+        stale++; continue;
+      }
+      events.push({
+        id: await stableId(row, county), fips: code, county, meters,
+        start: Number.isFinite(start) ? new Date(start).toISOString() : null,
+        utilities: utilityNames(row)
+      });
+    }
+    const ids = [...new Set(events.map(e => e.id))];
+    let existing = new Set<string>();
+    if (ids.length) {
+      const { data, error } = await admin.from("news_weather_alerts_sent").select("id").in("id", ids);
+      if (error) throw error;
+      existing = new Set((data ?? []).map((r: any) => String(r.id)));
+    }
+    const fresh = events.filter(e => !existing.has(e.id));
+    if (dry) return json({
+      source: "ODIN /odi and /odi/status", source_available: true,
+      reporting_utility_rows: statusRows.length, active_target_events: events.length,
+      new_events: fresh.map(e => ({ county: e.county, meters: e.meters, utilities: e.utilities })),
+      stale_events_ignored: stale, out_of_area_or_invalid_ignored: ignored,
+      sends_nothing: true
+    });
+    const grouped = new Map<string, any[]>();
+    for (const e of fresh) {
+      const list = grouped.get(e.county) ?? [];
+      list.push(e); grouped.set(e.county, list);
+    }
+    const sentResults: any[] = [];
+    for (const [county, list] of grouped) {
+      const meters = list.reduce((sum, e) => sum + e.meters, 0);
+      const utilities = [...new Set(list.flatMap(e => e.utilities))];
+      const slug = county.toLowerCase();
+      const response = await fetch(SUPABASE_URL + "/functions/v1/push-send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-push-secret": secret },
+        body: JSON.stringify({
+          title: "⚡ Power outage reported — " + county + " County",
+          body: "ODIN reports " + meters.toLocaleString("en-US") + " meters affected across " + list.length +
+            " outage report(s)." + (utilities.length ? " Utilities: " + utilities.join(", ") + "." : "") +
+            " County-level data; check your utility for address-specific status.",
+          url: "utility-watch.html", tag: "utility-" + slug,
+          topics: ["utility:all", "utility:" + slug]
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const delivery = await response.json().catch(() => ({}));
+      if (!response.ok || delivery.error) throw new Error("Push delivery failed for " + county + ": " + (delivery.error || response.status));
+      sentResults.push({ county, ...delivery });
+      // Record only after the push service accepts the delivery request. This avoids
+      // losing the first alert permanently if the push function is unavailable.
+      const records = list.map(e => ({ id: e.id, event: "power_outage", area: county }));
+      const { error } = await admin.from("news_weather_alerts_sent").upsert(records, { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw error;
+    }
+    return json({
+      source: "ODIN", source_available: true, reporting_utility_rows: statusRows.length,
+      active_target_events: events.length, new_events: fresh.length, county_notifications: sentResults,
+      stale_events_ignored: stale, out_of_area_or_invalid_ignored: ignored,
+      note: "No ODIN event means no participating-utility report; it does not mean the county has normal service."
+    });
+  } catch (error) {
+    return json({
+      source: "ODIN", source_available: false,
+      error: String(error?.message ?? error),
+      note: "No notifications were sent for this failed check. Missing data is not normal-service confirmation."
+    }, 502);
+  }
+});
