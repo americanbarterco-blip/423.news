@@ -112,6 +112,38 @@ Deno.serve(async (req) => {
   if (!/^[0-9a-f-]{36}$/i.test(threadId)) return reply(req, { error: "Invalid conversation ID." }, 400);
   try {
     await ensureThread(threadId, String(body.title || "Claudia conversation"));
+    if (action === "library_file_prepare") {
+      const category = clip(body.category, 40).toLowerCase();
+      const name = clip(body.file_name, 180);
+      const mime = clip(body.media_type, 80).toLowerCase();
+      const size = Number(body.size_bytes);
+      const categories = new Set(["law","fire","ems","weather","outdoors","government","politics","sports","food","business","education","health","events","transportation","community","agriculture","real_estate","technology","branding","general"]);
+      if (!categories.has(category) || !/^set_[bc]_[a-z0-9_-]+\\.jpg$/i.test(name) || mime !== "image/jpeg" || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
+        return reply(req, { error: "Invalid library image. Choose a categorized JPG under 10 MB." }, 400);
+      }
+      const bucket = "claudia-editorial-library";
+      const { error: bucketError } = await DB.storage.createBucket(bucket, { public: true, fileSizeLimit: 10485760, allowedMimeTypes: ["image/jpeg"] });
+      if (bucketError && !String(bucketError.message || "").toLowerCase().includes("already exists")) throw bucketError;
+      const objectPath = category + "/" + name;
+      const { data: signed, error: signError } = await DB.storage.from(bucket).createSignedUploadUrl(objectPath, { upsert: true });
+      if (signError || !signed?.signedUrl) throw signError || new Error("Could not authorize image upload.");
+      return reply(req, { ok: true, upload_url: signed.signedUrl, object_path: objectPath,
+        public_url: URL + "/storage/v1/object/public/" + bucket + "/" + objectPath });
+    }
+    if (action === "library_file_complete") {
+      const objectPath = clip(body.object_path, 240);
+      const size = Number(body.size_bytes);
+      if (!/^(law|fire|ems|weather|outdoors|government|politics|sports|food|business|education|health|events|transportation|community|agriculture|real_estate|technology|branding|general)\\/set_[bc]_[a-z0-9_-]+\\.jpg$/i.test(objectPath) || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
+        return reply(req, { error: "Invalid library object path or size." }, 400);
+      }
+      const { data: file, error } = await DB.storage.from("claudia-editorial-library").download(objectPath);
+      if (error || !file) throw error || new Error("Uploaded image could not be verified.");
+      if (file.size !== size || file.type !== "image/jpeg") {
+        await DB.storage.from("claudia-editorial-library").remove([objectPath]);
+        return reply(req, { error: "Uploaded image failed size or MIME verification." }, 400);
+      }
+      return reply(req, { ok: true, object_path: objectPath, size_bytes: file.size });
+    }
     if (action === "intake_url") {
       const sourceUrl = clip(body.source_url, 2048);
       let parsed: URL;
