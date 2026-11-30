@@ -81,14 +81,19 @@
   }
   function safeVid(u) { return (u && String(u).indexOf(VIDEO_BASE) === 0) ? u : ''; }
   function vid(p) { var u = safeVid(p.video_url); return u ? '<video class="ugc-video" controls playsinline preload="metadata" src="' + esc(u) + '"></video>' : ''; }
-  function safeImg(u) { return (u && String(u).indexOf(MEDIA_BASE) === 0) ? u : ''; }
+  function safeImg(u) {
+    if (!u) return '';
+    u = String(u);
+    if (u.indexOf(MEDIA_BASE) === 0) return u;
+    return /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
+  }
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
   function media(p, cls) {
     var u = safeImg(p.image_url);
     return u ? '<img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy">'
-             : '<div class="ph ' + (cls || '') + '" aria-hidden="true">' + secEmoji(p.section) + '</div>';
+             : '<div class="ph ' + (cls || '') + '" data-editorial-placeholder data-editorial-title="' + esc(p.title) + '" data-editorial-section="' + esc(p.section) + '" data-editorial-topic="' + esc(p.topic) + '" aria-hidden="true">' + secEmoji(p.section) + '</div>';
   }
   function href(p) { return ['news','sports','schools','outdoors','government'].indexOf(p.section) >= 0 ? '/story.html?slug=' + encodeURIComponent(p.slug) : '#/story/' + encodeURIComponent(p.slug); }
   function label(p) { return (p.topic && TOPIC_LABEL[p.topic]) || (SECTIONS[p.section] || {}).label || 'News'; }
