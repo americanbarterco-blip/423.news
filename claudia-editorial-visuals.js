@@ -141,15 +141,9 @@
       var txt = textOf(placeholder) + ' ' + textOf(placeholder.closest('article,a,.panel') || placeholder.parentElement);
       var item = choose(rows, categoryFor(txt), txt);
       if (!item) return;
-      placeholder.classList.add('cg-editorial-ready');
-      placeholder.innerHTML = '';
-      var img = document.createElement('img');
-      img.src = item.data; img.alt = item.title || '423.news editorial illustration';
-      img.loading = 'lazy'; img.decoding = 'async';
-      placeholder.appendChild(img);
-      placeholder.setAttribute('role', 'img');
-      placeholder.setAttribute('aria-label', CAPTION);
-      placeholder.dataset.cgEditorialDone = '1';
+      var image = figure(item, 'cg-editorial-card-image');
+      image.setAttribute('aria-label', CAPTION);
+      placeholder.replaceWith(image);
     });
 
     all('.ncard,.incident,.tile,.ugc,.event-card,.spot-card,.checkpoint-card,.story-card,.article-card,.forecast-card,.hotspot-card').forEach(function (el) {
