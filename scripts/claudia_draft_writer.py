@@ -375,8 +375,6 @@ def media_source_url(base,media):
     parsed=urllib.parse.urlsplit(source)
     if parsed.scheme in ("http","https") and parsed.netloc:
         return source
-    if status=="attached":
-        return base.rstrip("/")+"/storage/v1/object/public/news-media/claudia/"+str(media["id"])+".jpg"
     return None
 
 
