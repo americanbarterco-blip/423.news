@@ -100,7 +100,7 @@ jobs:
           python scripts/build_claudia_image_library_html.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add claudia-editorial-image-library.html
+          git add claudia-green-editorial-image-library.html
           if ! git diff --cached --quiet; then
             git commit -m "Build Claudia embedded editorial image library"
             git push
