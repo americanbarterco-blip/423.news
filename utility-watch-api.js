@@ -42,54 +42,119 @@ async function getJson(url, headers) {
 }
 export async function handleUtilityPower(request) {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, "no-store");
-  const base = "https://odin.ornl.gov";
-  try {
-    const headers = {
-      Accept: "application/json",
-      "User-Agent": "423.news Utility Watch (https://423.news)"
-    };
-    const [outagePayload, mapPayload, statusPayload] = await Promise.all([
-      getJson(base + "/odi?format=JSON", headers),
-      getJson(base + "/odi/map?scale=COUNTY", headers),
-      getJson(base + "/odi/status", headers)
-    ]);
-    const events = listFrom(outagePayload, ["outage"]);
-    const countyRows = listFrom(mapPayload, ["county", "counties", "map", "features", "data", "results"]);
-    const utilityRows = listFrom(statusPayload, ["status", "utility", "utilities", "data", "results"]);
-    const countyByFips = new Map();
-    for (const row of countyRows) {
-      const code = mapFips(row);
-      const feature = row && (row.type === "Feature" ? row : row.feature);
-      if (TARGET_COUNTIES[code] && feature && feature.geometry) {
-        countyByFips.set(code, {
-          county: row.countyName || row.name || TARGET_COUNTIES[code],
-          geometry: feature.geometry
+  const odin = "https://odin.ornl.gov";
+  const aggregate = "https://massoutage.com/api/v1/live/county-utilities";
+  const headers = {
+    Accept: "application/json",
+    "User-Agent": "423.news Utility Watch (https://423.news)"
+  };
+  const settled = await Promise.allSettled([
+    getJson(odin + "/odi?format=JSON", headers),
+    getJson(odin + "/odi/map?scale=COUNTY", headers),
+    getJson(odin + "/odi/status", headers),
+    fetch(aggregate, {
+      headers,
+      signal: AbortSignal.timeout(15000),
+      cf: { cacheTtl: 180, cacheEverything: true }
+    }).then(async response => {
+      if (!response.ok) throw new Error("MassOutage HTTP " + response.status);
+      return await response.json();
+    })
+  ]);
+  const odinPayload = settled[0].status === "fulfilled" ? settled[0].value : null;
+  const mapPayload = settled[1].status === "fulfilled" ? settled[1].value : null;
+  const statusPayload = settled[2].status === "fulfilled" ? settled[2].value : null;
+  const massPayload = settled[3].status === "fulfilled" ? settled[3].value : null;
+  let odinEvents = [], countyRows = [], utilityRows = [];
+  if (odinPayload) {
+    try { odinEvents = listFrom(odinPayload, ["outage"]); } catch (_) {}
+  }
+  if (mapPayload) {
+    try { countyRows = listFrom(mapPayload, ["county", "counties", "map", "features", "data", "results"]); } catch (_) {}
+  }
+  if (statusPayload) {
+    try { utilityRows = listFrom(statusPayload, ["status", "utility", "utilities", "data", "results"]); } catch (_) {}
+  }
+  const countyByFips = new Map();
+  for (const row of countyRows) {
+    const code = mapFips(row);
+    const feature = row && (row.type === "Feature" ? row : row.feature);
+    if (TARGET_COUNTIES[code] && feature && feature.geometry) {
+      countyByFips.set(code, {
+        county: row.countyName || row.name || TARGET_COUNTIES[code],
+        geometry: feature.geometry
+      });
+    }
+  }
+
+  let massRows = null;
+  if (massPayload && massPayload.data && Array.isArray(massPayload.data.rows)) {
+    massRows = massPayload.data.rows;
+  }
+  const grouped = new Map();
+  if (massRows) {
+    for (const row of massRows) {
+      const code = normalizeFips(row && row.fips);
+      const county = TARGET_COUNTIES[code];
+      const customers = Number(row && row.customers_out);
+      if (!county || !Number.isFinite(customers) || customers <= 0) continue;
+      if (!grouped.has(code)) grouped.set(code, {
+        fips: code, county, meters_out: 0, event_count: 0,
+        utilities: new Set(), utility_details: [], estimated_restoration: null
+      });
+      const summary = grouped.get(code);
+      summary.meters_out += customers;
+      summary.event_count++;
+      const name = String(row.utility_name || "").trim();
+      if (name) {
+        summary.utilities.add(name);
+        summary.utility_details.push({
+          name: name.slice(0, 120),
+          customers_out: customers,
+          estimated_restoration: row.est_restoration || null
         });
       }
+      const ert = Date.parse(String(row.est_restoration || ""));
+      if (Number.isFinite(ert) && (!summary.estimated_restoration || ert > Date.parse(summary.estimated_restoration))) {
+        summary.estimated_restoration = new Date(ert).toISOString();
+      }
     }
-    const grouped = new Map();
-    let stale = 0, ignored = 0;
+  }
+
+  // If the broader aggregator is healthy, use its deduplicated multi-provider
+  // county totals. Fall back to the official ODIN public feed if it is down.
+  let local = [];
+  let selectedSource = "MassOutage";
+  const massLive = massPayload && massPayload.meta && massPayload.meta.live || {};
+  if (massRows) {
+    local = [...grouped.values()].map(x => ({
+      fips: x.fips, county: x.county, meters_out: x.meters_out,
+      event_count: x.event_count, utilities: [...x.utilities],
+      utility_details: x.utility_details,
+      earliest_reported: null,
+      estimated_restoration: x.estimated_restoration,
+      source: "MassOutage"
+    }));
+  } else if (odinPayload) {
+    selectedSource = "ODIN";
+    const odinGrouped = new Map();
     const now = Date.now();
-    for (const event of events) {
+    for (const event of odinEvents) {
       const code = eventFips(event);
       const county = TARGET_COUNTIES[code];
       const meters = Number(event && event.metersAffected);
-      if (!county || !Number.isFinite(meters) || meters <= 0) { ignored++; continue; }
+      if (!county || !Number.isFinite(meters) || meters <= 0) continue;
       const ertObject = event.estimatedRestorationTime && typeof event.estimatedRestorationTime === "object"
         ? event.estimatedRestorationTime : {};
-      const ertRaw = String(ertObject.ert || "");
-      const ert = Date.parse(ertRaw);
+      const ert = Date.parse(String(ertObject.ert || ""));
       const start = Date.parse(String(event.reportedStartTime || ""));
       if ((Number.isFinite(start) && start < now - 7 * 86400000) ||
-          (Number.isFinite(ert) && new Date(ert).getUTCFullYear() < 2000) ||
-          (Number.isFinite(ert) && ert < now - 86400000)) {
-        stale++; continue;
-      }
-      if (!grouped.has(code)) grouped.set(code, {
+          (Number.isFinite(ert) && ert < now - 86400000)) continue;
+      if (!odinGrouped.has(code)) odinGrouped.set(code, {
         fips: code, county, meters_out: 0, event_count: 0,
         utilities: new Set(), earliest_reported: null, estimated_restoration: null
       });
-      const summary = grouped.get(code);
+      const summary = odinGrouped.get(code);
       summary.meters_out += meters;
       summary.event_count++;
       utilityNames(event).forEach(name => summary.utilities.add(name));
@@ -100,53 +165,68 @@ export async function handleUtilityPower(request) {
         summary.estimated_restoration = new Date(ert).toISOString();
       }
     }
-    const local = [...grouped.values()].map(x => ({
+    local = [...odinGrouped.values()].map(x => ({
       fips: x.fips, county: x.county, meters_out: x.meters_out,
-      event_count: x.event_count,
-      utilities: [...x.utilities],
+      event_count: x.event_count, utilities: [...x.utilities],
       earliest_reported: x.earliest_reported,
-      estimated_restoration: x.estimated_restoration
+      estimated_restoration: x.estimated_restoration,
+      source: "ODIN"
     }));
-    const features = local.flatMap(x => {
-      const county = countyByFips.get(x.fips);
-      return county ? [{
-        type: "Feature", geometry: county.geometry,
-        properties: { ...x, granularity: "county", source: "ODIN" }
-      }] : [];
-    });
-    const reportingUtilities = utilityRows.filter(row => row && row.hasError !== true);
-    const result = {
-      source: "ODIN · Oak Ridge National Laboratory / U.S. Department of Energy",
-      source_url: base + "/map",
-      api_reference: base + "/v3/api-docs",
-      fetched_at: new Date().toISOString(),
-      source_available: true,
-      coverage: "Public county-level reports from utilities that submit data to ODIN; not every provider participates.",
-      reporting_utility_rows: reportingUtilities.length,
-      utility_feed_errors: utilityRows.filter(row => row && row.hasError === true).length,
-      stale_events_ignored: stale,
-      invalid_or_out_of_area_events_ignored: ignored,
-      events: local,
-      geojson: { type: "FeatureCollection", features },
-      status: local.length ? "active_outages_reported" : "no_local_outages_reported",
-      message: local.length
-        ? "ODIN reports one or more active outage events in the covered counties."
-        : "ODIN returned no active outage events for these counties. This does not confirm normal service for utilities that do not report to ODIN."
-    };
-    return json(result, 200);
-  } catch (error) {
+  } else {
+    const detail = settled[3].status === "rejected"
+      ? String(settled[3].reason && settled[3].reason.message || settled[3].reason)
+      : String(settled[0].reason && settled[0].reason.message || "No live outage source responded");
     return json({
-      source: "ODIN · Oak Ridge National Laboratory",
-      source_url: base + "/map",
+      source: "423.news Utility Watch",
       fetched_at: new Date().toISOString(),
       source_available: false,
       status: "feed_unavailable",
-      message: "Live outage data is unavailable. Missing data is not evidence that service is normal.",
-      detail: String(error && error.message || error),
+      message: "Live electric outage feeds are unavailable. Missing data is not evidence that service is normal.",
+      detail,
       events: [],
       geojson: { type: "FeatureCollection", features: [] }
     }, 502, "no-store");
   }
+
+  const features = local.flatMap(x => {
+    const county = countyByFips.get(x.fips);
+    return county ? [{
+      type: "Feature", geometry: county.geometry,
+      properties: { ...x, granularity: "county", source: selectedSource }
+    }] : [];
+  });
+  const feedStatus = massRows
+    ? (massLive.status || "unknown")
+    : "odin_fallback";
+  const updatedAt = massRows
+    ? (massPayload.data.updated_at || massLive.last_poll_ts || null)
+    : null;
+  const delayed = massRows && (feedStatus === "delayed" ||
+    (updatedAt && Date.now() - Date.parse(updatedAt) > 30 * 60 * 1000));
+  const status = local.length ? "active_outages_reported" : "no_local_outages_reported";
+  return json({
+    source: massRows
+      ? "MassOutage · independent aggregate of public utility outage feeds and DOE/ORNL ODIN"
+      : "ODIN · Oak Ridge National Laboratory / U.S. Department of Energy (fallback)",
+    source_url: massRows ? "https://massoutage.com/tennessee" : odin + "/map",
+    api_reference: massRows ? "https://massoutage.com/developers/reference" : odin + "/v3/api-docs",
+    fetched_at: new Date().toISOString(),
+    data_as_of: updatedAt,
+    source_available: true,
+    feed_status: delayed ? "delayed" : feedStatus,
+    coverage: "Partial public-feed coverage across participating utilities. A utility with no live feed is unknown, not normal.",
+    reporting_utility_rows: massRows ? new Set(massRows.map(r => r.utility_name).filter(Boolean)).size : utilityRows.length,
+    utility_feed_errors: utilityRows.filter(row => row && row.hasError === true).length,
+    events: local,
+    geojson: { type: "FeatureCollection", features },
+    status,
+    message: delayed
+      ? "The outage aggregator reports delayed data. Treat displayed figures as last-known reports, not current confirmation."
+      : local.length
+        ? "One or more participating electric providers report active outages in the covered counties."
+        : "No active outage reports were returned for the covered counties. This does not confirm normal service for utilities without live feeds.",
+    attribution: massRows ? "Data: MassOutage (massoutage.com), independent aggregation of public utility and government feeds. Confirm with the utility." : "Data: DOE/ORNL ODIN public county-level feed."
+  }, 200, "public, max-age=60");
 }
 const TARGET_NWS_FIPS = new Set(["047011","047139","047065","047107","047121","047143","047061","047115"]);
 const TARGET_COUNTY_NAMES = Object.values(TARGET_COUNTIES);
