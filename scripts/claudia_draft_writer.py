@@ -453,7 +453,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("Image metadata lookup failed; publishing story without image: "+str(media_error)[:240])
     if not image_url:
         # RSS/Atom publisher image metadata is preserved on the lead, not copied.
-        match=re.search(r"CLAUDIA_SOURCE_IMAGE_URL:(https?://[^\\s]+)",str(lead.get("notes") or ""))
+        match=re.search(r"CLAUDIA_SOURCE_IMAGE_URL:(https?://[^\s]+)",str(lead.get("notes") or ""))
         if match:
             candidate=match.group(1).strip()
             parsed=urllib.parse.urlsplit(candidate)
