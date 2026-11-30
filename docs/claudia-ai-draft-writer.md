@@ -23,6 +23,8 @@ The workflow sets the 423.news Supabase URL and the configured Cloudflare Worker
 
 `.github/workflows/claudia-story-discovery.yml` runs discovery and publishing every 15 minutes and can also be started manually. It includes unit tests on relevant pull requests and pushes.
 
+The source registry also includes dedicated Google News RSS searches for FOX Chattanooga and NewsChannel 9 local crashes, rollovers, collisions, traffic, road closures, fires, and emergencies across Chattanooga, Hamilton, Cleveland, Bradley, and Polk coverage. RSS/Atom image enclosures and media thumbnails are carried into the lead; the publisher uses an original-source image when available and otherwise selects a category-matched image from Claudia's checked-in editorial image library. Original third-party image URLs retain source attribution.
+
 
 ## Geographic ranking, deduplication and Live Wire integration
 
