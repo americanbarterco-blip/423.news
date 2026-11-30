@@ -17,6 +17,7 @@ on:
       - scripts/test_claudia_discovery.py
       - supabase/migrations/20261130000000_claudia_memphis_discovery.sql
       - supabase/migrations/20261130000001_claudia_knoxville_discovery.sql
+      - supabase/migrations/20261130000002_claudia_nashville_discovery.sql
       - scripts/test_claudia_draft_writer.py
       - scripts/test_claudia_intake_processor.py
       - scripts/test_claudia_image_library.py
