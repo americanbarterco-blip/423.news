@@ -29,7 +29,7 @@ function fips(value: unknown): string {
 function utilityNames(row: any): string[] {
   const names = Array.isArray(row?.names) ? row.names : [];
   return names.map((n: any) => String(n?.UtilityName ?? n?.utilityName ?? n?.name ?? n?.value ?? n?.Name?.name ?? "").trim())
-    .filter(Boolean).map((s: string) => s.slice(0, 100));
+    .filter(Boolean).filter((s: string) => !/^\\d+$/.test(s)).map((s: string) => s.slice(0, 100));
 }
 async function fetchJson(url: string) {
   const response = await fetch(url, {
@@ -128,8 +128,10 @@ Deno.serve(async (req) => {
       const delivery = await response.json().catch(() => ({}));
       if (!response.ok || delivery.error) throw new Error("Push delivery failed for " + county + ": " + (delivery.error || response.status));
       sentResults.push({ county, ...delivery });
-      // Record only after the push service accepts the delivery request. This avoids
-      // losing the first alert permanently if the push function is unavailable.
+      // Keep the event pending while nobody has opted into utility alerts, so a
+      // subscriber who joins while the outage is still active can receive it.
+      if (Number(delivery.subscribers || 0) === 0) continue;
+      // Record only after the push service accepts the delivery request.
       const records = list.map(e => ({ id: e.id, event: "power_outage", area: county }));
       const { error } = await admin.from("news_weather_alerts_sent").upsert(records, { onConflict: "id", ignoreDuplicates: true });
       if (error) throw error;
