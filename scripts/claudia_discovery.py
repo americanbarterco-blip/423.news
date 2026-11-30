@@ -52,6 +52,8 @@ def parse_feed(xml, source):
                     vals.setdefault("link",href)
                 elif href and not rel:
                     vals.setdefault("link",href)
+                elif not href and child.text and child.text.strip():
+                    vals.setdefault("link",child.text.strip())
             if name in {"title","description","summary","content","pubdate","published","updated","guid","id"} and child.text:
                 vals.setdefault(name,child.text.strip())
         title=vals.get("title","").strip()
