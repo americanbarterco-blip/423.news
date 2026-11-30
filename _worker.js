@@ -509,7 +509,9 @@ const CLAUDIA_WIDGET_EXCLUDED_PATHS = new Set([
 
 function injectClaudiaWidgets(response, url) {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  // Preserve the existing homepage-only widget behavior when all assets pass through the Worker.
   if (!response.ok || contentType.indexOf("text/html") === -1 ||
+      (url.pathname !== "/" && url.pathname !== "/index.html") ||
       CLAUDIA_WIDGET_EXCLUDED_PATHS.has(url.pathname) ||
       url.pathname.startsWith("/claudia/")) return response;
 
