@@ -26,6 +26,36 @@ def fetch(url):
         if len(data) > MAX_BYTES: raise ValueError("response exceeds 2 MB limit")
         return data.decode("utf-8", "replace"), ctype
 
+class FeatureImageMeta(HTMLParser):
+    """Read publisher-declared social preview images from an article page."""
+    def __init__(self):
+        super().__init__(); self.images=[]
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "meta": return
+        values={str(k).lower():str(v) for k,v in attrs if k and v}
+        key=(values.get("property") or values.get("name") or "").lower()
+        if key in ("og:image","og:image:url","twitter:image","twitter:image:src"):
+            value=values.get("content","").strip()
+            if value: self.images.append(value)
+
+def parse_feature_image(html, article_url):
+    parser=FeatureImageMeta(); parser.feed(html)
+    for candidate in parser.images:
+        resolved=urllib.parse.urljoin(article_url,candidate)
+        parsed=urllib.parse.urlsplit(resolved)
+        if parsed.scheme in ("http","https") and parsed.netloc:
+            return resolved
+    return None
+
+def fetch_feature_image(article_url):
+    """Read the publisher's declared feature image without copying the media."""
+    try:
+        html,_=fetch(article_url)
+        return parse_feature_image(html,article_url)
+    except Exception as exc:
+        print(f"Feature-image lookup skipped for {article_url}: {type(exc).__name__}: {str(exc)[:120]}",file=sys.stderr)
+        return None
+
 def local_name(tag): return tag.rsplit("}",1)[-1].lower()
 def parse_feed(xml, source):
     root = ET.fromstring(xml)
@@ -71,7 +101,7 @@ def parse_feed(xml, source):
                     image_url=resolved;break
             summary=re.sub(r"<[^>]+>"," ",raw_summary)
             lead={"title":title[:300],"url":link,"summary":" ".join(summary.split())[:1600],"published":vals.get("published") or vals.get("updated") or vals.get("pubdate"),"source_name":source["name"],"source_url":source["url"],"source_type":source.get("type","feed")}
-            if image_url: lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image_url+"\\nCLAUDIA_SOURCE_IMAGE_KIND:feed-preview"
+            if image_url: lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image_url+"\nCLAUDIA_SOURCE_IMAGE_KIND:feed-preview"
             rows.append(lead)
     return rows
 
@@ -106,6 +136,16 @@ def discover(config):
             if source.get("type")=="feed" or "xml" in ctype or body.lstrip().startswith("<?xml") or "<rss" in body[:1000].lower() or "<feed" in body[:1000].lower():
                 found=parse_feed(body,source)
             else: found=parse_html(body,source)
+            # RSS thumbnails take priority. If absent, inspect a bounded number of article pages.
+            if source.get("type")=="feed":
+                image_lookups=0
+                for lead in found:
+                    if image_lookups>=12: break
+                    if "CLAUDIA_SOURCE_IMAGE_URL:" in str(lead.get("notes") or ""): continue
+                    image_lookups+=1
+                    image=fetch_feature_image(lead["url"])
+                    if image:
+                        lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image+"\nCLAUDIA_SOURCE_IMAGE_KIND:article-feature"
             leads.extend(found)
         except Exception as e:
             errors.append({"source":source.get("name","unknown"),"error":type(e).__name__+": "+str(e)[:180]})
