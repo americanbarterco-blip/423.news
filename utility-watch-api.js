@@ -91,6 +91,37 @@ export async function handleUtilityPower(request) {
   if (massPayload && massPayload.data && Array.isArray(massPayload.data.rows)) {
     massRows = massPayload.data.rows;
   }
+  // ODIN's county map endpoint can return an empty geometry collection even
+  // while its outage feed is healthy. Fill missing 423-area county polygons from
+  // the Tennessee county-boundary GIS layer so active reports can be shaded.
+  if (countyByFips.size < Object.keys(TARGET_COUNTIES).length) {
+    try {
+      const names = Object.values(TARGET_COUNTIES);
+      const where = "STATE='TN' AND COUNTY IN (" + names.map(name => "'" + name.replace(/'/g, "''") + "'").join(",") + ")";
+      const params = new URLSearchParams({
+        where, outFields: "COUNTY,STATE", returnGeometry: "true", outSR: "4326", f: "geojson"
+      });
+      const boundaryUrl = "https://services7.arcgis.com/JTAZ3WwabnbqJhaC/arcgis/rest/services/tn_counties_USGS/FeatureServer/0/query?" + params.toString();
+      const response = await fetch(boundaryUrl, {
+        headers: { Accept: "application/geo+json, application/json", "User-Agent": "423.news Utility Watch (https://423.news)" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error("Tennessee county boundary HTTP " + response.status);
+      const boundaryPayload = await response.json();
+      if (!boundaryPayload || !Array.isArray(boundaryPayload.features)) throw new Error("Unexpected county boundary response");
+      const fipsByName = new Map(Object.entries(TARGET_COUNTIES).map(([fips, name]) => [name.toLowerCase(), fips]));
+      for (const feature of boundaryPayload.features) {
+        const name = String(feature && feature.properties && feature.properties.COUNTY || "").trim().toLowerCase();
+        const code = fipsByName.get(name);
+        if (code && feature.geometry && !countyByFips.has(code)) {
+          countyByFips.set(code, { county: TARGET_COUNTIES[code], geometry: feature.geometry });
+        }
+      }
+    } catch (_) {
+      // Keep live outage cards available even if the optional polygon source fails.
+    }
+  }
+
   const grouped = new Map();
   if (massRows) {
     for (const row of massRows) {
