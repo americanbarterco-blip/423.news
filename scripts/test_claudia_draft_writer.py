@@ -163,10 +163,22 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertEqual(len(review_insert),1)
         self.assertEqual(json.loads(review_insert[0].args[4].decode())["status"],"needs_review")
 
-    def test_unapproved_image_cannot_be_copied_to_public_bucket(self):
-        from scripts.claudia_draft_writer import publish_approved_media
-        with self.assertRaises(ValueError):
-            publish_approved_media("https://db.example","service-key",{"status":"staged","rights_basis":"UNVERIFIED","media_type":"image/jpeg"})
+    def test_staged_image_uses_original_source_url_without_manual_approval(self):
+        from scripts.claudia_draft_writer import media_source_url
+        source="https://publisher.example/photos/story.jpg"
+        media={"status":"staged","rights_basis":"FLAGGED — attribution recorded","source_url":source}
+        self.assertEqual(media_source_url("https://db.example",media),source)
+
+    def test_image_without_source_url_does_not_block_or_create_a_public_copy(self):
+        from scripts.claudia_draft_writer import media_source_url
+        media={"status":"staged","rights_basis":"FLAGGED","source_url":None}
+        self.assertIsNone(media_source_url("https://db.example",media))
+
+    def test_attached_legacy_media_without_source_uses_existing_public_asset(self):
+        from scripts.claudia_draft_writer import media_source_url
+        media={"id":"media-1","status":"attached","source_url":None}
+        self.assertEqual(media_source_url("https://db.example",media),
+                         "https://db.example/storage/v1/object/public/news-media/claudia/media-1.jpg")
 
 if __name__=="__main__":
     unittest.main()
