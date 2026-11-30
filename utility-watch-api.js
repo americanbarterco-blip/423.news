@@ -22,12 +22,11 @@ export async function handleUtilityPower(request) {
     const headers = {Accept:"application/json","User-Agent":"423.news Utility Watch/1.0"};
     const rs = await Promise.all([
       fetch(base + "/odi?format=JSON",{headers,signal:AbortSignal.timeout(10000)}),
-      fetch(base + "/odi/map?scale=COUNTY",{headers,signal:AbortSignal.timeout(10000)}),
-      fetch(base + "/odi/status",{headers,signal:AbortSignal.timeout(10000)})
+      fetch(base + "/odi/map?scale=COUNTY",{headers,signal:AbortSignal.timeout(10000)})
     ]);
     for (const r of rs) if (!r.ok) throw new Error("ODIN HTTP " + r.status);
-    const [outagePayload,mapPayload,statusPayload] = await Promise.all(rs.map(r=>r.json()));
-    const events = rows(outagePayload), counties = rows(mapPayload), utilityStatus = rows(statusPayload);
+    const [outagePayload,mapPayload] = await Promise.all(rs.map(r=>r.json()));
+    const events = rows(outagePayload), counties = rows(mapPayload);
     if (!events.length && !Array.isArray(outagePayload && outagePayload.outage)) throw new Error("Unrecognized ODIN outage response");
     if (!counties.length) throw new Error("Unrecognized ODIN county map response");
     const byCounty = new Map();
@@ -62,7 +61,7 @@ export async function handleUtilityPower(request) {
       source:"ODIN · Oak Ridge National Laboratory",source_url:base,
       fetched_at:new Date().toISOString(),source_available:true,
       coverage:"Public county-level outage data from participating utilities only",
-      reporting_utilities:utilityStatus.length,events:local,
+      reporting_utilities:null,events:local,
       geojson:{type:"FeatureCollection",features},
       status:local.length ? "active_outages_reported" : "no_local_outages_reported",
       message:local.length ? "ODIN reports outage records in one or more covered counties." : "ODIN returned no active outage records for these counties. This does not confirm normal service for every utility or address."
