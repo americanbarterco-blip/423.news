@@ -33,7 +33,7 @@
     if (!url) return '';
     url = String(url);
     if (url.indexOf(MEDIA_BASE) === 0) return url;
-    return /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(url) && url.length <= 1800000 ? url : '';
+    return url.indexOf('data:image/jpeg;base64,') === 0 && /^[A-Za-z0-9+/=]+$/.test(url.slice(23)) && url.length <= 1800000 ? url : '';
   }
   function date(value) {
     var d = new Date(value);
