@@ -451,6 +451,16 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 print("Image source flag retained; no usable direct source URL. Publishing story without image.")
         except Exception as media_error:
             print("Image metadata lookup failed; publishing story without image: "+str(media_error)[:240])
+    if not image_url:
+        # RSS/Atom publisher image metadata is preserved on the lead, not copied.
+        match=re.search(r"CLAUDIA_SOURCE_IMAGE_URL:(https?://[^\\s]+)",str(lead.get("notes") or ""))
+        if match:
+            candidate=match.group(1).strip()
+            parsed=urllib.parse.urlsplit(candidate)
+            if parsed.scheme in ("http","https") and parsed.netloc:
+                image_url=candidate
+                image_source=candidate
+                image_credit=str(lead.get("source_name") or "").strip()
     image_is_illustration=False
     if not image_url:
         # Original/source imagery remains preferred. Generated art is a fallback
