@@ -18,10 +18,10 @@ function eventFips(row) {
 }
 function mapFips(row) {
   const p = row && (row.properties || (row.feature && row.feature.properties)) || {};
-  return normalizeFips(row && (row.id || row.fips || row.FIPS) || p.GEOID || p.GEO_ID || p.FIPS || p.GEOID10);
+  return normalizeFips(row && (row.id || row.fips || row.FIPS || (row.feature && row.feature.id)) || p.GEOID || p.GEO_ID || p.FIPS || p.GEOID10);
 }
 function utilityNames(row) {
-  const names = Array.isArray(row && row.names) ? row.names : [];
+  const names = Array.isArray(row && row.names) ? row.names : (Array.isArray(row && row.Names) ? row.Names : []);
   return names.map(n => String(n && (n.UtilityName || n.utilityName || n.name || n.value || (n.Name && n.Name.name)) || "").trim())
     .filter(Boolean).map(s => s.slice(0, 100));
 }
