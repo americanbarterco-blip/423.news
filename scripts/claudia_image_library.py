@@ -5,7 +5,7 @@ The public image files are hosted in Supabase Storage bucket
 claudia-editorial-library. Original source imagery must take precedence.
 """
 from __future__ import annotations
-import hashlib, os
+import hashlib, urllib.request, urllib.error
 from urllib.parse import quote
 
 BUCKET = "claudia-editorial-library"
@@ -64,14 +64,21 @@ def category_for(lead, classification):
 def select_library_image(lead, classification, supabase_url):
     """Return a deterministic public storage URL; None until the asset bucket is installed."""
     base = str(supabase_url or "").rstrip("/")
-    if os.getenv("CLAUDIA_IMAGE_LIBRARY_ENABLED", "").strip().lower() not in ("1", "true", "yes"): return None
     if not base: return None
     category = category_for(lead, classification)
     choices = CATALOG.get(category) or CATALOG["general"]
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
     index = int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(choices)
     filename = choices[index]
-    return base + "/storage/v1/object/public/" + BUCKET + "/" + quote(category, safe="") + "/" + quote(filename, safe="")
+    url = base + "/storage/v1/object/public/" + BUCKET + "/" + quote(category, safe="") + "/" + quote(filename, safe="")
+    # Never attach a broken image URL. Until a specific file is actually installed,
+    # leave the story image-free rather than inventing a placeholder path.
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent":"423.news-Claudia/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return url if 200 <= response.status < 300 else None
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return None
 
 def image_caption(category):
     return "Illustrative image — representative artwork, not a photograph of this specific event."
