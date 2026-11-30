@@ -378,45 +378,7 @@ def media_source_url(base,media):
     if status=="attached":
         return base.rstrip("/")+"/storage/v1/object/public/news-media/claudia/"+str(media["id"])+".jpg"
     return None
-    if media.get("media_type") not in ("image/jpeg","image/png","image/webp","image/gif"):
-        raise ValueError("Only approved image assets can be attached to a news post.")
-    path=str(media.get("object_path") or "")
-    if not path or ".." in path.split("/"):raise ValueError("Invalid staged media path.")
-    source=base.rstrip("/")+"/storage/v1/object/"+str(media.get("bucket") or "claudia-media-staging")+"/"+urllib.parse.quote(path,safe="/")
-    req=urllib.request.Request(source,headers={"apikey":key,"Authorization":"Bearer "+key})
-    with urllib.request.urlopen(req,timeout=40) as response:data=response.read(50*1024*1024+1)
-    if not data or len(data)>50*1024*1024:raise ValueError("Staged image size is invalid.")
-    digest=__import__("hashlib").sha256(data).hexdigest()
-    if digest!=media.get("sha256"):raise ValueError("Staged image hash mismatch.")
-    from PIL import Image, ImageOps
-    with Image.open(io.BytesIO(data)) as original:
-        frame=ImageOps.exif_transpose(original.copy())
-        if frame.mode in ("RGBA","LA") or "transparency" in frame.info:
-            rgba=frame.convert("RGBA")
-            background=Image.new("RGB",rgba.size,(255,255,255))
-            background.paste(rgba,mask=rgba.getchannel("A"))
-            frame=background
-        else:
-            frame=frame.convert("RGB")
-        public_data=None
-        for side in (2400,2000,1600,1200,1000):
-            candidate=frame.copy()
-            candidate.thumbnail((side,side),Image.Resampling.LANCZOS)
-            for quality in (88,82,76,70,64):
-                buffer=io.BytesIO()
-                candidate.save(buffer,format="JPEG",quality=quality,optimize=True,progressive=True)
-                if buffer.tell()<=4_800_000:
-                    public_data=buffer.getvalue();break
-            if public_data is not None:break
-        if public_data is None:raise ValueError("Image could not be safely reduced below the 5 MB public media limit.")
-    public_path="claudia/"+str(media["id"])+".jpg"
-    target=base.rstrip("/")+"/storage/v1/object/news-media/"+urllib.parse.quote(public_path,safe="/")
-    upload=urllib.request.Request(target,data=public_data,headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"image/jpeg","x-upsert":"true"},method="POST")
-    with urllib.request.urlopen(upload,timeout=40) as response:
-        if response.status not in (200,201):raise RuntimeError("Public image copy failed.")
-    api(base,key,"rest/v1/claudia_story_media?id=eq."+urllib.parse.quote(str(media["id"]),safe=""),
-        "PATCH",json.dumps({"status":"attached"}).encode(),"return=minimal")
-    return base.rstrip("/")+"/storage/v1/object/public/news-media/"+public_path
+
 
 def process_lead(base, key, ai_key, model, lead, classification, lessons=None, ai_base_url=None):
     lead_id=lead.get("id")
