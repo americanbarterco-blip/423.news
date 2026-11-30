@@ -484,9 +484,10 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         row["image_url"]=image_url
         if image_is_illustration:
             row["body"] += "\\n\\n*"+image_caption(image_category_for(lead,classification))+"*"
-        if image_credit: row["body"] += "\n\n*Image/source attribution: "+image_credit[:300]+"*"
-        if image_source: row["body"] += "\n\n*Original image source: ["+image_source+"]("+image_source+")*"
-        row["body"] += "\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*"
+        else:
+            if image_credit: row["body"] += "\n\n*Image/source attribution: "+image_credit[:300]+"*"
+            if image_source: row["body"] += "\n\n*Original image source: ["+image_source+"]("+image_source+")*"
+            row["body"] += "\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
