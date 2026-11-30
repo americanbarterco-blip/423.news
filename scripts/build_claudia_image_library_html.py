@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "claudia_green_editorial_image_library.zip"
-OUTPUT = ROOT / "claudia-editorial-image-library.html"
+OUTPUT = ROOT / "claudia-green-editorial-image-library.html"
 
 def build():
     if not ARCHIVE.is_file():
