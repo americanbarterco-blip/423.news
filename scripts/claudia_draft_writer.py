@@ -483,7 +483,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if image_url:
         row["image_url"]=image_url
         if image_is_illustration:
-            row["body"] += "\\n\\n*"+image_caption(image_category_for(lead,classification))+"*"
+            row["body"] += "\n\n*"+image_caption(image_category_for(lead,classification))+"*"
         else:
             if image_credit: row["body"] += "\n\n*Image/source attribution: "+image_credit[:300]+"*"
             if image_source: row["body"] += "\n\n*Original image source: ["+image_source+"]("+image_source+")*"
