@@ -139,6 +139,9 @@ def discover(config):
                 found=parse_feed(body,source)
             else: found=parse_html(body,source)
             # RSS thumbnails take priority. If absent, inspect a bounded number of article pages.
+            # Keep editions separate: Memphis is routed to its own private lead table.
+            for lead in found:
+                lead["edition"] = str(source.get("edition") or "423").lower()
             if source.get("type")=="feed" and feature_image_budget>0:
                 for lead in found:
                     if feature_image_budget<=0: break
@@ -164,9 +167,12 @@ def ingest(payload):
     headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=minimal"}
     accepted=0
     failed=0
-    endpoint=url+"/rest/v1/claudia_story_leads?on_conflict=fingerprint"
     for lead in payload["leads"]:
-        req=urllib.request.Request(endpoint,data=json.dumps(lead).encode(),headers=headers,method="POST")
+        edition=str(lead.get("edition") or "423").lower()
+        table="claudia_memphis_story_leads" if edition=="memphis" else "claudia_story_leads"
+        record={k:v for k,v in lead.items() if k!="edition"}
+        endpoint=url+"/rest/v1/"+table+"?on_conflict=fingerprint"
+        req=urllib.request.Request(endpoint,data=json.dumps(record).encode(),headers=headers,method="POST")
         try:
             with urllib.request.urlopen(req,timeout=20) as res:
                 if res.status in (200,201,204): accepted+=1
