@@ -1,0 +1,56 @@
+name: Validate Utility Watch
+on:
+  pull_request:
+    paths:
+      - 'utility-watch.html'
+      - 'utility-watch-live.js'
+      - 'utility-watch-api.js'
+      - 'push.js'
+      - '_worker.js'
+      - 'supabase/functions/utility-alerts/**'
+      - 'supabase/migrations/*utility*'
+      - '.github/workflows/utility-watch-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'utility-watch.html'
+      - 'utility-watch-live.js'
+      - 'utility-watch-api.js'
+      - 'push.js'
+      - '_worker.js'
+      - 'supabase/functions/utility-alerts/**'
+      - 'supabase/migrations/*utility*'
+      - '.github/workflows/utility-watch-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check utility-watch-live.js
+          node --check push.js
+          node --input-type=module --check < utility-watch-api.js
+          node --check _worker.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('utility-watch.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1]).filter(script => script.trim());
+          for (const [index, script] of scripts.entries()) {
+            new Function(script);
+            console.log('utility-watch.html inline script ' + index + ': OK');
+          }
+          NODE
+      - name: Type-check outage notification function
+        run: deno check supabase/functions/utility-alerts/index.ts
