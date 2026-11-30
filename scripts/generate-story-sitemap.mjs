@@ -76,7 +76,7 @@ async function main() {
   const posts = await fetchAll("news_posts", {
     select: "id,slug,section,updated_at,created_at",
     status: "eq.published",
-    section: "in.(news,sports,schools,outdoors,government)",
+    section: "in.(news,community,sports,schools,outdoors,government)",
     order: "created_at.desc"
   });
 
