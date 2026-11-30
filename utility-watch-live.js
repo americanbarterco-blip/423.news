@@ -12,7 +12,7 @@
   var nwsLayer=L.geoJSON(null,{style:function(f){var s=String((f.properties||{}).severity||'').toLowerCase();return {color:s==='extreme'?'#ff3333':s==='severe'?'#ff7a36':'#f5c451',weight:2,fillColor:'#f5c451',fillOpacity:.10};},onEachFeature:function(f,l){var p=f.properties||{};l.bindPopup('<b>'+esc(p.headline||p.event)+'</b><br>'+esc(p.severity)+' · '+esc(p.areaDesc)+'<br><a href="'+esc(p.source_url)+'" target="_blank" rel="noopener">NWS alert details ↗</a>');}}).addTo(map);
   L.control.layers(null,{'ODIN reported power outages':powerLayer,'National Weather Service alerts':nwsLayer},{collapsed:true}).addTo(map);
   function card(title,sub,href,label){var d=document.createElement('article');d.style.cssText='padding:10px 12px;border:1px solid #294054;border-radius:9px;background:#0b1723';var h=document.createElement('strong');h.textContent=title;var p=document.createElement('div');p.className='small';p.textContent=sub;d.appendChild(h);d.appendChild(p);if(href){var a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label||'Official details ↗';d.appendChild(a);}return d;}
-  function getJson(path){return fetch(path,{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.message||d.detail||('HTTP '+r.status));return d;});});}
+  function getJson(path){return fetch(path,{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok&&d.source_available!==false)throw new Error(d.message||d.detail||('HTTP '+r.status));return d;});});}
   function refresh(){
     var status=document.getElementById('utilityFeedStatus'),list=document.getElementById('utilityIncidentList');
     status.textContent='Checking ODIN and NWS…';list.textContent='';
@@ -28,7 +28,7 @@
       if(!power&&!nws){list.appendChild(card('Both public feeds are currently unavailable','No outage or all-clear status can be established.',null));}
       else if(!power){list.appendChild(card('Electric outage feed unavailable',power&&power.message||'ODIN did not return data. This is not an all-clear.',null));}
       else if(!nws){list.appendChild(card('Weather alert feed unavailable',nws&&nws.message||'NWS did not return data.',null));}
-      if(power&&nws&&!powerEvents.length&&!alerts.length){list.appendChild(card('No active reports returned by these feeds','This does not confirm normal service for every provider or address.',null));}
+      if(power&&nws&&power.source_available!==false&&nws.source_available!==false&&!powerEvents.length&&!alerts.length){list.appendChild(card('No active reports returned by these feeds','This does not confirm normal service for every provider or address.',null));}
       var lines=[];
       lines.push(power?'ODIN '+(power.source_available?'available':'unavailable')+' · '+powerEvents.length+' county outage record(s)':'ODIN request failed');
       lines.push(nws?'NWS '+(nws.source_available?'available':'unavailable')+' · '+alerts.length+' active alert(s)':'NWS request failed');
