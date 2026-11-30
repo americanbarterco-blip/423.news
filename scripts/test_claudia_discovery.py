@@ -24,6 +24,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_memphis_edition_routes_to_separate_table(self):
         self.assertEqual(table_for_edition("memphis"),"claudia_memphis_story_leads")
+        self.assertEqual(table_for_edition("knoxville"),"claudia_knoxville_story_leads")
         self.assertEqual(table_for_edition("423"),"claudia_story_leads")
         self.assertEqual(table_for_edition(None),"claudia_story_leads")
 
