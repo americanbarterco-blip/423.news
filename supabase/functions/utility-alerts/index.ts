@@ -2,10 +2,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // 423.news utility outage watcher. Scheduled every five minutes by pg_cron.
-// ODIN is the only automatic electric-outage source used here; only participating
-// utilities report, and the public endpoint is county-level. Never infer "normal"
-// from an empty feed. Water utilities are not auto-scraped: no stable, licensed
-// common feed has been verified for the 423 providers.
+// MassOutage's free public county-by-utility feed is checked for new electric
+// outage alerts; ODIN remains the source for durable event tracking and two-check
+// clearance notices. Both are partial public feeds. Never infer normal service
+// from missing data. Water feeds remain separate until stable provider sources
+// can be verified.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
@@ -216,9 +217,94 @@ Deno.serve(async (req) => {
       const { error } = await admin.from("news_weather_alerts_sent").upsert(records, { onConflict: "id", ignoreDuplicates: true });
       if (error) throw error;
     }
+    // Notify on new provider-level reports from the expanded public outage feed.
+    // This is deliberately additive to ODIN: the aggregate feed has no guaranteed
+    // stable event IDs, so dedupe on county + utility. Do not send from stale data.
+    let aggregateAvailable = false;
+    let aggregateFresh = 0;
+    let aggregateCountyNotifications: any[] = [];
+    try {
+      const aggregateResponse = await fetch("https://massoutage.com/api/v1/live/county-utilities", {
+        headers: { Accept: "application/json", "User-Agent": "423.news Utility Watch (https://423.news)" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!aggregateResponse.ok) throw new Error("MassOutage HTTP " + aggregateResponse.status);
+      const aggregatePayload: any = await aggregateResponse.json();
+      const aggregateRows = aggregatePayload?.data?.rows;
+      if (!Array.isArray(aggregateRows)) throw new Error("MassOutage response schema changed");
+      const liveMeta = aggregatePayload?.meta?.live ?? {};
+      const updatedRaw = aggregatePayload?.data?.updated_at ?? liveMeta.last_poll_ts ?? null;
+      const updatedMs = Date.parse(String(updatedRaw ?? ""));
+      const ageMs = Number.isFinite(updatedMs) ? Date.now() - updatedMs : Number.POSITIVE_INFINITY;
+      const freshFeed = liveMeta.status !== "delayed" && ageMs >= -5 * 60 * 1000 && ageMs <= 30 * 60 * 1000;
+      aggregateAvailable = true;
+      if (freshFeed) {
+        const aggregateEvents: any[] = [];
+        for (const row of aggregateRows) {
+          const code = fips(row?.fips);
+          const county = COUNTY[code];
+          const customers = Number(row?.customers_out);
+          const utility = String(row?.utility_name ?? "").trim().slice(0, 120);
+          if (!county || !utility || !Number.isFinite(customers) || customers <= 0) continue;
+          const raw = "massoutage|" + county + "|" + utility.toLowerCase();
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+          const id = "massoutage:" + [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+          aggregateEvents.push({ id, county, utility, customers });
+        }
+        const aggregateIds = [...new Set(aggregateEvents.map(e => e.id))];
+        let aggregateExisting = new Set<string>();
+        for (let i = 0; i < aggregateIds.length; i += 500) {
+          const chunk = aggregateIds.slice(i, i + 500);
+          if (!chunk.length) continue;
+          const { data, error } = await admin.from("news_weather_alerts_sent").select("id").in("id", chunk);
+          if (error) throw error;
+          for (const row of data ?? []) aggregateExisting.add(String((row as any).id));
+        }
+        const aggregateNew = aggregateEvents.filter(e => !aggregateExisting.has(e.id));
+        aggregateFresh = aggregateNew.length;
+        const byCounty = new Map<string, any[]>();
+        for (const event of aggregateNew) {
+          const bucket = byCounty.get(event.county) ?? [];
+          bucket.push(event);
+          byCounty.set(event.county, bucket);
+        }
+        for (const [county, bucket] of byCounty) {
+          const meters = bucket.reduce((sum, event) => sum + event.customers, 0);
+          const utilityNames = [...new Set(bucket.map(event => event.utility))];
+          const slug = county.toLowerCase();
+          const response = await fetch(SUPABASE_URL + "/functions/v1/push-send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-push-secret": secret },
+            body: JSON.stringify({
+              title: "⚡ Power outage reported — " + county + " County",
+              body: "The live public outage feed reports " + meters.toLocaleString("en-US") +
+                " customers out across " + bucket.length + " provider report(s): " + utilityNames.join(", ") +
+                ". County-level aggregate; confirm your address with your electric provider.",
+              url: "utility-watch.html", tag: "massoutage-" + slug,
+              topics: ["utility:all", "utility:" + slug]
+            }),
+            signal: AbortSignal.timeout(20000)
+          });
+          const delivery = await response.json().catch(() => ({}));
+          if (!response.ok || delivery.error) throw new Error("Aggregate push delivery failed for " + county + ": " + (delivery.error || response.status));
+          aggregateCountyNotifications.push({ county, ...delivery });
+          if (Number(delivery.subscribers || 0) > 0) {
+            const records = bucket.map(event => ({ id: event.id, event: "power_outage_aggregate", area: county }));
+            const { error } = await admin.from("news_weather_alerts_sent").upsert(records, { onConflict: "id", ignoreDuplicates: true });
+            if (error) throw error;
+          }
+        }
+      }
+    } catch (aggregateError) {
+      // ODIN notifications remain operational if the independent aggregate is down.
+      aggregateAvailable = false;
+    }
+
     return json({
       source: "ODIN", source_available: true, reporting_utility_rows: statusRows.length,
       active_target_events: events.length, new_events: fresh.length, county_notifications: sentResults,
+      aggregate_source: "MassOutage", aggregate_source_available: aggregateAvailable,
+      aggregate_new_provider_reports: aggregateFresh, aggregate_county_notifications: aggregateCountyNotifications,
       cleared_report_notifications: clearanceResults,
       restoration_checks_paused_due_to_source_errors: clearanceChecksPaused > 0,
       restoration_checks_paused_count: clearanceChecksPaused,
