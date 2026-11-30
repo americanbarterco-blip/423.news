@@ -93,7 +93,7 @@ function libraryCategory(file){
   return 'general';
 }
 $('#uploadImageLibrary').onclick=async()=>{
-  const files=[...$('#imageLibraryFiles').files].filter(f=>/\\.jpe?g$/i.test(f.name));
+  const files=[...$('#imageLibraryFiles').files].filter(f=>/\.jpe?g$/i.test(f.name));
   if(!files.length)return libraryStatus('Choose the extracted image-library folder first.');
   if(files.length>110)return libraryStatus('Too many files selected. Select the library folder, not the parent Downloads folder.');
   $('#uploadImageLibrary').disabled=true;let done=0,failed=[];
