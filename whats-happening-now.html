@@ -30,7 +30,7 @@ a{color:inherit;text-decoration:none}.banner{position:relative;min-height:246px;
 .foot{margin-top:10px;border-top:3px solid #087dff;background:linear-gradient(110deg,#06112a,#09265a);padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:clamp(16px,2.6vw,29px);font-weight:800;font-style:italic}.foot strong{font-size:1.35em}.foot i{color:#ed3b39;font-style:normal}
 .foot small{font-size:12px;font-style:normal;letter-spacing:.12em}
 details.sources{max-width:1380px;margin:18px auto;padding:0 16px 24px}details.sources summary{cursor:pointer;color:#b9d3f5;font-weight:750;padding:12px;border:1px solid #284b79;border-radius:10px;background:#08182e}
-.source-content{padding-top:14px}
+.source-content{padding-top:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:linear-gradient(150deg,#14263a,#0e1a28);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.card h2{font-size:18px;margin:0 0 5px}.card p{margin:7px 0;color:#c7d4e1;font-size:13px}.card a{color:var(--cyan)}.muted{color:var(--muted);font-size:12px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
 @media(max-width:700px){.banner-in{grid-template-columns:minmax(0,1fr) 100px;padding:16px 14px;min-height:190px}.banner{min-height:190px}.presenter{min-height:165px}.presenter video{height:195px;width:130px}.byline{letter-spacing:.2em}.wave{max-width:300px}.actions{gap:8px;padding:10px}.action{min-height:58px;border-radius:13px;font-size:15px;padding:8px}.mast{gap:10px;padding-top:12px}.mast-sub{letter-spacing:.17em}.mast-divider{height:28px}.tools{grid-template-columns:1fr;padding:4px 10px 10px}.search{min-height:50px}.desk{justify-self:center}.nav{gap:13px;padding:0 10px 12px}.nav a{letter-spacing:.12em}.feed-shell{padding:0 7px 12px}.feed-frame{height:1120px;border-radius:12px}.foot{padding:16px}.foot small{width:100%}}
 </style>
 </head>
@@ -56,7 +56,7 @@ details.sources{max-width:1380px;margin:18px auto;padding:0 16px 24px}details.so
   <section class="card"><h2>Rhea County · Dayton / Spring City</h2><p>Rhea County E-911 identifies itself as the countywide centralized dispatch center. No public live CAD dashboard is confirmed.</p><p><a href="https://www.rheacounty911.com/about" target="_blank" rel="noopener">Rhea E-911 ↗</a></p></section>
   <section class="card"><h2>Grundy County · Altamont / Tracy City</h2><p>No official public live CAD page has been confirmed for this build.</p><p><a href="https://www.tn.gov/safety/tnhp.html" target="_blank" rel="noopener">Tennessee Highway Patrol ↗</a></p></section>
  </div>
- <section class="card" style="margin-top:12px"><h2>Hamilton County CAD snapshot</h2><iframe title="Hamilton County public CAD monitor" src="/hamilton-cad-monitor.html" style="width:100%;height:600px;border:0"></iframe></section>
+ <section class="card" style="margin-top:12px"><h2>Regional crime radar</h2><p>Area-filtered radar and geocoded reports; entries without verified coordinates remain unplotted.</p><iframe title="Claudia Green regional crime radar" src="/live-wire.html?radar=embed&amp;area=Cleveland%2C%20Tennessee" style="width:100%;height:480px;border:0"></iframe></section><section class="card" style="margin-top:12px"><h2>Hamilton County CAD snapshot</h2><iframe title="Hamilton County public CAD monitor" src="/hamilton-cad-monitor.html" style="width:100%;height:600px;border:0"></iframe></section>
 </div></details>
 <script>
 (function(){
