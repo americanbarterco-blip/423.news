@@ -160,6 +160,9 @@ def discover(config):
         dedup.setdefault(lead["fingerprint"],lead)
     return {"generated_at":stamp(),"sources_checked":sum(bool(s.get("enabled",True)) for s in config.get("sources",[])),"lead_count":len(dedup),"leads":list(dedup.values()),"errors":errors}
 
+def table_for_edition(edition):
+    return "claudia_memphis_story_leads" if str(edition or "423").lower()=="memphis" else "claudia_story_leads"
+
 def ingest(payload):
     url=os.environ.get("SUPABASE_URL","").rstrip("/")
     key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
@@ -168,8 +171,7 @@ def ingest(payload):
     accepted=0
     failed=0
     for lead in payload["leads"]:
-        edition=str(lead.get("edition") or "423").lower()
-        table="claudia_memphis_story_leads" if edition=="memphis" else "claudia_story_leads"
+        table=table_for_edition(lead.get("edition"))
         record={k:v for k,v in lead.items() if k!="edition"}
         endpoint=url+"/rest/v1/"+table+"?on_conflict=fingerprint"
         req=urllib.request.Request(endpoint,data=json.dumps(record).encode(),headers=headers,method="POST")
