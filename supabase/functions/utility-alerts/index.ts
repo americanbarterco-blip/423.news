@@ -220,7 +220,8 @@ Deno.serve(async (req) => {
       source: "ODIN", source_available: true, reporting_utility_rows: statusRows.length,
       active_target_events: events.length, new_events: fresh.length, county_notifications: sentResults,
       cleared_report_notifications: clearanceResults,
-      restoration_checks_paused_due_to_source_errors: clearanceChecksPaused > 0,\n      restoration_checks_paused_count: clearanceChecksPaused,
+      restoration_checks_paused_due_to_source_errors: clearanceChecksPaused > 0,
+      restoration_checks_paused_count: clearanceChecksPaused,
       stale_events_ignored: stale, out_of_area_or_invalid_ignored: ignored,
       note: "A cleared report means ODIN omitted it on two consecutive successful checks; it is not address-level proof of restored service. No ODIN event does not mean every utility has normal service."
     });
