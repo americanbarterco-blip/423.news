@@ -652,7 +652,7 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
-    // Utility Watch regional data routes: electric outages, NWS alerts and Tennessee water boundaries.
+    // Utility Watch live routes: aggregated electric outages, NWS alerts and Tennessee water boundaries.
     if (url.pathname === "/api/utility-watch/power") return handleUtilityPower(request);
     if (url.pathname === "/api/utility-watch/alerts") return handleUtilityAlerts(request);
     if (url.pathname === "/api/utility-watch/water-territories") return handleUtilityWaterTerritories(request);
