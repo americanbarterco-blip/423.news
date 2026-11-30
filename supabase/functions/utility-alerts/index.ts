@@ -29,7 +29,7 @@ function fips(value: unknown): string {
 function utilityNames(row: any): string[] {
   const names = Array.isArray(row?.names) ? row.names : [];
   return names.map((n: any) => String(n?.UtilityName ?? n?.utilityName ?? n?.name ?? n?.value ?? n?.Name?.name ?? "").trim())
-    .filter(Boolean).filter((s: string) => !/^\\d+$/.test(s)).map((s: string) => s.slice(0, 100));
+    .filter(Boolean).filter((s: string) => !/^[0-9]+$/.test(s)).map((s: string) => s.slice(0, 100));
 }
 async function fetchJson(url: string) {
   const response = await fetch(url, {
