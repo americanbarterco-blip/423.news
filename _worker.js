@@ -1,3 +1,4 @@
+import { handleUtilityPower } from "./utility-watch-api.js";
 import { handleArcadeStripe } from "./arcade-stripe.js";
 /* 423.news — dynamic story sitemap.
  * Serves the existing static section sitemap plus every published editorial story.
@@ -467,6 +468,7 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    if (url.pathname === "/api/utility-watch/power") return handleUtilityPower(request);
     if (url.pathname === "/api/livekit-token") {
       return livekitToken(request, env);
     }
