@@ -8,7 +8,7 @@
   panel.innerHTML='<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">Live incident feeds</h2><div id="utilityFeedStatus" class="small" role="status" aria-live="polite">Connecting to public feeds…</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="refreshUtility" type="button">↻ Refresh now</button><button class="btn primary" id="utilityNotify" type="button">🔔 Set up alerts</button></div></div><p class="small">ODIN: county-level electric outage reports from participating utilities. Push alerts include new reports and feed-clearance notices only after two successful checks; a clearance is not proof of restored service at your address. NWS: official active weather alerts. Tennessee water polygons: reference service areas, not current outage status.</p><div id="utilityIncidentList" style="display:grid;gap:8px"></div>';
   mapSection.parentNode.insertBefore(panel,mapSection.nextSibling);
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  var powerLayer=L.geoJSON(null,{style:function(){return {color:'#ff4b4b',weight:2,fillColor:'#ff3333',fillOpacity:.30};},onEachFeature:function(f,l){var p=f.properties||{};l.bindPopup('<b>'+esc(p.county)+' County power-outage report</b><br>'+Number(p.meters_out||0).toLocaleString()+' meters reported out<br>'+Number(p.event_count||0)+' outage report(s)<br>Utilities: '+esc((p.utilities||[]).join(', ')||'Not identified')+'<br><small>County-level ODIN data, not an address-level outage map.</small>');}}).addTo(map);
+  var powerLayer=L.geoJSON(null,{style:function(){return {color:'#ff4b4b',weight:2,fillColor:'#ff3333',fillOpacity:.30};},onEachFeature:function(f,l){var p=f.properties||{};l.bindPopup('<b>'+esc(p.county)+' County power-outage report</b><br>'+Number(p.meters_out||0).toLocaleString()+' customers reported out<br>'+Number(p.event_count||0)+' outage report(s)<br>Utilities: '+esc((p.utilities||[]).join(', ')||'Not identified')+'<br><small>County-level ODIN data, not an address-level outage map.</small>');}}).addTo(map);
   var nwsLayer=L.geoJSON(null,{style:function(f){var s=String((f.properties||{}).severity||'').toLowerCase();return {color:s==='extreme'?'#ff3333':s==='severe'?'#ff7a36':'#f5c451',weight:2,fillColor:'#f5c451',fillOpacity:.10};},onEachFeature:function(f,l){var p=f.properties||{};l.bindPopup('<b>'+esc(p.headline||p.event)+'</b><br>'+esc(p.severity)+' · '+esc(p.areaDesc)+'<br><a href="'+esc(p.source_url)+'" target="_blank" rel="noopener">NWS alert details ↗</a>');}}).addTo(map);
   var powerIconLayer=L.layerGroup().addTo(map), nwsIconLayer=L.layerGroup().addTo(map);
   function incidentIcon(symbol,background){return L.divIcon({className:'',html:'<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:'+background+';color:#fff;font-size:16px;font-weight:900;box-shadow:0 1px 5px #000">'+symbol+'</span>',iconSize:[30,30],iconAnchor:[15,15]});}
@@ -39,21 +39,53 @@
       var water=results[2].status==='fulfilled'?results[2].value:null;
       powerLayer.clearLayers();nwsLayer.clearLayers();waterLayer.clearLayers();powerIconLayer.clearLayers();nwsIconLayer.clearLayers();
       var powerFeatures=power&&power.geojson&&power.geojson.features||[];
-      if(power){powerLayer.addData(power.geojson||{type:'FeatureCollection',features:[]});powerFeatures.forEach(function(f){var b=L.geoJSON(f).getBounds(),p=f.properties||{};if(b.isValid())L.marker(b.getCenter(),{icon:incidentIcon('⚡','#c62828')}).bindPopup('<b>⚡ '+esc(p.county)+' County power-outage report</b><br>'+Number(p.meters_out||0).toLocaleString()+' meters reported out<br><small>ODIN county-level location; not an address-specific marker.</small>').addTo(powerIconLayer);});}
+      if(power){powerLayer.addData(power.geojson||{type:'FeatureCollection',features:[]});powerFeatures.forEach(function(f){var b=L.geoJSON(f).getBounds(),p=f.properties||{};if(b.isValid())L.marker(b.getCenter(),{icon:incidentIcon('⚡','#c62828')}).bindPopup('<b>⚡ '+esc(p.county)+' County power-outage report</b><br>'+Number(p.meters_out||0).toLocaleString()+' customers reported out<br><small>County-level aggregated report; not an address-specific marker.</small>').addTo(powerIconLayer);});}
       var weatherFeatures=nws&&nws.features||[];
       if(nws){nwsLayer.addData({type:'FeatureCollection',features:weatherFeatures.filter(function(f){return !!f.geometry;})});weatherFeatures.forEach(function(f){if(!f.geometry)return;var b=L.geoJSON(f).getBounds(),p=f.properties||{};if(b.isValid())L.marker(b.getCenter(),{icon:incidentIcon('⚠','#a66a00')}).bindPopup('<b>'+esc(p.headline||p.event)+'</b><br>'+esc(p.severity)+' · '+esc(p.areaDesc)+'<br><a href="'+esc(p.source_url)+'" target="_blank" rel="noopener">NWS alert details ↗</a>').addTo(nwsIconLayer);});}
       if(water){waterFeatures=(water.geojson&&water.geojson.features)||[];waterLayer.addData(water.geojson||{type:'FeatureCollection',features:[]});}
       var powerEvents=power&&power.events||[],alerts=nws&&nws.features||[];
-      powerEvents.forEach(function(e){list.appendChild(card('⚡ '+(e.county||'County')+' County — '+Number(e.meters_out||0).toLocaleString()+' meters reported out',(e.utilities||[]).join(', ')+' · '+e.event_count+' report(s)'+(e.estimated_restoration?' · ETR '+new Date(e.estimated_restoration).toLocaleString():''),'https://odin.ornl.gov/map','ODIN source ↗'));});
+      function normalizeName(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+      function updateProviderCards(events){
+        var aliases={
+          'clevelandutilities':['clevelandutilities'],
+          'volunteerenergycooperative':['volunteerenergycooperative','volunteerelectriccooperative','veccoop'],
+          'epb':['epb','electricpowerboard'],
+          'sequacheevalleyelectriccooperative':['sequacheevalleyelectriccooperative','sequacheevalleyelectriccoop']
+        };
+        document.querySelectorAll('#providers .provider').forEach(function(node){
+          var heading=node.querySelector('h3'),badge=node.querySelector('.status');
+          if(!heading||!badge)return;
+          var key=normalizeName(heading.textContent);
+          var terms=aliases[key]||[key];
+          var match=null;
+          events.some(function(event){
+            var names=event.utilities||[];
+            var found=names.some(function(name){
+              var candidate=normalizeName(name);
+              return terms.some(function(term){return candidate===term||candidate.indexOf(term)>=0||term.indexOf(candidate)>=0;});
+            });
+            if(found){match=event;return true;}
+            return false;
+          });
+          if(match){
+            badge.textContent='● ACTIVE OUTAGE REPORTED — '+Number(match.meters_out||0).toLocaleString()+' customers';
+            badge.style.color='#ff7777';
+            badge.title='Live report from '+(match.source||'public outage feed')+'. This is not address-level confirmation.';
+          }
+        });
+      }
+      updateProviderCards(powerEvents);
+      powerEvents.forEach(function(e){list.appendChild(card('⚡ '+(e.county||'County')+' County — '+Number(e.meters_out||0).toLocaleString()+' customers reported out',(e.utilities||[]).join(', ')+' · '+e.event_count+' report(s)'+(e.estimated_restoration?' · ETR '+new Date(e.estimated_restoration).toLocaleString():''),(power&&power.source_url)||'https://odin.ornl.gov/map','Live outage source ↗'));});
       alerts.forEach(function(f){var p=f.properties||{};list.appendChild(card('⚠️ '+(p.headline||p.event),p.severity+' · '+p.areaDesc+' · Expires '+(p.expires?new Date(p.expires).toLocaleString():'not listed'),p.source_url,'NWS details ↗'));});
       if(!power&&!nws)list.appendChild(card('Both incident feeds are currently unavailable','No outage or all-clear status can be established.',null));
       if(power&&power.source_available===false)list.appendChild(card('Electric outage feed unavailable',power.message||'ODIN did not return data. This is not an all-clear.',null));
+      if(power&&power.source_available&&power.attribution)list.appendChild(card('Electric outage data source',power.attribution,power.source_url||'https://odin.ornl.gov/map','Source and coverage details ↗'));
       if(nws&&nws.source_available===false)list.appendChild(card('Weather alert feed unavailable',nws.message||'NWS did not return data.',null));
       if(water&&water.source_available===false)list.appendChild(card('Water service-area boundaries unavailable',water.message||'Water provider matching is unavailable.',null));
       if(power&&nws&&power.source_available!==false&&nws.source_available!==false&&!powerEvents.length&&!alerts.length)list.appendChild(card('No active reports returned by ODIN or NWS','This does not confirm normal service for every provider or address.',null));
       if(water&&water.source_available)list.appendChild(card('💧 '+waterFeatures.length+' public water-system service-area polygons loaded','Tennessee reference layer · data vintage '+water.data_vintage+'. GPS can identify possible polygon matches; provider must confirm exact service.',water.source_url,'Tennessee source layer ↗'));
       var lines=[];
-      lines.push(power?'ODIN '+(power.source_available?'available':'unavailable')+' · '+powerEvents.length+' county outage record(s)':'ODIN request failed');
+      lines.push(power?(power.source||'Electric feed')+' '+(power.source_available?'available':'unavailable')+' · '+powerEvents.length+' county outage record(s)'+(power.feed_status==='delayed'?' · DELAYED':'')+(power.data_as_of?' · data '+new Date(power.data_as_of).toLocaleTimeString():''):'Electric outage request failed');
       lines.push(nws?'NWS '+(nws.source_available?'available':'unavailable')+' · '+alerts.length+' active alert(s)':'NWS request failed');
       lines.push(water?'Water boundaries '+(water.source_available?'available':'unavailable')+' · '+waterFeatures.length+' polygon(s)':'Water boundary request failed');
       lines.push('Updated '+new Date().toLocaleTimeString());
