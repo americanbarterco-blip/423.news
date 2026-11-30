@@ -59,14 +59,14 @@ def category_for(lead, classification):
     if topic == "business": return "business"
     if topic == "public_safety": return "law"
     if topic == "community": return "community"
-    return "general"
+    return "community"
 
 def select_library_image(lead, classification, supabase_url):
     """Return a deterministic public storage URL; None until the asset bucket is installed."""
     base = str(supabase_url or "").rstrip("/")
     if not base: return None
     category = category_for(lead, classification)
-    choices = CATALOG.get(category) or CATALOG["general"]
+    choices = CATALOG.get(category) or CATALOG["community"]
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
     index = int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(choices)
     filename = choices[index]
