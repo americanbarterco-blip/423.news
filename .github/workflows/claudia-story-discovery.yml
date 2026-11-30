@@ -8,6 +8,7 @@ on:
     paths:
       - scripts/claudia_*.py
       - claudia_green_editorial_image_library.zip
+      - scripts/build_claudia_image_library_html.py
       - scripts/claudia_sources.json
       - .github/workflows/claudia-story-discovery.yml
       - livekit-agent/agent.py
@@ -51,7 +52,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Compile newsroom scripts
-        run: python -m py_compile scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_image_library.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
+        run: python -m py_compile scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_image_library.py scripts/build_claudia_image_library_html.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
       - name: Run unit tests
         run: python -m unittest scripts.test_claudia_discovery scripts.test_claudia_workloop scripts.test_claudia_research_executor scripts.test_claudia_draft_writer scripts.test_claudia_image_library scripts.test_claudia_community_discovery scripts.test_claudia_site_coverage_audit scripts.test_claudia_audio_transcribe scripts.test_claudia_gemini_analyzer scripts.test_claudia_intake_processor scripts.test_claudia_public_search
       - uses: denoland/setup-deno@v2
@@ -67,6 +68,8 @@ jobs:
           path: claudia-site-coverage.json
           retention-days: 14
   scheduled-discovery:
+    permissions:
+      contents: write
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     env:
@@ -92,6 +95,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Build and commit Claudia's single-file embedded image library
+        run: |
+          python scripts/build_claudia_image_library_html.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add claudia-editorial-image-library.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Build Claudia embedded editorial image library"
+            git push
+          fi
       - name: Install legacy Word extraction utility
         run: sudo apt-get update && sudo apt-get install -y antiword catdoc
       - name: Install pinned document and media extraction tools
