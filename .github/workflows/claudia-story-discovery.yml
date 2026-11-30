@@ -15,6 +15,7 @@ on:
       - livekit-agent/claudia_public_search.py
       - scripts/test_claudia_public_search.py
       - scripts/test_claudia_discovery.py
+      - supabase/migrations/20261130000000_claudia_memphis_discovery.sql
       - scripts/test_claudia_draft_writer.py
       - scripts/test_claudia_intake_processor.py
       - scripts/test_claudia_image_library.py
@@ -27,6 +28,7 @@ on:
       - supabase/migrations/20261121000000_claudia_story_discovery.sql
       - supabase/migrations/20261121000001_claudia_media_staging.sql
       - supabase/migrations/20261128000001_claudia_story_intake.sql
+      - supabase/migrations/20261130000000_claudia_memphis_discovery.sql
       - supabase/functions/claudia-workspace/index.ts
       - supabase/functions/admin/index.ts
       - claudia-workspace.html
