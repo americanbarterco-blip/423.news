@@ -41,7 +41,7 @@ jobs:
           node --check utility-watch-live.js
           node --check push.js
           node --input-type=module --check < utility-watch-api.js
-          node --check _worker.js
+          node --input-type=module --check < _worker.js
           node - <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('utility-watch.html', 'utf8');
