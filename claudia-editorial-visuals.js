@@ -44,7 +44,7 @@
   function categoryFor(text) {
     var s = String(text || '').toLowerCase();
     if (/law|police|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
-    if (/fire|fire department|\\bfd\\b|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
+    if (/fire|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
     if (/crash|traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
