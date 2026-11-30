@@ -5,7 +5,7 @@ The public image files are hosted in Supabase Storage bucket
 claudia-editorial-library. Original source imagery must take precedence.
 """
 from __future__ import annotations
-import hashlib
+import hashlib, os
 from urllib.parse import quote
 
 BUCKET = "claudia-editorial-library"
@@ -64,6 +64,7 @@ def category_for(lead, classification):
 def select_library_image(lead, classification, supabase_url):
     """Return a deterministic public storage URL; None until the asset bucket is installed."""
     base = str(supabase_url or "").rstrip("/")
+    if os.getenv("CLAUDIA_IMAGE_LIBRARY_ENABLED", "").strip().lower() not in ("1", "true", "yes"): return None
     if not base: return None
     category = category_for(lead, classification)
     choices = CATALOG.get(category) or CATALOG["general"]
