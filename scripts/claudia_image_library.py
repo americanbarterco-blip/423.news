@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib, json, re
 from pathlib import Path
 
-BUCKET = "claudia-editorial-library"
+LIBRARY_PATH = Path(__file__).resolve().parents[1] / "claudia-green-editorial-image-library.html"
 CATALOG = {
     "law": ["set_b_police_cruiser_response.jpg","set_b_handcuffs_law_enforcement_symbol.jpg","set_b_courtroom_gavel.jpg","set_c_police_cruiser_lights.jpg","set_c_legal_gavel.jpg"],
     "fire": ["set_b_fire_engine_response.jpg","set_c_firefighter_at_scene.jpg"],
@@ -68,7 +68,7 @@ def select_library_image(lead, classification, supabase_url=None):
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
     index = int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(choices)
     filename = choices[index]
-    library = Path(__file__).resolve().parents[1] / "claudia-editorial-image-library.html"
+    library = LIBRARY_PATH
     if not library.is_file():
         return None
     try:
