@@ -5,7 +5,7 @@
   var panel=document.createElement('section');
   panel.className='panel';
   panel.innerHTML='<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">Live electric outage layer</h2><div id="powerFeedStatus" class="small" role="status">Checking participating utility feeds…</div></div><button class="btn" id="refreshPower" type="button">↻ Refresh outages</button></div><p class="small">County-level reports from ODIN (Oak Ridge National Laboratory). Only participating utilities appear. No report does not mean power is on; confirm exact customer status with your provider.</p>';
-  mapNode.parentNode.insertBefore(panel,mapNode.parentNode.querySelector('p.small'));
+  mapNode.parentNode.parentNode.insertBefore(panel,mapNode.parentNode.nextSibling);
   var outageLayer=L.geoJSON(null,{
     style:function(){return {color:'#ff5555',weight:2,fillColor:'#ff3333',fillOpacity:.28};},
     onEachFeature:function(feature,layer){
