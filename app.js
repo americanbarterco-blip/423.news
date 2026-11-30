@@ -318,8 +318,7 @@
       } else {
         body = '<div class="grid">' + posts.map(card).join('') + '</div>';
       }
-      var governmentTools = sec === 'government' ? '<section class="panel pad" style="margin:0 0 18px;border:1px solid #36536a"><span class="badge">PUBLIC INFRASTRUCTURE</span><h2>⚡ 423 Utility Watch</h2><p class="muted">Electric power, drinking water and wastewater provider directory with a GPS-centered regional map, official outage links and infrastructure incident guide.</p><a class="btn" href="/utility-watch.html">Open Power &amp; Water Utility Map →</a></section>' : '';
-      return head + governmentTools + vid + tabs + body;
+      return head + vid + tabs + body;
     });
   }
 
@@ -1234,7 +1233,8 @@
       var act = all.filter(alertActive).sort(function (a, b) { return (sev[a.severity] - sev[b.severity]) || (new Date(b.created_at) - new Date(a.created_at)); });
       var end = all.filter(function (a) { return !alertActive(a); });
       var list = [['all', 'All']].concat(Object.keys(ALERT_KINDS).map(function (k) { return [k, ALERT_KINDS[k][0] + ' ' + ALERT_KINDS[k][1]]; }));
-      return '<div class="hb-head" style="--hc:#e8392f"><div><h1>Alerts</h1><span class="s">Closings · outages · roads · weather across the 423</span></div>' + '<span><button class="btn dark" data-alertpush>🔔 Get alerts on my phone</button> ' + (isStaff() ? '<button class="btn" data-alertnew style="background:#e8392f">＋ Post alert</button>' : '') + '</span></div>' +
+      return '<div class="hb-head" style="--hc:#e8392f"><div><h1>Alerts &amp; Incidents</h1><span class="s">Closings · outages · roads · weather across the 423</span></div>' + '<span><button class="btn dark" data-alertpush>🔔 Get alerts on my phone</button> ' + (isStaff() ? '<button class="btn" data-alertnew style="background:#e8392f">＋ Post alert</button>' : '') + '</span></div>' +
+        '<section class="panel pad" style="margin:0 0 18px;border:1px solid #36536a"><span class="badge">POWER · WATER · WASTEWATER</span><h2>⚡ 423 Utility Watch</h2><p class="muted">Regional electric, drinking-water and wastewater provider directory, GPS-centered map, official outage links and infrastructure incident guide.</p><a class="btn" href="/utility-watch.html">Open Utility Outage &amp; Incident Map →</a></section>' +
         chips('alerts', kind, list) + '</div>' +
         (act.length ? act.map(function (a) { return alertCard(a, false); }).join('') : '<div class="panel pad" style="margin-bottom:18px"><b>✅ All clear.</b><p class="muted" style="margin:4px 0 0">No active alerts right now.</p></div>') +
         (end.length ? '<div class="es-h" style="margin-top:18px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.1em;font-size:13px">Recently ended</div>' + end.slice(0, 10).map(function (a) { return alertCard(a, true); }).join('') : '');
