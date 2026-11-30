@@ -182,6 +182,13 @@
       "edition": "knoxville",
       "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fknoxville+Knoxville+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community+OR+weather%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "Hoodline Nashville news",
+      "type": "feed",
+      "edition": "nashville",
+      "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fnashville+Nashville+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community+OR+weather+OR+business%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }
