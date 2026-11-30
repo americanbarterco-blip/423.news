@@ -463,8 +463,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 image_credit=str(lead.get("source_name") or "").strip()
     image_is_illustration=False
     if not image_url:
-        # Original/source imagery remains preferred. Generated art is a fallback
-        # and remains disabled until the individual library files are installed.
+        # Original/source imagery remains preferred. If none is usable, select
+        # a categorized illustration from the checked-in 95-image embedded library.
         try:
             library_image=select_library_image(lead,classification,base)
             if library_image:

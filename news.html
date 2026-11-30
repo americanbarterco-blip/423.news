@@ -67,7 +67,8 @@ fetch(SUPA_URL+'/rest/v1/news_reports?select=*&published=eq.true&order=ts.desc&l
   el.innerHTML=rows.map(function(r){
     var d=new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     var link='report.html?id='+encodeURIComponent(r.id);
-    return '<article class="ncard"><div class="npad">'+
+    var image = /^https:\/\//i.test(String(r.image_url || '')) ? String(r.image_url) : '';
+    return '<article class="ncard">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy">' : '') + '<div class="npad">'+
       '<div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div>'+
       '<h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3>'+
       '<p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p>'+
@@ -80,7 +81,8 @@ fetch(SUPA_URL+'/rest/v1/news_reports?select=*&published=eq.true&order=ts.desc&l
     var el=document.getElementById('newsList');
     el.innerHTML=rows.map(function(r){
       var link='report.html?id='+encodeURIComponent(r.id);
-      return '<article class="ncard"><div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423')+'</span></div><h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3><p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full report &rarr;</a></div></article>';
+      var image = /^https:\/\//i.test(String(r.image_url || '')) ? String(r.image_url) : '';
+      return '<article class="ncard">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy">' : '') + '<div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423')+'</span></div><h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3><p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full report &rarr;</a></div></article>';
     }).join('');
   });
 });
