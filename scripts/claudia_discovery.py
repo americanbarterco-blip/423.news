@@ -32,18 +32,45 @@ def parse_feed(xml, source):
     rows=[]
     for node in root.iter():
         if local_name(node.tag) not in {"item","entry"}: continue
-        vals={}
+        vals={}; image_candidates=[]
         for child in node:
             name=local_name(child.tag)
-            if name in {"title","description","summary","content","pubdate","published","updated","link","guid","id"}:
-                if name=="link" and child.attrib.get("href"):
-                    vals.setdefault("link", child.attrib["href"])
-                elif child.text: vals.setdefault(name, child.text.strip())
+            attrs=child.attrib or {}
+            if name in {"enclosure","content","thumbnail"}:
+                candidate=attrs.get("url") or attrs.get("href") or ""
+                mime=(attrs.get("type") or "").lower()
+                medium=(attrs.get("medium") or "").lower()
+                if candidate and (medium=="image" or mime.startswith("image/") or name=="thumbnail"):
+                    image_candidates.append(candidate)
+            if name=="link":
+                rel=(attrs.get("rel") or "").lower()
+                mime=(attrs.get("type") or "").lower()
+                href=attrs.get("href") or ""
+                if href and rel=="enclosure" and mime.startswith("image/"):
+                    image_candidates.append(href)
+                elif href and rel not in ("enclosure","self"):
+                    vals.setdefault("link",href)
+                elif href and not rel:
+                    vals.setdefault("link",href)
+            if name in {"title","description","summary","content","pubdate","published","updated","guid","id"} and child.text:
+                vals.setdefault(name,child.text.strip())
         title=vals.get("title","").strip()
         link=vals.get("link") or vals.get("guid") or vals.get("id")
         if link and link.startswith("http") and title:
-            summary=re.sub(r"<[^>]+>"," ",vals.get("summary") or vals.get("description") or vals.get("content") or "")
-            rows.append({"title":title[:300],"url":link,"summary":" ".join(summary.split())[:1600],"published":vals.get("published") or vals.get("updated") or vals.get("pubdate"),"source_name":source["name"],"source_url":source["url"],"source_type":source.get("type","feed")})
+            raw_summary=vals.get("summary") or vals.get("description") or vals.get("content") or ""
+            if not image_candidates:
+                match=re.search(r"<img[^>]+(?:src|data-src)=[\"']([^\"']+)",raw_summary,re.I)
+                if match:image_candidates.append(match.group(1))
+            image_url=""
+            for candidate in image_candidates:
+                resolved=urllib.parse.urljoin(link,candidate.strip())
+                parsed=urllib.parse.urlsplit(resolved)
+                if parsed.scheme in ("http","https") and parsed.netloc:
+                    image_url=resolved;break
+            summary=re.sub(r"<[^>]+>"," ",raw_summary)
+            lead={"title":title[:300],"url":link,"summary":" ".join(summary.split())[:1600],"published":vals.get("published") or vals.get("updated") or vals.get("pubdate"),"source_name":source["name"],"source_url":source["url"],"source_type":source.get("type","feed")}
+            if image_url: lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image_url+"\\nCLAUDIA_SOURCE_IMAGE_KIND:feed-preview"
+            rows.append(lead)
     return rows
 
 class Links(HTMLParser):
