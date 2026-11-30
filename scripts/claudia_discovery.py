@@ -161,7 +161,11 @@ def discover(config):
     return {"generated_at":stamp(),"sources_checked":sum(bool(s.get("enabled",True)) for s in config.get("sources",[])),"lead_count":len(dedup),"leads":list(dedup.values()),"errors":errors}
 
 def table_for_edition(edition):
-    return "claudia_memphis_story_leads" if str(edition or "423").lower()=="memphis" else "claudia_story_leads"
+    slug=str(edition or "423").lower()
+    if slug=="423": return "claudia_story_leads"
+    if not re.fullmatch(r"[a-z0-9_]{2,32}",slug):
+        raise ValueError("invalid discovery edition")
+    return "claudia_"+slug+"_story_leads"
 
 def ingest(payload):
     url=os.environ.get("SUPABASE_URL","").rstrip("/")
