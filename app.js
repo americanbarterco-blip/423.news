@@ -92,6 +92,9 @@
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
   function media(p, cls) {
     var u = safeImg(p.image_url);
+    if (u && u.indexOf('data:image/jpeg;base64,') === 0) {
+      return '<figure class="cg-library-figure"><img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy"><figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
+    }
     return u ? '<img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy">'
              : '<div class="ph ' + (cls || '') + '" data-editorial-placeholder data-editorial-title="' + esc(p.title) + '" data-editorial-section="' + esc(p.section) + '" data-editorial-topic="' + esc(p.topic) + '" aria-hidden="true">' + secEmoji(p.section) + '</div>';
   }
