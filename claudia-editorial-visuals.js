@@ -101,9 +101,9 @@
   }
 
   function choose(rows, category, seed) {
+    /* Never substitute a generic/community image for a mismatched subject. */
     var choices = rows.filter(function (x) { return x.category === category; });
-    if (!choices.length) choices = rows.filter(function (x) { return x.category === 'community'; });
-    if (!choices.length) choices = rows;
+    if (!choices.length) return null;
     return choices[hash(seed) % choices.length];
   }
 
@@ -165,86 +165,29 @@
       Array.prototype.forEach.call(root.querySelectorAll(selector), function (el) { found.push(el); });
       return found;
     }
-    all('.ph[data-editorial-placeholder]').forEach(function (placeholder) {
-      if (placeholder.dataset.cgEditorialDone === '1') return;
-      var txt = textOf(placeholder) + ' ' + textOf(placeholder.closest('article,a,.panel') || placeholder.parentElement);
-      var item = choose(rows, categoryFor(txt), txt);
-      if (!item) return;
-      var image = figure(item, 'cg-editorial-card-image');
-      image.setAttribute('aria-label', CAPTION);
-      placeholder.replaceWith(image);
-    });
-
-    all('.ncard,.incident,.tile,.ugc,.event-card,.spot-card,.checkpoint-card,.story-card,.article-card,.forecast-card,.hotspot-card').forEach(function (el) {
-      addCardImage(el, rows, el.classList.contains('incident') ? 'wire' : 'card');
-    });
-
-    /* Live Wire's current scanner feed uses cg-item/cg-row, not .incident. */
-    all('.cg-item').forEach(function (el) {
-      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var main = el.querySelector('.cg-row-main');
-      if (!main) return;
-      var txt = textOf(el);
-      var item = choose(rows, categoryFor(txt), txt);
-      if (!item) return;
-      var image = figure(item, 'cg-editorial-live-row-image');
-      var row = el.querySelector('.cg-row');
-      var headline = main.querySelector('.t');
-      /* Keep the thumbnail as its own grid column beside the text, never inside the text stack. */
-      if (row && main.parentNode === row) row.insertBefore(image, main);
-      else if (headline) main.insertBefore(image, headline);
-      else main.insertBefore(image, main.firstChild);
-      el.dataset.cgEditorialDone = '1';
-    });
-
-    all('.cg-cardl').forEach(function (el) {
+    /* Only genuine editorial story cards may receive a library image.
+       Scanner/CAD/radar/traffic/weather dashboards and utility panels are data interfaces,
+       not story cards: never decorate them with category thumbnails. */
+    all('.ncard,.story-card,.article-card,#app .story,#story .story,article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el);
-      var item = choose(rows, categoryFor(txt), txt);
-      if (!item) return;
+      var category = categoryFor(txt);
+      var item = choose(rows, category, txt);
+      if (!item || item.category !== category) return;
       var image = figure(item, 'cg-editorial-card-image');
-      var heading = el.querySelector('.h');
-      if (heading) el.insertBefore(image, heading);
+      var heading = el.querySelector('h1,h2,h3,.title,.headline');
+      if (heading) heading.parentNode.insertBefore(image, heading);
       else el.insertBefore(image, el.firstChild);
       el.dataset.cgEditorialDone = '1';
     });
 
-    /* The classic Live Wire editorial stream uses .report cards. */
-    all('.report').forEach(function (el) {
-      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var gutter = el.querySelector('.gutter');
-      var body = gutter ? gutter.nextElementSibling : el;
-      if (!body) return;
-      var txt = textOf(el);
-      var item = choose(rows, categoryFor(txt), txt);
-      if (!item) return;
-      var image = figure(item, 'cg-editorial-report-image');
-      var heading = body.querySelector('h3,h2');
-      if (heading) body.insertBefore(image, heading);
-      else body.insertBefore(image, body.firstChild);
-      el.dataset.cgEditorialDone = '1';
-    });
-
-    all('.qitem').forEach(function (el) {
-      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var txt = textOf(el);
-      var item = choose(rows, categoryFor(txt), txt);
-      if (!item) return;
-      var image = figure(item, 'cg-editorial-queue-image');
-      el.insertBefore(image, el.firstChild);
-      el.dataset.cgEditorialDone = '1';
-    });
-
-    all('#cgQueue li a,.more > a').forEach(function (el) {
-      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      addCardImage(el, rows, 'small');
-    });
-
+    /* Full story pages only; do not add a second thumbnail to existing media. */
     all('#app .story, #story .story, article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el) + ' ' + (document.querySelector('h1') ? document.querySelector('h1').textContent : '');
-      var item = choose(rows, categoryFor(txt), txt);
-      if (!item) return;
+      var category = categoryFor(txt);
+      var item = choose(rows, category, txt);
+      if (!item || item.category !== category) return;
       var image = figure(item, 'cg-editorial-story-image');
       var heading = el.querySelector('h2,h3');
       if (heading) heading.parentNode.insertBefore(image, heading);
