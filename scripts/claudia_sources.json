@@ -160,7 +160,8 @@
     {
       "name": "NewsChannel 9 breaking incidents and traffic",
       "type": "feed",
-      "url": "https://news.google.com/rss/search?q=site%3Anewschannel9.com%2Fnews%2Flocal+%28crash+OR+rollover+OR+collision+OR+traffic+OR+road+closure+OR+fire+OR+emergency%29+%28Chattanooga+OR+Hamilton+County+OR+Cleveland+OR+Bradley+County+OR+Polk+County%29&hl=en-US&gl=US&ceid=US%3Aen"
+      "url": "https://news.google.com/rss/search?q=site%3Anewschannel9.com%2Fnews%2Flocal+%28crash+OR+rollover+OR+collision+OR+traffic+OR+road+closure+OR+fire+OR+emergency%29+%28Chattanooga+OR+Hamilton+County+OR+Cleveland+OR+Bradley+County+OR+Polk+County%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }
