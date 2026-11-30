@@ -2335,6 +2335,29 @@ window.CLAUDIA_CONFIG = {
     return { points: points, unplotted: unplotted.slice(0, 10) };
   }
 
+  /* ---------------- source 3: Hamilton County public CAD ---------------- */
+  function loadHamiltonCad() {
+    return fetch('/api/hamilton-cad', { cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (r) {
+        return r.json().then(function (data) {
+          if (!r.ok || !data || !data.source_available) throw new Error((data && data.message) || 'CAD source unavailable');
+          var rows = Array.isArray(data.incidents) ? data.incidents : [];
+          return {
+            ok: true,
+            items: rows.map(function (x) {
+              return {
+                kind: 'PUBLIC CAD',
+                title: [x.type, x.area, x.status].filter(Boolean).join(' · ') || 'Active CAD listing',
+                source: 'Hamilton County 9-1-1',
+                when: x.created || data.fetched_at
+              };
+            })
+          };
+        });
+      })
+      .catch(function () { return { ok: false, items: [] }; });
+  }
+
   /* ---------------- scope drawing ---------------- */
   function scope(points, compact) {
     var S = compact ? 250 : 380;
@@ -2456,17 +2479,19 @@ window.CLAUDIA_CONFIG = {
 
     function load() {
       cond.geocode(opts.area || CFG.defaultArea).then(function (place) {
-        return Promise.all([loadOpenData(place), Promise.resolve(loadDeskSignals(place))])
+        return Promise.all([loadOpenData(place), Promise.resolve(loadDeskSignals(place)), loadHamiltonCad()])
           .then(function (r) {
-            var open = r[0], desk = r[1];
+            var open = r[0], desk = r[1], cad = r[2];
             var data = {
               points: open.points.concat(desk.points).sort(function (a, b) { return a.distanceKm - b.distanceKm; }),
-              unplotted: desk.unplotted,
+              unplotted: desk.unplotted.concat(cad.items).slice(0, 20),
               configured: open.configured,
-              sourceNote: open.configured
-                ? (open.ok ? 'city open data · ' + (open.points.length) + ' rows geo-filtered'
-                           : 'open data error — ' + (open.error || ''))
-                : 'Official public open-data dataset is not configured. Desk reports are shown separately when available.'
+              sourceNote: (open.configured
+                ? (open.ok ? 'public open data · ' + open.points.length + ' geocoded records'
+                           : 'public open data unavailable · ' + (open.error || ''))
+                : 'No public open-data dataset configured for this area') +
+                ' · Hamilton CAD: ' + (cad.ok ? cad.items.length + ' active listings (not geocoded)' : 'source unavailable') +
+                ' · desk leads shown only when current and source-attributed'
             };
             render(host, place, data, compact);
             if (opts.onPlace) opts.onPlace(place, data);
