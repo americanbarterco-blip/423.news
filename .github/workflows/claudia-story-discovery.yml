@@ -15,6 +15,9 @@ on:
       - scripts/test_claudia_public_search.py
       - scripts/test_claudia_draft_writer.py
       - scripts/test_claudia_intake_processor.py
+      - scripts/test_claudia_image_library.py
+      - supabase/functions/claudia-workspace/index.ts
+      - claudia-workspace.html
   pull_request:
     paths:
       - scripts/claudia_*.py
