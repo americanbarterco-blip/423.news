@@ -5,8 +5,8 @@ The public image files are hosted in Supabase Storage bucket
 claudia-editorial-library. Original source imagery must take precedence.
 """
 from __future__ import annotations
-import hashlib, urllib.request, urllib.error
-from urllib.parse import quote
+import hashlib, json, re
+from pathlib import Path
 
 BUCKET = "claudia-editorial-library"
 CATALOG = {
@@ -61,24 +61,31 @@ def category_for(lead, classification):
     if topic == "community": return "community"
     return "community"
 
-def select_library_image(lead, classification, supabase_url):
-    """Return a deterministic public storage URL; None until the asset bucket is installed."""
-    base = str(supabase_url or "").rstrip("/")
-    if not base: return None
+def select_library_image(lead, classification, supabase_url=None):
+    """Return an embedded data URI from the generated single-file image library."""
     category = category_for(lead, classification)
     choices = CATALOG.get(category) or CATALOG["community"]
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
     index = int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(choices)
     filename = choices[index]
-    url = base + "/storage/v1/object/public/" + BUCKET + "/" + quote(category, safe="") + "/" + quote(filename, safe="")
-    # Never attach a broken image URL. Until a specific file is actually installed,
-    # leave the story image-free rather than inventing a placeholder path.
-    try:
-        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent":"423.news-Claudia/1.0"})
-        with urllib.request.urlopen(req, timeout=5) as response:
-            return url if 200 <= response.status < 300 else None
-    except (urllib.error.URLError, TimeoutError, OSError):
+    library = Path(__file__).resolve().parents[1] / "claudia-editorial-image-library.html"
+    if not library.is_file():
         return None
+    try:
+        source = library.read_text(encoding="utf-8")
+        match = re.search(r'<script id="claudia-image-data" type="application/json">(.*?)</script>', source, re.S)
+        if not match:
+            return None
+        records = json.loads(match.group(1))
+        selected = next((item for item in records if item.get("category") == category and item.get("filename") == filename), None)
+        if selected and str(selected.get("data", "")).startswith("data:image/jpeg;base64,"):
+            return selected["data"]
+        alternatives = [item for item in records if item.get("category") == category]
+        if alternatives:
+            return alternatives[index % len(alternatives)]["data"]
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        print("Could not read embedded Claudia image library: " + str(exc)[:180])
+    return None
 
 def image_caption(category):
     return "Illustrative image — representative artwork, not a photograph of this specific event."
