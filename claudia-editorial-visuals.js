@@ -43,8 +43,8 @@
 
   function categoryFor(text) {
     var s = String(text || '').toLowerCase();
-    if (/police|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
-    if (/fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
+    if (/\\blaw\\b|police|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
+    if (/\\bfire\\b|fire department|\\bfd\\b|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
     if (/crash|traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
@@ -120,7 +120,13 @@
 
   function enhance(root, rows) {
     root = root || document;
-    root.querySelectorAll('.ph[data-editorial-placeholder]').forEach(function (placeholder) {
+    function all(selector) {
+      var found = [];
+      if (root.matches && root.matches(selector)) found.push(root);
+      Array.prototype.forEach.call(root.querySelectorAll(selector), function (el) { found.push(el); });
+      return found;
+    }
+    all('.ph[data-editorial-placeholder]').forEach(function (placeholder) {
       if (placeholder.dataset.cgEditorialDone === '1') return;
       var txt = textOf(placeholder) + ' ' + textOf(placeholder.closest('article,a,.panel') || placeholder.parentElement);
       var item = choose(rows, categoryFor(txt), txt);
@@ -136,16 +142,16 @@
       placeholder.dataset.cgEditorialDone = '1';
     });
 
-    root.querySelectorAll('.ncard,.incident,.tile,.ugc,.event-card,.spot-card,.checkpoint-card,.story-card,.article-card,.forecast-card,.hotspot-card').forEach(function (el) {
+    all('.ncard,.incident,.tile,.ugc,.event-card,.spot-card,.checkpoint-card,.story-card,.article-card,.forecast-card,.hotspot-card').forEach(function (el) {
       addCardImage(el, rows, el.classList.contains('incident') ? 'wire' : 'card');
     });
 
-    root.querySelectorAll('#cgQueue li a,.more > a').forEach(function (el) {
+    all('#cgQueue li a,.more > a').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       addCardImage(el, rows, 'small');
     });
 
-    root.querySelectorAll('#app .story, #story .story, article.story').forEach(function (el) {
+    all('#app .story, #story .story, article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el) + ' ' + (document.querySelector('h1') ? document.querySelector('h1').textContent : '');
       var item = choose(rows, categoryFor(txt), txt);
