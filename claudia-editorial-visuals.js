@@ -19,6 +19,9 @@
     '.cg-editorial-story-image{width:100%;aspect-ratio:16/9;margin:0 0 18px}',
     '.cg-editorial-wire-image{width:58px;height:58px;flex:none;border-radius:11px}',
     '.cg-editorial-small-image{width:64px;height:64px;flex:none;border-radius:10px}',
+    '.cg-editorial-live-row-image{width:100%;max-width:440px;aspect-ratio:16/9;margin:8px 0}',
+    '.cg-editorial-report-image{width:100%;max-width:620px;aspect-ratio:16/9;margin:10px 0 14px}',
+    '.cg-editorial-queue-image{width:64px;height:64px;flex:none;margin-right:10px}',
     '.cg-editorial-figure img{background:#0b1927}',
     '.cg-library-figure{margin:0;overflow:hidden;border-radius:12px;border:1px solid rgba(148,178,204,.18);background:#0b1927}',
     '.cg-library-figure img{display:block;width:100%;height:auto;object-fit:cover}',
@@ -151,6 +154,59 @@
 
     all('.ncard,.incident,.tile,.ugc,.event-card,.spot-card,.checkpoint-card,.story-card,.article-card,.forecast-card,.hotspot-card').forEach(function (el) {
       addCardImage(el, rows, el.classList.contains('incident') ? 'wire' : 'card');
+    });
+
+    /* Live Wire's current scanner feed uses cg-item/cg-row, not .incident. */
+    all('.cg-item').forEach(function (el) {
+      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+      var main = el.querySelector('.cg-row-main');
+      if (!main) return;
+      var txt = textOf(el);
+      var item = choose(rows, categoryFor(txt), txt);
+      if (!item) return;
+      var image = figure(item, 'cg-editorial-live-row-image');
+      var headline = main.querySelector('.t');
+      if (headline) main.insertBefore(image, headline);
+      else main.insertBefore(image, main.firstChild);
+      el.dataset.cgEditorialDone = '1';
+    });
+
+    all('.cg-cardl').forEach(function (el) {
+      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+      var txt = textOf(el);
+      var item = choose(rows, categoryFor(txt), txt);
+      if (!item) return;
+      var image = figure(item, 'cg-editorial-card-image');
+      var heading = el.querySelector('.h');
+      if (heading) el.insertBefore(image, heading);
+      else el.insertBefore(image, el.firstChild);
+      el.dataset.cgEditorialDone = '1';
+    });
+
+    /* The classic Live Wire editorial stream uses .report cards. */
+    all('.report').forEach(function (el) {
+      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+      var gutter = el.querySelector('.gutter');
+      var body = gutter ? gutter.nextElementSibling : el;
+      if (!body) return;
+      var txt = textOf(el);
+      var item = choose(rows, categoryFor(txt), txt);
+      if (!item) return;
+      var image = figure(item, 'cg-editorial-report-image');
+      var heading = body.querySelector('h3,h2');
+      if (heading) body.insertBefore(image, heading);
+      else body.insertBefore(image, body.firstChild);
+      el.dataset.cgEditorialDone = '1';
+    });
+
+    all('.qitem').forEach(function (el) {
+      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+      var txt = textOf(el);
+      var item = choose(rows, categoryFor(txt), txt);
+      if (!item) return;
+      var image = figure(item, 'cg-editorial-queue-image');
+      el.insertBefore(image, el.firstChild);
+      el.dataset.cgEditorialDone = '1';
     });
 
     all('#cgQueue li a,.more > a').forEach(function (el) {
