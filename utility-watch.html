@@ -54,6 +54,7 @@ footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-s
 </main>
 <footer><div class="wrap">423.news Utility Watch · Confirm service status with your utility before relying on map information. <a href="/">Return to 423.news</a></div></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/utility-watch-live.js" defer></script>
 <script>
 (function(){
 'use strict';
@@ -74,7 +75,7 @@ var providers=[
 {id:'svec',name:'Sequachee Valley Electric Cooperative',kind:'Electric',area:'Sequatchie Valley and nearby communities',phone:'423-447-2131',lat:35.6090,lng:-85.1970,type:'electric',url:'https://www.svecc.com/',note:'24/7 outage line: 888-421-7832.'},
 {id:'taw',name:'Tennessee American Water',kind:'Water',area:'Chattanooga-area water service',phone:'866-736-6420',lat:35.0450,lng:-85.3100,type:'water',url:'https://www.amwater.com/tnaw/',note:'Check official alerts and service notices.'}
 ];
-var map=L.map('map',{scrollWheelZoom:false}).setView([35.18,-84.72],9);
+var map=L.map('map',{scrollWheelZoom:false}).setView([35.18,-84.72],9);window.UtilityWatchMap=map;
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 var layer=L.layerGroup().addTo(map), current='all';
 function popup(p){return '<b>'+p.name+'</b><br>'+p.kind+'<br><span style="color:#a5b5c4">'+p.area+'</span><br>☎ '+p.phone+'<br><b>Status: No verified live data</b><br><a href="'+p.url+'" target="_blank" rel="noopener">Official provider site</a>'+(p.outage?'<br><a href="'+p.outage+'" target="_blank" rel="noopener">Outage map</a>':'')+(p.report?'<br><a href="'+p.report+'" target="_blank" rel="noopener">Report power outage</a>':'');}
