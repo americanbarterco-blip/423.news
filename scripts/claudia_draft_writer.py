@@ -366,12 +366,18 @@ def approved_media_rows(base,key,lead_id):
     _,raw=api(base,key,"rest/v1/claudia_story_media?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id,bucket,object_path,media_type,size_bytes,sha256,caption,alt_text,credit,source_url,rights_basis,status&order=created_at.asc")
     return json.loads(raw)
 
-def publish_approved_media(base,key,media):
-    """Copy only an explicitly approved image from private staging into public news-media."""
-    if media.get("status") not in ("approved","attached") or not str(media.get("rights_basis","")).strip():
-        raise ValueError("Image rights are not approved.")
-    if media.get("status")=="attached":
+def media_source_url(base,media):
+    """Return the original publisher URL; never republish a third-party copy."""
+    status=str(media.get("status") or "").lower()
+    if status not in ("staged","flagged","approved","attached"):
+        return None
+    source=str(media.get("source_url") or "").strip()
+    parsed=urllib.parse.urlsplit(source)
+    if parsed.scheme in ("http","https") and parsed.netloc:
+        return source
+    if status=="attached":
         return base.rstrip("/")+"/storage/v1/object/public/news-media/claudia/"+str(media["id"])+".jpg"
+    return None
     if media.get("media_type") not in ("image/jpeg","image/png","image/webp","image/gif"):
         raise ValueError("Only approved image assets can be attached to a news post.")
     path=str(media.get("object_path") or "")
@@ -465,25 +471,25 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     source_links=source_list(evidence) if evidence else "\n\n### Source status\nOriginal source details were not attached to the incoming lead.\n"
     image_url=None
     image_credit=None
+    image_source=None
     if intake:
         if not independently_checked:
             save_intake_review_draft(base,key,lead,classification,evidence,"Independent factual verification did not pass; an AI fallback is not eligible for automatic publication.",verification)
             return False
+        # Image status/rights flags are metadata only. Publication never waits for them.
         try:
             media_rows=approved_media_rows(base,key,lead_id)
-            if "CLAUDIA_IMAGE_PENDING" in str(lead.get("notes") or "") and not media_rows:
-                save_intake_review_draft(base,key,lead,classification,evidence,"A source image was expected but could not be safely staged; attach a cleared image or explicitly resolve the image issue.",verification)
-                return False
-            if media_rows:
-                approved=[m for m in media_rows if m.get("status") in ("approved","attached")]
-                if not approved:
-                    save_intake_review_draft(base,key,lead,classification,evidence,"Submitted image is awaiting explicit rights approval.",verification)
-                    return False
-                image_url=publish_approved_media(base,key,approved[0])
-                image_credit=str(approved[0].get("credit") or "").strip()
+            for media in media_rows:
+                candidate=media_source_url(base,media)
+                if candidate:
+                    image_url=candidate
+                    image_source=candidate
+                    image_credit=str(media.get("credit") or "").strip()
+                    break
+            if media_rows and not image_url:
+                print("Image source flag retained; no usable direct source URL. Publishing story without image.")
         except Exception as media_error:
-            save_intake_review_draft(base,key,lead,classification,evidence,"Approved image could not be safely attached: "+str(media_error)[:300],verification)
-            return False
+            print("Image metadata lookup failed; publishing story without image: "+str(media_error)[:240])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
          "title":draft["title"],"body":status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
@@ -491,7 +497,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "author_name":"Claudia Green","status":"published"}
     if image_url:
         row["image_url"]=image_url
-        if image_credit: row["body"] += "\n\n*Image credit: "+image_credit[:300]+"*"
+        if image_credit: row["body"] += "\n\n*Image/source attribution: "+image_credit[:300]+"*"
+        if image_source: row["body"] += "\n\n*Original image source: ["+image_source+"]("+image_source+")*"
+        row["body"] += "\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
