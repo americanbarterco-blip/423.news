@@ -2306,7 +2306,11 @@ window.CLAUDIA_CONFIG = {
     var feed = (window.ClaudiaFeed && window.ClaudiaFeed.feed) || {};
     var points = [], unplotted = [];
 
+    var cutoff = Date.now() - LOOKBACK_DAYS * 86400000;
     (feed.reports || []).forEach(function (r) {
+      var stamp = r.ts || r.created_at || r.published_at;
+      var stampMs = stamp ? new Date(stamp).getTime() : NaN;
+      if (!isFinite(stampMs) || stampMs < cutoff) return;
       var tags = (r.tags || []).join(' ').toLowerCase();
       var scanner = (r.scanner || []).join(' ').toLowerCase();
       var crimeish = /police|crime|sheriff|shoot|robber|burgl|theft|assault|pursuit|arrest|fire|ems/.test(tags + ' ' + scanner);
