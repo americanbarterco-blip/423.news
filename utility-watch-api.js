@@ -204,3 +204,62 @@ export async function handleUtilityAlerts(request) {
     }, 502, "no-store");
   }
 }
+
+
+export async function handleUtilityWaterTerritories(request) {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, "no-store");
+  const base = "https://services5.arcgis.com/bPacKTm9cauMXVfn/ArcGIS/rest/services/TN_Public_Water_System_Service_Area_Boundaries_Emergency_Status/FeatureServer/0/query";
+  try {
+    const params = new URLSearchParams({
+      where: "1=1",
+      outFields: "PWSID,MA_NAME,PL_TYPE,PL_POPL,OW_TYPE,DWW_Link",
+      returnGeometry: "true",
+      outSR: "4326",
+      geometry: "-85.9,34.7,-83.8,36.1",
+      geometryType: "esriGeometryEnvelope",
+      spatialRel: "esriSpatialRelIntersects",
+      inSR: "4326",
+      f: "geojson",
+      resultRecordCount: "2000"
+    });
+    const response = await fetch(base + "?" + params.toString(), {
+      headers: { Accept: "application/geo+json, application/json", "User-Agent": "423.news Utility Watch (https://423.news)" },
+      signal: AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw new Error("Tennessee water boundary service HTTP " + response.status);
+    const payload = await response.json();
+    if (!payload || !Array.isArray(payload.features)) throw new Error("Unexpected Tennessee water boundary response");
+    const features = payload.features.filter(f => f && f.geometry && f.properties).map(f => ({
+      type: "Feature",
+      geometry: f.geometry,
+      properties: {
+        pwsid: String(f.properties.PWSID || "").slice(0, 40),
+        system_name: String(f.properties.MA_NAME || "Public water system").slice(0, 180),
+        system_type: String(f.properties.PL_TYPE || "").slice(0, 100),
+        population_served: Number.isFinite(Number(f.properties.PL_POPL)) ? Number(f.properties.PL_POPL) : null,
+        ownership: String(f.properties.OW_TYPE || "").slice(0, 100),
+        drinking_water_watch: String(f.properties.DWW_Link || "").slice(0, 500)
+      }
+    }));
+    return json({
+      source: "Tennessee public water-system service-area boundary layer",
+      source_url: "https://services5.arcgis.com/bPacKTm9cauMXVfn/ArcGIS/rest/services/TN_Public_Water_System_Service_Area_Boundaries_Emergency_Status/FeatureServer/0",
+      fetched_at: new Date().toISOString(),
+      data_vintage: "Source layer data last updated 2024-09-29",
+      source_available: true,
+      coverage: "Indicative public water-system service-area boundaries intersecting the 423-area map extent.",
+      caveat: "Boundary polygons are reference data, not a legal service guarantee. Some areas may overlap or be missing. Confirm the exact address with the provider.",
+      count: features.length,
+      geojson: { type: "FeatureCollection", features }
+    }, 200, "public, max-age=3600");
+  } catch (error) {
+    return json({
+      source: "Tennessee public water-system service-area boundary layer",
+      fetched_at: new Date().toISOString(),
+      source_available: false,
+      message: "Water service-area boundaries could not be loaded. Do not infer a provider from missing data.",
+      detail: String(error && error.message || error),
+      geojson: { type: "FeatureCollection", features: [] }
+    }, 502, "no-store");
+  }
+}
