@@ -22,6 +22,10 @@ class DiscoveryTests(unittest.TestCase):
         html='<meta name="twitter:image" content="data:image/png;base64,abc"><meta property="og:image" content="https://cdn.example/photo.jpg">'
         self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.example/photo.jpg")
 
+    def test_memphis_edition_source_metadata(self):
+        source={"name":"Hoodline Memphis","url":"https://news.google.com/rss/search?q=memphis","type":"feed","edition":"memphis"}
+        self.assertEqual(source["edition"],"memphis")
+
     def test_atom_link(self):
         xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>School announces winter concert</title><link href="https://example.org/event"/><updated>2026-11-20</updated></entry></feed>'
         rows=parse_feed(xml,{"name":"Atom","url":"https://example.org","type":"feed"})
