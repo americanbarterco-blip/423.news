@@ -431,6 +431,33 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Normalize every public site request before assets or application routes run.
+    // Keep the Claudia subdomain intact, but force HTTPS and the apex host for 423.news.
+    if (url.protocol !== "https:" || url.hostname.toLowerCase() === "www.423.news") {
+      url.protocol = "https:";
+      if (url.hostname.toLowerCase() === "www.423.news") url.hostname = "423.news";
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.toString(),
+          "Cache-Control": "public, max-age=3600"
+        }
+      });
+    }
+
+    // /report and /report.html serve the same report template. Consolidate the
+    // legacy short route while preserving the report ID query string.
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/report") {
+      url.pathname = "/report.html";
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.toString(),
+          "Cache-Control": "public, max-age=3600"
+        }
+      });
+    }
+
     /* Claudia is served on its own origin so the 423.news root PWA service
        worker and install scope cannot capture Claudia install flow. The
        custom domain claudia.423.news must point to this Worker in Cloudflare. */
