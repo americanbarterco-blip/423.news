@@ -30,7 +30,10 @@
     document.head.appendChild(link);
   }
   function safeImage(url) {
-    return url && String(url).indexOf(MEDIA_BASE) === 0 ? String(url) : '';
+    if (!url) return '';
+    url = String(url);
+    if (url.indexOf(MEDIA_BASE) === 0) return url;
+    return /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(url) && url.length <= 1800000 ? url : '';
   }
   function date(value) {
     var d = new Date(value);
@@ -76,6 +79,8 @@
     var spanishUrl = ROOT + '/es/historia.html?slug=' + encodeURIComponent(post.slug);
     var description = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     var image = safeImage(post.image_url);
+    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0;
+    var shareImage = libraryIllustration ? '' : image;
     var author = post.author_name || '423.news Editorial Team';
     document.documentElement.lang = isSpanish ? 'es' : 'en';
     document.title = title + (isSpanish ? ' | Noticias 423' : ' | 423.news');
@@ -85,10 +90,10 @@
     set('meta[property="og:title"]', 'content', title);
     set('meta[property="og:description"]', 'content', description);
     set('meta[property="og:url"]', 'content', canonical);
-    set('meta[property="og:image"]', 'content', image || ROOT + '/icon-512.png');
+    set('meta[property="og:image"]', 'content', shareImage || ROOT + '/icon-512.png');
     set('meta[name="twitter:title"]', 'content', title);
     set('meta[name="twitter:description"]', 'content', description);
-    set('meta[name="twitter:image"]', 'content', image || ROOT + '/icon-512.png');
+    set('meta[name="twitter:image"]', 'content', shareImage || ROOT + '/icon-512.png');
     if (translated && translated.title && translated.body) {
       addAlternate('en', englishUrl);
       addAlternate('es', spanishUrl);
@@ -117,14 +122,14 @@
         logo: { '@type': 'ImageObject', url: ROOT + '/icon-512.png' }
       }
     };
-    if (image) schema.image = [image];
+    if (shareImage) schema.image = [shareImage];
     document.getElementById('articleSchema').textContent = JSON.stringify(schema);
     var bodyHtml = renderBody(body);
     root.innerHTML =
       '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
-      (image ? '<figure><img class="story-image" src="' + esc(image) + '" alt="' + esc(title) + '"></figure>' : '') +
+      (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
       (isSpanish && translated.summary ? '<p class="story-summary">' + esc(translated.summary) + '</p>' : '') +
       '<div class="story-body">' + bodyHtml + '</div>' +
       '<div class="story-actions"><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? '← Todas las noticias' : '← All local news') + '</a>' +
