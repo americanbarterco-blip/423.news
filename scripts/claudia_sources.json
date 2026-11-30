@@ -173,7 +173,7 @@
       "name": "Hoodline Memphis news",
       "type": "feed",
       "edition": "memphis",
-      "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fmemphis+OR+site%3Ahoodline.com+Memphis+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fmemphis+Memphis+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
     }
   ]
