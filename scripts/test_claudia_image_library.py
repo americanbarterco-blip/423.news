@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from scripts.claudia_image_library import category_for, select_library_image, image_caption
 
 class ClaudiaImageLibraryTests(unittest.TestCase):
@@ -12,7 +13,9 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
     def test_no_url_until_storage_configured(self):
         self.assertIsNone(select_library_image({"id":"lead-1","title":"Police report"}, {"section":"news"}, ""))
 
-    def test_deterministic_public_url_and_caption(self):
+    @patch('scripts.claudia_image_library.urllib.request.urlopen')
+    def test_deterministic_public_url_and_caption(self, mock_urlopen):
+        mock_urlopen.return_value.__enter__.return_value.status = 200
         lead={"id":"lead-123","title":"Police report"}
         result=select_library_image(lead,{"section":"news"},"https://example.supabase.co")
         self.assertIn("/storage/v1/object/public/claudia-editorial-library/law/",result)
