@@ -15,9 +15,18 @@
 .lottery-head p{margin:0;color:#c5d2df}
 .lottery-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .lottery-actions a,.lottery-actions button{border:1px solid #45647e;border-radius:9px;padding:10px 14px;background:#122b40;color:#fff;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
-.lottery-frame{width:100%;height:1800px;border:1px solid #263b4e;border-radius:12px;background:#fff}
-.lottery-note{font-size:.9rem;color:#aebdca;margin:12px 2px}
-@media(max-width:600px){.lottery-wrap{padding:0 10px}.lottery-head{padding:17px}.lottery-frame{height:2100px}}
+#lotteryStatus{margin:12px 0;color:#aebdca}
+.lottery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.lottery-game{background:#fff;color:#142333;border:1px solid #d6e0e8;border-radius:13px;padding:16px;box-shadow:0 3px 12px #00000012}
+.lottery-game h2{font-size:1.15rem;margin:0 0 5px;color:#102b43}
+.lottery-date{font-size:.85rem;color:#526577;margin-bottom:13px}
+.lottery-balls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lottery-ball{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:#eef3f8;border:1px solid #c9d7e3;color:#102b43;font-weight:800;font-size:1rem}
+.lottery-ball.special{background:#c51e35;border-color:#c51e35;color:#fff}
+.lottery-extra{font-size:.84rem;color:#45596b;margin-top:12px}
+.lottery-game a{display:inline-block;margin-top:12px;color:#075b9a;font-weight:700}
+.lottery-note{font-size:.9rem;color:#aebdca;margin:18px 2px}
+@media(max-width:600px){.lottery-wrap{padding:0 10px}.lottery-head{padding:17px}}
 </style>
 </head>
 <body>
@@ -36,16 +45,10 @@
 <button type="button" id="refreshResults">Refresh results</button>
 </div>
 </section>
-<iframe class="lottery-frame" id="officialLotteryResults" title="Official Tennessee Lottery winning numbers and drawing results" src="https://tnlottery.com/winning-numbers/" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<div id="lotteryStatus" role="status" aria-live="polite">Loading the latest official Tennessee Lottery results…</div>
+<section id="lotteryResults" class="lottery-grid" aria-label="Latest Tennessee Lottery winning numbers"></section>
 <p class="lottery-note">423.news is not affiliated with the Tennessee Education Lottery. Official results, drawing dates, prize amounts and claim rules are controlled by the Lottery. If the results do not load here, use the official link above.</p>
 </main>
-<script>
-(function(){
- var frame=document.getElementById('officialLotteryResults');
- document.getElementById('refreshResults').addEventListener('click',function(){
-   frame.src='https://tnlottery.com/winning-numbers/?_423refresh='+Date.now();
- });
-})();
-</script>
+<script src="/tennessee-lottery.js" defer></script>
 </body>
 </html>
