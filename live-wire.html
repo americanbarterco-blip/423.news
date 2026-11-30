@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{if(new URLSearchParams(location.search).get('radar')==='embed')document.documentElement.classList.add('radar-embed');}catch(e){}</script>
+<style>.radar-embed body{margin:0;background:#07111b}.radar-embed body>*:not(#radarStandalone){display:none!important}.radar-embed #radarStandalone{display:block!important;max-width:1100px;margin:0 auto;padding:10px}.radar-embed .radar-embed-note{color:#9cb1c5;font:12px/1.5 system-ui,sans-serif;padding:8px 4px}.radar-embed .radar{width:100%}@media(max-width:650px){.radar-embed .radar-body{grid-template-columns:1fr}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Scanner Reports for the 423 Area | Claudia Green</title>
@@ -711,6 +713,7 @@ mark { background: rgba(245,165,36,.26); color: var(--paper); border-radius: 2px
 .radar-item.violent .ri-d { color: var(--live); }
 .radar-item.other .ri-d { color: var(--developing); }
 .ri-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ri-source{display:block;font:9px var(--mono);letter-spacing:.04em;color:var(--muted-2);text-transform:uppercase;margin-top:2px}
 .ri-w { font-size: 9.5px; color: var(--muted-2); }
 .radar-src { font-size: 9.5px; color: var(--muted-2); margin-bottom: 8px; line-height: 1.5; }
 .radar-none { font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
@@ -1081,6 +1084,7 @@ body.cg-page #nav a.on, body.cg-page #nav a:hover { border-bottom-color: var(--c
 </style>
 <script src="translate.js" defer></script></head>
 <body>
+<main id="radarStandalone" hidden><div class="radar-embed-note">Crime radar · Selected area · Source labels distinguish official public datasets from newsroom leads. No coordinates are invented.</div><div id="radarStandaloneMount" aria-live="polite"></div></main>
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="index.html">
@@ -1707,7 +1711,7 @@ window.CLAUDIA_CONFIG = {
   /* ---------------- public API ---------------- */
   var api = {
     get feed() { return state.feed; },
-    refresh: function () { load().then(paint); },
+    refresh: function () { return load().then(paint); },
     filter: function (f) {
       state.filter = f;
       document.querySelectorAll('[data-filter]').forEach(function (b) {
@@ -1761,7 +1765,7 @@ window.CLAUDIA_CONFIG = {
   function fetchFeed() {
     return fetch('feed.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('no feed'); return r.json(); })
-      .catch(function () { return normalize(SEED); });
+      .catch(function () { return normalize(new URLSearchParams(location.search).get('radar') === 'embed' ? { reports: [] } : SEED); });
   }
 
   function load() {
@@ -2388,7 +2392,7 @@ window.CLAUDIA_CONFIG = {
 
     var html = '<div class="radar' + (compact ? ' compact' : '') + '">' +
       '<div class="radar-head">' +
-        '<span class="pill live"><span class="dot"></span>Live crime radar</span>' +
+        '<span class="pill live"><span class="dot"></span>Crime radar · source status</span>' +
         '<span class="mono radar-place">' + esc(place.label) + '</span>' +
         '<span class="spacer"></span>' +
         '<span class="mono radar-radius">' + fmtDist(RADIUS_KM) + ' ' + unitLabel() + ' · ' + LOOKBACK_DAYS + 'd</span>' +
@@ -2409,7 +2413,7 @@ window.CLAUDIA_CONFIG = {
                 var agoTxt = ago == null ? '' : (ago < 60 ? ago + 'm' : Math.round(ago / 60) + 'h');
                 return '<div class="radar-item ' + p.category + '">' +
                   '<span class="ri-d">' + fmtDist(p.distanceKm) + '</span>' +
-                  '<span class="ri-t">' + esc(p.title) + '</span>' +
+                  '<span class="ri-t">' + esc(p.title) + '<small class="ri-source">' + esc(p.source || 'source not labeled') + '</small></span>' +
                   '<span class="ri-w mono">' + esc(agoTxt) + '</span>' +
                 '</div>';
               }).join('') + '</div>'
@@ -2458,7 +2462,7 @@ window.CLAUDIA_CONFIG = {
               sourceNote: open.configured
                 ? (open.ok ? 'city open data · ' + (open.points.length) + ' rows geo-filtered'
                            : 'open data error — ' + (open.error || ''))
-                : 'no open-data endpoint set (assets/config.js → radar.openData)'
+                : 'Official public open-data dataset is not configured. Desk reports are shown separately when available.'
             };
             render(host, place, data, compact);
             if (opts.onPlace) opts.onPlace(place, data);
@@ -3144,9 +3148,23 @@ window.N423 = {
   sectionForReport: function (r) { var key = category(r); return { key: key, label: categoryLabel(key) }; },
   personaNote: CFG.personaNote !== undefined ? CFG.personaNote : 'Claudia Green is 423.news’s AI correspondent. Recorded video, not a live broadcast.'
 };
-const go = () => { const m = location.hash.match(/^#\/claudia\/(.+)$/); const id = m ? decodeURIComponent(m[1]) : ''; if (window.Claudia.active()) window.Claudia.hash(id); else window.Claudia.mount(id); };
+const go = () => { if (new URLSearchParams(location.search).get('radar') === 'embed') return; const m = location.hash.match(/^#\/claudia\/(.+)$/); const id = m ? decodeURIComponent(m[1]) : ''; if (window.Claudia.active()) window.Claudia.hash(id); else window.Claudia.mount(id); };
 window.addEventListener('hashchange', go);
 document.addEventListener('DOMContentLoaded', go);
+if (new URLSearchParams(location.search).get('radar') === 'embed') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var host = document.getElementById('radarStandaloneMount');
+    var area = new URLSearchParams(location.search).get('area') || 'Cleveland, Tennessee';
+    var shell = document.getElementById('radarStandalone');
+    if (shell) shell.hidden = false;
+    if (!host || !window.ClaudiaFeed || !window.ClaudiaRadar) return;
+    window.ClaudiaFeed.refresh().then(function () {
+      window.ClaudiaRadar.mount(host, { area: area, compact: false });
+    }).catch(function () {
+      host.textContent = 'Radar data is temporarily unavailable. No incidents are being inferred.';
+    });
+  });
+}
 })();
 
 </script>
