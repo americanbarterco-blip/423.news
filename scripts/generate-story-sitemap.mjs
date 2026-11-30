@@ -94,10 +94,10 @@ async function main() {
   for (const post of posts) {
     if (!post || !post.id || !post.slug ||
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(post.slug) ||
-        !["news", "sports", "schools", "outdoors", "government"].includes(post.section)) continue;
+        !["news", "community", "sports", "schools", "outdoors", "government"].includes(post.section)) continue;
 
-    const en = storyUrl("/story", post.slug);
-    const es = storyUrl("/es/historia", post.slug);
+    const en = storyUrl("/story.html", post.slug);
+    const es = storyUrl("/es/historia.html", post.slug);
     if (!seen.has(en)) {
       const alternates = [{ lang: "en", url: en }];
       if (spanishIds.has(String(post.id))) alternates.push({ lang: "es", url: es });

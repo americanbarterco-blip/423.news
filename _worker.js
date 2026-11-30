@@ -91,6 +91,140 @@ async function getApprovedSpanishSourceIds(env) {
   return ids;
 }
 
+
+
+function escapeStoryHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function storyBodyHtml(body) {
+  return String(body || "").trim().split(/\n\s*\n/).map(paragraph => {
+    const value = paragraph.trim();
+    if (!value) return "";
+    const source = /^Source:\s*(.*?)\s+\|\s+(https:\/\/\S+)$/i.exec(value);
+    if (source) {
+      try {
+        const sourceUrl = new URL(source[2]);
+        if (sourceUrl.protocol === "https:") return '<p><strong>Source:</strong> <a href="' +
+          escapeStoryHtml(sourceUrl.href) + '" target="_blank" rel="noopener noreferrer">' +
+          escapeStoryHtml(source[1] || sourceUrl.hostname) + "</a></p>";
+      } catch (_) {}
+    }
+    return "<p>" + escapeStoryHtml(value) + "</p>";
+  }).filter(Boolean).join("\n");
+}
+function safeStoryImage(value) {
+  const image = String(value || "");
+  const mediaBase = SUPABASE_URL + "/storage/v1/object/public/news-media/";
+  if (image.indexOf(mediaBase) === 0) return image;
+  if (image.indexOf("data:image/jpeg;base64,") === 0 &&
+      /^[A-Za-z0-9+/=]+$/.test(image.slice(23)) && image.length <= 1800000) return image;
+  return "";
+}
+async function renderStoryRequest(request, env, url, isSpanish) {
+  const slug = url.searchParams.get("slug") || "";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
+    return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+  const posts = await fetchRows("news_posts", {
+    select: "id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at",
+    slug: "eq." + slug, status: "eq.published"
+  }, 0, env);
+  const post = posts[0];
+  if (!post || !post.id || !post.title || !post.body) {
+    return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+  const sectionNames = { news: "News", community: "Community", sports: "Local Sports", schools: "Schools", outdoors: "Outdoors", government: "Government" };
+  const section = sectionNames[post.section];
+  if (!section) return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
+
+  let translated = null;
+  if (isSpanish) {
+    const translations = await fetchRows("news_translations", {
+      select: "translated_content", source_table: "eq.news_posts", source_id: "eq." + post.id,
+      locale: "eq.es", status: "in.(approved,auto_published)"
+    }, 0, env);
+    translated = translations[0] && translations[0].translated_content;
+    if (!translated || !translated.title || !translated.body) {
+      return new Response("Traducción no disponible", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
+    }
+  }
+  const title = String(isSpanish ? translated.title : post.title);
+  const body = String(isSpanish ? translated.body : post.body);
+  const summary = String(isSpanish ? (translated.summary || translated.description || body) : body).replace(/\s+/g, " ").trim().slice(0, 180);
+  const canonical = SITE_ORIGIN + (isSpanish ? "/es/historia.html" : "/story.html") + "?slug=" + encodeURIComponent(post.slug);
+  const englishUrl = SITE_ORIGIN + "/story.html?slug=" + encodeURIComponent(post.slug);
+  const spanishUrl = SITE_ORIGIN + "/es/historia.html?slug=" + encodeURIComponent(post.slug);
+  const image = safeStoryImage(post.image_url);
+  const illustration = image.indexOf("data:image/jpeg;base64,") === 0;
+  const shareImage = image && !illustration ? image : SITE_ORIGIN + "/icon-512.png";
+  const author = String(post.author_name || "423.news Editorial Team");
+  const published = post.created_at || post.updated_at || new Date().toISOString();
+  const modified = post.updated_at || published;
+  const articleSection = post.topic === "weather" ? "Weather" : post.topic === "traffic" ? "Traffic" : section;
+  const locale = isSpanish ? "es-US" : "en-US";
+  const dateText = new Date(published).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" });
+  const figure = image ? '<figure class="story-figure"><img class="story-image" src="' + escapeStoryHtml(image) +
+    '" alt="' + escapeStoryHtml(title) + '">' +
+    (illustration ? "<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>" : "") + "</figure>" : "";
+  const actions = isSpanish
+    ? '<div class="story-actions"><a href="/es/noticias.html">← Todas las noticias</a><a href="' + englishUrl + '" lang="en">Read in English</a></div>'
+    : '<div class="story-actions"><a href="/news.html">← All local news</a>' +
+      (translated && translated.title && translated.body ? '<a href="' + spanishUrl + '" lang="es">Leer en español</a>' : "") +
+      '<a href="/#/story/' + encodeURIComponent(post.slug) + '">Open discussion</a></div>';
+  const articleHtml = '<p class="story-kicker">' + (isSpanish ? "Noticias 423" : "423.news") + " · " + escapeStoryHtml(articleSection) + "</p>" +
+    "<h1>" + escapeStoryHtml(title) + "</h1>" +
+    '<p class="story-meta"><time datetime="' + escapeStoryHtml(published) + '">' + escapeStoryHtml(dateText) +
+    "</time> · " + escapeStoryHtml(isSpanish ? "Por " + author : "By " + author) + "</p>" + figure +
+    (isSpanish && translated.summary ? '<p class="story-summary">' + escapeStoryHtml(translated.summary) + "</p>" : "") +
+    '<div class="story-body">' + storyBodyHtml(body) + "</div>" + actions;
+  const schema = {
+    "@context": "https://schema.org", "@type": "NewsArticle",
+    mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+    headline: title, description: summary, inLanguage: locale,
+    datePublished: published, dateModified: modified, articleSection,
+    author: { "@type": "Person", name: author },
+    publisher: { "@type": "NewsMediaOrganization", name: "423.news", url: SITE_ORIGIN,
+      logo: { "@type": "ImageObject", url: SITE_ORIGIN + "/icon-512.png" } },
+    image: [shareImage]
+  };
+  const templatePath = isSpanish ? "/es/historia.html" : "/story.html";
+  const template = await env.ASSETS.fetch(new Request(new URL(templatePath, url.origin).toString(), { method: "GET", headers: request.headers }));
+  if (!template.ok) return template;
+  const rewritten = new HTMLRewriter()
+    .on("html", { element(e) { e.setAttribute("lang", isSpanish ? "es" : "en"); } })
+    .on("title", { element(e) { e.setInnerContent(title + (isSpanish ? " | Noticias 423" : " | 423.news")); } })
+    .on('meta[name="description"]', { element(e) { e.setAttribute("content", summary); } })
+    .on('meta[name="robots"]', { element(e) { e.setAttribute("content", "index,follow,max-image-preview:large"); } })
+    .on('link[rel="canonical"]', { element(e) { e.setAttribute("href", canonical); } })
+    .on('meta[property="og:title"]', { element(e) { e.setAttribute("content", title); } })
+    .on('meta[property="og:description"]', { element(e) { e.setAttribute("content", summary); } })
+    .on('meta[property="og:url"]', { element(e) { e.setAttribute("content", canonical); } })
+    .on('meta[property="og:image"]', { element(e) { e.setAttribute("content", shareImage); } })
+    .on('meta[name="twitter:title"]', { element(e) { e.setAttribute("content", title); } })
+    .on('meta[name="twitter:description"]', { element(e) { e.setAttribute("content", summary); } })
+    .on('meta[name="twitter:image"]', { element(e) { e.setAttribute("content", shareImage); } })
+    .on("#articleSchema", { element(e) { e.setInnerContent(JSON.stringify(schema)); } })
+    .on('script[src="/story-page.js"]', { element(e) { e.remove(); } })
+    .on("article#story", { element(e) { e.setInnerContent(articleHtml, { html: true }); } })
+    .on("head", { element(e) {
+      const links = translated && translated.title && translated.body
+        ? '<link rel="alternate" hreflang="en" href="' + englishUrl + '">' +
+          '<link rel="alternate" hreflang="es" href="' + spanishUrl + '">' +
+          '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">'
+        : '<link rel="alternate" hreflang="' + (isSpanish ? "es" : "en") + '" href="' + canonical + '">' +
+          '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">';
+      e.append(links, { html: true });
+    }})
+    .transform(template);
+  const headers = new Headers(rewritten.headers);
+  headers.set("Cache-Control", "public, max-age=60, s-maxage=300");
+  headers.set("X-Robots-Tag", "index, follow");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(rewritten.body, { status: 200, headers });
+}
+
 async function buildSitemap(staticXml, env) {
   const stories = await getPublishedStories(env);
   const spanishIds = await getApprovedSpanishSourceIds(env);
@@ -101,8 +235,8 @@ async function buildSitemap(staticXml, env) {
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(post.slug) ||
         !INDEXABLE_SECTIONS.has(post.section)) continue;
 
-    const english = storyUrl("/story", post.slug);
-    const spanish = storyUrl("/es/historia", post.slug);
+    const english = storyUrl("/story.html", post.slug);
+    const spanish = storyUrl("/es/historia.html", post.slug);
     const hasSpanish = spanishIds.has(String(post.id));
     const englishAlternates = [{ lang: "en", url: english }];
     if (hasSpanish) englishAlternates.push({ lang: "es", url: spanish });
@@ -431,6 +565,33 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Normalize every public site request before assets or application routes run.
+    // Keep the Claudia subdomain intact, but force HTTPS and the apex host for 423.news.
+    if (url.protocol !== "https:" || url.hostname.toLowerCase() === "www.423.news") {
+      url.protocol = "https:";
+      if (url.hostname.toLowerCase() === "www.423.news") url.hostname = "423.news";
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.toString(),
+          "Cache-Control": "public, max-age=3600"
+        }
+      });
+    }
+
+    // /report and /report.html serve the same report template. Consolidate the
+    // legacy short route while preserving the report ID query string.
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/report") {
+      url.pathname = "/report.html";
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.toString(),
+          "Cache-Control": "public, max-age=3600"
+        }
+      });
+    }
+
     /* Claudia is served on its own origin so the 423.news root PWA service
        worker and install scope cannot capture Claudia install flow. The
        custom domain claudia.423.news must point to this Worker in Cloudflare. */
@@ -462,6 +623,27 @@ export default {
         return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
       }
       return response;
+    }
+
+    if (url.pathname === "/story" || url.pathname === "/es/historia") {
+      url.pathname += ".html";
+      return new Response(null, {
+        status: 301,
+        headers: { Location: url.toString(), "Cache-Control": "public, max-age=3600" }
+      });
+    }
+    if (url.hostname.toLowerCase() === "423.news" &&
+        (url.pathname === "/story.html" || url.pathname === "/es/historia.html") &&
+        request.method === "GET") {
+      try {
+        return await renderStoryRequest(request, env, url, url.pathname.indexOf("/es/") === 0);
+      } catch (error) {
+        console.error("Story server-render failed", String(error && error.message || error));
+        return new Response("Story temporarily unavailable", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      }
     }
 
     if (url.pathname.startsWith("/api/arcade/")) {

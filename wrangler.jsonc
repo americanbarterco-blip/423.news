@@ -5,6 +5,14 @@
   "workers_dev": true,
   "routes": [
     {
+      "pattern": "423.news/*",
+      "zone_name": "423.news"
+    },
+    {
+      "pattern": "www.423.news/*",
+      "zone_name": "423.news"
+    },
+    {
       "pattern": "claudia.423.news/*",
       "zone_name": "423.news"
     }
