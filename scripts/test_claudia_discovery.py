@@ -1,5 +1,5 @@
 import unittest
-from scripts.claudia_discovery import parse_feed, parse_html, fingerprint
+from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, fingerprint
 
 class DiscoveryTests(unittest.TestCase):
     def test_feed_rss_item(self):
@@ -13,6 +13,14 @@ class DiscoveryTests(unittest.TestCase):
         xml='<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>Fire department update</title><link>https://example.org/story</link><media:content url="/images/fire.jpg" medium="image" type="image/jpeg"/></item></channel></rss>'
         rows=parse_feed(xml,{"name":"Example","url":"https://example.org/feed","type":"feed"})
         self.assertTrue(rows[0]["notes"].startswith("CLAUDIA_SOURCE_IMAGE_URL:https://example.org/images/fire.jpg"))
+
+    def test_publisher_feature_image_metadata(self):
+        html='<html><head><meta property="og:image" content="/images/feature.jpg"></head></html>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/news/story"),"https://publisher.example/images/feature.jpg")
+
+    def test_feature_image_prefers_open_graph_and_ignores_non_http(self):
+        html='<meta name="twitter:image" content="data:image/png;base64,abc"><meta property="og:image" content="https://cdn.example/photo.jpg">'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.example/photo.jpg")
 
     def test_atom_link(self):
         xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>School announces winter concert</title><link href="https://example.org/event"/><updated>2026-11-20</updated></entry></feed>'
