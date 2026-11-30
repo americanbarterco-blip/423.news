@@ -129,6 +129,8 @@ def parse_html(html, source):
 
 def discover(config):
     leads=[]; errors=[]
+    # Bound HTML enrichment across the entire run so discovery cannot stall on slow publishers.
+    feature_image_budget=30
     for source in config.get("sources",[]):
         if not source.get("enabled",True): continue
         try:
@@ -137,12 +139,11 @@ def discover(config):
                 found=parse_feed(body,source)
             else: found=parse_html(body,source)
             # RSS thumbnails take priority. If absent, inspect a bounded number of article pages.
-            if source.get("type")=="feed":
-                image_lookups=0
+            if source.get("type")=="feed" and feature_image_budget>0:
                 for lead in found:
-                    if image_lookups>=12: break
+                    if feature_image_budget<=0: break
                     if "CLAUDIA_SOURCE_IMAGE_URL:" in str(lead.get("notes") or ""): continue
-                    image_lookups+=1
+                    feature_image_budget-=1
                     image=fetch_feature_image(lead["url"])
                     if image:
                         lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image+"\nCLAUDIA_SOURCE_IMAGE_KIND:article-feature"
