@@ -206,6 +206,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
     .on('meta[name="twitter:description"]', { element(e) { e.setAttribute("content", summary); } })
     .on('meta[name="twitter:image"]', { element(e) { e.setAttribute("content", shareImage); } })
     .on("#articleSchema", { element(e) { e.setInnerContent(JSON.stringify(schema)); } })
+    .on('script[src="/story-page.js"]', { element(e) { e.remove(); } })
     .on("article#story", { element(e) { e.setInnerContent(articleHtml, { html: true }); } })
     .on("head", { element(e) {
       const links = translated && translated.title && translated.body
