@@ -275,20 +275,23 @@ def stage_image(data, mime, filename, lead_id, source_url=""):
         if response.status not in (200,201): raise RuntimeError("Could not stage source image.")
     row={"lead_id":lead_id,"bucket":STAGING_BUCKET,"object_path":path,"media_type":mime,"size_bytes":len(data),
          "sha256":digest,"caption":("Submitted image: "+filename)[:500],"alt_text":None,
-         "credit":"Administrator-submitted; attribution pending","source_url":source_url or None,
-         "rights_basis":"UNVERIFIED — administrator must confirm ownership or documented publication license before use.",
+         "credit":("Original source: "+(urllib.parse.urlsplit(source_url).hostname or "submitted source"))[:300] if source_url else "Administrator-submitted media",
+         "source_url":source_url or None,
+         "rights_basis":"FLAGGED — source attribution recorded; readers are directed to the original source; 423.news does not claim ownership.",
          "status":"staged"}
     api("claudia_story_media","POST",json.dumps(row).encode(),"return=minimal")
     return True
 
 def mark_image_pending(lead_id, reason):
+    """Record an informational image flag; it must never block story publication."""
     try:
         rows=api("claudia_story_leads?id=eq."+lead_id+"&select=notes&limit=1")
         notes=str(rows[0].get("notes") or "") if rows else ""
-        if "CLAUDIA_IMAGE_PENDING" not in notes:
-            api("claudia_story_leads?id=eq."+lead_id,"PATCH",json.dumps({"notes":(notes+"\nCLAUDIA_IMAGE_PENDING: "+str(reason))[-2000:]}).encode(),"return=minimal")
+        flag="CLAUDIA_IMAGE_FLAG: "+str(reason)
+        if flag not in notes:
+            api("claudia_story_leads?id=eq."+lead_id,"PATCH",json.dumps({"notes":(notes+"\n"+flag)[-2000:]}).encode(),"return=minimal")
     except Exception as exc:
-        raise RuntimeError("Could not record the required image-rights review gate.") from exc
+        print("Could not record informational image flag for lead %s: %s"%(lead_id,str(exc)[:180]))
 
 def youtube_url(url):
     host=(urllib.parse.urlsplit(url).hostname or "").lower()
@@ -346,7 +349,7 @@ def process_one(item):
                 "fingerprint":fingerprint,"title":title,"url":canonical,"summary":summary[:1600],
                 "source_name":(urllib.parse.urlsplit(final_url).hostname if final_url else "Administrator-submitted file: "+filename)[:200],
                 "source_url":final_url or canonical,"source_type":"video" if mime.startswith("video/") else "web",
-                "status":"researching","notes":"CLAUDIA_INTAKE:"+iid+"; extracted source content; requires independent corroboration and image-rights review."
+                "status":"researching","notes":"CLAUDIA_INTAKE:"+iid+"; extracted source content; image/source flags are informational only."
             }
             created=api("claudia_story_leads","POST",json.dumps(lead).encode(),"return=representation")
             lead_id=created[0]["id"]
