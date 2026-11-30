@@ -9,6 +9,11 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(len(rows),1)
         self.assertEqual(rows[0]["title"],"County opens new public park")
         self.assertEqual(rows[0]["url"],"https://example.org/park")
+    def test_rss_media_content_image(self):
+        xml='<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>Fire department update</title><link>https://example.org/story</link><media:content url="/images/fire.jpg" medium="image" type="image/jpeg"/></item></channel></rss>'
+        rows=parse_feed(xml,{"name":"Example","url":"https://example.org/feed","type":"feed"})
+        self.assertEqual(rows[0]["notes"].splitlines()[0],"CLAUDIA_SOURCE_IMAGE_URL:https://example.org/images/fire.jpg")
+
     def test_atom_link(self):
         xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>School announces winter concert</title><link href="https://example.org/event"/><updated>2026-11-20</updated></entry></feed>'
         rows=parse_feed(xml,{"name":"Atom","url":"https://example.org","type":"feed"})
