@@ -105,9 +105,9 @@ Deno.serve(async (req) => {
 
     // Track currently reported events separately from the notification dedupe
     // table. A clearance requires two consecutive successful source checks.
-    const state = admin.schema("utility_private");
+    const state = admin;
     const { data: previouslyActive, error: stateReadError } = await state
-      .from("active_power_events").select("*").is("resolved_at", null);
+      .from("news_utility_active_events").select("*").is("resolved_at", null);
     if (stateReadError) throw stateReadError;
     const activeIds = new Set(events.map(e => e.id));
     const nowIso = new Date().toISOString();
@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
         id: e.id, county: e.county, meters: e.meters, utilities: e.utilities,
         last_seen_at: nowIso, missing_checks: 0, resolved_at: null
       }));
-      const { error } = await state.from("active_power_events").upsert(rows, { onConflict: "id" });
+      const { error } = await state.from("news_utility_active_events").upsert(rows, { onConflict: "id" });
       if (error) throw error;
     }
 
@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
         const lastSeen = Date.parse(String(prior.last_seen_at ?? ""));
         // Do not issue a restoration notice for a record that has aged out.
         if (Number.isFinite(lastSeen) && lastSeen < now - 7 * 86400000) {
-          const { error } = await state.from("active_power_events")
+          const { error } = await state.from("news_utility_active_events")
             .update({ resolved_at: nowIso, missing_checks: Number(prior.missing_checks || 0) + 1 })
             .eq("id", prior.id);
           if (error) throw error;
@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
         }
         const missingChecks = Number(prior.missing_checks || 0) + 1;
         if (missingChecks < 2) {
-          const { error } = await state.from("active_power_events")
+          const { error } = await state.from("news_utility_active_events")
             .update({ missing_checks: missingChecks }).eq("id", prior.id);
           if (error) throw error;
           continue;
@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
         if (!response.ok || delivery.error) {
           throw new Error("Clearance notification failed for " + county + ": " + (delivery.error || response.status));
         }
-        const { error } = await state.from("active_power_events")
+        const { error } = await state.from("news_utility_active_events")
           .update({ missing_checks: missingChecks, resolved_at: nowIso }).eq("id", prior.id);
         if (error) throw error;
         // Allow the same ODIN event identifier to alert again if it reappears.
