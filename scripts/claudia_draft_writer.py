@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json, os, re, time, io, urllib.parse, urllib.request, urllib.error
 from difflib import SequenceMatcher
+from claudia_image_library import select_library_image, category_for as image_category_for, image_caption
 
 DEFAULT_BATCH_SIZE = 8
 MAX_BATCH_SIZE = 25
@@ -447,6 +448,20 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 print("Image source flag retained; no usable direct source URL. Publishing story without image.")
         except Exception as media_error:
             print("Image metadata lookup failed; publishing story without image: "+str(media_error)[:240])
+    image_is_illustration=False
+    if not image_url:
+        # Original/source imagery remains preferred. Generated art is a fallback
+        # and remains disabled until the individual library files are installed.
+        try:
+            library_image=select_library_image(lead,classification,base)
+            if library_image:
+                image_url=library_image
+                image_is_illustration=True
+                image_credit=None
+                image_source=None
+                print("Selected categorized Claudia image-library fallback: "+image_category_for(lead,classification))
+        except Exception as image_error:
+            print("Image library unavailable; publishing without image: "+str(image_error)[:180])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
          "title":draft["title"],"body":status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
@@ -454,6 +469,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "author_name":"Claudia Green","status":"published"}
     if image_url:
         row["image_url"]=image_url
+        if image_is_illustration:
+            row["body"] += "\\n\\n*"+image_caption(image_category_for(lead,classification))+"*"
         if image_credit: row["body"] += "\n\n*Image/source attribution: "+image_credit[:300]+"*"
         if image_source: row["body"] += "\n\n*Original image source: ["+image_source+"]("+image_source+")*"
         row["body"] += "\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*"
