@@ -380,18 +380,21 @@ function injectClaudiaWidgets(response, url) {
 
   let hasLivekit = false;
   let hasMediaWidget = false;
+  let hasEditorialVisuals = false;
   return new HTMLRewriter()
     .on("script[src]", {
       element(element) {
         const src = (element.getAttribute("src") || "").split("?")[0].split("#")[0].toLowerCase();
         if (src.endsWith("claudia-livekit.js")) hasLivekit = true;
         if (src.endsWith("claudia-media-widget.js")) hasMediaWidget = true;
+        if (src.endsWith("claudia-editorial-visuals.js")) hasEditorialVisuals = true;
       }
     })
     .on("body", {
       end(element) {
         if (!hasLivekit) element.append('<script src="/claudia-livekit.js" defer></script>', { html: true });
         if (!hasMediaWidget) element.append('<script src="/claudia-media-widget.js" defer></script>', { html: true });
+        if (!hasEditorialVisuals) element.append('<script src="/claudia-editorial-visuals.js" defer></script>', { html: true });
       }
     })
     .transform(response);
