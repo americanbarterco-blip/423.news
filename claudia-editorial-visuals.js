@@ -137,10 +137,15 @@
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
     var txt = textOf(el), category = categoryFor(txt), item = choose(rows, category, txt);
     if (!item) return;
-    var image = figure(item, type === 'wire' ? 'cg-editorial-wire-image' : type === 'small' ? 'cg-editorial-small-image' : 'cg-editorial-card-image');
+    var isLiveWireRow = type === 'wire' && !!el.querySelector('.cg-row');
+    var image = figure(item, type === 'wire' ? ('cg-editorial-wire-image' + (isLiveWireRow ? ' cg-editorial-live-row-image' : '')) : type === 'small' ? 'cg-editorial-small-image' : 'cg-editorial-card-image');
     if (type === 'wire') {
+      var row = el.querySelector('.cg-row');
+      var badge = row && row.querySelector('.cg-ico');
       var art = el.querySelector('.incident-art');
-      if (art) art.replaceWith(image);
+      if (badge) badge.replaceWith(image);
+      else if (row) row.insertBefore(image, row.firstChild);
+      else if (art) art.replaceWith(image);
       else el.insertBefore(image, el.firstChild);
       var detail = el.querySelector('.area,.agency');
       if (detail && !el.querySelector('.cg-wire-caption')) {
@@ -168,6 +173,12 @@
     /* Only genuine editorial story cards may receive a library image.
        Scanner/CAD/radar/traffic/weather dashboards and utility panels are data interfaces,
        not story cards: never decorate them with category thumbnails. */
+    /* Live Wire and CAD rows are data records, but their category artwork is intentional.
+       Insert the matched library image into the row itself so the row's own render cycle
+       cannot leave the hidden category icon as the only visual. */
+    all('.cg-item').forEach(function (el) { addCardImage(el, rows, 'wire'); });
+    all('.incident').forEach(function (el) { addCardImage(el, rows, 'wire'); });
+
     all('.ncard,.story-card,.article-card,#app .story,#story .story,article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el);
