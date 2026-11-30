@@ -174,11 +174,10 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         media={"status":"staged","rights_basis":"FLAGGED","source_url":None}
         self.assertIsNone(media_source_url("https://db.example",media))
 
-    def test_attached_legacy_media_without_source_uses_existing_public_asset(self):
+    def test_media_without_original_source_is_not_republished(self):
         from scripts.claudia_draft_writer import media_source_url
         media={"id":"media-1","status":"attached","source_url":None}
-        self.assertEqual(media_source_url("https://db.example",media),
-                         "https://db.example/storage/v1/object/public/news-media/claudia/media-1.jpg")
+        self.assertIsNone(media_source_url("https://db.example",media))
 
 if __name__=="__main__":
     unittest.main()
