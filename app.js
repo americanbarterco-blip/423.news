@@ -318,7 +318,8 @@
       } else {
         body = '<div class="grid">' + posts.map(card).join('') + '</div>';
       }
-      return head + vid + tabs + body;
+      var governmentTools = sec === 'government' ? '<section class="panel pad" style="margin:0 0 18px;border:1px solid #36536a"><span class="badge">PUBLIC INFRASTRUCTURE</span><h2>⚡ 423 Utility Watch</h2><p class="muted">Electric power, drinking water and wastewater provider directory with a GPS-centered regional map, official outage links and infrastructure incident guide.</p><a class="btn" href="/utility-watch.html">Open Power &amp; Water Utility Map →</a></section>' : '';
+      return head + governmentTools + vid + tabs + body;
     });
   }
 
