@@ -150,18 +150,22 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertFalse(is_intake_lead({"notes":"ordinary discovery lead"}))
 
     @patch("scripts.claudia_draft_writer.api")
-    def test_unverified_intake_is_saved_for_review_not_published(self, mocked_api):
+    def test_single_source_unverified_intake_publishes_as_developing(self, mocked_api):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
-            (200,"[]"), (200,"[]"), (200,"[]"), (201,"[]"), (204,"")
+            (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report."}])),
+            (200,"[]"), (201,"[]"), (204,"")
         ]
-        lead={"id":"intake-1","title":"Submitted local report","summary":"Details from a submitted file.","url":"https://423.news/","source_name":"Administrator upload","notes":"CLAUDIA_INTAKE:source-1"}
+        lead={"id":"intake-1","title":"Submitted local report","summary":"Details from a submitted file.","url":"https://publisher.example/story","source_name":"Publisher","notes":"CLAUDIA_INTAKE:source-1"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
-        self.assertFalse(result)
-        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST" for call in mocked_api.call_args_list))
-        review_insert=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST"]
-        self.assertEqual(len(review_insert),1)
-        self.assertEqual(json.loads(review_insert[0].args[4].decode())["status"],"needs_review")
+        self.assertTrue(result)
+        published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
+        self.assertEqual(len(published),1)
+        row=json.loads(published[0].args[4].decode())
+        self.assertEqual(row["status"],"published")
+        self.assertIn("Developing/source-attributed",row["body"])
+        self.assertIn("https://publisher.example/story",row["body"])
+        self.assertFalse(any(call.args[2]=="rest/v1/claudia_story_drafts" for call in mocked_api.call_args_list))
 
     def test_staged_image_uses_original_source_url_without_manual_approval(self):
         from scripts.claudia_draft_writer import media_source_url
