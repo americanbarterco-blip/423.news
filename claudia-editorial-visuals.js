@@ -38,14 +38,37 @@
 
   function loadRecords() {
     if (recordsPromise) return recordsPromise;
-    recordsPromise = fetch(LIBRARY_URL, { credentials: 'same-origin', cache: 'force-cache' })
-      .then(function (response) { if (!response.ok) throw new Error('Editorial library unavailable'); return response.text(); })
-      .then(function (html) {
-        var match = /<script id="claudia-image-data" type="application\/json">([\s\S]*?)<\/script>/i.exec(html);
-        if (!match) throw new Error('Editorial image data was not found');
-        var rows = JSON.parse(match[1]);
-        if (!Array.isArray(rows) || !rows.length) throw new Error('Editorial image library is empty');
-        return rows.filter(function (x) { return x && x.category && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.data || ''); });
+    recordsPromise = fetch('/claudia_green_editorial_image_library.zip', { credentials: 'same-origin', cache: 'force-cache' })
+      .then(function (response) { if (!response.ok) throw new Error('Editorial image ZIP unavailable'); return response.arrayBuffer(); })
+      .then(async function (buffer) {
+        var view = new DataView(buffer), bytes = new Uint8Array(buffer), eocd = -1;
+        for (var p = bytes.length - 22, min = Math.max(0, bytes.length - 65557); p >= min; p--) {
+          if (view.getUint32(p, true) === 0x06054b50) { eocd = p; break; }
+        }
+        if (eocd < 0) throw new Error('Editorial image ZIP directory missing');
+        var count = view.getUint16(eocd + 10, true), offset = view.getUint32(eocd + 16, true), rows = [];
+        for (var n = 0, pos = offset; n < count && pos + 46 <= bytes.length; n++) {
+          if (view.getUint32(pos, true) !== 0x02014b50) break;
+          var method = view.getUint16(pos + 10, true), packed = view.getUint32(pos + 20, true);
+          var nameLen = view.getUint16(pos + 28, true), extraLen = view.getUint16(pos + 30, true), commentLen = view.getUint16(pos + 32, true);
+          var local = view.getUint32(pos + 42, true);
+          var name = new TextDecoder().decode(bytes.slice(pos + 46, pos + 46 + nameLen));
+          pos += 46 + nameLen + extraLen + commentLen;
+          if (!/\.(jpe?g|png|webp)$/i.test(name) || /contact_sheets/i.test(name)) continue;
+          var slash = name.indexOf('claudia_editorial_image_library/');
+          var rel = slash >= 0 ? name.slice(slash + 'claudia_editorial_image_library/'.length) : name.split('/').slice(-2).join('/');
+          var parts = rel.split('/'), category = parts.length > 1 ? parts[0].toLowerCase() : 'community', filename = parts[parts.length - 1];
+          var localNameLen = view.getUint16(local + 26, true), localExtraLen = view.getUint16(local + 28, true);
+          var start = local + 30 + localNameLen + localExtraLen, compressed = bytes.slice(start, start + packed), data;
+          if (method === 0) data = compressed;
+          else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+            data = new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+          } else continue;
+          var mime = /\.png$/i.test(filename) ? 'image/png' : /\.webp$/i.test(filename) ? 'image/webp' : 'image/jpeg';
+          rows.push({ category: category, filename: filename, title: filename.replace(/[_-]+/g, ' ').replace(/\.[^.]+$/, ''), data: URL.createObjectURL(new Blob([data], { type: mime })) });
+        }
+        if (!rows.length) throw new Error('No editorial image assets were found in the ZIP');
+        return rows;
       });
     return recordsPromise;
   }
