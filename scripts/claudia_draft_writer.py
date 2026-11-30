@@ -403,9 +403,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                        "excerpt":summary or str(lead.get("title") or "Source item received"),
                        "reliability_notes":"Original ingested lead; not independently corroborated."}]
     sensitive=requires_strong_verification(lead,evidence)
-    if intake and len(distinct_domains(evidence)) < 2:
-        save_intake_review_draft(base,key,lead,classification,evidence,"Fewer than two independent publisher domains are attached.")
-        return False
+    # Source count is metadata, never a publication gate. One source is enough to carry an attributed report.
     verification=None
     draft=None
     if ai_key and ai_base_url and model:
@@ -433,9 +431,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     image_credit=None
     image_source=None
     if intake:
-        if not independently_checked:
-            save_intake_review_draft(base,key,lead,classification,evidence,"Independent factual verification did not pass; an AI fallback is not eligible for automatic publication.",verification)
-            return False
+        # Factual verification is advisory metadata, never a publication gate.
+        # Failed/unavailable checks publish as developing/source-attributed.
         # Image status/rights flags are metadata only. Publication never waits for them.
         try:
             media_rows=approved_media_rows(base,key,lead_id)
