@@ -188,8 +188,11 @@
       var item = choose(rows, categoryFor(txt), txt);
       if (!item) return;
       var image = figure(item, 'cg-editorial-live-row-image');
+      var row = el.querySelector('.cg-row');
       var headline = main.querySelector('.t');
-      if (headline) main.insertBefore(image, headline);
+      /* Keep the thumbnail as its own grid column beside the text, never inside the text stack. */
+      if (row && main.parentNode === row) row.insertBefore(image, main);
+      else if (headline) main.insertBefore(image, headline);
       else main.insertBefore(image, main.firstChild);
       el.dataset.cgEditorialDone = '1';
     });
