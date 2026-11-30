@@ -27,7 +27,17 @@
     '.cg-library-figure img{display:block;width:100%;height:auto;object-fit:cover}',
     '.cg-library-figure figcaption{padding:5px 9px;color:#aab9c9;background:#07131f;font:10px/1.35 system-ui,sans-serif}',
     '.incident .cg-editorial-figure figcaption{display:none}',
-    '.cg-wire-caption{grid-column:2;color:#91a8bd;font:9px/1.3 system-ui,sans-serif;margin-top:-2px}',
+    '.cg-wire-caption{color:#91a8bd;font:9px/1.3 system-ui,sans-serif;margin-top:3px}',
+    '.cg-item.cg-editorial-wire-card{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:stretch;gap:12px;margin:10px 0;padding:10px;border:1px solid #315e9e;border-radius:18px;background:linear-gradient(115deg,#10223d,#071528);box-shadow:0 5px 18px #02081155}',
+    '.cg-item.cg-editorial-wire-card .cg-row{display:grid;grid-template-columns:minmax(150px,27%) minmax(0,1fr);gap:18px;align-items:center;padding:0 4px;border-radius:12px}',
+    '.cg-item.cg-editorial-wire-card .cg-editorial-live-row-image{width:100%;max-width:none;aspect-ratio:16/9;height:auto;margin:0;border-radius:12px;border:1px solid #5279ad}',
+    '.cg-item.cg-editorial-wire-card .cg-row-top{gap:7px}',
+    '.cg-item.cg-editorial-wire-card .cg-row .t{font-size:clamp(16px,2vw,22px);line-height:1.2;color:#f4f7fc;margin:5px 0}',
+    '.cg-item.cg-editorial-wire-card .cg-row .loc,.cg-item.cg-editorial-wire-card .cg-row .desc{font-size:clamp(12px,1.45vw,16px);line-height:1.45}',
+    '.cg-wire-status{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}',
+    '.cg-wire-status .cg-tag.st{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border:1px solid #7395c5;border-radius:999px;padding:9px 15px;color:#f2f6ff;background:#0b1a2d;font-size:clamp(12px,1.5vw,16px);font-weight:500;text-transform:none;letter-spacing:0}',
+    '.cg-wire-status .cg-more{min-width:0;min-height:30px;padding:3px 8px;color:#9fc5f7;font-size:11px}',
+    '@media(max-width:650px){.cg-item.cg-editorial-wire-card{grid-template-columns:minmax(0,1fr) 92px;gap:5px;padding:7px;border-radius:14px}.cg-item.cg-editorial-wire-card .cg-row{grid-template-columns:minmax(92px,30%) minmax(0,1fr);gap:9px;padding:0}.cg-item.cg-editorial-wire-card .cg-row .t{font-size:14px}.cg-item.cg-editorial-wire-card .cg-row .loc,.cg-item.cg-editorial-wire-card .cg-row .desc{font-size:11px}.cg-wire-status .cg-tag.st{white-space:normal;text-align:center;padding:6px 7px;font-size:10px}.cg-wire-status .cg-more{font-size:10px;padding:0}}',
     '.incident .cg-editorial-wire-image{width:58px;height:58px}',
     '.cg-editorial-figure.cg-editorial-wire-image{border-radius:11px}',
     '.ph.cg-editorial-ready{padding:0!important;overflow:hidden;display:block!important;background:#0b1927!important}',
@@ -52,8 +62,8 @@
 
   function categoryFor(text) {
     var s = String(text || '').toLowerCase();
-    if (/law|police|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
-    if (/fire|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
+    if (/law|police|\\bpd\\b|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
+    if (/fire|\\bfd\\b|chattanooga fd|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
     if (/crash|traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
@@ -159,15 +169,26 @@
     /* Live Wire's current scanner feed uses cg-item/cg-row, not .incident. */
     all('.cg-item').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+      var row = el.querySelector('.cg-row');
       var main = el.querySelector('.cg-row-main');
-      if (!main) return;
+      if (!row || !main) return;
       var txt = textOf(el);
       var item = choose(rows, categoryFor(txt), txt);
       if (!item) return;
       var image = figure(item, 'cg-editorial-live-row-image');
-      var headline = main.querySelector('.t');
-      if (headline) main.insertBefore(image, headline);
-      else main.insertBefore(image, main.firstChild);
+      var icon = row.querySelector('.cg-ico');
+      if (icon) icon.replaceWith(image);
+      else row.insertBefore(image, main);
+
+      var side = document.createElement('div');
+      side.className = 'cg-wire-status';
+      var status = main.querySelector('.cg-row-top .cg-tag.st');
+      var details = el.querySelector('.cg-more');
+      if (status) side.appendChild(status);
+      if (details) side.appendChild(details);
+      el.appendChild(side);
+      el.classList.add('cg-editorial-wire-card');
+      row.classList.add('cg-editorial-wire-row');
       el.dataset.cgEditorialDone = '1';
     });
 
