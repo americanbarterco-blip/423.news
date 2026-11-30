@@ -6,13 +6,15 @@
   window.__423EditorialVisuals = true;
 
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
+  if (location.pathname === LIBRARY_URL) return;
   var CAPTION = 'Illustrative image — representative artwork, not a photograph of this specific event.';
   var recordsPromise = null;
   var css = document.createElement('style');
   css.textContent = [
     '.cg-editorial-figure{display:block;position:relative;margin:0;overflow:hidden;background:#0b1927;border:1px solid rgba(148,178,204,.18);border-radius:12px}',
     '.cg-editorial-figure img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}',
-    '.cg-editorial-figure figcaption{padding:5px 9px;color:#aab9c9;background:#07131f;font:10px/1.35 system-ui,sans-serif}',
+    '.cg-editorial-figure figcaption,.story-figure figcaption{padding:5px 9px;color:#aab9c9;background:#07131f;font:10px/1.35 system-ui,sans-serif}',
+    '.story-figure{margin:18px 0}.story-figure img{display:block;width:100%;height:auto;border-radius:14px}',
     '.cg-editorial-card-image{width:100%;aspect-ratio:16/9;margin:0 0 10px}',
     '.cg-editorial-story-image{width:100%;aspect-ratio:16/9;margin:0 0 18px}',
     '.cg-editorial-wire-image{width:58px;height:58px;flex:none;border-radius:11px}',
