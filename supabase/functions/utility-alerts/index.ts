@@ -120,53 +120,66 @@ Deno.serve(async (req) => {
       if (error) throw error;
     }
 
-    const statusHasErrors = statusRows.some((row: any) => row?.hasError === true);
+    const statusByUtility = new Map<string, any>();
+    for (const row of statusRows) {
+      const name = String(row?.name ?? row?.Name ?? "").trim().toUpperCase();
+      if (name) statusByUtility.set(name, row);
+    }
     const clearanceResults: any[] = [];
-    if (!statusHasErrors) {
-      for (const prior of previouslyActive ?? []) {
-        if (activeIds.has(String(prior.id))) continue;
-        const lastSeen = Date.parse(String(prior.last_seen_at ?? ""));
-        // Do not issue a restoration notice for a record that has aged out.
-        if (Number.isFinite(lastSeen) && lastSeen < now - 7 * 86400000) {
-          const { error } = await state.from("news_utility_active_events")
-            .update({ resolved_at: nowIso, missing_checks: Number(prior.missing_checks || 0) + 1 })
-            .eq("id", prior.id);
-          if (error) throw error;
-          continue;
-        }
-        const missingChecks = Number(prior.missing_checks || 0) + 1;
-        if (missingChecks < 2) {
-          const { error } = await state.from("news_utility_active_events")
-            .update({ missing_checks: missingChecks }).eq("id", prior.id);
-          if (error) throw error;
-          continue;
-        }
-        const county = String(prior.county || "the affected county");
-        const slug = county.toLowerCase();
-        const response = await fetch(SUPABASE_URL + "/functions/v1/push-send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-push-secret": secret },
-          body: JSON.stringify({
-            title: "⚡ Outage report cleared — " + county + " County",
-            body: "ODIN has omitted the previous outage report for two consecutive successful checks. This is a feed clearance, not address-level proof of restoration; confirm service with your utility.",
-            url: "utility-watch.html", tag: "utility-clear-" + slug,
-            topics: ["utility:all", "utility:" + slug]
-          }),
-          signal: AbortSignal.timeout(20000)
-        });
-        const delivery = await response.json().catch(() => ({}));
-        if (!response.ok || delivery.error) {
-          throw new Error("Clearance notification failed for " + county + ": " + (delivery.error || response.status));
-        }
-        const { error } = await state.from("news_utility_active_events")
-          .update({ missing_checks: missingChecks, resolved_at: nowIso }).eq("id", prior.id);
-        if (error) throw error;
-        // Allow the same ODIN event identifier to alert again if it reappears.
-        const { error: dedupeError } = await admin.from("news_weather_alerts_sent")
-          .delete().eq("id", prior.id);
-        if (dedupeError) throw dedupeError;
-        clearanceResults.push({ county, ...delivery });
+    let clearanceChecksPaused = 0;
+    for (const prior of previouslyActive ?? []) {
+      if (activeIds.has(String(prior.id))) continue;
+      const priorUtilities = Array.isArray(prior.utilities)
+        ? prior.utilities.map((name: unknown) => String(name).trim().toUpperCase()).filter(Boolean)
+        : [];
+      const providerStatus = priorUtilities.map((name: string) => statusByUtility.get(name));
+      // Never infer a clearance when ODIN has no healthy status row for the
+      // utility that originally reported the outage.
+      if (!priorUtilities.length || providerStatus.some((row: any) => !row || row.hasError === true)) {
+        clearanceChecksPaused++;
+        continue;
       }
+      const lastSeen = Date.parse(String(prior.last_seen_at ?? ""));
+      // Do not issue a restoration notice for a record that has aged out.
+      if (Number.isFinite(lastSeen) && lastSeen < now - 7 * 86400000) {
+        const { error } = await state.from("news_utility_active_events")
+          .update({ resolved_at: nowIso, missing_checks: Number(prior.missing_checks || 0) + 1 })
+          .eq("id", prior.id);
+        if (error) throw error;
+        continue;
+      }
+      const missingChecks = Number(prior.missing_checks || 0) + 1;
+      if (missingChecks < 2) {
+        const { error } = await state.from("news_utility_active_events")
+          .update({ missing_checks: missingChecks }).eq("id", prior.id);
+        if (error) throw error;
+        continue;
+      }
+      const county = String(prior.county || "the affected county");
+      const slug = county.toLowerCase();
+      const response = await fetch(SUPABASE_URL + "/functions/v1/push-send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-push-secret": secret },
+        body: JSON.stringify({
+          title: "⚡ Outage report cleared — " + county + " County",
+          body: "ODIN has omitted the previous outage report for two consecutive successful checks. This is a feed clearance, not address-level proof of restoration; confirm service with your utility.",
+          url: "utility-watch.html", tag: "utility-clear-" + slug,
+          topics: ["utility:all", "utility:" + slug]
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const delivery = await response.json().catch(() => ({}));
+      if (!response.ok || delivery.error) {
+        throw new Error("Clearance notification failed for " + county + ": " + (delivery.error || response.status));
+      }
+      const { error } = await state.from("news_utility_active_events")
+        .update({ missing_checks: missingChecks, resolved_at: nowIso }).eq("id", prior.id);
+      if (error) throw error;
+      // Allow the same ODIN event identifier to alert again if it reappears.
+      const { error: dedupeError } = await admin.from("news_weather_alerts_sent")
+        .delete().eq("id", prior.id);
+      if (dedupeError) throw dedupeError;
+      clearanceResults.push({ county, ...delivery });
     }
 
     const grouped = new Map<string, any[]>();
@@ -207,7 +220,8 @@ Deno.serve(async (req) => {
       source: "ODIN", source_available: true, reporting_utility_rows: statusRows.length,
       active_target_events: events.length, new_events: fresh.length, county_notifications: sentResults,
       cleared_report_notifications: clearanceResults,
-      restoration_checks_paused_due_to_source_errors: statusHasErrors,
+      restoration_checks_paused_due_to_source_errors: clearanceChecksPaused > 0,
+      restoration_checks_paused_count: clearanceChecksPaused,
       stale_events_ignored: stale, out_of_area_or_invalid_ignored: ignored,
       note: "A cleared report means ODIN omitted it on two consecutive successful checks; it is not address-level proof of restored service. No ODIN event does not mean every utility has normal service."
     });
