@@ -102,6 +102,73 @@ Deno.serve(async (req) => {
       stale_events_ignored: stale, out_of_area_or_invalid_ignored: ignored,
       sends_nothing: true
     });
+
+    // Track currently reported events separately from the notification dedupe
+    // table. A clearance requires two consecutive successful source checks.
+    const state = admin;
+    const { data: previouslyActive, error: stateReadError } = await state
+      .from("news_utility_active_events").select("*").is("resolved_at", null);
+    if (stateReadError) throw stateReadError;
+    const activeIds = new Set(events.map(e => e.id));
+    const nowIso = new Date().toISOString();
+    if (events.length) {
+      const rows = events.map(e => ({
+        id: e.id, county: e.county, meters: e.meters, utilities: e.utilities,
+        last_seen_at: nowIso, missing_checks: 0, resolved_at: null
+      }));
+      const { error } = await state.from("news_utility_active_events").upsert(rows, { onConflict: "id" });
+      if (error) throw error;
+    }
+
+    const statusHasErrors = statusRows.some((row: any) => row?.hasError === true);
+    const clearanceResults: any[] = [];
+    if (!statusHasErrors) {
+      for (const prior of previouslyActive ?? []) {
+        if (activeIds.has(String(prior.id))) continue;
+        const lastSeen = Date.parse(String(prior.last_seen_at ?? ""));
+        // Do not issue a restoration notice for a record that has aged out.
+        if (Number.isFinite(lastSeen) && lastSeen < now - 7 * 86400000) {
+          const { error } = await state.from("news_utility_active_events")
+            .update({ resolved_at: nowIso, missing_checks: Number(prior.missing_checks || 0) + 1 })
+            .eq("id", prior.id);
+          if (error) throw error;
+          continue;
+        }
+        const missingChecks = Number(prior.missing_checks || 0) + 1;
+        if (missingChecks < 2) {
+          const { error } = await state.from("news_utility_active_events")
+            .update({ missing_checks: missingChecks }).eq("id", prior.id);
+          if (error) throw error;
+          continue;
+        }
+        const county = String(prior.county || "the affected county");
+        const slug = county.toLowerCase();
+        const response = await fetch(SUPABASE_URL + "/functions/v1/push-send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-push-secret": secret },
+          body: JSON.stringify({
+            title: "⚡ Outage report cleared — " + county + " County",
+            body: "ODIN has omitted the previous outage report for two consecutive successful checks. This is a feed clearance, not address-level proof of restoration; confirm service with your utility.",
+            url: "utility-watch.html", tag: "utility-clear-" + slug,
+            topics: ["utility:all", "utility:" + slug]
+          }),
+          signal: AbortSignal.timeout(20000)
+        });
+        const delivery = await response.json().catch(() => ({}));
+        if (!response.ok || delivery.error) {
+          throw new Error("Clearance notification failed for " + county + ": " + (delivery.error || response.status));
+        }
+        const { error } = await state.from("news_utility_active_events")
+          .update({ missing_checks: missingChecks, resolved_at: nowIso }).eq("id", prior.id);
+        if (error) throw error;
+        // Allow the same ODIN event identifier to alert again if it reappears.
+        const { error: dedupeError } = await admin.from("news_weather_alerts_sent")
+          .delete().eq("id", prior.id);
+        if (dedupeError) throw dedupeError;
+        clearanceResults.push({ county, ...delivery });
+      }
+    }
+
     const grouped = new Map<string, any[]>();
     for (const e of fresh) {
       const list = grouped.get(e.county) ?? [];
@@ -139,13 +206,15 @@ Deno.serve(async (req) => {
     return json({
       source: "ODIN", source_available: true, reporting_utility_rows: statusRows.length,
       active_target_events: events.length, new_events: fresh.length, county_notifications: sentResults,
+      cleared_report_notifications: clearanceResults,
+      restoration_checks_paused_due_to_source_errors: statusHasErrors,
       stale_events_ignored: stale, out_of_area_or_invalid_ignored: ignored,
-      note: "No ODIN event means no participating-utility report; it does not mean the county has normal service."
+      note: "A cleared report means ODIN omitted it on two consecutive successful checks; it is not address-level proof of restored service. No ODIN event does not mean every utility has normal service."
     });
   } catch (error) {
     return json({
       source: "ODIN", source_available: false,
-      error: String(error?.message ?? error),
+      error: error instanceof Error ? error.message : String(error),
       note: "No notifications were sent for this failed check. Missing data is not normal-service confirmation."
     }, 502);
   }
