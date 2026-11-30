@@ -175,6 +175,13 @@
       "edition": "memphis",
       "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fmemphis+Memphis+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "Hoodline Knoxville news",
+      "type": "feed",
+      "edition": "knoxville",
+      "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fknoxville+Knoxville+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community+OR+weather%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }
