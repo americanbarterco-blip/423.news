@@ -3,7 +3,10 @@
 from __future__ import annotations
 import json, os, re, time, io, urllib.parse, urllib.request, urllib.error
 from difflib import SequenceMatcher
-from claudia_image_library import select_library_image, category_for as image_category_for, image_caption
+try:
+    from claudia_image_library import select_library_image, category_for as image_category_for, image_caption
+except ModuleNotFoundError:
+    from scripts.claudia_image_library import select_library_image, category_for as image_category_for, image_caption
 
 DEFAULT_BATCH_SIZE = 8
 MAX_BATCH_SIZE = 25
