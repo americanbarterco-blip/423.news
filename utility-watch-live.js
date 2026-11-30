@@ -39,7 +39,7 @@
       var water=results[2].status==='fulfilled'?results[2].value:null;
       powerLayer.clearLayers();nwsLayer.clearLayers();waterLayer.clearLayers();powerIconLayer.clearLayers();nwsIconLayer.clearLayers();
       var powerFeatures=power&&power.geojson&&power.geojson.features||[];
-      if(power){powerLayer.addData(power.geojson||{type:'FeatureCollection',features:[]});powerFeatures.forEach(function(f){var b=L.geoJSON(f).getBounds(),p=f.properties||{};if(b.isValid())L.marker(b.getCenter(),{icon:incidentIcon('⚡','#c62828')}).bindPopup('<b>⚡ '+esc(p.county)+' County power-outage report</b><br>'+Number(p.meters_out||0).toLocaleString()+' customers reported out<br><small>ODIN county-level location; not an address-specific marker.</small>').addTo(powerIconLayer);});}
+      if(power){powerLayer.addData(power.geojson||{type:'FeatureCollection',features:[]});powerFeatures.forEach(function(f){var b=L.geoJSON(f).getBounds(),p=f.properties||{};if(b.isValid())L.marker(b.getCenter(),{icon:incidentIcon('⚡','#c62828')}).bindPopup('<b>⚡ '+esc(p.county)+' County power-outage report</b><br>'+Number(p.meters_out||0).toLocaleString()+' customers reported out<br><small>County-level aggregated report; not an address-specific marker.</small>').addTo(powerIconLayer);});}
       var weatherFeatures=nws&&nws.features||[];
       if(nws){nwsLayer.addData({type:'FeatureCollection',features:weatherFeatures.filter(function(f){return !!f.geometry;})});weatherFeatures.forEach(function(f){if(!f.geometry)return;var b=L.geoJSON(f).getBounds(),p=f.properties||{};if(b.isValid())L.marker(b.getCenter(),{icon:incidentIcon('⚠','#a66a00')}).bindPopup('<b>'+esc(p.headline||p.event)+'</b><br>'+esc(p.severity)+' · '+esc(p.areaDesc)+'<br><a href="'+esc(p.source_url)+'" target="_blank" rel="noopener">NWS alert details ↗</a>').addTo(nwsIconLayer);});}
       if(water){waterFeatures=(water.geojson&&water.geojson.features)||[];waterLayer.addData(water.geojson||{type:'FeatureCollection',features:[]});}
@@ -75,10 +75,11 @@
         });
       }
       updateProviderCards(powerEvents);
-      powerEvents.forEach(function(e){list.appendChild(card('⚡ '+(e.county||'County')+' County — '+Number(e.meters_out||0).toLocaleString()+' customers reported out',(e.utilities||[]).join(', ')+' · '+e.event_count+' report(s)'+(e.estimated_restoration?' · ETR '+new Date(e.estimated_restoration).toLocaleString():''),'https://odin.ornl.gov/map','ODIN source ↗'));});
+      powerEvents.forEach(function(e){list.appendChild(card('⚡ '+(e.county||'County')+' County — '+Number(e.meters_out||0).toLocaleString()+' customers reported out',(e.utilities||[]).join(', ')+' · '+e.event_count+' report(s)'+(e.estimated_restoration?' · ETR '+new Date(e.estimated_restoration).toLocaleString():''),(power&&power.source_url)||'https://odin.ornl.gov/map','Live outage source ↗'));});
       alerts.forEach(function(f){var p=f.properties||{};list.appendChild(card('⚠️ '+(p.headline||p.event),p.severity+' · '+p.areaDesc+' · Expires '+(p.expires?new Date(p.expires).toLocaleString():'not listed'),p.source_url,'NWS details ↗'));});
       if(!power&&!nws)list.appendChild(card('Both incident feeds are currently unavailable','No outage or all-clear status can be established.',null));
       if(power&&power.source_available===false)list.appendChild(card('Electric outage feed unavailable',power.message||'ODIN did not return data. This is not an all-clear.',null));
+      if(power&&power.source_available&&power.attribution)list.appendChild(card('Electric outage data source',power.attribution,power.source_url||'https://odin.ornl.gov/map','Source and coverage details ↗'));
       if(nws&&nws.source_available===false)list.appendChild(card('Weather alert feed unavailable',nws.message||'NWS did not return data.',null));
       if(water&&water.source_available===false)list.appendChild(card('Water service-area boundaries unavailable',water.message||'Water provider matching is unavailable.',null));
       if(power&&nws&&power.source_available!==false&&nws.source_available!==false&&!powerEvents.length&&!alerts.length)list.appendChild(card('No active reports returned by ODIN or NWS','This does not confirm normal service for every provider or address.',null));
