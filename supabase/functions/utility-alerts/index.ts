@@ -214,7 +214,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     return json({
       source: "ODIN", source_available: false,
-      error: String(error?.message ?? error),
+      error: error instanceof Error ? error.message : String(error),
       note: "No notifications were sent for this failed check. Missing data is not normal-service confirmation."
     }, 502);
   }
