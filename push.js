@@ -66,6 +66,9 @@
       var pf = prefs(), have = pf.topics || (sub ? ['breaking'] : ['breaking', 'weather']);
       var on = function (t) { return have.indexOf(t) > -1 || (t === 'weather' && opts.weather); };
       var city = pf.city || 'all';
+      var utilityCounty = pf.utilityCounty || 'all';
+      var utilityCounties = ['Bradley','Polk','Hamilton','McMinn','Meigs','Rhea','Grundy','Marion'];
+      var utilityCountyOpts = '<option value="all"' + (utilityCounty === 'all' ? ' selected' : '') + '>All 423 coverage counties</option>' + utilityCounties.map(function(c){return '<option value="'+c.toLowerCase()+'"'+(utilityCounty===c.toLowerCase()?' selected':'')+'>'+c+' County</option>';}).join('');
       var cityOpts = '<option value="all"' + (city === 'all' ? ' selected' : '') + '>All eight cities</option>' + CITIES.map(function (c) { return '<option' + (c === city ? ' selected' : '') + '>' + c + '</option>'; }).join('');
       var m = modal('<h2 style="margin:0 0 8px;font-size:18px">' + (sub ? 'Notification settings' : 'Get 423.news alerts') + '</h2><p style="color:#9eafc0;margin:0 0 10px">Choose what you want on this phone:</p>' +
         '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpW"' + (on('weather') ? ' checked' : '') + '><span><b>Severe weather alerts</b><br><span style="color:#9eafc0">Tornado, severe storm and flash flood warnings, sent right away</span></span></label>' +
@@ -82,10 +85,12 @@
         var t = [], msg = m.querySelector('#pushMsg'), cv = m.querySelector('#tpCity').value;
         if (m.querySelector('#tpB').checked) t.push('breaking');
         if (m.querySelector('#tpC').checked) t.push('claudia');
+        var uc = m.querySelector('#tpUtilityCounty').value;
+        if (m.querySelector('#tpU').checked) t.push('utility:' + uc);
         if (wchk.checked) { t.push('weather'); t.push(cv === 'all' ? 'wx:all' : 'wx:' + cv); }
         if (!t.length) { msg.textContent = 'Pick at least one.'; return; }
         var chosen = t.filter(function (x) { return x.indexOf('wx:') !== 0; });
-        enable(t, msg, !!sub).then(function () { savePrefs({ topics: chosen, city: cv }); if (window.Forecast423 && Forecast423.refreshNotify) Forecast423.refreshNotify(); })
+        enable(t, msg, !!sub).then(function () { savePrefs({ topics: chosen, city: cv, utilityCounty: uc }); if (window.Forecast423 && Forecast423.refreshNotify) Forecast423.refreshNotify(); })
           .catch(function (e) { msg.textContent = (e && e.message) || 'Could not turn on notifications.'; });
       };
     });
