@@ -507,6 +507,33 @@ const CLAUDIA_WIDGET_EXCLUDED_PATHS = new Set([
   "/claudia/index.html"
 ]);
 
+
+async function handleTennesseeLottery(request) {
+  if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
+  try {
+    const upstream = await fetch("https://tnlottery.com/winning-numbers/", {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; 423news/1.0)", "Accept": "text/html" },
+      cf: { cacheTtl: 120, cacheEverything: true }
+    });
+    if (!upstream.ok) return jsonResponse({ ok: false, error: "Official Tennessee Lottery source returned " + upstream.status }, 502);
+    const html = await upstream.text();
+    if (html.length < 10000 || html.indexOf("Winning Numbers") === -1) {
+      return jsonResponse({ ok: false, error: "Official results page did not return recognizable content" }, 502);
+    }
+    return new Response(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "public, max-age=120, s-maxage=120",
+        "X-Content-Type-Options": "nosniff",
+        "Access-Control-Allow-Origin": "https://423.news"
+      }
+    });
+  } catch (error) {
+    return jsonResponse({ ok: false, error: "Unable to retrieve official Tennessee Lottery results" }, 502);
+  }
+}
+
 function injectClaudiaWidgets(response, url) {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   // Preserve the existing homepage-only widget behavior when all assets pass through the Worker.
@@ -652,6 +679,7 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    if (url.pathname === "/api/tennessee-lottery") return handleTennesseeLottery(request);
     // Utility Watch live routes: aggregated electric outages, NWS alerts and Tennessee water boundaries.
     if (url.pathname === "/api/utility-watch/power") return handleUtilityPower(request);
     if (url.pathname === "/api/utility-watch/alerts") return handleUtilityAlerts(request);
