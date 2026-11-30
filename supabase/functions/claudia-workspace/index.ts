@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
       const mime = clip(body.media_type, 80).toLowerCase();
       const size = Number(body.size_bytes);
       const categories = new Set(["law","fire","ems","weather","outdoors","government","politics","sports","food","business","education","health","events","transportation","community","agriculture","real_estate","technology","branding","general"]);
-      if (!categories.has(category) || !/^set_[bc]_[a-z0-9_-]+\\.jpg$/i.test(name) || mime !== "image/jpeg" || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
+      if (!categories.has(category) || !/^set_[bc]_[a-z0-9_-]+\.jpg$/i.test(name) || mime !== "image/jpeg" || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
         return reply(req, { error: "Invalid library image. Choose a categorized JPG under 10 MB." }, 400);
       }
       const bucket = "claudia-editorial-library";
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     if (action === "library_file_complete") {
       const objectPath = clip(body.object_path, 240);
       const size = Number(body.size_bytes);
-      if (!/^(law|fire|ems|weather|outdoors|government|politics|sports|food|business|education|health|events|transportation|community|agriculture|real_estate|technology|branding|general)\\/set_[bc]_[a-z0-9_-]+\\.jpg$/i.test(objectPath) || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
+      if (!/^(law|fire|ems|weather|outdoors|government|politics|sports|food|business|education|health|events|transportation|community|agriculture|real_estate|technology|branding|general)\/set_[bc]_[a-z0-9_-]+\.jpg$/i.test(objectPath) || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
         return reply(req, { error: "Invalid library object path or size." }, 400);
       }
       const { data: file, error } = await DB.storage.from("claudia-editorial-library").download(objectPath);
