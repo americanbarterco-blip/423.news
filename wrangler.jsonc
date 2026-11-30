@@ -23,7 +23,8 @@
       "/claudia-icon.svg",
       "/claudia-icon-192.png",
       "/claudia-icon-512.png",
-      "/claudia-livekit.js"
+      "/claudia-livekit.js",
+      "/api/utility-watch/*"
     ]
   },
   "previews": {},
