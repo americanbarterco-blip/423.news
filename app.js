@@ -85,7 +85,7 @@
     if (!u) return '';
     u = String(u);
     if (u.indexOf(MEDIA_BASE) === 0) return u;
-    return /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
+    return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
   }
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
