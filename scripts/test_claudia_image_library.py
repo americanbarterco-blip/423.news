@@ -1,4 +1,5 @@
-import unittest
+import json, tempfile, unittest
+from pathlib import Path
 from unittest.mock import patch
 from scripts.claudia_image_library import category_for, select_library_image, image_caption
 
@@ -10,16 +11,23 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
         self.assertEqual(category_for({"title":"Restaurant opens downtown"}, {"section":"news"}), "food")
         self.assertEqual(category_for({"title":"Highway crash closes lanes"}, {"section":"news"}), "transportation")
 
-    def test_no_url_until_storage_configured(self):
-        self.assertIsNone(select_library_image({"id":"lead-1","title":"Police report"}, {"section":"news"}, ""))
+    def test_missing_library_fails_open_without_image(self):
+        with patch("scripts.claudia_image_library.LIBRARY_PATH", Path("/not-present/library.html")):
+            self.assertIsNone(select_library_image({"id":"lead-1","title":"Police report"}, {"section":"news"}))
 
-    @patch('scripts.claudia_image_library.urllib.request.urlopen')
-    def test_deterministic_public_url_and_caption(self, mock_urlopen):
-        mock_urlopen.return_value.__enter__.return_value.status = 200
-        lead={"id":"lead-123","title":"Police report"}
-        result=select_library_image(lead,{"section":"news"},"https://example.supabase.co")
-        self.assertIn("/storage/v1/object/public/claudia-editorial-library/law/",result)
-        self.assertEqual(result,select_library_image(lead,{"section":"news"},"https://example.supabase.co"))
+    def test_embedded_data_uri_selection_is_deterministic(self):
+        records = [
+            {"category":"law","filename":name,"data":"data:image/jpeg;base64,QUJD"}
+            for name in ["set_b_police_cruiser_response.jpg","set_b_handcuffs_law_enforcement_symbol.jpg"]
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            library=Path(td)/"library.html"
+            library.write_text('<script id="claudia-image-data" type="application/json">'+json.dumps(records)+'</script>')
+            with patch("scripts.claudia_image_library.LIBRARY_PATH", library):
+                lead={"id":"lead-123","title":"Police report"}
+                result=select_library_image(lead,{"section":"news"})
+                self.assertTrue(result.startswith("data:image/jpeg;base64,"))
+                self.assertEqual(result,select_library_image(lead,{"section":"news"}))
         self.assertIn("Illustrative image",image_caption("law"))
 
 if __name__ == "__main__": unittest.main()
