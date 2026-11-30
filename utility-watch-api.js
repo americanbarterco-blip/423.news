@@ -23,7 +23,7 @@ function mapFips(row) {
 function utilityNames(row) {
   const names = Array.isArray(row && row.names) ? row.names : (Array.isArray(row && row.Names) ? row.Names : []);
   return names.map(n => String(n && (n.UtilityName || n.utilityName || n.name || n.value || (n.Name && n.Name.name)) || "").trim())
-    .filter(Boolean).map(s => s.slice(0, 100));
+    .filter(Boolean).filter(s => !/^\\d+$/.test(s)).map(s => s.slice(0, 100));
 }
 function json(data, status, cache) {
   return new Response(JSON.stringify(data), {
