@@ -1,0 +1,70 @@
+(function(){
+'use strict';
+var status=document.getElementById('lotteryStatus');
+var target=document.getElementById('lotteryResults');
+var source='https://tnlottery.com/winning-numbers/';
+var games=[
+ {name:'Powerball',count:6,special:5},
+ {name:'Mega Millions',count:6,special:5},
+ {name:'Millionaire For Life',count:6,special:5},
+ {name:'Lotto America',count:6,special:5},
+ {name:'Daily TN Jackpot',count:5},
+ {name:'Tennessee Cash',count:6,special:5},
+ {name:'Cash 3',count:4,special:3},
+ {name:'Cash 4',count:5,special:4}
+];
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function renderGame(g,html){
+ var doc=new DOMParser().parseFromString(html,'text/html');
+ var lines=(doc.body.innerText||doc.body.textContent||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+ var start=-1;
+ for(var i=0;i<lines.length;i++){
+  if(lines[i].toLowerCase().replace(/\s+/g,' ').indexOf(g.name.toLowerCase())!==-1){start=i;break;}
+ }
+ if(start<0)return null;
+ var end=lines.length;
+ for(var j=start+1;j<lines.length;j++){
+  if(games.some(function(other){return other!==g && lines[j].toLowerCase().indexOf(other.name.toLowerCase())!==-1;})){end=j;break;}
+ }
+ var block=lines.slice(start,end);
+ var dateIndex=-1,date='';
+ for(var k=0;k<block.length;k++){
+  var m=block[k].match(/(?:Start Date|Draw Date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+  if(m){dateIndex=k;date=m[1];break;}
+ }
+ if(dateIndex<0)return null;
+ var nums=[];
+ for(var n=dateIndex+1;n<block.length && nums.length<g.count;n++){
+  if(/^(?:Start Date|Draw Date)\s*:?/i.test(block[n]))break;
+  if(/^\d{1,3}$/.test(block[n]))nums.push(block[n]);
+ }
+ if(nums.length<g.count)return null;
+ var balls=nums.map(function(num,i){return '<span class="lottery-ball '+(g.special===i?'special':'')+'">'+esc(num)+'</span>';}).join('');
+ var extra='';
+ if(g.name==='Cash 3'||g.name==='Cash 4'){
+  var wild=block.slice(dateIndex+1).find(function(line){return /^\d$/.test(line);});
+  // The fourth/fifth digit is the Wild Ball; label separately for clarity.
+  extra='<div class="lottery-extra">Wild Ball is included in the final result digit shown above.</div>';
+ }
+ return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+source+'" target="_blank" rel="noopener noreferrer">Verify at Tennessee Lottery ↗</a></article>';
+}
+function load(){
+ status.textContent='Loading current results directly from the Tennessee Lottery…';
+ target.innerHTML='';
+ fetch('/api/tennessee-lottery?ts='+Date.now(),{cache:'no-store'}).then(function(r){
+  if(!r.ok)throw new Error('Official results feed unavailable ('+r.status+')');
+  return r.text();
+ }).then(function(html){
+  var cards=games.map(function(g){return renderGame(g,html);}).filter(Boolean);
+  if(!cards.length)throw new Error('The official page format changed; results were not guessed.');
+  target.innerHTML=cards.join('');
+  status.textContent='Official Tennessee Lottery source · Updated '+new Date().toLocaleString();
+ }).catch(function(error){
+  status.textContent='Could not load verified results: '+error.message+'. Open the official results page below.';
+  target.innerHTML='<article class="lottery-game"><h2>Official results</h2><p>We could not retrieve the live results just now. No numbers are displayed unless verified from the Lottery source.</p><a href="'+source+'" target="_blank" rel="noopener noreferrer">Open Tennessee Lottery winning numbers ↗</a><button id="retryLottery" type="button" style="display:block;margin-top:14px;padding:10px">Try again</button></article>';
+  var retry=document.getElementById('retryLottery');if(retry)retry.addEventListener('click',load);
+ });
+}
+document.getElementById('refreshResults').addEventListener('click',load);
+load();
+})();
