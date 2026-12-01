@@ -15,6 +15,21 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
         with patch("scripts.claudia_image_library.LIBRARY_PATH", Path("/not-present/library.html")):
             self.assertIsNone(select_library_image({"id":"lead-1","title":"Police report"}, {"section":"news"}))
 
+    def test_public_storage_url_selection_is_deterministic(self):
+        records = [
+            {"category":"law","filename":name,"data":"data:image/jpeg;base64,QUJD"}
+            for name in ["set_b_police_cruiser_response.jpg","set_b_handcuffs_law_enforcement_symbol.jpg"]
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            library=Path(td)/"library.html"
+            library.write_text('<script id="claudia-image-data" type="application/json">'+json.dumps(records)+'</script>')
+            with patch("scripts.claudia_image_library.LIBRARY_PATH", library):
+                lead={"id":"lead-123","title":"Police report"}
+                result=select_library_image(lead,{"section":"news"},"https://project.supabase.co")
+                self.assertTrue(result.startswith("https://project.supabase.co/storage/v1/object/public/claudia-editorial-library/law/"))
+                self.assertNotIn("base64",result)
+                self.assertEqual(result,select_library_image(lead,{"section":"news"},"https://project.supabase.co"))
+
     def test_embedded_data_uri_selection_is_deterministic(self):
         records = [
             {"category":"law","filename":name,"data":"data:image/jpeg;base64,QUJD"}
