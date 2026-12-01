@@ -61,7 +61,29 @@ function load(){
  return meta.then(function(m){state.updated=m&&m.updated||null;state.error=null;state.loaded=true});
  }).catch(function(e){state.error=e&&e.message||'TomTom request failed';state.items=[]}).then(function(){state.loading=false;$('traffic-refresh').disabled=false;$('traffic-refresh').textContent=T.refresh;status();render()});
 }
+
+function loadWeatherAlerts(){
+ var statusNode=$('traffic-weather-status'),feedNode=$('traffic-weather-feed');
+ if(!statusNode||!feedNode)return;
+ fetch('/api/traffic/weather',{cache:'no-store',headers:{'Accept':'application/json'}})
+ .then(function(response){if(!response.ok)throw new Error('Weather alerts unavailable');return response.json()})
+ .then(function(data){
+  if(!data||!data.ok||!Array.isArray(data.alerts))throw new Error('Invalid weather alert response');
+  statusNode.textContent=data.count?data.count+' active travel-related weather alert(s) across the 10-county 423 coverage area. Retrieved '+new Date(data.retrieved_at).toLocaleString(es?'es-US':'en-US')+'.':'No active travel-related alerts were returned for the tracked counties. This does not mean roads are clear.';
+  feedNode.innerHTML=data.alerts.length?data.alerts.map(function(a){
+   var url=String(a.url||'');if(url.indexOf('https://')!==0)url='https://www.weather.gov/mrx/';
+   var time=a.effective?'Effective '+new Date(a.effective).toLocaleString(es?'es-US':'en-US'):'';
+   if(a.expires)time+=(time?' · ':'')+'Expires '+new Date(a.expires).toLocaleString(es?'es-US':'en-US');
+   return '<article class="traffic-alert" data-severity="'+esc(a.severity)+'"><div class="traffic-card-top"><span class="traffic-tag">'+esc(a.severity)+' · '+esc(a.urgency)+'</span><span class="traffic-muted">NWS</span></div><h3>'+esc(a.headline||a.event)+'</h3><div class="traffic-alert-meta">'+esc(a.area)+'</div><p>'+esc(a.description||a.event)+'</p><div class="traffic-alert-meta">'+esc(time)+'</div><a href="'+esc(url)+'" target="_blank" rel="noopener">Official alert details ↗</a></article>';
+  }).join(''):'';
+ })
+ .catch(function(){
+  statusNode.textContent=es?'No se pudo conectar el servicio de alertas. Consulta el sitio oficial del Servicio Meteorológico Nacional.':'The official weather-alert connection is unavailable right now. Check the National Weather Service directly.';
+  feedNode.innerHTML='';
+ });
+}
+
 var search=document.createElement('input');search.type='search';search.id='traffic-search';search.placeholder=es?'Buscar carretera, zona o incidente…':'Search road, area or incident…';search.setAttribute('aria-label',search.placeholder);search.style.cssText='margin:0 0 10px;background:#081827;border:1px solid #29465e;border-radius:12px;padding:12px 14px;color:#fff;width:100%;font:inherit';$('traffic-filters').parentNode.insertBefore(search,$('traffic-filters'));search.addEventListener('input',function(){state.search=this.value.trim().toLowerCase();render()});
 $('traffic-refresh').addEventListener('click',load);
-initMap();render();load();
+initMap();render();load();loadWeatherAlerts();
 })();
