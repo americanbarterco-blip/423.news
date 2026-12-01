@@ -1074,7 +1074,28 @@ body.cg-page #nav a.on, body.cg-page #nav a:hover { border-bottom-color: var(--c
 .cg-orders p { font-size: 13px; line-height: 1.6; color: var(--cg-muted); margin: 6px 0; }
 </style>
 <script src="/es/idioma.js"></script>
-<script src="/translate.js" defer></script></head>
+<script src="/translate.js" defer></script><style>
+/* 423.news Live Wire: full-width horizontal story cards */
+.cg-feed{width:100%;min-width:0}
+.cg-list{display:flex;flex-direction:row;align-items:stretch;gap:14px;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;flex:1 1 auto;min-height:0;padding:12px 2px 14px;scroll-snap-type:x mandatory;scroll-padding-inline:2px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+.cg-item{display:flex;flex:0 0 clamp(250px,82%,330px);width:clamp(250px,82%,330px);max-width:88%;min-width:0;flex-direction:column;align-items:stretch;overflow:hidden;border:1px solid var(--cg-line);border-radius:14px;background:var(--cg-panel2);scroll-snap-align:start;}
+.cg-row{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;gap:10px;width:100%;min-width:0;padding:0 0 12px;border-radius:0;}
+.cg-row:hover{background:transparent}
+.cg-row .cg-editorial-figure,.cg-row .cg-ico{width:100%;max-width:none;height:auto;aspect-ratio:16/9;flex:0 0 auto;margin:0;border:0;border-radius:0;background:#0b1927;}
+.cg-row .cg-editorial-figure img{width:100%;height:100%;object-fit:cover}
+.cg-row-main{display:block;padding:0 14px;min-width:0}
+.cg-row-top{gap:6px}
+.cg-row .t{font-size:17px;line-height:1.3;margin:8px 0}
+.cg-row .loc,.cg-row .desc{font-size:13px;line-height:1.45}
+.cg-more{width:calc(100% - 24px);min-height:42px;margin:0 12px 12px;border:1px solid var(--cg-blue);border-radius:9px;background:rgba(35,132,255,.09);}
+.cg-item[data-sel="true"]{box-shadow:inset 0 0 0 2px var(--cg-cyan)}
+.cg-list>.cg-state{flex:0 0 min(88%,360px);align-self:stretch;padding:18px;border:1px solid var(--cg-line);border-radius:12px;background:var(--cg-panel2)}
+.cg-cards{width:100%;max-width:100%;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding:4px 2px 14px}
+.cg-cardl{flex:0 0 clamp(250px,42vw,340px);min-width:0;scroll-snap-align:start;overflow:hidden;padding:0 0 14px;gap:8px}
+.cg-cardl>*:not(.cg-editorial-figure){margin-left:14px;margin-right:14px}
+.cg-cardl .cg-editorial-card-image{width:100%;aspect-ratio:16/9;margin:0 0 4px;border:0;border-radius:0}
+@media(max-width:720px){.cg-feed{max-height:none;min-height:0}.cg-list{min-height:280px;max-height:390px}.cg-item{flex-basis:min(84vw,330px);width:min(84vw,330px)}.cg-cardl{flex-basis:min(82vw,330px)}.cg-dash{grid-template-columns:minmax(0,1fr);}.cg-panel{min-width:0}}
+</style>\n</head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-in">
