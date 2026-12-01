@@ -510,28 +510,58 @@ const CLAUDIA_WIDGET_EXCLUDED_PATHS = new Set([
 
 async function handleTennesseeLottery(request) {
   if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
-  try {
-    const upstream = await fetch("https://www.tnlottery.com/winning-numbers/", {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; 423news/1.0)", "Accept": "text/html" },
-      cf: { cacheTtl: 120, cacheEverything: true }
-    });
-    if (!upstream.ok) return jsonResponse({ ok: false, error: "Official Tennessee Lottery source returned " + upstream.status }, 502);
-    const html = await upstream.text();
-    if (html.length < 10000 || html.indexOf("Winning Numbers") === -1) {
-      return jsonResponse({ ok: false, error: "Official results page did not return recognizable content" }, 502);
-    }
-    return new Response(html, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=120, s-maxage=120",
-        "X-Content-Type-Options": "nosniff",
-        "Access-Control-Allow-Origin": "https://423.news"
+  const sources = [
+    "https://www.tnlottery.com/winning-numbers/",
+    "https://tnlottery.com/winning-numbers/",
+    "https://www.tnlottery.com/",
+    "https://tnlottery.com/"
+  ];
+  const failures = [];
+  for (const sourceUrl of sources) {
+    try {
+      const upstream = await fetch(sourceUrl, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Referer": "https://www.tnlottery.com/"
+        },
+        cf: { cacheTtl: 60, cacheEverything: true }
+      });
+      if (!upstream.ok) {
+        failures.push(new URL(sourceUrl).host + new URL(sourceUrl).pathname + ":HTTP " + upstream.status);
+        continue;
       }
-    });
-  } catch (error) {
-    return jsonResponse({ ok: false, error: "Unable to retrieve official Tennessee Lottery results" }, 502);
+      const html = await upstream.text();
+      const recognizable = html.length > 5000 &&
+        /Powerball/i.test(html) &&
+        (/Winning Numbers/i.test(html) || /Last Draw/i.test(html) || /Start Date/i.test(html));
+      if (!recognizable) {
+        failures.push(new URL(sourceUrl).host + new URL(sourceUrl).pathname + ":unrecognized response");
+        continue;
+      }
+      return new Response(html, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=60, s-maxage=60",
+          "X-Content-Type-Options": "nosniff",
+          "Access-Control-Allow-Origin": "https://423.news",
+          "X-Lottery-Source": sourceUrl
+        }
+      });
+    } catch (error) {
+      failures.push(new URL(sourceUrl).host + new URL(sourceUrl).pathname + ":" +
+        String(error && error.name || "fetch_error"));
+    }
   }
+  return jsonResponse({
+    ok: false,
+    error: "All official Tennessee Lottery source URLs failed. No results were published.",
+    attempts: failures
+  }, 502);
 }
 
 function injectClaudiaWidgets(response, url) {
