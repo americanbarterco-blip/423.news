@@ -511,7 +511,7 @@ const CLAUDIA_WIDGET_EXCLUDED_PATHS = new Set([
 async function handleTennesseeLottery(request) {
   if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
   try {
-    const upstream = await fetch("https://tnlottery.com/winning-numbers/", {
+    const upstream = await fetch("https://www.tnlottery.com/winning-numbers/", {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; 423news/1.0)", "Accept": "text/html" },
       cf: { cacheTtl: 120, cacheEverything: true }
     });
