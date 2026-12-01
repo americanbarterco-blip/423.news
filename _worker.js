@@ -565,6 +565,81 @@ async function handleTennesseeLottery(request) {
   }, 502);
 }
 
+
+async function handleTrafficWeatherAlerts(request) {
+  if (request.method !== "GET") {
+    return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET" } });
+  }
+  const counties = [
+    "Bradley", "Polk", "Hamilton", "McMinn", "Rhea",
+    "Meigs", "Bledsoe", "Marion", "Grundy", "Sequatchie"
+  ];
+  const travelEvents = /tornado|severe thunderstorm|flash flood|flood warning|flood watch|winter storm|winter weather|ice storm|snow squall|freezing rain|dense fog|high wind|wind advisory|hurricane|tropical storm|dust storm|extreme cold|freeze warning/i;
+  try {
+    const upstream = await fetch("https://api.weather.gov/alerts/active?area=TN", {
+      signal: AbortSignal.timeout(9000),
+      headers: {
+        "Accept": "application/geo+json",
+        "User-Agent": "423.news Traffic Center (https://423.news/traffic.html)"
+      }
+    });
+    if (!upstream.ok) {
+      return jsonResponse({
+        ok: false,
+        source: "National Weather Service",
+        error: "The official weather alert service returned HTTP " + upstream.status + "."
+      }, 502);
+    }
+    const payload = await upstream.json();
+    const features = Array.isArray(payload.features) ? payload.features : [];
+    const alerts = features.map((feature) => {
+      const p = feature && feature.properties ? feature.properties : {};
+      const area = String(p.areaDesc || "");
+      if (!counties.some((county) => area.toLowerCase().includes(county.toLowerCase()))) return null;
+      if (!travelEvents.test(String(p.event || ""))) return null;
+      return {
+        id: String(feature.id || p.id || ""),
+        event: String(p.event || "Weather alert"),
+        headline: String(p.headline || p.event || "Weather alert"),
+        description: String(p.description || "").slice(0, 900),
+        severity: String(p.severity || "Unknown"),
+        urgency: String(p.urgency || "Unknown"),
+        area: area,
+        effective: p.effective || p.onset || null,
+        expires: p.expires || p.ends || null,
+        status: String(p.status || "Actual"),
+        url: String(p.web || feature.id || "https://www.weather.gov/mrx/")
+      };
+    }).filter(Boolean);
+    alerts.sort((a, b) => {
+      const rank = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
+      return (rank[a.severity] ?? 4) - (rank[b.severity] ?? 4);
+    });
+    return new Response(JSON.stringify({
+      ok: true,
+      source: "National Weather Service",
+      retrieved_at: new Date().toISOString(),
+      coverage_counties: counties,
+      count: alerts.length,
+      alerts
+    }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=180, s-maxage=300",
+        "X-Content-Type-Options": "nosniff",
+        "X-Traffic-Weather-Source": "api.weather.gov"
+      }
+    });
+  } catch (error) {
+    return jsonResponse({
+      ok: false,
+      source: "National Weather Service",
+      error: "The official weather alert service could not be reached."
+    }, 502);
+  }
+}
+
 function injectSiteLayout(response, url) {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   // Apply the shared responsive layout to every HTML page on the main 423.news origin.
@@ -653,6 +728,10 @@ export default {
           "Cache-Control": "public, max-age=3600"
         }
       });
+    }
+
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/weather") {
+      return handleTrafficWeatherAlerts(request);
     }
 
     // /report and /report.html serve the same report template. Consolidate the

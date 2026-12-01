@@ -35,12 +35,25 @@
     return [lon - dl, lat - d, lon + dl, lat + d];
   }
 
-  function convert(i) {
+  function convert(i, centerLat, centerLon) {
     var p = i.properties || {}, ev = (p.events && p.events[0]) || {};
     var cat = p.iconCategory != null ? p.iconCategory : ev.iconCategory;
     var type = TYPES[cat] || 'Incident', road = (p.roadNumbers || []).join(', ');
-    var g = i.geometry || {}, c = g.coordinates, pt = null;
-    if (c && c.length) { var q = g.type === 'LineString' ? c[0] : c; if (q && typeof q[0] === 'number') pt = { lon: q[0], lat: q[1] }; }
+    var g = i.geometry || {}, c = g.coordinates, candidates = [];
+    function collect(value) {
+      if (!Array.isArray(value)) return;
+      if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+        candidates.push({lon:value[0],lat:value[1]}); return;
+      }
+      value.forEach(collect);
+    }
+    collect(c);
+    var pt = null, best = Infinity;
+    candidates.forEach(function(point) {
+      var dx = (point.lon-centerLon) * Math.cos(centerLat * Math.PI / 180);
+      var dy = point.lat-centerLat, distance = dx*dx + dy*dy;
+      if (distance < best) { best = distance; pt = point; }
+    });
     return {
       type: type, text: ev.description || type, severe: !!SEVERE[cat] || (p.magnitudeOfDelay || 0) >= 3,
       delay: p.delay || null, length: p.length || null, from: p.from || road || null, to: p.to || null,
@@ -70,7 +83,7 @@
         var b = box(lat, lon, km), list = [], total = 0, located = 0;
         cities.forEach(function (c) {
           ((data[c] && data[c].incidents) || []).forEach(function (i) {
-            var x = convert(i); total++;
+            var x = convert(i, lat, lon); total++;
             if (x.lat == null || x.lon == null) return;
             located++;
             if (x.lon >= b[0] && x.lat >= b[1] && x.lon <= b[2] && x.lat <= b[3]) list.push(x);

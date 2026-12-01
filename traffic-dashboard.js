@@ -3,16 +3,16 @@
 var es=document.documentElement.getAttribute('data-traffic-language')==='es';
 var T=es?{
  all:'Toda la región',areas:['Chattanooga','Cleveland','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
- filters:[['all','Todos'],['accident','Accidentes'],['congestion','Congestión'],['closed','Cierres'],['works','Obras']],
- connecting:'Conectando con TomTom…',ok:'Datos de TomTom disponibles',bad:'No se pudo verificar el servicio TomTom',
+ filters:[['all','Todos'],['accident','Accidentes'],['congestion','Congestión'],['closed','Cierres'],['works','Obras'],['hazard','Peligros']],
+ connecting:'Conectando con TomTom…',ok:'Datos recientes de TomTom',stale:'Instantánea de TomTom desactualizada',bad:'No se pudo verificar el servicio TomTom',
  updated:'Actualizado',notUpdated:'No hay una fecha de actualización disponible',mapAll:'Todas las zonas',reports:'incidentes ubicados',
  loading:'Cargando incidentes…',none:'No hay incidentes ubicados en esta zona y en esta copia de datos. Esto no confirma que las carreteras estén despejadas.',
  error:'No se pudo cargar el informe de tráfico. Inténtalo de nuevo más tarde.', refresh:'↻ Actualizar datos', hub:'Zona',
  noLocation:'Sin ubicación en el mapa', source:'Fuente: TomTom', other:'Incidente', accident:'Accidente', jam:'Congestión', closed:'Cierre de carretera', works:'Obras viales', breakdown:'Vehículo averiado', weather:'Condición peligrosa', delay:'Demora estimada', length:'Longitud del atasco', at:'Actualizado en el dispositivo', count:'incidentes', allMapped:'Incidentes ubicados', disclaimer:'Un mapa sin incidentes no demuestra que la carretera esté despejada.'
 }:{
  all:'All region',areas:['Chattanooga','Cleveland','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
- filters:[['all','All'],['accident','Accidents'],['congestion','Congestion'],['closed','Closures'],['works','Construction']],
- connecting:'Connecting to TomTom…',ok:'TomTom snapshot available',bad:'TomTom service could not be verified',
+ filters:[['all','All'],['accident','Accidents'],['congestion','Congestion'],['closed','Closures'],['works','Construction'],['hazard','Hazards']],
+ connecting:'Connecting to TomTom…',ok:'Recent TomTom snapshot',stale:'TomTom snapshot is stale',bad:'TomTom service could not be verified',
  updated:'Snapshot updated',notUpdated:'No snapshot timestamp available',mapAll:'All coverage hubs',reports:'mapped incidents',
  loading:'Loading incidents…',none:'No mapped incidents are listed for this area in this snapshot. This does not confirm that roads are clear.',
  error:'Traffic data could not be loaded. Please try again later.',refresh:'↻ Refresh snapshot',hub:'Area',
@@ -27,7 +27,7 @@ var hubs=[
 var state={hub:'all',filter:'all',search:'',items:[],loaded:false,error:null,updated:null,map:null,layer:null,loading:false};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function kind(x){if(x.type==='Accident')return 'accident';if(x.type==='Road closed'||x.type==='Lane closed')return 'closed';if(x.type==='Road works')return 'works';if(x.type==='Jam')return 'congestion';return 'other'}
+function kind(x){if(x.type==='Accident')return 'accident';if(x.type==='Road closed'||x.type==='Lane closed')return 'closed';if(x.type==='Road works')return 'works';if(x.type==='Jam')return 'congestion';if(['Fog','Dangerous conditions','Rain','Ice','Wind','Flooding','Broken down vehicle'].indexOf(x.type)>=0)return 'hazard';return 'other'}
 function typeLabel(x){var k=kind(x);return k==='accident'?T.accident:k==='closed'?T.closed:k==='works'?T.works:k==='congestion'?T.jam:x.type||T.other}
 function color(x){var k=kind(x);return k==='accident'||k==='closed'?'#f05252':k==='congestion'?'#f5c542':k==='works'?'#a78bfa':'#24c982'}
 function selected(){return state.items.filter(function(x){return (state.hub==='all'||x.hub===state.hub)&&(state.filter==='all'||kind(x)===state.filter)&&(state.search===''||[x.type,x.text,x.road,x.from,x.to,x.hub].join(' ').toLowerCase().indexOf(state.search)>=0)}).sort(function(a,b){return (b.severe?1:0)-(a.severe?1:0)})}
@@ -36,20 +36,20 @@ function renderHubs(){var html=[{name:T.all,key:'all'}].concat(hubs.map(function
 function renderFilters(){ $('traffic-filters').innerHTML=T.filters.map(function(f){return '<button type="button" class="traffic-chip" data-filter="'+f[0]+'" aria-pressed="'+(state.filter===f[0])+'">'+f[1]+'</button>'}).join('');Array.prototype.forEach.call($('traffic-filters').querySelectorAll('button'),function(b){b.onclick=function(){state.filter=this.getAttribute('data-filter');render()}})}
 function render(){
  renderHubs();renderFilters();
- var rows=selected(), hubLabel=state.hub==='all'?T.mapAll:state.hub;
+ var rows=selected(), areaRows=state.items.filter(function(x){return state.hub==='all'||x.hub===state.hub}), hubLabel=state.hub==='all'?T.mapAll:state.hub;
  $('traffic-map-label').textContent=hubLabel;
  $('traffic-count').textContent=rows.length+' '+T.count;
- $('stat-total').textContent=rows.length;
- $('stat-accidents').textContent=rows.filter(function(x){return kind(x)==='accident'}).length;
- $('stat-congestion').textContent=rows.filter(function(x){return kind(x)==='congestion'}).length;
- $('stat-closures').textContent=rows.filter(function(x){return kind(x)==='closed'||kind(x)==='works'}).length;
+ $('stat-total').textContent=areaRows.length;
+ $('stat-accidents').textContent=areaRows.filter(function(x){return kind(x)==='accident'}).length;
+ $('stat-congestion').textContent=areaRows.filter(function(x){return kind(x)==='congestion'}).length;
+ $('stat-closures').textContent=areaRows.filter(function(x){return kind(x)==='closed'||kind(x)==='works'}).length;
  $('traffic-feed').innerHTML=rows.length?rows.map(function(x){var route=x.from&&x.to?x.from+' → '+x.to:(x.road||x.from||'');return '<article class="traffic-card"><div class="traffic-card-top"><span class="traffic-tag '+kind(x)+'">'+esc(typeLabel(x))+'</span><span class="traffic-muted">'+(x.severe?'⚠ '+(es?'Importante':'Major'):'TomTom')+'</span></div><h3>'+esc(x.road||x.from||typeLabel(x))+'</h3><p>'+esc(x.text||typeLabel(x))+'</p>'+(route?'<p>'+esc(route)+'</p>':'')+'<div class="traffic-card-meta">'+esc(x.hub)+' · '+(x.delay?esc(T.delay+': '+Math.round(x.delay/60)+' min'):'')+(x.length? ' · '+esc(T.length+': '+(x.length/1000).toFixed(1)+' km'):'')+'</div></article>'}).join(''):'<div class="traffic-empty">'+(state.error?esc(T.error):esc(T.none))+'</div>';
  if(state.layer){state.layer.clearLayers();var bounds=[];rows.forEach(function(x){if(x.lat==null||x.lon==null)return;var marker=L.circleMarker([x.lat,x.lon],{radius:x.severe?9:7,color:color(x),fillColor:color(x),fillOpacity:.9,weight:2}).bindPopup('<strong>'+esc(typeLabel(x))+'</strong><br>'+esc(x.road||x.from||x.hub)+'<br>'+esc(x.text||''));marker.addTo(state.layer);bounds.push([x.lat,x.lon])});if(bounds.length){state.map.fitBounds(bounds,{padding:[24,24],maxZoom:10})}else if(state.hub!=='all'){var h=hubs.find(function(x){return x.name===state.hub});if(h)state.map.setView([h.lat,h.lon],9)}else state.map.setView([35.75,-84.35],7);setTimeout(function(){state.map.invalidateSize()},120)}
 }
 function status(){
  var dot=$('traffic-dot'),title=$('traffic-status-title'),updated=$('traffic-updated');
  if(state.error){dot.className='traffic-dot bad';title.textContent=T.bad;updated.textContent=state.error}
- else if(state.loaded){dot.className='traffic-dot ok';title.textContent=T.ok;updated.textContent=state.updated?T.updated+' '+new Date(state.updated).toLocaleString(es?'es-US':'en-US')+' · '+(es?'caché aproximadamente cada hora':'cached approximately hourly'):T.notUpdated}
+ else if(state.loaded){var stamp=state.updated?Date.parse(state.updated):NaN,age=Date.now()-stamp,isFresh=isFinite(stamp)&&age>=0&&age<=90*60*1000;dot.className='traffic-dot '+(isFresh?'ok':'stale');title.textContent=isFresh?T.ok:T.stale;updated.textContent=isFinite(stamp)?T.updated+' '+new Date(stamp).toLocaleString(es?'es-US':'en-US')+' · '+(isFresh?(es?'menos de 90 min':'within 90 min'):(es?'más de 90 min o fecha inválida':'older than 90 min or invalid timestamp')):T.notUpdated}
  else{dot.className='traffic-dot';title.textContent=T.connecting;updated.textContent=T.notUpdated}
 }
 function load(){
@@ -57,11 +57,33 @@ function load(){
  if(!window.TomTom||!TomTom.incidents){state.error='tomtom.js unavailable';state.loading=false;status();render();return}
  var meta=TomTom.snapshot?TomTom.snapshot().catch(function(){return null}):Promise.resolve(null);
  Promise.all(hubs.map(function(h){return TomTom.incidents(h.lat,h.lon,12).then(function(list){return list.map(function(x){x.hub=h.name;return x})})})).then(function(groups){
- state.items=[].concat.apply([],groups);var seen={};state.items=state.items.filter(function(x){var k=[x.type,x.text,x.lat,x.lon].join('|');if(seen[k])return false;seen[k]=1;return true});
+ state.items=[].concat.apply([],groups);var seen={};state.items=state.items.filter(function(x){var k=[x.type,x.text,x.lat==null?'':x.lat.toFixed(3),x.lon==null?'':x.lon.toFixed(3)].join('|');if(seen[k])return false;seen[k]=1;return true});
  return meta.then(function(m){state.updated=m&&m.updated||null;state.error=null;state.loaded=true});
  }).catch(function(e){state.error=e&&e.message||'TomTom request failed';state.items=[]}).then(function(){state.loading=false;$('traffic-refresh').disabled=false;$('traffic-refresh').textContent=T.refresh;status();render()});
 }
+
+function loadWeatherAlerts(){
+ var statusNode=$('traffic-weather-status'),feedNode=$('traffic-weather-feed');
+ if(!statusNode||!feedNode)return;
+ fetch('/api/traffic/weather',{cache:'no-store',headers:{'Accept':'application/json'}})
+ .then(function(response){if(!response.ok)throw new Error('Weather alerts unavailable');return response.json()})
+ .then(function(data){
+  if(!data||!data.ok||!Array.isArray(data.alerts))throw new Error('Invalid weather alert response');
+  statusNode.textContent=data.count?data.count+' active travel-related weather alert(s) across the 10-county 423 coverage area. Retrieved '+new Date(data.retrieved_at).toLocaleString(es?'es-US':'en-US')+'.':'No active travel-related alerts were returned for the tracked counties. This does not mean roads are clear.';
+  feedNode.innerHTML=data.alerts.length?data.alerts.map(function(a){
+   var url=String(a.url||'');if(url.indexOf('https://')!==0)url='https://www.weather.gov/mrx/';
+   var time=a.effective?'Effective '+new Date(a.effective).toLocaleString(es?'es-US':'en-US'):'';
+   if(a.expires)time+=(time?' · ':'')+'Expires '+new Date(a.expires).toLocaleString(es?'es-US':'en-US');
+   return '<article class="traffic-alert" data-severity="'+esc(a.severity)+'"><div class="traffic-card-top"><span class="traffic-tag">'+esc(a.severity)+' · '+esc(a.urgency)+'</span><span class="traffic-muted">NWS</span></div><h3>'+esc(a.headline||a.event)+'</h3><div class="traffic-alert-meta">'+esc(a.area)+'</div><p>'+esc(a.description||a.event)+'</p><div class="traffic-alert-meta">'+esc(time)+'</div><a href="'+esc(url)+'" target="_blank" rel="noopener">Official alert details ↗</a></article>';
+  }).join(''):'';
+ })
+ .catch(function(){
+  statusNode.textContent=es?'No se pudo conectar el servicio de alertas. Consulta el sitio oficial del Servicio Meteorológico Nacional.':'The official weather-alert connection is unavailable right now. Check the National Weather Service directly.';
+  feedNode.innerHTML='';
+ });
+}
+
 var search=document.createElement('input');search.type='search';search.id='traffic-search';search.placeholder=es?'Buscar carretera, zona o incidente…':'Search road, area or incident…';search.setAttribute('aria-label',search.placeholder);search.style.cssText='margin:0 0 10px;background:#081827;border:1px solid #29465e;border-radius:12px;padding:12px 14px;color:#fff;width:100%;font:inherit';$('traffic-filters').parentNode.insertBefore(search,$('traffic-filters'));search.addEventListener('input',function(){state.search=this.value.trim().toLowerCase();render()});
 $('traffic-refresh').addEventListener('click',load);
-initMap();render();load();
+initMap();render();load();loadWeatherAlerts();
 })();
