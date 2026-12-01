@@ -3507,7 +3507,7 @@ function template() {
       <p class="cg-voice-note">External sites. Not 423.news partners.</p>
       <div class="cg-priv" style="margin-top:12px">${ico('shield')}<p>${N().readOnly ? 'Reports here follow the desk policy: no names and no street numbers. This is not an emergency service: call 911.' : 'Police report locations are shown without house numbers. Do not send names, phone numbers or home addresses. This is not an emergency service: call 911.'}</p></div></section>
   </div>
-  <section class="cg-panel cg-latest" aria-labelledby="cgLatH"><div class="cg-ph"><div class="cg-ph-l"><span style="color:var(--cg-muted);display:inline-flex;width:20px">${ico('clock')}</span><h2 id="cgLatH">Latest Wire Reports</h2></div></div><div class="cg-cards" id="cgCards"></div></section>
+  
 </div>
 <div class="cg-more">
   <section class="cg-panel cg-studio" id="cgStudio" aria-labelledby="cgStudioH">
@@ -3856,7 +3856,7 @@ function bind() {
     const t = e.target.closest('button,a'); if (!t || !R.contains(t)) return;
     const d = t.dataset;
     if (d.open !== undefined) { e.preventDefault(); return openDetail(d.open, t); }
-    if (d.pick !== undefined) return select(d.pick, { fromList: true });
+    if (d.pick !== undefined) { S.sel = d.pick; renderFeed(); return openDetail(d.pick, t); }
     if (d.fbpin !== undefined) return select(d.fbpin, { fromMap: true });
     if (d.cat !== undefined) { S.cat = d.cat; $$('.cg-chip', R).forEach(c => c.setAttribute('aria-pressed', String(c.dataset.cat === S.cat))); renderFeed(); renderMap(true); renderCards(); return; }
     if (d.pref !== undefined) {
