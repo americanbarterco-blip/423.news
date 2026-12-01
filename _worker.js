@@ -215,7 +215,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
           '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">'
         : '<link rel="alternate" hreflang="' + (isSpanish ? "es" : "en") + '" href="' + canonical + '">' +
           '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">';
-      e.append(links + '<link rel="stylesheet" href="/site-layout.css?v=20261201b">', { html: true });
+      e.append(links + '<link rel="stylesheet" href="/site-layout.css?v=20261201c">', { html: true });
     }})
     .transform(template);
   const headers = new Headers(rewritten.headers);
@@ -574,7 +574,7 @@ function injectSiteLayout(response, url) {
   return new HTMLRewriter()
     .on("head", {
       element(element) {
-        element.append('<link rel="stylesheet" href="/site-layout.css?v=20261201b">', { html: true });
+        element.append('<link rel="stylesheet" href="/site-layout.css?v=20261201c">', { html: true });
       }
     })
     .transform(response);
