@@ -49,6 +49,16 @@
   }
 
   window.TomTom = {
+    snapshot: function () {
+      return load().then(function (json) {
+        return {
+          updated: json.updated || null,
+          cities: Object.keys(json.data || {}),
+          errors: json.errors || {},
+          available: !!(json.updated && Object.keys(json.data || {}).length)
+        };
+      });
+    },
     incidents: function (lat, lon, km) {
       km = km || 12;
       return load().then(function (json) {
