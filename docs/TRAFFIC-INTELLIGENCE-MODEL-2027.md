@@ -31,7 +31,7 @@ The public page should be useful without a map, and the map should be an interac
 | TomTom Traffic API Orbis | Incident details, incident tiles, flow tiles, segment speed and traffic conditions | Existing account/API credential; use current Orbis v2 APIs for new work | Existing 423 proxy code; live health unverified. Add flow separately from incident feed. |
 | TDOT SmartWay / Tennessee 511 | Highway incidents, construction, weather-related road conditions, CCTV camera locations/images, dynamic message signs, speed data | Public SmartWay/511 site; determine stable permitted feed endpoints or use official links/embed where allowed | Public source confirmed; machine-readable feed/camera endpoints still need discovery and permission checks. |
 | Waze for Cities | Driver-reported crashes, hazards, construction, potholes, stopped vehicles, jams and unusual traffic; feed updated every 2 minutes for partners | Free partner program but requires application/approval and Partner Hub access; data is scoped to approved polygons | High-value application candidate; not connected or approved. |
-| National Weather Service API | Active warnings/advisories, forecasts and observations affecting road travel | Free public API; send identifying User-Agent; respect cache/rate limits | Ready public API candidate; not currently part of traffic page adapter. |
+| National Weather Service API | Active warnings/advisories affecting road travel | Free public API; Worker sends an identifying User-Agent and caches results briefly | Implemented on the traffic development branch as `/api/traffic/weather`; production connection awaits merge/deploy and live verification. |
 | USGS Water Data / Real-Time Flood Impacts | Stream stage/flow and surveyed flood-impact locations near roads/bridges | Public APIs; use new api.waterdata.usgs.gov services for new work | Candidate for flood/bridge-risk overlay. Legacy WaterServices is scheduled for shutdown Feb 22, 2027. |
 
 ### Tier 2 — valuable, subject to access or cost
@@ -365,3 +365,27 @@ Build a polished, mobile-first standalone destination:
 7. Keep the 423 Traffic product independently useful and independently monetized.
 
 Status: architectural decision and development specification only. This documentation change does not create the public product, connect providers, establish commercial agreements, or deploy production code.
+
+
+## Traffic implementation update — 2026-12-01
+
+Development branch: `traffic-intelligence-model-2027`.
+
+Implemented in this branch:
+- Refined the traffic page for mobile widths, with swipeable incident cards and official-source cards.
+- Added explicit freshness state: snapshots older than 90 minutes or with invalid timestamps are shown as stale, not green/healthy.
+- Corrected the four summary counters so they reflect the selected area rather than being distorted by the active type/search filter.
+- Expanded incident filtering to include weather and road hazards.
+- Improved map placement for line-geometry incidents by choosing the point nearest the queried area instead of blindly using the first coordinate.
+- Added a same-origin Worker endpoint at `/api/traffic/weather` that requests active Tennessee NWS alerts, filters for travel-relevant events in Bradley, Polk, Hamilton, McMinn, Rhea, Meigs, Bledsoe, Marion, Grundy and Sequatchie counties, and returns source, retrieval time, severity, affected area, effective/expiry and official alert link.
+- Added a mobile weather-alert panel consuming that Worker endpoint.
+- Added direct official links to TDOT SmartWay, Tennessee 511, NWS Morristown and USGS Water Data. These links are clearly identified as external official services, not falsely shown as already-integrated feeds.
+
+Still requires upstream access / verification:
+- TomTom's current incident snapshot endpoint `https://traffic.423.news/` could not be independently reached from the research environment. The browser code integration exists, but live service health, upstream key, scheduled refresh, and freshness must be checked in the deployed Worker.
+- TomTom Traffic Flow (road speeds, free-flow comparison and travel times) is not present in the current snapshot contract. It needs a server-side Worker adapter and credential/configuration verification before it can be called live.
+- TDOT SmartWay machine-readable feed/API requires TDOT approval. The page currently links to the official SmartWay service; it does not scrape or misrepresent the external camera viewer as a native feed.
+- Waze for Cities requires partner approval; not connected.
+- USGS gauge data has not yet been spatially joined to road crossings, so the page does not label gauges as road closures or flood impacts.
+
+Production status: branch-only implementation. No production merge or deployment has occurred. Validate the Worker route and frontend with GitHub Actions, then merge/deploy and verify the live endpoints before marking these integrations active.
