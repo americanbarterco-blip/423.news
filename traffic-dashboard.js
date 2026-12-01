@@ -87,6 +87,21 @@ function load(){
  }).catch(function(e){state.error=e&&e.message||'TomTom request failed';state.items=[]}).then(function(){state.loading=false;$('traffic-refresh').disabled=false;$('traffic-refresh').textContent=T.refresh;status();render()});
 }
 
+
+function loadHamiltonCad(){
+ var statusNode=$('traffic-cad-status'),feedNode=$('traffic-cad-feed');
+ if(!statusNode||!feedNode)return;
+ fetch('/api/hamilton-cad',{cache:'no-store',headers:{Accept:'application/json'}})
+ .then(function(r){return r.json().then(function(d){if(!r.ok||!d.source_available)throw new Error(d.message||'Public CAD source unavailable');return d})})
+ .then(function(data){
+  var rows=Array.isArray(data.incidents)?data.incidents:[];
+  statusNode.textContent=rows.length+' active public CAD record(s) returned. Retrieved '+new Date(data.fetched_at).toLocaleString(es?'es-US':'en-US')+'. This source is limited and may omit incident types.';
+  feedNode.innerHTML=rows.length?rows.slice(0,12).map(function(x){
+   return '<article class="traffic-cad-item"><div class="traffic-card-top"><span class="traffic-tag">'+esc(x.type||'Dispatch')+'</span><span class="traffic-muted">'+esc(x.status||'Status unavailable')+'</span></div><h3>'+esc(x.event||'Public-safety incident')+'</h3><p>'+esc(x.agency||'Agency not listed')+' · '+esc(x.area||'Area not listed')+'</p><div class="traffic-cad-meta">'+esc(x.created||'Time not supplied')+' · Public CAD</div></article>';
+  }).join(''):'<div class="traffic-empty">No public CAD records were returned in this snapshot. This does not mean emergency services are inactive or roads are clear.</div>';
+ })
+ .catch(function(e){statusNode.textContent='Hamilton County public CAD is unavailable: '+(e.message||'source error');feedNode.innerHTML='';});
+}
 function loadWeatherAlerts(){
  var statusNode=$('traffic-weather-status'),feedNode=$('traffic-weather-feed');
  if(!statusNode||!feedNode)return;
@@ -110,5 +125,5 @@ function loadWeatherAlerts(){
 
 var search=document.createElement('input');search.type='search';search.id='traffic-search';search.placeholder=es?'Buscar carretera, zona o incidente…':'Search road, area or incident…';search.setAttribute('aria-label',search.placeholder);search.style.cssText='margin:0 0 10px;background:#081827;border:1px solid #29465e;border-radius:12px;padding:12px 14px;color:#fff;width:100%;font:inherit';$('traffic-filters').parentNode.insertBefore(search,$('traffic-filters'));search.addEventListener('input',function(){state.search=this.value.trim().toLowerCase();render()});
 $('traffic-refresh').addEventListener('click',load);
-initMap();initTrafficFlow();render();load();loadWeatherAlerts();
+initMap();initTrafficFlow();render();load();loadWeatherAlerts();loadHamiltonCad();
 })();
