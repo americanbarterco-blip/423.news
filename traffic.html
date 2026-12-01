@@ -59,6 +59,42 @@
 .traffic-disclaimer{border-left:3px solid #e6a93b;background:#151e28;padding:13px 15px;border-radius:0 12px 12px 0;color:#c4d0da;font-size:.84rem;margin:20px 0}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0b1d2c;color:#f7fafc}.leaflet-popup-content{margin:12px}
 @media(max-width:650px){.traffic-page{padding:16px 12px 40px}.traffic-hero{padding:20px 17px;border-radius:17px}.traffic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic-stat{padding:12px}.traffic-section{margin:18px 0}.traffic-section-head h2{font-size:1.2rem}}
+
+/* 2027 traffic center refinement */
+.traffic-dot.stale{background:#f5c542;box-shadow:0 0 0 4px #514018}
+.traffic-tools{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;scrollbar-width:thin}
+.traffic-tool{flex:0 0 min(300px,84vw);scroll-snap-align:start;display:flex;flex-direction:column;gap:9px;min-height:178px;padding:17px;border:1px solid #29465e;border-radius:17px;background:linear-gradient(150deg,#102a40,#091827)}
+.traffic-tool .tool-kicker{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:850;color:#54c7ef}
+.traffic-tool h3{font-size:1.08rem;line-height:1.25;margin:0;color:#f5f9ff}
+.traffic-tool p{font-size:.86rem;line-height:1.5;color:#adc1d2;margin:0}
+.traffic-tool a{margin-top:auto;align-self:flex-start;display:inline-flex;padding:9px 12px;border-radius:10px;border:1px solid #26729a;background:#0b3a57;color:#fff;text-decoration:none;font-weight:800;font-size:.84rem}
+.traffic-note{padding:14px 16px;border:1px solid #38516a;background:#0b1a28;border-radius:14px;color:#b8c9d8;font-size:.86rem;line-height:1.55}
+.traffic-note strong{color:#f5f8fc}
+.traffic-page, .traffic-page *{box-sizing:border-box}
+.traffic-page{min-width:0;overflow:hidden}
+.traffic-section{min-width:0}
+.traffic-hubs,.traffic-filters,.traffic-feed,.traffic-tools{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.traffic-chip{min-height:42px}
+.traffic-card{min-width:0;overflow-wrap:anywhere}
+.traffic-card h3,.traffic-card p{overflow-wrap:anywhere}
+#traffic-search{box-sizing:border-box;min-width:0;max-width:100%}
+@media(max-width:650px){
+ .traffic-page{padding:14px 10px 36px}
+ .traffic-hero{padding:19px 16px}
+ .traffic-hero h1{font-size:2rem}
+ .traffic-actions a,.traffic-actions button{flex:1 1 100%;text-align:center;justify-content:center}
+ .traffic-status{align-items:flex-start}
+ .traffic-status strong{flex:1 1 calc(100% - 28px)}
+ .traffic-status .traffic-muted{padding-left:20px}
+ .traffic-stats{gap:8px}
+ .traffic-stat{border-radius:13px}
+ #traffic-map{height:360px}
+ .traffic-map-wrap{padding:7px;border-radius:15px}
+ .traffic-map-foot{font-size:.72rem}
+ .traffic-card{flex-basis:min(310px,88vw);min-height:205px}
+ .traffic-tool{flex-basis:min(285px,86vw)}
+}
+
 </style>
 <script src="translate.js" defer></script>
 </head>
@@ -71,10 +107,22 @@
 <section class="traffic-stats" aria-label="Traffic incident totals"><div class="traffic-stat"><b id="stat-total">—</b><span>Mapped incidents</span></div><div class="traffic-stat"><b id="stat-accidents">—</b><span>Accidents</span></div><div class="traffic-stat"><b id="stat-congestion">—</b><span>Congestion / jams</span></div><div class="traffic-stat"><b id="stat-closures">—</b><span>Closures / works</span></div></section>
 <section class="traffic-section"><div class="traffic-section-head"><h2>Choose your area</h2><span class="traffic-muted">Swipe to see all hubs</span></div><div id="traffic-hubs" class="traffic-hubs" aria-label="Traffic area filter"></div></section>
 <section class="traffic-section"><div class="traffic-section-head"><h2>Regional traffic map</h2><span id="traffic-map-label" class="traffic-muted">All coverage hubs</span></div><div class="traffic-map-wrap"><div id="traffic-map" role="img" aria-label="Map of TomTom traffic incidents across the 423 region"></div><div class="traffic-map-foot"><div class="traffic-legend"><span><i style="background:#f05252"></i>Accident / closure</span><span><i style="background:#f5c542"></i>Congestion</span><span><i style="background:#a78bfa"></i>Road works</span><span><i style="background:#24c982"></i>Other report</span></div><span>TomTom incident locations · OpenStreetMap</span></div></div></section>
+
+<section class="traffic-section" aria-labelledby="traffic-tools-title">
+ <div class="traffic-section-head"><h2 id="traffic-tools-title">Official road information</h2><span class="traffic-muted">Open verified agency sources</span></div>
+ <div class="traffic-tools">
+  <article class="traffic-tool"><span class="tool-kicker">TDOT · Official</span><h3>SmartWay cameras &amp; highway conditions</h3><p>Open Tennessee's official camera viewer, highway incidents, construction notices, message signs and road-condition information. Camera availability varies by location.</p><a href="https://smartway.tn.gov/" target="_blank" rel="noopener">Open SmartWay ↗</a></article>
+  <article class="traffic-tool"><span class="tool-kicker">Tennessee 511 · Official</span><h3>Check a route before leaving</h3><p>Use Tennessee 511 for route, highway, county and city travel conditions. Dial 511 in Tennessee or use the official online service.</p><a href="https://www.tn.gov/tdot/welcome-to-tennessee-511.html" target="_blank" rel="noopener">Open Tennessee 511 ↗</a></article>
+  <article class="traffic-tool"><span class="tool-kicker">Weather · Official</span><h3>Weather that can affect roads</h3><p>Check official watches, warnings and advisories that may affect visibility, flooding, ice and safe travel across East Tennessee.</p><a href="https://www.weather.gov/mrx/" target="_blank" rel="noopener">National Weather Service ↗</a></article>
+  <article class="traffic-tool"><span class="tool-kicker">Water levels · USGS</span><h3>River and stream conditions</h3><p>Review official stream-gauge observations when heavy rain or rising water may affect low-water crossings and nearby roads.</p><a href="https://dashboard.waterdata.usgs.gov/" target="_blank" rel="noopener">USGS Water Data ↗</a></article>
+ </div>
+ <div class="traffic-note"><strong>What is live on this page:</strong> TomTom incident reports are loaded from the 423.news traffic snapshot. These agency links open their official services; they are not represented as feeds already integrated into this dashboard.</div>
+</section>
+
 <section class="traffic-section"><div class="traffic-section-head"><h2>Incident feed</h2><span id="traffic-count" class="traffic-muted">Loading reports…</span></div><div id="traffic-filters" class="traffic-filters" aria-label="Incident type filter"></div><div id="traffic-feed" class="traffic-feed"><div class="traffic-empty">Loading the latest available TomTom snapshot…</div></div></section>
-<div class="traffic-disclaimer"><strong>Data freshness matters:</strong> TomTom incidents are served from the 423.news cached snapshot, which refreshes approximately hourly. This is not second-by-second traffic-flow speed data. A map with no reported incidents does not prove a road is clear. Check TDOT SmartWay for official cameras, closures and current highway conditions. Do not use this page while driving.</div>
+<div class="traffic-disclaimer"><strong>Data freshness matters:</strong> TomTom incidents are served from the 423.news cached snapshot, which refreshes approximately hourly. The connected snapshot currently supplies incidents, not TomTom road-speed flow or turn-by-turn ETAs. A map with no reported incidents does not prove a road is clear. Use the official sources above for current camera views, closures and highway conditions. Do not use this page while driving.</div>
 </main>
-<footer><div class="wrap">© 423.news · Traffic incident data via TomTom. Official highway information via TDOT.</div></footer>
+<footer><div class="wrap">© 423.news · TomTom incident snapshot · Official highway information via TDOT, Tennessee 511, NWS and USGS.</div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="tomtom.js"></script>
 <script src="traffic-dashboard.js"></script>
