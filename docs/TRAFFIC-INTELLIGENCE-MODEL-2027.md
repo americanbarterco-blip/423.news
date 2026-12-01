@@ -274,3 +274,94 @@ Add a dedicated "Transit & Public Transportation" area inside 423 Traffic:
 - CARTA routes and schedules: https://www.gocarta.org/routes-schedules/
 - CARTA bus tracker: https://www.gocarta.org/bus-tracker/
 - CARTA developer GTFS: https://www.gocarta.org/about/developers-center/
+
+
+# Product architecture decision — separate 423 Transportation vertical
+
+This section supersedes the earlier proposal to place the full transit experience inside 423 Traffic. Public transportation and commercial transportation services are a separate product vertical so they can have their own audience, provider relationships, monetization, analytics and operating roadmap.
+
+## Product separation
+
+### 423 Traffic
+A driver-focused traffic intelligence product:
+- TomTom traffic flow and incidents;
+- TDOT cameras, closures, roadworks and highway conditions;
+- crashes, congestion, hazards and travel-time information;
+- weather and flood-related road impacts;
+- route planning for drivers where supported by a verified routing provider.
+
+Traffic remains a distinct product with its own sources, source-health monitoring, alerts and advertising inventory.
+
+### 423 Transportation
+A separate transportation directory and service marketplace:
+- public bus and shuttle information (CARTA, CUATS and other verified operators);
+- rural and demand-response transportation (including SETHRA);
+- taxis, private cars, airport transfers and local ride providers;
+- wheelchair-accessible transportation and ADA-related rider information;
+- non-emergency medical transportation providers;
+- charter buses, group transport, tours and event shuttles;
+- on-demand/microtransit services;
+- other legitimate local passenger transportation providers.
+
+Public agency route, timetable, eligibility and rider-access information should remain clearly identified as public information. Commercial providers may purchase enhanced business visibility and lead-generation services. Never imply a public agency endorses a paid listing.
+
+## Cross-linking, not product mixing
+
+- 423 Traffic may show a small "Transportation options" entry point, but should not host the full transit directory or provider marketplace.
+- 423 Transportation may link to current road incidents and traffic conditions from 423 Traffic where relevant to a rider's trip.
+- Use separate navigation, landing page, provider records, analytics, advertising inventory, revenue reporting and administration.
+- Shared identity, maps, location/geocoding, source infrastructure and authentication may be reused where appropriate; keep product data and permissions logically separated.
+- Do not make a user switch products just to read a public road closure or public bus timetable.
+
+## Monetization model for 423 Transportation
+
+1. Free basic public-service information: agency routes, published schedules, service areas, eligibility/access information and official booking links.
+2. Verified provider profiles: paid enhanced profiles for private/commercial operators, with clear "Sponsored" or "Featured" labels.
+3. Lead generation: customer-request forms routed to opted-in providers, with provider subscription or transparent qualified-lead pricing. Obtain explicit rider consent before sharing contact details.
+4. Booking/referral revenue: only where a provider has agreed to the arrangement and booking attribution, cancellation, refund, insurance and consumer-protection responsibilities are defined. Do not charge a public agency or rider merely to view essential public transit information.
+5. Local sponsorships and advertising: separate packages for airport transport, taxis, accessible transport, charter services, shuttles, tours and other relevant categories.
+6. Provider subscriptions: optional tools for profile management, service-area coverage, availability updates, offer management and performance reporting.
+7. Employer, venue and event partnerships: group transport, employee shuttles and event transportation referral arrangements.
+
+Do not promise rides, dispatch, real-time availability, prices or booking confirmations unless a provider integration actually supports them. Start as a verified directory and lead marketplace before building dispatch or payments.
+
+## Provider marketplace data and trust
+
+Each provider record should include:
+- business identity, contact details, official website and verification status;
+- service categories, counties/municipalities served and mapped service area;
+- passenger capacity only if provider-confirmed;
+- wheelchair accessibility and vehicle/accessibility details only if verified;
+- hours, advance-booking requirements and service limitations;
+- booking/contact methods, fare information and payment methods supplied by the provider;
+- insurance/licensing/permit verification status where applicable and legally appropriate;
+- listing tier, sponsored status, subscription status and campaign attribution;
+- customer review/complaint moderation and provider response path.
+
+Separate public agency/operator records from commercial advertiser accounts. A public route listing must not be altered by a paid provider. Clearly disclose sponsored placement, referral relationships and paid lead generation. Do not sell rider trip history or sensitive trip destinations. Collect only the minimum information required to fulfill a rider-requested referral and define retention/deletion rules.
+
+## 423 Transportation page experience
+
+Build a polished, mobile-first standalone destination:
+1. Search by origin/destination, town, county and service type.
+2. Large category tiles: Public Transit, Rural Rides, Taxi & Car Service, Accessible Rides, Medical Transportation, Airport, Shuttle & Charter.
+3. Horizontally swipeable provider cards with real provider imagery, service area, verified attributes and clear contact/booking actions.
+4. Dedicated full-width provider detail pages with service coverage, eligibility, accessibility, hours, booking instructions and transparent pricing where supplied.
+5. Public-transit route and schedule pages, separated from commercial provider listings.
+6. Map layers for fixed routes/stops, on-demand zones and provider service areas; do not depict a service area as a guaranteed route.
+7. "Request transportation" lead form only after explaining which provider(s) will receive the request and obtaining consent.
+8. Provider enrollment and self-service profile update workflow, with manual verification before a listing receives a verified badge.
+9. Sponsored placements that are clearly labeled and never displace critical public-service information.
+10. Separate business analytics for profile views, calls, website clicks, qualified leads and attributable bookings.
+
+## Product implementation sequence
+
+1. Create the standalone 423 Transportation product shell, navigation and data model.
+2. Publish free, source-attributed public transportation information for CARTA, CUATS and SETHRA.
+3. Add commercial provider directory and provider verification process.
+4. Add paid enhanced profiles, sponsored placements and separate edition-level reporting.
+5. Add opt-in lead referrals with consent, spam protection and provider attribution.
+6. Add booking/payment integrations only after provider agreements and operational/legal responsibilities are settled.
+7. Keep the 423 Traffic product independently useful and independently monetized.
+
+Status: architectural decision and development specification only. This documentation change does not create the public product, connect providers, establish commercial agreements, or deploy production code.
