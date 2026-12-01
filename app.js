@@ -232,8 +232,8 @@
         out += '<div class="sech"><h2>Latest</h2><a href="#/news">More news →</a></div><div class="g4">' +
           latestItems.slice(0, 4).map(function (item) { return item.tile; }).join('') + '</div>';
         if (latestItems.length > 4) {
-          out += '<div class="lower panel pad" style="margin-bottom:26px"><div style="grid-column:1/-1"><h2 class="sm">More stories</h2>' +
-            latestItems.slice(4, 12).map(function (item) { return item.mini; }).join('') + '</div></div>';
+          out += '<div class="lower panel pad site-lower-feed" style="margin-bottom:26px"><div style="grid-column:1/-1"><h2 class="sm">More stories</h2><div class="site-feed site-mini-feed">' +
+            latestItems.slice(4, 12).map(function (item) { return item.mini; }).join('') + '</div></div></div>';
         }
       }
       if (cls.length) out += '<div class="sech"><h2>Classifieds</h2><a href="#/classifieds">See all →</a></div><div class="g4">' + cls.map(tile).join('') + '</div>';
