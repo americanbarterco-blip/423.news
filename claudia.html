@@ -1233,6 +1233,39 @@ body.cg-page .cg-item[data-sel="true"] { box-shadow:inset 0 0 0 2px #00cfff!impo
 }
 </style>
 
+<style id="cg-mobile-feed-polish">
+/* Live Wire: remove the unused report map and give the feed the full canvas. */
+body.cg-page .cg-dash, html.scanner-embed .cg-dash {
+  display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important; grid-template-areas:"feed" "side" "latest"!important;
+  gap:18px!important; width:100%!important; max-width:100%!important;
+}
+body.cg-page .cg-feed, body.cg-page .cg-side, body.cg-page .cg-latest,
+html.scanner-embed .cg-feed, html.scanner-embed .cg-side, html.scanner-embed .cg-latest {
+  grid-area:auto!important; width:100%!important; max-width:100%!important; min-width:0!important;
+}
+body.cg-page .cg-cards, html.scanner-embed .cg-cards {
+  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
+  gap:12px!important; width:100%!important; max-width:100%!important; min-width:0!important;
+  overflow-x:auto!important; overflow-y:hidden!important; padding:8px 2px 16px!important;
+  scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+}
+body.cg-page .cg-cardl, html.scanner-embed .cg-cardl {
+  display:flex!important; flex:0 0 min(82vw,360px)!important; flex-direction:column!important;
+  width:min(82vw,360px)!important; max-width:86vw!important; min-width:0!important;
+  white-space:normal!important; overflow-wrap:anywhere; scroll-snap-align:start;
+}
+body.cg-page .cg-list, html.scanner-embed .cg-list { border-top:0; }
+@media(max-width:720px) {
+  body.cg-page main.wrap.page-pad, html.scanner-embed body.cg-page main.wrap.page-pad {
+    width:100%!important; max-width:100%!important; padding:10px 12px 28px!important;
+  }
+  body.cg-page .cg-panel, html.scanner-embed .cg-panel { padding:14px!important; }
+  body.cg-page .cg-chips, html.scanner-embed .cg-chips { padding-bottom:12px!important; }
+  body.cg-page .cg-cards, html.scanner-embed .cg-cards { gap:10px!important; }
+  body.cg-page .cg-cardl, html.scanner-embed .cg-cardl { flex-basis:84vw!important; width:84vw!important; }
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -3477,12 +3510,6 @@ function template() {
       <select id="cgZone" aria-label="Coverage area"><option value="">All zones</option>${Object.keys(ZONE_CENTER).map(z => `<option>${esc(z)}</option>`).join('')}</select></div>
     <ul class="cg-list" id="cgList" aria-label="Wire reports"></ul>
   </section>
-  <section class="cg-panel cg-map" id="cgMapPanel" aria-labelledby="cgMapH">
-    <div class="cg-ph"><h2 id="cgMapH">Report Map</h2><button class="cg-iconbtn" id="cgFull" aria-label="Full screen map" title="Full screen" hidden>${ico('expand')}</button></div>
-    <div class="cg-map-box" id="cgMapBox"><div class="cg-leaf" id="cgLeaf"></div><p class="cg-mapnote" id="cgMapNote" hidden>These reports have no map coordinates, so they are listed in the feed and not plotted at a guessed position.</p><div class="cg-fb" id="cgFb" hidden></div>
-      <div class="cg-zoom"><button id="cgZin" aria-label="Zoom in" disabled>${ico('plus')}</button><button id="cgZout" aria-label="Zoom out" disabled>${ico('minus')}</button><button id="cgReset" aria-label="Reset map view" title="Reset map view" disabled>${ico('reset')}</button></div></div>
-    <div class="cg-legend" id="cgLegend">${['Police', 'Fire', 'EMS', 'Traffic', 'Weather'].map(c => `<span><i style="--c:${CAT[c].c}">${ico(CAT[c].icon)}</i>${c}</span>`).join('')}<span class="mapped" id="cgMapped"></span></div>
-  </section>
   <div class="cg-side">
     <section class="cg-panel" id="cgAudio" aria-labelledby="cgAudH">
       <div class="cg-ph" style="margin-bottom:8px"><h2 id="cgAudH">Voice &amp; Alerts</h2></div>
@@ -3649,6 +3676,7 @@ async function ensureLeaflet() {
   } catch { ensureLeaflet.p = null; return false; }
 }
 async function initMap() {
+  if (!$('#cgMapPanel', S.root)) { S.map = null; S.fb = null; return; }
   const ok = await ensureLeaflet();
   if (!S || !S.mounted) return;
   if (!ok) { S.fb = true; $('#cgLeaf', S.root).hidden = true; $('#cgFb', S.root).hidden = false; renderMap(); return; }
@@ -3662,7 +3690,7 @@ async function initMap() {
   setTimeout(() => map.invalidateSize(), 150);
 }
 function renderMap(fit) {
-  if (!S || !S.mounted) return;
+  if (!S || !S.mounted || !$('#cgMapPanel', S.root)) return;
   const geo = filtered().filter(hasGeo), all = filtered();
   $('#cgMapped', S.root).textContent = geo.length + ' of ' + all.length + ' on map';
   $('#cgMapNote', S.root).hidden = !(all.length && !geo.length);
