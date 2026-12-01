@@ -215,7 +215,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
           '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">'
         : '<link rel="alternate" hreflang="' + (isSpanish ? "es" : "en") + '" href="' + canonical + '">' +
           '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">';
-      e.append(links, { html: true });
+      e.append(links + '<link rel="stylesheet" href="/site-layout.css?v=20261201">', { html: true });
     }})
     .transform(template);
   const headers = new Headers(rewritten.headers);
@@ -564,6 +564,22 @@ async function handleTennesseeLottery(request) {
   }, 502);
 }
 
+function injectSiteLayout(response, url) {
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  // Apply the shared responsive layout to every HTML page on the main 423.news origin.
+  // The Claudia assistant subdomain is intentionally separate and keeps its own app layout.
+  if (!response.ok || contentType.indexOf("text/html") === -1 ||
+      url.hostname.toLowerCase() !== "423.news") return response;
+
+  return new HTMLRewriter()
+    .on("head", {
+      element(element) {
+        element.append('<link rel="stylesheet" href="/site-layout.css?v=20261201">', { html: true });
+      }
+    })
+    .transform(response);
+}
+
 function injectClaudiaWidgets(response, url) {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   // Preserve the existing homepage-only widget behavior when all assets pass through the Worker.
@@ -723,7 +739,7 @@ export default {
     }
     if (url.pathname !== "/sitemap.xml" || request.method !== "GET") {
       const response = await env.ASSETS.fetch(request);
-      return injectClaudiaWidgets(response, url);
+      return injectClaudiaWidgets(injectSiteLayout(response, url), url);
     }
 
     const cacheKey = new Request(SITE_ORIGIN + "/sitemap.xml", { method: "GET" });
