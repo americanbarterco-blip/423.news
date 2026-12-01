@@ -179,7 +179,7 @@
     all('.cg-item').forEach(function (el) { addCardImage(el, rows, 'wire'); });
     all('.incident').forEach(function (el) { addCardImage(el, rows, 'wire'); });
 
-    all('.ncard,.story-card,.article-card,#app .story,#story .story,article.story').forEach(function (el) {
+    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el);
       var category = categoryFor(txt);
