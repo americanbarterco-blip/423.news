@@ -157,3 +157,120 @@ Phase G — local municipal/CARTA/event feeds and route planning.
 - Provider outages do not blank other sources.
 - Waze is not presented as connected until Partner Hub approval and feed retrieval are confirmed.
 - Production health check verifies TomTom Worker JSON, schema, timestamps, and at least one successful current upstream fetch.
+
+
+## Public transportation routes, service areas and rider access
+
+Transit is a first-class layer of the 423 Traffic product, not an afterthought. It must distinguish scheduled fixed routes, deviated fixed routes, on-demand microtransit, curb-to-curb demand response, ADA paratransit, shuttles, and real-time vehicle tracking. Never draw a demand-response service as a fixed route.
+
+### Confirmed regional operators and services
+
+| Operator / service | Geography and service type | Route / access information | Integration status |
+|---|---|---|---|
+| SETHRA Rural Public Transit | Bledsoe, Bradley, Grundy, Marion, McMinn, Meigs, Polk, Rhea and Sequatchie; curb-to-curb demand response, generally open to the public | County-office booking; no fixed routes in the general rural program. In-county notice requested 24 hours ahead and out-of-county 72 hours. Operating weekdays 6 AM–6 PM. | Official county contact and service details confirmed; no live vehicle feed or public route geometry confirmed. |
+| SETHRA McMinn deviated fixed routes | Athens and Etowah | Orange route: Athens, weekdays 7 AM–5 PM. Blue route: Etowah, weekdays 9 AM–2 PM. Routes may deviate up to 3/4 mile; $1 per stop. Confirm current day/availability with SETHRA before travel. | Route service confirmed; exact current stop geometry / GTFS not verified. |
+| CUATS (Cleveland Urban Area Transit System) | Cleveland urban area; five fixed routes plus demand response / ADA paratransit | Blue, Red, Gold, Green and Orange. Transfer at 165 Edwards St. depot; Green/Orange/Gold connect at Bradley Square Mall; Blue/Red connect at Walmart on Treasure Drive. Weekdays, bus hours 6 AM–7 PM; check holidays. | Route names, transfer points and rider access confirmed. Passio GO is the official live bus location app; verify whether an approved feed/API can be licensed or shared before embedding vehicle locations. |
+| CARTA fixed routes | Chattanooga and Hamilton County | Current published route list: 1 Alton Park; 4 Eastgate/Hamilton Place; 9 East Lake; 10 Avondale/Glenwood; 13 Rossville; 14 Mocs Express; 16 Northgate; 21 Golden Gateway; 25 Enterprise South/Amnicola Highway. | Official current GTFS static feed is published by CARTA. |
+| CARTA free shuttles | Downtown, North Shore and St. Elmo / Incline areas | 2 North Shore Shuttle; 15 St. Elmo/Incline Shuttle; 33 Downtown Shuttle. | Include as a distinct shuttle mode, not mixed indistinguishably with regular bus routes. |
+| CARTA GO | Chattanooga designated microtransit zone | On-demand zone service; show the service zone and official booking link, not invented fixed lines. | Official service listed; live dispatch/API integration not verified. |
+| CARTA Care-a-Van | Eligible riders in CARTA service area | ADA complementary paratransit. Present eligibility, application and booking information; never expose rider trip details. | Public rider access information; private trip data not available. |
+| Incline Railway | Lookout Mountain / Chattanooga | Passenger transportation and tourism connection; show official service/access separately from public bus routes. | CARTA developer page lists a separate GTFS feed, but the feed's published service dates are old; verify current timetable before presenting it as active schedule data. |
+
+### Verified SETHRA booking access (site must display current numbers)
+
+SETHRA's current How to Ride page says that from November 9, 2026, riders should call or text their county office to request, change or cancel rides. The former centralized number 423-549-0305 is no longer active for this purpose. Medical rides should be scheduled through the rider's insurance company.
+
+| County / office | Current published number |
+|---|---|
+| Bledsoe | 423-447-2444 |
+| Bradley | 423-478-3053 |
+| Cleveland CUATS | 423-478-1396 (calls only; no text) |
+| Grundy | 931-592-8260 |
+| Marion | 423-942-5946 |
+| McMinn | 423-745-8095 |
+| Meigs | 423-334-3305 |
+| Polk | 423-338-2335 |
+| Rhea | 423-775-4010 |
+| Sequatchie | 423-949-2191 |
+
+The general SETHRA office number is 423-949-2191. Always link riders to the official How to Ride page because phone numbers, service areas, hours, fares and policies can change. Do not rely on old third-party directories that still list the discontinued centralized number.
+
+### CARTA and CUATS rider access
+
+- CARTA routes and schedules: https://www.gocarta.org/routes-schedules/
+- CARTA Bus Tracker: https://www.gocarta.org/bus-tracker/ . It provides estimated arrivals and a vehicle-location map for supported routes. CARTA warns that vehicles that stop transmitting may disappear from the tracker even if still in service.
+- CARTA developer center / static GTFS: https://www.gocarta.org/about/developers-center/ . Current feed URL: https://raw.githubusercontent.com/gocarta/gtfs/refs/heads/master/gtfs_current.zip . Parse agency, routes, trips, stops, stop_times, calendar and shapes; validate feed_info service dates before publishing.
+- CUATS route information and Passio GO: https://www.sethratransit.org/cuats-routes . The agency identifies Passio GO as the live vehicle-location app. Use an approved provider feed/API or official outbound link; do not scrape private endpoints.
+- SETHRA general How to Ride and county contacts: https://www.sethratransit.org/how-to-ride
+- SETHRA McMinn route details: https://www.sethratransit.org/routes
+
+### Other Tennessee and adjacent regional transit discovery
+
+Maintain an operator registry using TDOT's public transit provider directory and the Tennessee Public Transportation Association directory. For adjacent travel and connections, investigate Bristol Tennessee Transit, Johnson City Transit, Kingsport Area Transit Service, Knoxville Area Transit, Knoxville CAC Transit, ETHRA/Lakeway Transit, Oak Ridge Transit, NET Trans, and other providers only where a real 423-area trip connection exists. Do not clutter the core 423 map with distant systems that do not serve local riders or connect to a local corridor.
+
+For every operator, collect and validate:
+- GTFS static feed (routes, stops, trips, calendars, stop times, shapes and service dates).
+- GTFS-Realtime vehicle positions, trip updates and service alerts, if officially published.
+- On-demand zones, eligibility, booking links, telephone/text contacts and service hours.
+- Accessibility: wheelchair/lift access, ADA paratransit eligibility, accessible stop information and rider assistance.
+- Transfer points between agencies, including intercounty connections and park-and-ride facilities.
+- Fare and payment options, reduced-fare programs and whether cash is accepted.
+- Disruption notices, detours, holiday schedules and planned service changes.
+
+### Transit data model
+
+Store a separate transit layer with:
+- agency_id, agency_name, service_mode, official_url, booking_url, customer_phone, accessibility_contact;
+- route_id, route_short_name, route_long_name, route_color, route_type, route_geometry;
+- stop_id, stop_name, stop_code, stop_latitude, stop_longitude, wheelchair_boarding;
+- trip_id, service_id, direction_id, shape_id, stop_sequence, arrival_time, departure_time;
+- service_start_date, service_end_date, calendar_exceptions, feed_fetched_at;
+- vehicle_id and vehicle_position_timestamp only when a legitimate GTFS-RT feed is confirmed;
+- service_alert_id, affected_route_ids, affected_stop_ids, alert_start, alert_end, alert_cause, alert_effect, alert_url;
+- booking_method, advance_notice, operating_days, service_hours, eligibility and fare information for demand-response services.
+
+### Transit page and map experience
+
+Add a dedicated "Transit & Public Transportation" area inside 423 Traffic:
+1. Mode selector: Bus, Rural rides, Shuttle, Microtransit, Paratransit, Rail / Incline.
+2. Route browser with horizontally swipeable route cards and a full-width route detail view.
+3. Interactive route map with stop markers, transfer hubs and service-area polygons.
+4. "Find a ride" access cards with call/text/book links, eligibility, advance-notice and hours.
+5. Nearby stops only after the rider grants location permission; otherwise allow address / town search.
+6. Timetable and next-departure displays from valid GTFS schedules, with service-day and timezone handling.
+7. Live vehicle positions only from confirmed GTFS-Realtime or authorized agency feeds; show last-received timestamp and stale status.
+8. Disruptions and detours integrated into the traffic incident feed, but visibly labeled as transit alerts.
+9. Accessibility filters for wheelchair access and paratransit information.
+10. Transfer guidance across CARTA, CUATS and SETHRA services, clearly marking where a connection requires a separately booked demand-response ride.
+
+### Transit safety and accuracy rules
+
+- Static GTFS schedules are timetables, not live vehicle locations.
+- A route shape is not proof that a bus is currently operating.
+- Demand-response service has no guaranteed public route line or real-time public vehicle position.
+- Do not promise a same-day ride, seat, pickup time, fare or eligibility; direct riders to the operator.
+- Show the source and last feed validation date. Hide expired or invalid service calendars and mark them "schedule needs confirmation."
+- Do not publish individual passenger bookings, names, destinations or identifiable vehicle assignments.
+- Use official route geometry when available. If only a PDF map is published, show it as an official map link/image until its geometry is accurately digitized and checked.
+- Keep transit data independent from road-traffic data, then overlay service disruptions and road incidents where they materially affect riders.
+
+### Transit build sequence
+
+1. Import and validate CARTA current GTFS static feed; add route shapes, stops, timetables and route details.
+2. Add CUATS five route corridors and transfer hubs from official maps; link Passio GO for live tracking until an approved feed/API is secured.
+3. Add SETHRA county-wide demand-response service-area polygons and county call/text access; do not draw fictional fixed routes.
+4. Add SETHRA McMinn Orange (Athens) and Blue (Etowah) deviated routes after obtaining exact route/stop geometry from the agency.
+5. Add CARTA GO, Care-a-Van and CUATS demand-response booking/access information and eligibility.
+6. Add verified GTFS-Realtime and service-alert feeds where agencies publish or authorize them.
+7. Add cross-agency trip planning only after stop, timetable, transfer and booking constraints are validated.
+
+## Transit research references
+
+- Tennessee TDOT public transit providers: https://www.tn.gov/tdot/passenger-transportation-rail-freight/public-transportation-section/public-transit-services.html
+- SETHRA current How to Ride and county phone/text contacts: https://www.sethratransit.org/how-to-ride
+- SETHRA McMinn deviated routes: https://www.sethratransit.org/routes
+- CUATS routes, Passio GO and demand-response access: https://www.sethratransit.org/cuats-routes
+- CUATS hours and transfer hubs: https://www.sethratransit.org/about-cuats
+- CARTA routes and schedules: https://www.gocarta.org/routes-schedules/
+- CARTA bus tracker: https://www.gocarta.org/bus-tracker/
+- CARTA developer GTFS: https://www.gocarta.org/about/developers-center/
