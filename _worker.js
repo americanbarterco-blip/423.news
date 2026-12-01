@@ -663,9 +663,9 @@ async function handleTomTomFlowSegment(request, env) {
 async function handleTomTomFlowTile(request,env){
   if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{Allow:"GET"}});
   const key=String(env.TOMTOM_API_KEY||"").trim();if(!key)return new Response("TomTom flow is not configured.",{status:503,headers:{"Cache-Control":"no-store"}});
-  const url=new URL(request.url),m=/^\\/(\\d{1,2})\\/(\\d{1,7})\\/(\\d{1,7})\\.png$/.exec(url.pathname.replace(/^\\/api\\/traffic\\/tiles\\/flow/,""));
-  if(!m)return new Response("Invalid tile coordinates.",{status:400});
-  const z=Number(m[1]),x=Number(m[2]),y=Number(m[3]),max=Math.pow(2,z);
+  const url=new URL(request.url),parts=url.pathname.slice("/api/traffic/tiles/flow/".length).split("/");
+  if(parts.length!==3||!/^\\d{1,2}$/.test(parts[0])||!/^\\d{1,7}$/.test(parts[1])||!/^\\d{1,7}\\.png$/.test(parts[2]))return new Response("Invalid tile coordinates.",{status:400});
+  const z=Number(parts[0]),x=Number(parts[1]),y=Number(parts[2].slice(0,-4)),max=Math.pow(2,z);
   if(z<3||z>18||x>=max||y>=max)return new Response("Tile coordinates out of range.",{status:400});
   const cacheKey=new Request("https://423.news/__cache/tomtom-flow-tile/"+z+"/"+x+"/"+y),cache=caches.default,cached=await cache.match(cacheKey);if(cached)return cached;
   try{
