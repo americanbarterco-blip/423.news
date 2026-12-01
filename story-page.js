@@ -32,7 +32,7 @@
   function safeImage(url) {
     if (!url) return '';
     url = String(url);
-    if (url.indexOf(MEDIA_BASE) === 0) return url;
+    if (url.indexOf(MEDIA_BASE) === 0 || url.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0) return url;
     return url.indexOf('data:image/jpeg;base64,') === 0 && /^[A-Za-z0-9+/=]+$/.test(url.slice(23)) && url.length <= 1800000 ? url : '';
   }
   function date(value) {
