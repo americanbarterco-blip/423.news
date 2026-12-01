@@ -1147,6 +1147,77 @@ html.scanner-embed .cg-side .cg-btn{min-height:38px!important;font-size:12px!imp
  html.scanner-embed .cg-map-box{height:230px!important;min-height:230px!important}
 }
 </style>
+<style id="423-horizontal-live-wire-cards">
+/* Mobile and desktop Live Wire: full-width horizontal story rail */
+html.scanner-embed .cg-dash{
+  width:100%!important;max-width:none!important;min-width:0!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"feed" "map" "side"!important;
+}
+html.scanner-embed .cg-feed{
+  width:100%!important;max-width:none!important;min-width:0!important;
+  max-height:none!important;overflow:visible!important;
+}
+html.scanner-embed .cg-list{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;
+  gap:12px!important;width:100%!important;max-width:100%!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  max-height:none!important;height:auto!important;min-height:0!important;
+  padding:4px 4px 14px!important;margin:0!important;border:0!important;
+  scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+}
+html.scanner-embed .cg-item{
+  display:flex!important;flex:0 0 min(82vw,340px)!important;
+  flex-direction:column!important;align-items:stretch!important;
+  width:min(82vw,340px)!important;max-width:340px!important;min-width:0!important;
+  height:auto!important;min-height:100%!important;padding:10px!important;
+  gap:8px!important;border:1px solid #2478c9!important;border-radius:15px!important;
+  background:linear-gradient(155deg,#102b4c,#07182e)!important;
+  scroll-snap-align:start!important;box-shadow:0 5px 18px rgba(0,0,0,.24)!important;
+}
+html.scanner-embed .cg-row{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto 1fr!important;align-content:start!important;
+  align-items:start!important;gap:9px!important;width:100%!important;
+  min-width:0!important;padding:0!important;border:0!important;
+  background:transparent!important;
+}
+html.scanner-embed .cg-editorial-figure.cg-editorial-live-row-image{
+  display:block!important;grid-column:1!important;grid-row:1!important;
+  width:100%!important;max-width:none!important;height:158px!important;
+  aspect-ratio:16/9!important;align-self:stretch!important;margin:0!important;
+  border:1px solid #315d91!important;border-radius:11px!important;overflow:hidden!important;
+}
+html.scanner-embed .cg-editorial-live-row-image img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+html.scanner-embed .cg-row .cg-ico{
+  display:grid!important;grid-column:1!important;grid-row:1!important;
+  width:100%!important;height:158px!important;border-radius:11px!important;
+}
+html.scanner-embed .cg-row-main{
+  display:flex!important;grid-column:1!important;grid-row:2!important;
+  flex-direction:column!important;gap:5px!important;width:100%!important;min-width:0!important;
+}
+html.scanner-embed .cg-row-top{order:0!important;display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+html.scanner-embed .cg-row .t{order:1!important;font-size:19px!important;line-height:1.22!important;overflow-wrap:anywhere!important}
+html.scanner-embed .cg-row .loc{order:2!important;font-size:13px!important}
+html.scanner-embed .cg-row .desc{order:3!important;font-size:12px!important;line-height:1.45!important}
+html.scanner-embed .cg-more{
+  display:block!important;width:100%!important;min-width:0!important;min-height:42px!important;
+  margin-top:auto!important;padding:8px 12px!important;border:1px solid #75a6e8!important;
+  border-radius:999px!important;background:rgba(3,15,35,.55)!important;
+  color:#fff!important;font-size:14px!important;white-space:nowrap!important;
+}
+@media(max-width:700px){
+  html.scanner-embed .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side"!important}
+  html.scanner-embed .cg-feed{padding:10px!important}
+  html.scanner-embed .cg-item{flex-basis:82vw!important;width:82vw!important;max-width:340px!important}
+  html.scanner-embed .cg-editorial-figure.cg-editorial-live-row-image,
+  html.scanner-embed .cg-row .cg-ico{height:150px!important}
+}
+</style>
 </head>
 <body>
 <main id="radarStandalone" hidden><div class="radar-embed-note">Crime radar · Selected area · Source labels distinguish official public datasets from newsroom leads. No coordinates are invented.</div><div id="radarStandaloneMount" aria-live="polite"></div></main>
