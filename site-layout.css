@@ -590,3 +590,192 @@ main > .wrap { width:100%; max-width:1440px; }
   .site-mini-feed > .mini > .ph,
   .site-mini-feed > .mini > .cg-library-figure { height:145px!important; }
 }
+
+
+/* SITE-WIDE RESPONSIVE LAYOUT REPAIR — 2026-12-01
+   Generic layout primitives stay layouts. Only semantic feed/card collections
+   become horizontal swipe rails. This prevents maps, dashboards and side panels
+   from being accidentally squeezed into a one-card-wide strip.
+*/
+html, body {
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+body { overflow-x:clip!important; }
+main, main > *, #app, #app > *, .wrap, .container, .page-wrap,
+.page-content, .content-wrap, .site-shell, .shell, .panel {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+img, video, iframe, canvas, svg { max-width:100%; }
+
+/* Generic grids are structural grids, not automatically horizontal feeds. */
+.grid, .g4, .g3 {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  gap:var(--site-rail-gap,14px)!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  padding:0!important;
+}
+.grid > *, .g4 > *, .g3 > * {
+  flex:initial!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+
+/* Keep semantic story/event/news collections as touch-swipeable horizontal feeds. */
+.news-grid, .cards, .story-grid, .post-grid, .feed-grid, .latest-grid,
+.event-grid, .sports-grid, .alerts-grid, .story-feed, .news-feed,
+.event-feed, .sports-feed, .community-feed, .alerts-feed, .article-feed,
+.results-feed, .cards-row, .stories-row, .site-feed, .scroll-feed,
+.horizontal-scroll, .horizontal-rail, .card-rail, .story-rail,
+.carousel-track, .feed-list, .news-list, .story-list, .post-list,
+.event-list, .sports-list, .alert-list, .community-list, .latest-list,
+.section-cards, .content-cards, .rail {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+
+/* A generic .rail is a vertical utility/sidebar stack. Explicit content rails
+   above remain horizontal; the homepage hero's featured rail is horizontal too. */
+.rail {
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  width:100%!important;
+  overflow:visible!important;
+  gap:var(--site-rail-gap,14px)!important;
+  padding:0!important;
+}
+.hero > .rail {
+  flex-direction:row!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:4px 2px 14px!important;
+}
+.hero > .rail > * {
+  flex:0 0 min(82vw,340px)!important;
+  width:min(82vw,340px)!important;
+  max-width:84vw!important;
+}
+
+/* Live Wire and embedded scanner: full-width map, feed and source panels. */
+.cg-page, .cg-page body, html.scanner-embed, html.scanner-embed body {
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-x:clip!important;
+}
+.cg-page .layout, html.scanner-embed .layout {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:20px!important;
+}
+.cg-page .cg-dash, html.scanner-embed .cg-dash {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"feed" "map" "side" "latest"!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:18px!important;
+}
+.cg-page .cg-feed, .cg-page .cg-map, .cg-page .cg-side,
+html.scanner-embed .cg-feed, html.scanner-embed .cg-map,
+html.scanner-embed .cg-side {
+  grid-area:auto!important;
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+.cg-page .cg-side .rail, html.scanner-embed .cg-side .rail {
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  overflow:visible!important;
+}
+.cg-page #cgMapPanel, html.scanner-embed #cgMapPanel,
+.cg-page .cg-map-panel, html.scanner-embed .cg-map-panel,
+.cg-page .map-wrap, html.scanner-embed .map-wrap {
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow:hidden!important;
+}
+.cg-page #cgMap, html.scanner-embed #cgMap,
+.cg-page .leaflet-container, html.scanner-embed .leaflet-container {
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:340px;
+}
+.cg-page .cg-list, html.scanner-embed .cg-list {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  gap:12px!important;
+  padding:6px 2px 16px!important;
+  -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x mandatory;
+}
+.cg-page .cg-list > .cg-item, html.scanner-embed .cg-list > .cg-item {
+  display:flex!important;
+  flex:0 0 min(82vw,350px)!important;
+  flex-direction:column!important;
+  width:min(82vw,350px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  scroll-snap-align:start;
+}
+.cg-page .cg-item .cg-row, html.scanner-embed .cg-item .cg-row,
+.cg-page .cg-item .cg-row-main, html.scanner-embed .cg-item .cg-row-main {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+}
+
+/* Iframes and embedded pages must occupy the full available width. */
+iframe, .frame {
+  display:block;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+@media(max-width:720px) {
+  main { width:100%!important; max-width:100%!important; }
+  .shell { width:100%!important; max-width:100%!important; padding-inline:8px!important; }
+  .panel { width:100%!important; max-width:100%!important; }
+  .frame { height:calc(100dvh - 220px)!important; min-height:520px!important; }
+  .cg-page .cg-dash, html.scanner-embed .cg-dash { gap:14px!important; }
+  .cg-page #cgMap, html.scanner-embed #cgMap,
+  .cg-page .leaflet-container, html.scanner-embed .leaflet-container {
+    min-height:320px;
+  }
+  .hero > .rail > * { flex-basis:82vw!important; width:82vw!important; max-width:340px!important; }
+}
