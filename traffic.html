@@ -109,6 +109,14 @@
 .traffic-alert a{display:inline-block;margin-top:8px;color:#82d7ff;font-weight:800;font-size:.82rem}
 @media(max-width:650px){.traffic-alerts{grid-template-columns:1fr}}
 
+
+.traffic-cad-item{min-width:0;border:1px solid #29465e;border-left:4px solid #54c7ef;border-radius:14px;background:linear-gradient(145deg,#102a40,#091827);padding:13px}
+.traffic-cad-item h3{font-size:.96rem;line-height:1.35;margin:0 0 6px}
+.traffic-cad-item p{font-size:.82rem;color:#b6c8d8;line-height:1.45;margin:4px 0}
+.traffic-cad-meta{font-size:.72rem;color:#8fa8bd;margin-top:8px}
+.traffic-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:650px){.traffic-cad-item{padding:12px}}
+
 </style>
 <script src="translate.js" defer></script>
 </head>
@@ -128,6 +136,19 @@
  <div class="traffic-section-head"><h2 id="traffic-weather-title">Weather alerts affecting travel</h2><span class="traffic-muted">National Weather Service · 10-county coverage</span></div>
  <div id="traffic-weather-status" class="traffic-note" role="status" aria-live="polite">Checking official weather alerts…</div>
  <div id="traffic-weather-feed" class="traffic-alerts" style="margin-top:10px"></div>
+
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-cad-title">
+ <div class="traffic-section-head"><h2 id="traffic-cad-title">Active public-safety dispatch</h2><span class="traffic-muted">Hamilton County · Read-only CAD snapshot</span></div>
+ <div id="traffic-cad-status" class="traffic-note" role="status" aria-live="polite">Checking the public Hamilton County CAD source…</div>
+ <div id="traffic-cad-feed" class="traffic-alerts" style="margin-top:10px"></div>
+ <p class="traffic-muted">This is a limited public dispatch snapshot, not a complete 911 feed. No caller details, street addresses, medical narratives, or incident identifiers are displayed.</p>
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-report-title">
+ <div class="traffic-section-head"><h2 id="traffic-report-title">See something on the road?</h2><span class="traffic-muted">Help Claudia investigate</span></div>
+ <div class="traffic-note"><strong>Report a crash, hazard, debris, disabled vehicle, or unexpected closure.</strong><p>Submit a community report with the road or nearest intersection, direction of travel, approximate time, and what you observed. Do not include injured people's names, plates, or private information. Reports are leads, not verified incidents.</p><div class="traffic-actions"><a class="primary" href="/index.html#/community">Submit a traffic report ↗</a><a href="/live-wire.html">Open Claudia's Live Wire ↗</a></div></div>
 </section>
 
 <section class="traffic-section" aria-labelledby="traffic-tools-title">
