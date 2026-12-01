@@ -640,6 +640,42 @@ async function handleTrafficWeatherAlerts(request) {
   }
 }
 
+/* TomTom live flow proxy. TOMTOM_API_KEY is a Worker secret, never exposed to browsers. */
+async function handleTomTomFlowSegment(request, env) {
+  if (request.method !== "GET") return new Response("Method Not Allowed", {status:405,headers:{Allow:"GET"}});
+  const key=String(env.TOMTOM_API_KEY||"").trim();
+  if(!key) return jsonResponse({ok:false,configured:false,error:"TomTom flow is not configured. Add the TOMTOM_API_KEY Worker secret."},503);
+  const url=new URL(request.url),lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon"));
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<34.4||lat>37.2||lon< -86.2||lon> -81.4) return jsonResponse({ok:false,error:"Coordinates are outside the 423 coverage region."},400);
+  const point=lat.toFixed(3)+","+lon.toFixed(3),cacheKey=new Request("https://423.news/__cache/tomtom-flow/"+encodeURIComponent(point)),cache=caches.default;
+  const cached=await cache.match(cacheKey);if(cached)return cached;
+  const upstreamUrl=new URL("https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json");
+  upstreamUrl.searchParams.set("point",point);upstreamUrl.searchParams.set("unit","MPH");upstreamUrl.searchParams.set("openLr","false");upstreamUrl.searchParams.set("key",key);
+  try{
+    const upstream=await fetch(upstreamUrl.toString(),{signal:AbortSignal.timeout(8000)});
+    if(!upstream.ok)return jsonResponse({ok:false,upstream_status:upstream.status,error:upstream.status===403?"TomTom rejected the configured key (HTTP 403). Check Traffic API permissions.":"TomTom Flow Segment Data returned HTTP "+upstream.status+"."},upstream.status===403?502:upstream.status);
+    const payload=await upstream.json(),flow=payload&&payload.flowSegmentData;
+    if(!flow||!Number.isFinite(Number(flow.currentSpeed)))return jsonResponse({ok:false,error:"TomTom returned no usable flow segment for this point."},502);
+    const response=new Response(JSON.stringify({ok:true,source:"TomTom Traffic Flow Segment Data",retrieved_at:new Date().toISOString(),point:{lat,lon},current_speed_mph:Number(flow.currentSpeed),free_flow_speed_mph:Number(flow.freeFlowSpeed),current_travel_time_seconds:Number(flow.currentTravelTime),free_flow_travel_time_seconds:Number(flow.freeFlowTravelTime),confidence:Number(flow.confidence),road_closure:!!flow.roadClosure,coordinates:flow.coordinates||null}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=120, s-maxage=180","X-Content-Type-Options":"nosniff"}});
+    await cache.put(cacheKey,response.clone());return response;
+  }catch(_){return jsonResponse({ok:false,error:"TomTom Flow Segment Data could not be reached."},502);}
+}
+async function handleTomTomFlowTile(request,env){
+  if(request.method!=="GET")return new Response("Method Not Allowed",{status:405,headers:{Allow:"GET"}});
+  const key=String(env.TOMTOM_API_KEY||"").trim();if(!key)return new Response("TomTom flow is not configured.",{status:503,headers:{"Cache-Control":"no-store"}});
+  const url=new URL(request.url),m=/^\\/(\\d{1,2})\\/(\\d{1,7})\\/(\\d{1,7})\\.png$/.exec(url.pathname.replace(/^\\/api\\/traffic\\/tiles\\/flow/,""));
+  if(!m)return new Response("Invalid tile coordinates.",{status:400});
+  const z=Number(m[1]),x=Number(m[2]),y=Number(m[3]),max=Math.pow(2,z);
+  if(z<3||z>18||x>=max||y>=max)return new Response("Tile coordinates out of range.",{status:400});
+  const cacheKey=new Request("https://423.news/__cache/tomtom-flow-tile/"+z+"/"+x+"/"+y),cache=caches.default,cached=await cache.match(cacheKey);if(cached)return cached;
+  try{
+    const upstream=await fetch("https://api.tomtom.com/traffic/map/4/tile/flow/relative/"+z+"/"+x+"/"+y+".png?key="+encodeURIComponent(key),{signal:AbortSignal.timeout(9000)});
+    if(!upstream.ok)return new Response("TomTom flow tile returned HTTP "+upstream.status+".",{status:upstream.status===403?502:upstream.status,headers:{"Cache-Control":"no-store"}});
+    const response=new Response(upstream.body,{status:200,headers:{"Content-Type":"image/png","Cache-Control":"public, max-age=300, s-maxage=600","X-Content-Type-Options":"nosniff"}});
+    await cache.put(cacheKey,response.clone());return response;
+  }catch(_){return new Response("TomTom flow tile unavailable.",{status:502,headers:{"Cache-Control":"no-store"}});}
+}
+
 function injectSiteLayout(response, url) {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   // Apply the shared responsive layout to every HTML page on the main 423.news origin.
@@ -732,6 +768,12 @@ export default {
 
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/weather") {
       return handleTrafficWeatherAlerts(request);
+    }
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/flow") {
+      return handleTomTomFlowSegment(request, env);
+    }
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname.indexOf("/api/traffic/tiles/flow/") === 0) {
+      return handleTomTomFlowTile(request, env);
     }
 
     // /report and /report.html serve the same report template. Consolidate the
