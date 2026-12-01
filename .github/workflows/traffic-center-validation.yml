@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - traffic-intelligence-model-2027
+      - traffic-flow-integration-2027
     paths:
       - "traffic.html"
       - "traffic-dashboard.js"
@@ -43,3 +44,7 @@ jobs:
           grep -q 'api/traffic/weather' traffic-dashboard.js
           grep -q 'api.weather.gov/alerts/active?area=TN' _worker.js
           grep -q 'TomTom.incidents' traffic-dashboard.js
+          grep -q 'api/traffic/flow' traffic-dashboard.js
+          grep -q 'api/traffic/tiles/flow/' traffic-dashboard.js
+          grep -q 'TOMTOM_API_KEY' _worker.js
+          grep -q 'id="traffic-flow-toggle"' traffic.html

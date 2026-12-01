@@ -42,6 +42,10 @@
 .traffic-chip[aria-pressed=true]{background:#064d72;border-color:#11bce8;color:white}
 .traffic-map-wrap{background:#081827;border:1px solid #21405a;border-radius:18px;padding:10px}
 #traffic-map{height:clamp(300px,52vw,490px);width:100%;border-radius:12px;background:#0c1b2b;z-index:1}
+.traffic-flow-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 3px 2px}
+.traffic-flow-controls button{background:#075985;border:1px solid #0ea5e9;border-radius:999px;color:#fff;padding:10px 15px;font:inherit;font-weight:700;cursor:pointer}
+.traffic-flow-controls button[aria-pressed=true]{background:#166534;border-color:#22c55e}
+.traffic-flow-controls .traffic-muted{font-size:.8rem;line-height:1.4}
 .traffic-map-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 4px 2px;color:#9eb1c3;font-size:.78rem}
 .traffic-legend{display:flex;gap:14px;flex-wrap:wrap}
 .traffic-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
@@ -105,6 +109,14 @@
 .traffic-alert a{display:inline-block;margin-top:8px;color:#82d7ff;font-weight:800;font-size:.82rem}
 @media(max-width:650px){.traffic-alerts{grid-template-columns:1fr}}
 
+
+.traffic-cad-item{min-width:0;border:1px solid #29465e;border-left:4px solid #54c7ef;border-radius:14px;background:linear-gradient(145deg,#102a40,#091827);padding:13px}
+.traffic-cad-item h3{font-size:.96rem;line-height:1.35;margin:0 0 6px}
+.traffic-cad-item p{font-size:.82rem;color:#b6c8d8;line-height:1.45;margin:4px 0}
+.traffic-cad-meta{font-size:.72rem;color:#8fa8bd;margin-top:8px}
+.traffic-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:650px){.traffic-cad-item{padding:12px}}
+
 </style>
 <script src="translate.js" defer></script>
 </head>
@@ -116,13 +128,27 @@
 <div class="traffic-status" role="status" aria-live="polite"><span id="traffic-dot" class="traffic-dot"></span><strong id="traffic-status-title">Connecting to TomTom…</strong><span id="traffic-updated" class="traffic-muted">Checking snapshot timestamp</span></div>
 <section class="traffic-stats" aria-label="Traffic incident totals"><div class="traffic-stat"><b id="stat-total">—</b><span>Mapped incidents</span></div><div class="traffic-stat"><b id="stat-accidents">—</b><span>Accidents</span></div><div class="traffic-stat"><b id="stat-congestion">—</b><span>Congestion / jams</span></div><div class="traffic-stat"><b id="stat-closures">—</b><span>Closures / works</span></div></section>
 <section class="traffic-section"><div class="traffic-section-head"><h2>Choose your area</h2><span class="traffic-muted">Swipe to see all hubs</span></div><div id="traffic-hubs" class="traffic-hubs" aria-label="Traffic area filter"></div></section>
-<section class="traffic-section"><div class="traffic-section-head"><h2>Regional traffic map</h2><span id="traffic-map-label" class="traffic-muted">All coverage hubs</span></div><div class="traffic-map-wrap"><div id="traffic-map" role="img" aria-label="Map of TomTom traffic incidents across the 423 region"></div><div class="traffic-map-foot"><div class="traffic-legend"><span><i style="background:#f05252"></i>Accident / closure</span><span><i style="background:#f5c542"></i>Congestion</span><span><i style="background:#a78bfa"></i>Road works</span><span><i style="background:#24c982"></i>Other report</span></div><span>TomTom incident locations · OpenStreetMap</span></div></div></section>
+<section class="traffic-section"><div class="traffic-section-head"><h2>Regional traffic map</h2><span id="traffic-map-label" class="traffic-muted">All coverage hubs</span></div><div class="traffic-map-wrap"><div id="traffic-map" role="img" aria-label="Map of TomTom traffic incidents across the 423 region"></div>
+<div class="traffic-flow-controls"><button type="button" id="traffic-flow-toggle" class="traffic-refresh" aria-pressed="false">Show live road speeds</button><span id="traffic-flow-status" class="traffic-muted" role="status" aria-live="polite">Live speed overlay is off. Tap the map for a road-speed reading when configured.</span></div><div class="traffic-map-foot"><div class="traffic-legend"><span><i style="background:#f05252"></i>Accident / closure</span><span><i style="background:#f5c542"></i>Congestion</span><span><i style="background:#a78bfa"></i>Road works</span><span><i style="background:#24c982"></i>Other report</span></div><span>TomTom incident locations · OpenStreetMap</span></div></div></section>
 
 
 <section class="traffic-section" aria-labelledby="traffic-weather-title">
  <div class="traffic-section-head"><h2 id="traffic-weather-title">Weather alerts affecting travel</h2><span class="traffic-muted">National Weather Service · 10-county coverage</span></div>
  <div id="traffic-weather-status" class="traffic-note" role="status" aria-live="polite">Checking official weather alerts…</div>
  <div id="traffic-weather-feed" class="traffic-alerts" style="margin-top:10px"></div>
+
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-cad-title">
+ <div class="traffic-section-head"><h2 id="traffic-cad-title">Active public-safety dispatch</h2><span class="traffic-muted">Hamilton County · Read-only CAD snapshot</span></div>
+ <div id="traffic-cad-status" class="traffic-note" role="status" aria-live="polite">Checking the public Hamilton County CAD source…</div>
+ <div id="traffic-cad-feed" class="traffic-alerts" style="margin-top:10px"></div>
+ <p class="traffic-muted">This is a limited public dispatch snapshot, not a complete 911 feed. No caller details, street addresses, medical narratives, or incident identifiers are displayed.</p>
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-report-title">
+ <div class="traffic-section-head"><h2 id="traffic-report-title">See something on the road?</h2><span class="traffic-muted">Help Claudia investigate</span></div>
+ <div class="traffic-note"><strong>Report a crash, hazard, debris, disabled vehicle, or unexpected closure.</strong><p>Submit a community report with the road or nearest intersection, direction of travel, approximate time, and what you observed. Do not include injured people's names, plates, or private information. Reports are leads, not verified incidents.</p><div class="traffic-actions"><a class="primary" href="/index.html#/community">Submit a traffic report ↗</a><a href="/live-wire.html">Open Claudia's Live Wire ↗</a></div></div>
 </section>
 
 <section class="traffic-section" aria-labelledby="traffic-tools-title">

@@ -97,6 +97,50 @@ def youtube_fetch():
  unique={}
  for row in rows:unique.setdefault(row["fingerprint"],row)
  return list(unique.values())
+
+X_TRAFFIC_QUERIES=(
+    '(Chattanooga OR "Cleveland TN" OR "Bradley County" OR "Polk County TN" OR "Athens TN") (crash OR wreck OR rollover OR collision OR closure OR traffic OR road hazard) -is:retweet',
+    '("I-75" OR "I-24" OR "US-27" OR "US-64" OR "US-411" OR "TN-60" OR "TN-68") (Tennessee OR Chattanooga OR Cleveland) (crash OR closure OR traffic OR wreck) -is:retweet',
+)
+def parse_x(payload):
+    rows=[]
+    for post in payload.get("data",[]) if isinstance(payload,dict) else []:
+        post_id=str(post.get("id") or "").strip()
+        text=(post.get("text") or "").strip()
+        if not post_id or not text or not relevant(text,"","Tennessee"):continue
+        published=post.get("created_at")
+        label=category(text)
+        url="https://x.com/i/web/status/"+post_id
+        rows.append({"title":text[:300],"url":url,
+            "summary":"[LEAD CLASSIFICATION: "+label+"; NOT VERIFIED; SOCIAL POST] "+text[:1400],
+            "published":published,"source_name":"X public post","source_url":"https://x.com/",
+            "source_type":"social","fingerprint":fingerprint(url)})
+    unique={}
+    for row in rows:unique.setdefault(row["fingerprint"],row)
+    return list(unique.values())
+def x_fetch():
+    token=os.environ.get("X_BEARER_TOKEN","").strip()
+    if not token:
+        print("X discovery skipped: X_BEARER_TOKEN secret missing.")
+        return []
+    rows=[]
+    for query in X_TRAFFIC_QUERIES:
+        params=urllib.parse.urlencode({"query":query,"max_results":50,
+            "tweet.fields":"created_at,lang,public_metrics",
+            "sort_order":"recency"})
+        url="https://api.x.com/2/tweets/search/recent?"+params
+        try:
+            _,payload=request(url,{"Authorization":"Bearer "+token,"Accept":"application/json","User-Agent":UA})
+            rows.extend(parse_x(payload))
+        except urllib.error.HTTPError as exc:
+            detail=exc.read().decode("utf-8","replace")[:300]
+            print(f"X recent search skipped: HTTP {exc.code} {detail}")
+        except Exception as exc:
+            print("X recent search skipped:",type(exc).__name__)
+        time.sleep(0.25)
+    unique={}
+    for row in rows:unique.setdefault(row["fingerprint"],row)
+    return list(unique.values())
 def community_ingest_path():
  return "rest/v1/claudia_story_leads?on_conflict=fingerprint"
 

@@ -189,6 +189,48 @@
       "edition": "nashville",
       "url": "https://news.google.com/rss/search?q=site%3Ahoodline.com%2Fnews%2Fnashville+Nashville+%28crime+OR+food+OR+arts+OR+politics+OR+transportation+OR+community+OR+weather+OR+business%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "TDOT Tennessee 511 official traffic and road conditions",
+      "type": "web",
+      "url": "https://www.tn.gov/tdot/traffic-511.html",
+      "enabled": true
+    },
+    {
+      "name": "TDOT SmartWay official cameras and traffic incidents",
+      "type": "web",
+      "url": "https://smartway.tn.gov/",
+      "enabled": true
+    },
+    {
+      "name": "Hamilton County 911 official active incidents",
+      "type": "web",
+      "url": "https://www.hamiltontn911.gov/active-incidents.php",
+      "enabled": true
+    },
+    {
+      "name": "Tennessee Highway Patrol public traffic and crash updates",
+      "type": "web",
+      "url": "https://www.tn.gov/safety/tnhp.html",
+      "enabled": true
+    },
+    {
+      "name": "Google News regional traffic crash road closure search",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=%28Chattanooga+OR+Cleveland+Tennessee+OR+Bradley+County+OR+Polk+County+OR+Athens+Tennessee+OR+Hamilton+County%29+%28crash+OR+rollover+OR+collision+OR+wreck+OR+traffic+jam+OR+road+closure+OR+lane+closed+OR+disabled+vehicle+OR+road+hazard%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
+    },
+    {
+      "name": "Google News regional highway and interstate incidents",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=%28I-75+OR+I-24+OR+I-59+OR+US-11+OR+US-64+OR+US-27+OR+US-411+OR+US-321+OR+TN-60+OR+TN-68%29+%28Tennessee+OR+Chattanooga+OR+Cleveland+OR+Athens%29+%28crash+OR+closure+OR+traffic+OR+construction%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
+    },
+    {
+      "name": "Google News East Tennessee weather road hazards",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=%28Chattanooga+OR+Cleveland+Tennessee+OR+Bradley+County+OR+Polk+County+OR+Athens+Tennessee%29+%28flooded+road+OR+ice+OR+snow+OR+fog+OR+washout+OR+fallen+tree+OR+road+hazard%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }

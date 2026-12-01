@@ -32,6 +32,31 @@ function typeLabel(x){var k=kind(x);return k==='accident'?T.accident:k==='closed
 function color(x){var k=kind(x);return k==='accident'||k==='closed'?'#f05252':k==='congestion'?'#f5c542':k==='works'?'#a78bfa':'#24c982'}
 function selected(){return state.items.filter(function(x){return (state.hub==='all'||x.hub===state.hub)&&(state.filter==='all'||kind(x)===state.filter)&&(state.search===''||[x.type,x.text,x.road,x.from,x.to,x.hub].join(' ').toLowerCase().indexOf(state.search)>=0)}).sort(function(a,b){return (b.severe?1:0)-(a.severe?1:0)})}
 function initMap(){if(!window.L)return;state.map=L.map('traffic-map',{scrollWheelZoom:false}).setView([35.75,-84.35],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(state.map);state.layer=L.layerGroup().addTo(state.map)}
+
+var flowLayer=null,flowEnabled=false;
+function initTrafficFlow(){
+ var toggle=$('traffic-flow-toggle'),statusNode=$('traffic-flow-status');
+ if(!toggle||!state.map)return;
+ flowLayer=L.tileLayer('/api/traffic/tiles/flow/{z}/{x}/{y}.png',{tileSize:256,opacity:.78,attribution:'Traffic flow © TomTom',maxZoom:18});
+ toggle.addEventListener('click',function(){
+  if(!flowEnabled){
+   statusNode.textContent='Checking TomTom Flow access…';
+   fetch('/api/traffic/flow?lat=35.1595&lon=-84.8766',{headers:{Accept:'application/json'},cache:'no-store'})
+   .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'TomTom flow unavailable');return d})})
+   .then(function(){flowLayer.addTo(state.map);flowEnabled=true;toggle.setAttribute('aria-pressed','true');toggle.textContent='Hide live road speeds';statusNode.textContent='Live TomTom road-speed overlay enabled. Tap a road for speed and free-flow comparison.'})
+   .catch(function(e){statusNode.textContent=e.message||'Live road speeds are not configured yet.'});
+  }else{state.map.removeLayer(flowLayer);flowEnabled=false;toggle.setAttribute('aria-pressed','false');toggle.textContent='Show live road speeds';statusNode.textContent='Live speed overlay is off.'}
+ });
+ state.map.on('click',function(event){
+  fetch('/api/traffic/flow?lat='+encodeURIComponent(event.latlng.lat)+'&lon='+encodeURIComponent(event.latlng.lng),{headers:{Accept:'application/json'}})
+  .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Road speed unavailable');return d})})
+  .then(function(d){
+   var diff=Math.max(0,Math.round((1-d.current_speed_mph/Math.max(1,d.free_flow_speed_mph))*100));
+   var html='<strong>TomTom road speed</strong><br>Current: '+Math.round(d.current_speed_mph)+' mph<br>Free-flow: '+Math.round(d.free_flow_speed_mph)+' mph<br>Speed reduction: '+diff+'%<br>Confidence: '+Math.round(d.confidence*100)+'%'+(d.road_closure?'<br><strong>Road closure reported</strong>':'')+'<br><small>Retrieved '+new Date(d.retrieved_at).toLocaleTimeString()+'</small>';
+   L.popup().setLatLng(event.latlng).setContent(html).openOn(state.map);
+  }).catch(function(e){if(flowEnabled)L.popup().setLatLng(event.latlng).setContent('<strong>Road speed unavailable</strong><br>'+esc(e.message)).openOn(state.map);});
+ });
+}
 function renderHubs(){var html=[{name:T.all,key:'all'}].concat(hubs.map(function(h){return {name:h.name,key:h.name}})).map(function(h){return '<button type="button" class="traffic-chip" data-hub="'+esc(h.key)+'" aria-pressed="'+(state.hub===h.key)+'">'+esc(h.name)+'</button>'}).join('');$('traffic-hubs').innerHTML=html;Array.prototype.forEach.call($('traffic-hubs').querySelectorAll('button'),function(b){b.onclick=function(){state.hub=this.getAttribute('data-hub');render()}})}
 function renderFilters(){ $('traffic-filters').innerHTML=T.filters.map(function(f){return '<button type="button" class="traffic-chip" data-filter="'+f[0]+'" aria-pressed="'+(state.filter===f[0])+'">'+f[1]+'</button>'}).join('');Array.prototype.forEach.call($('traffic-filters').querySelectorAll('button'),function(b){b.onclick=function(){state.filter=this.getAttribute('data-filter');render()}})}
 function render(){
@@ -62,6 +87,21 @@ function load(){
  }).catch(function(e){state.error=e&&e.message||'TomTom request failed';state.items=[]}).then(function(){state.loading=false;$('traffic-refresh').disabled=false;$('traffic-refresh').textContent=T.refresh;status();render()});
 }
 
+
+function loadHamiltonCad(){
+ var statusNode=$('traffic-cad-status'),feedNode=$('traffic-cad-feed');
+ if(!statusNode||!feedNode)return;
+ fetch('/api/hamilton-cad',{cache:'no-store',headers:{Accept:'application/json'}})
+ .then(function(r){return r.json().then(function(d){if(!r.ok||!d.source_available)throw new Error(d.message||'Public CAD source unavailable');return d})})
+ .then(function(data){
+  var rows=Array.isArray(data.incidents)?data.incidents:[];
+  statusNode.textContent=rows.length+' active public CAD record(s) returned. Retrieved '+new Date(data.fetched_at).toLocaleString(es?'es-US':'en-US')+'. This source is limited and may omit incident types.';
+  feedNode.innerHTML=rows.length?rows.slice(0,12).map(function(x){
+   return '<article class="traffic-cad-item"><div class="traffic-card-top"><span class="traffic-tag">'+esc(x.type||'Dispatch')+'</span><span class="traffic-muted">'+esc(x.status||'Status unavailable')+'</span></div><h3>'+esc(x.event||'Public-safety incident')+'</h3><p>'+esc(x.agency||'Agency not listed')+' · '+esc(x.area||'Area not listed')+'</p><div class="traffic-cad-meta">'+esc(x.created||'Time not supplied')+' · Public CAD</div></article>';
+  }).join(''):'<div class="traffic-empty">No public CAD records were returned in this snapshot. This does not mean emergency services are inactive or roads are clear.</div>';
+ })
+ .catch(function(e){statusNode.textContent='Hamilton County public CAD is unavailable: '+(e.message||'source error');feedNode.innerHTML='';});
+}
 function loadWeatherAlerts(){
  var statusNode=$('traffic-weather-status'),feedNode=$('traffic-weather-feed');
  if(!statusNode||!feedNode)return;
@@ -85,5 +125,5 @@ function loadWeatherAlerts(){
 
 var search=document.createElement('input');search.type='search';search.id='traffic-search';search.placeholder=es?'Buscar carretera, zona o incidente…':'Search road, area or incident…';search.setAttribute('aria-label',search.placeholder);search.style.cssText='margin:0 0 10px;background:#081827;border:1px solid #29465e;border-radius:12px;padding:12px 14px;color:#fff;width:100%;font:inherit';$('traffic-filters').parentNode.insertBefore(search,$('traffic-filters'));search.addEventListener('input',function(){state.search=this.value.trim().toLowerCase();render()});
 $('traffic-refresh').addEventListener('click',load);
-initMap();render();load();loadWeatherAlerts();
+initMap();initTrafficFlow();render();load();loadWeatherAlerts();loadHamiltonCad();
 })();
