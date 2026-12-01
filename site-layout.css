@@ -244,3 +244,181 @@ html.scanner-embed .cg-item .cg-row-main, body.cg-page .cg-item .cg-row-main {
     flex-basis:82vw!important; width:82vw!important; max-width:340px!important;
   }
 }
+
+
+/* FLOW REFINEMENT — consistent reading order, clear section rhythm and usable swipe cues. */
+:root {
+  --site-section-space: clamp(24px, 4vw, 42px);
+  --site-content-gutter: clamp(14px, 2.5vw, 32px);
+}
+main { padding-top: clamp(18px, 3vw, 34px) !important; }
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--site-section-space);
+  min-width: 0;
+}
+#app > * { min-width: 0; }
+#app > section, #app > .panel, #app > .banner {
+  width: 100%;
+  max-width: 100%;
+  margin-block: 0 !important;
+}
+.sech, .wireh, .chead, .hl-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px !important;
+}
+.sech h2, .wireh h2, .chead h2, .hl-h h2 {
+  min-width: 0;
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+.sech a, .wireh a, .chead a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.grid, .g4, .g3, .ugcs, .news-grid, .cards, .story-grid, .post-grid,
+.feed-grid, .latest-grid, .event-grid, .sports-grid, .alerts-grid,
+.story-feed, .news-feed, .event-feed, .sports-feed, .community-feed,
+.alerts-feed, .article-feed, .results-feed, .cards-row, .stories-row,
+.site-feed, .scroll-feed, .horizontal-scroll, .horizontal-rail, .card-rail,
+.story-rail, .carousel-track, .feed-list, .news-list, .story-list,
+.post-list, .event-list, .sports-list, .alert-list, .community-list,
+.latest-list, .section-cards, .content-cards, .rail {
+  scroll-padding-inline: 12px;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  overscroll-behavior-inline: contain;
+}
+.grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+.story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+.event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+.news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+.alerts-feed > *, .article-feed > *, .results-feed > *,
+.site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+.card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+.news-list > *, .story-list > *, .post-list > *, .event-list > *,
+.sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+.section-cards > *, .content-cards > *, .rail > * {
+  scroll-snap-stop: normal;
+}
+.grid > .card, .g4 > .tile, .g3 > .tile, .news-grid > .ncard,
+.cards > .ecard, .ugcs > .ugc {
+  background: var(--panel, #081522);
+  border: 1px solid var(--line, #24384a);
+  border-radius: var(--site-card-radius);
+  box-shadow: 0 8px 22px rgba(0,0,0,.16);
+}
+.grid > .card > img, .g4 > .tile > img, .g3 > .tile > img,
+.news-grid > .ncard > img, .cards > .ecard > img, .ugcs > .ugc > img {
+  aspect-ratio: 16 / 9;
+  height: auto !important;
+  max-height: 205px;
+  object-fit: cover;
+}
+.card h2, .card h3, .tile h2, .tile h3, .ncard h2, .ncard h3 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.card p, .tile p, .ncard p { line-height: 1.45; }
+.article {
+  width: min(100%, 780px);
+  padding-inline: clamp(0px, 2vw, 12px);
+}
+.article .body { line-height: 1.78; }
+#homeLive {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 18px !important;
+  margin-bottom: 0 !important;
+}
+#homeLive > * { min-width: 0; width: 100%; }
+header .wrap { min-width: 0; }
+#nav {
+  padding: 0 2px 4px;
+  scroll-padding-inline: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(91,151,216,.45) transparent;
+}
+#nav a { min-height: 40px; display: inline-flex; align-items: center; }
+#bnav { padding-top: 7px; }
+#bnav a, #bnav button { min-height: 48px; cursor: pointer; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible {
+  outline: 2px solid #62b7ff;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  :root { --site-section-space: 26px; }
+  header .bar {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "brand actions" "search search";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 9px 0 7px;
+  }
+  header .logo { grid-area: brand; min-width: 0; }
+  header .acts {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+  }
+  header .acts .btn {
+    padding: 7px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  header .acts #getAppTop { display: none; }
+  header .srch {
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  header .srch input { margin: 0; min-height: 42px; }
+  #nav { gap: 16px; padding-block: 2px 6px; }
+  main { padding-bottom: 34px !important; }
+  #app { gap: var(--site-section-space); }
+  .panel.pad { padding: 14px; }
+  .sech h2, .wireh h2, .chead h2 { font-size: 19px; }
+  .grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+  .story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+  .event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+  .news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+  .alerts-feed > *, .article-feed > *, .results-feed > *,
+  .site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+  .card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+  .news-list > *, .story-list > *, .post-list > *, .event-list > *,
+  .sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+  .section-cards > *, .content-cards > *, .rail > * {
+    flex-basis: 82vw !important;
+    width: 82vw !important;
+    max-width: 340px !important;
+  }
+}
+@media (min-width: 721px) {
+  #app { gap: clamp(28px, 3vw, 42px); }
+  .grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+  .story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+  .event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+  .news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+  .alerts-feed > *, .article-feed > *, .results-feed > *,
+  .site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+  .card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+  .news-list > *, .story-list > *, .post-list > *, .event-list > *,
+  .sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+  .section-cards > *, .content-cards > *, .rail > * {
+    flex-basis: clamp(280px, 31vw, 370px) !important;
+    width: clamp(280px, 31vw, 370px) !important;
+  }
+}
