@@ -184,3 +184,63 @@ img, video, iframe, canvas, svg { max-width: 100%; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+
+/* Final cascade: named page rails and Claudia embed specificity. */
+.site-feed, .scroll-feed, .horizontal-scroll, .horizontal-rail, .card-rail,
+.story-rail, .carousel-track, .feed-list, .news-list, .story-list,
+.post-list, .event-list, .sports-list, .alert-list, .community-list,
+.latest-list, .section-cards, .content-cards {
+  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
+  align-items:stretch; gap:var(--site-rail-gap); width:100%; min-width:0; max-width:100%;
+  overflow-x:auto!important; overflow-y:hidden!important; overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory;
+  scrollbar-width:thin; padding:6px 2px 16px!important;
+}
+.site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+.card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+.news-list > *, .story-list > *, .post-list > *, .event-list > *,
+.sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+.section-cards > *, .content-cards > * {
+  flex:0 0 var(--site-card-width)!important; width:var(--site-card-width)!important;
+  max-width:84vw!important; min-width:0!important; scroll-snap-align:start;
+}
+html.scanner-embed .cg-dash, body.cg-page .cg-dash {
+  display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto!important;
+  grid-template-areas:"feed" "map" "side" "latest"!important;
+  gap:16px!important; align-items:stretch!important; width:100%!important;
+}
+html.scanner-embed .cg-feed, body.cg-page .cg-feed,
+html.scanner-embed .cg-map, body.cg-page .cg-map,
+html.scanner-embed .cg-side, body.cg-page .cg-side {
+  grid-area:auto!important; width:100%!important; min-width:0!important;
+}
+html.scanner-embed .cg-list, body.cg-page .cg-list {
+  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
+  align-items:stretch!important; width:100%!important; max-height:none!important;
+  min-height:0!important; overflow-x:auto!important; overflow-y:hidden!important;
+  scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+}
+html.scanner-embed .cg-list > .cg-item, body.cg-page .cg-list > .cg-item {
+  display:flex!important; flex:0 0 min(82vw,350px)!important;
+  flex-direction:column!important; width:min(82vw,350px)!important;
+  max-width:84vw!important; min-width:0!important; min-height:320px!important;
+  height:auto!important; scroll-snap-align:start;
+}
+html.scanner-embed .cg-item .cg-row, body.cg-page .cg-item .cg-row {
+  display:flex!important; flex-direction:column!important; align-items:stretch!important;
+  width:100%!important; min-width:0!important;
+}
+html.scanner-embed .cg-item .cg-row-main, body.cg-page .cg-item .cg-row-main {
+  display:flex!important; flex-direction:column!important; width:100%!important; min-width:0!important;
+}
+@media(max-width:720px) {
+  .site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+  .card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+  .news-list > *, .story-list > *, .post-list > *, .event-list > *,
+  .sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+  .section-cards > *, .content-cards > * {
+    flex-basis:82vw!important; width:82vw!important; max-width:340px!important;
+  }
+}
