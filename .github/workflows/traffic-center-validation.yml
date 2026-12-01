@@ -1,0 +1,45 @@
+name: Traffic Center Validation
+
+on:
+  push:
+    branches:
+      - traffic-intelligence-model-2027
+    paths:
+      - "traffic.html"
+      - "traffic-dashboard.js"
+      - "tomtom.js"
+      - "_worker.js"
+      - ".github/workflows/traffic-center-validation.yml"
+  pull_request:
+    paths:
+      - "traffic.html"
+      - "traffic-dashboard.js"
+      - "tomtom.js"
+      - "_worker.js"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check tomtom.js
+          node --check traffic-dashboard.js
+      - name: Check Cloudflare Worker module syntax
+        run: node --input-type=module --check < _worker.js
+      - name: Check traffic page integration points
+        run: |
+          grep -q 'id="traffic-weather-status"' traffic.html
+          grep -q 'id="traffic-weather-feed"' traffic.html
+          grep -q 'api/traffic/weather' traffic-dashboard.js
+          grep -q 'api.weather.gov/alerts/active?area=TN' _worker.js
+          grep -q 'TomTom.incidents' traffic-dashboard.js
