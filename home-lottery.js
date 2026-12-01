@@ -21,7 +21,7 @@ function extract(game,lines){
  }
  var block=lines.slice(start,end),dateIndex=-1,date='';
  for(var k=0;k<block.length;k++){
-  var m=block[k].match(/(?:Start Date|Draw Date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+  var m=block[k].match(/(?:Start Date|Draw Date|Last Draw)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
   if(m){dateIndex=k;date=m[1];break;}
  }
  if(dateIndex<0)return null;
