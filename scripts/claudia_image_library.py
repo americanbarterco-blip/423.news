@@ -5,7 +5,7 @@ The public image files are hosted in Supabase Storage bucket
 claudia-editorial-library. Original source imagery must take precedence.
 """
 from __future__ import annotations
-import hashlib, json, re
+import hashlib, json, re, urllib.parse
 from pathlib import Path
 
 LIBRARY_PATH = Path(__file__).resolve().parents[1] / "claudia-green-editorial-image-library.html"
@@ -62,7 +62,12 @@ def category_for(lead, classification):
     return "community"
 
 def select_library_image(lead, classification, supabase_url=None):
-    """Return an embedded data URI from the generated single-file image library."""
+    """Return a public Storage URL for a verified category-matched library image.
+
+    The workflow installs the original files into the public
+    claudia-editorial-library bucket before publishing. Use a compact URL in
+    news_posts.image_url rather than storing a large Base64 blob in Postgres.
+    """
     category = category_for(lead, classification)
     choices = CATALOG.get(category) or CATALOG["community"]
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
@@ -78,11 +83,18 @@ def select_library_image(lead, classification, supabase_url=None):
             return None
         records = json.loads(match.group(1))
         selected = next((item for item in records if item.get("category") == category and item.get("filename") == filename), None)
-        if selected and str(selected.get("data", "")).startswith("data:image/jpeg;base64,"):
-            return selected["data"]
-        alternatives = [item for item in records if item.get("category") == category]
-        if alternatives:
-            return alternatives[index % len(alternatives)]["data"]
+        if selected is None:
+            alternatives = [item for item in records if item.get("category") == category]
+            if alternatives:
+                selected = alternatives[index % len(alternatives)]
+        if not selected or not str(selected.get("data", "")).startswith("data:image/jpeg;base64,"):
+            return None
+        # The storage installer preserves category/filename folders from the ZIP.
+        if supabase_url:
+            path = "/".join(urllib.parse.quote(part, safe="") for part in (category, str(selected.get("filename") or filename)))
+            return supabase_url.rstrip("/") + "/storage/v1/object/public/claudia-editorial-library/" + path
+        # Retain a local/test fallback when no Supabase project URL is supplied.
+        return selected["data"]
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
         print("Could not read embedded Claudia image library: " + str(exc)[:180])
     return None
