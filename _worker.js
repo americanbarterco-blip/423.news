@@ -615,16 +615,21 @@ async function handleTrafficWeatherAlerts(request) {
       const rank = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
       return (rank[a.severity] ?? 4) - (rank[b.severity] ?? 4);
     });
-    return jsonResponse({
+    return new Response(JSON.stringify({
       ok: true,
       source: "National Weather Service",
       retrieved_at: new Date().toISOString(),
       coverage_counties: counties,
       count: alerts.length,
       alerts
-    }, 200, {
-      "Cache-Control": "public, max-age=180, s-maxage=300",
-      "X-Traffic-Weather-Source": "api.weather.gov"
+    }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=180, s-maxage=300",
+        "X-Content-Type-Options": "nosniff",
+        "X-Traffic-Weather-Source": "api.weather.gov"
+      }
     });
   } catch (error) {
     return jsonResponse({
