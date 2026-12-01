@@ -650,7 +650,7 @@ async function handleTomTomFlowSegment(request, env) {
   const point=lat.toFixed(3)+","+lon.toFixed(3),cacheKey=new Request("https://423.news/__cache/tomtom-flow/"+encodeURIComponent(point)),cache=caches.default;
   const cached=await cache.match(cacheKey);if(cached)return cached;
   const upstreamUrl=new URL("https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json");
-  upstreamUrl.searchParams.set("point",point);upstreamUrl.searchParams.set("unit","MPH");upstreamUrl.searchParams.set("openLr","false");upstreamUrl.searchParams.set("key",key);
+  upstreamUrl.searchParams.set("point",point);upstreamUrl.searchParams.set("unit","mph");upstreamUrl.searchParams.set("openLr","false");upstreamUrl.searchParams.set("key",key);
   try{
     const upstream=await fetch(upstreamUrl.toString(),{signal:AbortSignal.timeout(8000)});
     if(!upstream.ok)return jsonResponse({ok:false,upstream_status:upstream.status,error:upstream.status===403?"TomTom rejected the configured key (HTTP 403). Check Traffic API permissions.":"TomTom Flow Segment Data returned HTTP "+upstream.status+"."},upstream.status===403?502:upstream.status);
@@ -669,7 +669,7 @@ async function handleTomTomFlowTile(request,env){
   if(z<3||z>18||x>=max||y>=max)return new Response("Tile coordinates out of range.",{status:400});
   const cacheKey=new Request("https://423.news/__cache/tomtom-flow-tile/"+z+"/"+x+"/"+y),cache=caches.default,cached=await cache.match(cacheKey);if(cached)return cached;
   try{
-    const upstream=await fetch("https://api.tomtom.com/traffic/map/4/tile/flow/relative/"+z+"/"+x+"/"+y+".png?key="+encodeURIComponent(key),{signal:AbortSignal.timeout(9000)});
+    const upstream=await fetch("https://api.tomtom.com/traffic/map/4/tile/flow/relative0/"+z+"/"+x+"/"+y+".png?key="+encodeURIComponent(key),{signal:AbortSignal.timeout(9000)});
     if(!upstream.ok)return new Response("TomTom flow tile returned HTTP "+upstream.status+".",{status:upstream.status===403?502:upstream.status,headers:{"Cache-Control":"no-store"}});
     const response=new Response(upstream.body,{status:200,headers:{"Content-Type":"image/png","Cache-Control":"public, max-age=300, s-maxage=600","X-Content-Type-Options":"nosniff"}});
     await cache.put(cacheKey,response.clone());return response;
