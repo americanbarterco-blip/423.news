@@ -2,7 +2,7 @@
 'use strict';
 var status=document.getElementById('lotteryStatus');
 var target=document.getElementById('lotteryResults');
-var source='https://tnlottery.com/winning-numbers/';
+var source='https://www.tnlottery.com/winning-numbers/';
 var games=[
  {name:'Powerball',count:6,special:5},
  {name:'Mega Millions',count:6,special:5},
