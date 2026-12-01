@@ -95,6 +95,16 @@
  .traffic-tool{flex-basis:min(285px,86vw)}
 }
 
+
+.traffic-alerts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.traffic-alert{min-width:0;border:1px solid #59472a;border-left:4px solid #f5c542;border-radius:14px;background:linear-gradient(145deg,#292313,#111a24);padding:14px}
+.traffic-alert[data-severity="Extreme"],.traffic-alert[data-severity="Severe"]{border-color:#71353a;border-left-color:#f05252;background:linear-gradient(145deg,#351b24,#111a24)}
+.traffic-alert h3{font-size:1rem;line-height:1.35;margin:0 0 7px}
+.traffic-alert p{font-size:.84rem;color:#bdcbd7;line-height:1.5;margin:7px 0}
+.traffic-alert-meta{font-size:.74rem;color:#9fb1c2}
+.traffic-alert a{display:inline-block;margin-top:8px;color:#82d7ff;font-weight:800;font-size:.82rem}
+@media(max-width:650px){.traffic-alerts{grid-template-columns:1fr}}
+
 </style>
 <script src="translate.js" defer></script>
 </head>
@@ -107,6 +117,13 @@
 <section class="traffic-stats" aria-label="Traffic incident totals"><div class="traffic-stat"><b id="stat-total">—</b><span>Mapped incidents</span></div><div class="traffic-stat"><b id="stat-accidents">—</b><span>Accidents</span></div><div class="traffic-stat"><b id="stat-congestion">—</b><span>Congestion / jams</span></div><div class="traffic-stat"><b id="stat-closures">—</b><span>Closures / works</span></div></section>
 <section class="traffic-section"><div class="traffic-section-head"><h2>Choose your area</h2><span class="traffic-muted">Swipe to see all hubs</span></div><div id="traffic-hubs" class="traffic-hubs" aria-label="Traffic area filter"></div></section>
 <section class="traffic-section"><div class="traffic-section-head"><h2>Regional traffic map</h2><span id="traffic-map-label" class="traffic-muted">All coverage hubs</span></div><div class="traffic-map-wrap"><div id="traffic-map" role="img" aria-label="Map of TomTom traffic incidents across the 423 region"></div><div class="traffic-map-foot"><div class="traffic-legend"><span><i style="background:#f05252"></i>Accident / closure</span><span><i style="background:#f5c542"></i>Congestion</span><span><i style="background:#a78bfa"></i>Road works</span><span><i style="background:#24c982"></i>Other report</span></div><span>TomTom incident locations · OpenStreetMap</span></div></div></section>
+
+
+<section class="traffic-section" aria-labelledby="traffic-weather-title">
+ <div class="traffic-section-head"><h2 id="traffic-weather-title">Weather alerts affecting travel</h2><span class="traffic-muted">National Weather Service · 10-county coverage</span></div>
+ <div id="traffic-weather-status" class="traffic-note" role="status" aria-live="polite">Checking official weather alerts…</div>
+ <div id="traffic-weather-feed" class="traffic-alerts" style="margin-top:10px"></div>
+</section>
 
 <section class="traffic-section" aria-labelledby="traffic-tools-title">
  <div class="traffic-section-head"><h2 id="traffic-tools-title">Official road information</h2><span class="traffic-muted">Open verified agency sources</span></div>
