@@ -422,3 +422,171 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     width: clamp(280px, 31vw, 370px) !important;
   }
 }
+
+
+/* Site-wide flow correction: all page sections stack; every content feed is a swipe rail. */
+#app {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:clamp(22px,3vw,34px)!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#app > * { width:100%; min-width:0; max-width:100%; }
+main > .wrap { width:100%; max-width:1440px; }
+.hero, .lower, .cols, .cond-grid, .dashboard-grid, .page-columns, .content-columns {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:none!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  gap:16px!important;
+}
+.hero > .lead { width:100%!important; min-width:0!important; }
+.hero > .rail {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  gap:12px!important;
+  padding:4px 2px 14px!important;
+  scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;
+}
+.hero > .rail > .mini {
+  display:flex!important;
+  flex:0 0 clamp(270px,31vw,350px)!important;
+  flex-direction:row!important;
+  width:clamp(270px,31vw,350px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  scroll-snap-align:start;
+}
+/* Scores and live coverage were still CSS grids; make them match the other feeds. */
+.games, .hl-list {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  max-height:none!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x mandatory;
+  scrollbar-width:thin;
+  padding:8px 2px 14px!important;
+}
+.games > .game {
+  flex:0 0 clamp(270px,31vw,340px)!important;
+  width:clamp(270px,31vw,340px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  scroll-snap-align:start;
+}
+.hl-list > .hl-row {
+  display:flex!important;
+  flex:0 0 clamp(270px,31vw,340px)!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  width:clamp(270px,31vw,340px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  min-height:110px;
+  padding:12px!important;
+  border:1px solid var(--line,#24384a)!important;
+  border-radius:13px!important;
+  background:var(--s2,#0c1b2b)!important;
+  scroll-snap-align:start;
+}
+.site-mini-feed {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:4px 2px 14px!important;
+  scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+.site-mini-feed > .mini {
+  display:flex!important;
+  flex:0 0 clamp(260px,30vw,330px)!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:clamp(260px,30vw,330px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  padding:10px!important;
+  border:1px solid var(--line,#24384a)!important;
+  border-radius:14px!important;
+  background:var(--panel,#081522)!important;
+  scroll-snap-align:start;
+}
+.site-mini-feed > .mini > img,
+.site-mini-feed > .mini > .ph,
+.site-mini-feed > .mini > .cg-library-figure {
+  display:block!important;
+  width:100%!important;
+  height:150px!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  border-radius:9px!important;
+  overflow:hidden;
+}
+.site-mini-feed > .mini > .cg-library-figure img {
+  display:block;width:100%;height:100%;object-fit:cover;
+}
+.site-mini-feed > .mini > div { min-width:0; }
+.site-mini-feed > .mini h3 { line-height:1.25; }
+.grid, .g4, .g3, .ugcs, .quick, .fx-cards, .cg-list, .cg-cardl,
+.site-feed, .scroll-feed, .horizontal-scroll, .horizontal-rail, .card-rail,
+.story-rail, .carousel-track, .feed-list, .news-list, .story-list,
+.post-list, .event-list, .sports-list, .alert-list, .community-list,
+.latest-list, .section-cards, .content-cards {
+  scroll-behavior:smooth;
+  overscroll-behavior-inline:contain;
+  scroll-padding-inline:12px;
+}
+.grid > .card, .g4 > .tile, .g3 > .tile, .ugcs > .ugc,
+.site-feed > .card, .site-feed > .tile, .site-feed > .mini {
+  scroll-snap-align:start;
+}
+.grid > .card > .cg-library-figure,
+.g4 > .tile > .cg-library-figure,
+.g3 > .tile > .cg-library-figure,
+.ugcs > .ugc > .cg-library-figure {
+  display:block;width:100%;height:170px;overflow:hidden;margin:0;
+}
+.grid > .card > .cg-library-figure img,
+.g4 > .tile > .cg-library-figure img,
+.g3 > .tile > .cg-library-figure img,
+.ugcs > .ugc > .cg-library-figure img {
+  display:block;width:100%;height:100%;object-fit:cover;
+}
+@media(max-width:720px) {
+  #app { gap:24px!important; }
+  .hero > .rail > .mini,
+  .games > .game,
+  .hl-list > .hl-row,
+  .site-mini-feed > .mini {
+    flex-basis:82vw!important;
+    width:82vw!important;
+    max-width:340px!important;
+  }
+  .hero > .lead { min-height:320px!important; }
+  .site-mini-feed > .mini > img,
+  .site-mini-feed > .mini > .ph,
+  .site-mini-feed > .mini > .cg-library-figure { height:145px!important; }
+}
