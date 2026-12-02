@@ -27,6 +27,7 @@ alter table public.news_perks
 alter table public.news_perk_merchants add column if not exists city text;
 alter table public.news_perk_merchants add column if not exists address text;
 alter table public.news_perk_merchants add column if not exists category text;
+alter table public.news_perks add column if not exists redemptions_count integer not null default 0;
 
 create index if not exists news_perks_merchant_idx
   on public.news_perks(merchant_id, created_at desc);
@@ -348,6 +349,9 @@ begin
   update public.news_perk_claims set status = 'used'
     where id = v_claim_id and status <> 'used';
   if not found then raise exception 'Coupon was already redeemed.'; end if;
+
+  update public.news_perks set redemptions_count = coalesce(redemptions_count,0) + 1
+    where id = v_perk_id;
 
   update public.news_perk_tokens set consumed_at = now() where id = v_token_id;
 
