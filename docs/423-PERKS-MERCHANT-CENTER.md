@@ -11,7 +11,7 @@ This feature adds a merchant workspace at /merchant-center.html and connects app
 - Draft/review/published/paused offer lifecycle.
 - Merchant-side coupon redemption by unique code.
 - Redemption history and per-offer claim/redemption analytics.
-- Customer claim RPC and wallet integration on the existing Perks page.
+- Customer coupon claims and wallet integration on the existing Perks page.
 - Public directory profile table that exposes only business name, city, county and category; contact email/phone remain private.
 - Row Level Security on merchant, offer, claim and storage records.
 
@@ -34,7 +34,7 @@ This feature adds a merchant workspace at /merchant-center.html and connects app
 - Merchant approval and offer publication are intentionally administrator-controlled.
 - Merchants can create and edit offers, pause a published offer, and resubmit a paused offer for review. They cannot self-approve their business or publish their own offers.
 - The database trigger prevents a merchant from changing their own verification status.
-- Coupon redemption runs in a database function, checks that the signed-in user owns the merchant account, and atomically marks a coupon redeemed. A coupon from another merchant cannot be redeemed.
+- Coupon claims are protected by RLS and private database triggers that enforce offer limits. Redemption is an ownership-scoped RLS update with column-level grants; a coupon from another merchant cannot be redeemed. Privileged trigger functions live in the non-exposed private schema.
 - The public profile table is separate from private merchant contact information.
 
 ## Notes and limitations
