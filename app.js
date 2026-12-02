@@ -1328,13 +1328,13 @@
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
       return Promise.all([
         sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100),
-        sb.from('perk_merchant_claims').select('id,claim_code,status,claimed_at,perk_merchant_offers(title,terms,ends_at,perk_merchants(business_name))').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100)
+        sb.from('perk_merchant_claims').select('id,claim_code,status,claimed_at,perk_merchant_offers(title,terms,ends_at)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100)
       ]).then(function (r) {
         if (r[0].error) throw hubErr(r[0].error);
         if (r[1].error && r[1].error.code !== '42P01') throw hubErr(r[1].error);
         var rows = r[0].data || [], merchantRows = r[1].data || [];
         var oldTickets = rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', c.id); }).join('');
-        var merchantTickets = merchantRows.map(function (c) { var p = c.perk_merchant_offers || {}, m = p.perk_merchants || {}; return perkTicket(c.claim_code, p.title || 'Merchant offer', m.business_name, p.terms, c.status === 'redeemed', null); }).join('');
+        var merchantTickets = merchantRows.map(function (c) { var p = c.perk_merchant_offers || {}; return perkTicket(c.claim_code, p.title || 'Merchant offer', '423 Perks partner', p.terms, c.status === 'redeemed', null); }).join('');
         return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed coupons and offers</span></div></div>' +
           (oldTickets + merchantTickets || empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
       });
@@ -1345,14 +1345,16 @@
       coinBal(),
       isStaff() ? sb.from('news_perk_requests').select('*').order('created_at', { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
       uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] }),
-      sb.from('perk_merchant_offers').select('id,merchant_id,title,description,category,offer_type,discount_value,terms,image_url,starts_at,ends_at,claim_limit,claims_count,status,featured,perk_merchants(business_name,city,county)').eq('status', 'published').lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(60),
-      uid ? sb.from('perk_merchant_claims').select('offer_id').eq('user_id', uid) : Promise.resolve({ data: [] })
+      sb.from('perk_merchant_offers').select('id,merchant_id,title,description,category,offer_type,discount_value,terms,image_url,starts_at,ends_at,claim_limit,claims_count,status,featured').eq('status', 'published').lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(60),
+      uid ? sb.from('perk_merchant_claims').select('offer_id').eq('user_id', uid) : Promise.resolve({ data: [] }),
+      sb.from('perk_merchant_public_profiles').select('id,business_name,city,county').eq('is_public', true)
     ]).then(function (r) {
       if (r[0].error) throw hubErr(r[0].error);
       var perks = r[0].data || [], claimed = {}; (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
       var bal = r[2], reqs = r[3].data || [], doneToday = (r[4].data || []).length > 0;
       var merchantOffers = r[5].error ? [] : (r[5].data || []), merchantClaimed = {};
       (r[6].data || []).forEach(function (x) { merchantClaimed[x.offer_id] = 1; });
+      var merchantProfiles = {}; (r[7].data || []).forEach(function (m) { merchantProfiles[m.id] = m; });
       var hero = uid
         ? '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free stuff from 423 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
           (doneToday ? '<span class="pk-coin" style="opacity:.7">✓ Checked in today</span>' : '<button class="btn" data-checkin style="background:#fff;color:#111">Daily check-in +5</button>') +
@@ -1362,7 +1364,7 @@
         (reqs.length ? '<div style="margin-top:10px"><b>Partner requests (' + reqs.length + ')</b>' + reqs.map(function (q) { return '<div class="hb-meta" style="margin-top:8px;text-transform:none">' + esc(q.business) + ' · ' + esc(q.contact_name || '') + ' · ' + esc(q.email || '') + ' ' + esc(q.phone || '') + '<br>' + esc(q.message || '') + ' <button type="button" class="hb-x" data-reqdel="' + esc(q.id) + '">dismiss</button></div>'; }).join('') + '</div>' : '') + '</div>' : '';
       var areaSel = '<div class="hb-chips">' + areaSelect('perkarea') + '</div>';
       var merchantCards = merchantOffers.map(function (p) {
-        var m = p.perk_merchants || {}, left = p.claim_limit ? p.claim_limit - p.claims_count : null;
+        var m = merchantProfiles[p.merchant_id] || {}, left = p.claim_limit ? p.claim_limit - p.claims_count : null;
         var button = merchantClaimed[p.id] ? '<a class="pk-btn off" href="#/perks/wallet">✓ In My Perks</a>' :
           (uid ? '<button type="button" class="pk-btn" data-merchantclaim="' + esc(p.id) + '">🎟 Claim coupon</button>' : '<button type="button" class="pk-btn" data-auth="signup">Sign up to claim</button>');
         return '<div class="pk-card' + (p.featured ? ' feat' : '') + '" data-area="' + esc(m.county || 'All 423') + '"><div class="pk-rib">Local offer</div>' +
