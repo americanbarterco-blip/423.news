@@ -45,7 +45,7 @@ create index if not exists news_perk_redemption_merchant_date_idx
 create table if not exists public.news_perk_tokens (
   id uuid primary key default gen_random_uuid(),
   claim_id uuid not null references public.news_perk_claims(id) on delete cascade,
-  token text not null unique,
+  token_hash bytea not null unique,
   expires_at timestamptz not null,
   consumed_at timestamptz,
   created_at timestamptz not null default now()
@@ -186,8 +186,8 @@ begin
   if v_merchant_status is distinct from 'approved' then raise exception 'Merchant is not currently approved.'; end if;
   update public.news_perk_tokens set consumed_at = now() where claim_id = p_claim_id and consumed_at is null;
   v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
-  insert into public.news_perk_tokens(claim_id, token, expires_at)
-    values (p_claim_id, v_token, now() + interval '60 seconds');
+  insert into public.news_perk_tokens(claim_id, token_hash, expires_at)
+    values (p_claim_id, digest(v_token, 'sha256'), now() + interval '60 seconds');
   return v_token;
 end;
 $issue$;
@@ -213,7 +213,7 @@ begin
   if coalesce(trim(p_code), '') = '' then return jsonb_build_object('success', false, 'message', 'QR token required.'); end if;
   select id, claim_id into v_token_id, v_claim_id
   from public.news_perk_tokens
-  where token = trim(p_code) and consumed_at is null and expires_at > now()
+  where token_hash = digest(trim(p_code), 'sha256') and consumed_at is null and expires_at > now()
   for update;
   if v_token_id is null then return jsonb_build_object('success', false, 'message', 'QR code expired or already used. Ask the customer to generate a new one.'); end if;
   select c.status, p.merchant_id, p.id, p.status, p.starts_on, p.ends_on
