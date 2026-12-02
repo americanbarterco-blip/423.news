@@ -127,8 +127,12 @@ revoke all on function private.sync_perk_merchant_public_profile() from public, 
 
 grant select,insert,update on public.perk_merchants to authenticated;
 grant select on public.perk_merchant_offers to anon,authenticated;
-grant insert,update on public.perk_merchant_offers to authenticated;
-grant select,insert on public.perk_merchant_claims to authenticated;
+revoke insert,update on public.perk_merchant_offers from authenticated;
+grant insert (merchant_id,title,description,category,offer_type,discount_value,terms,image_url,starts_at,ends_at,claim_limit,status) on public.perk_merchant_offers to authenticated;
+grant update (title,description,category,offer_type,discount_value,terms,image_url,starts_at,ends_at,claim_limit,status,updated_at) on public.perk_merchant_offers to authenticated;
+grant select on public.perk_merchant_claims to authenticated;
+revoke insert,update on public.perk_merchant_claims from authenticated;
+grant insert (offer_id,user_id) on public.perk_merchant_claims to authenticated;
 revoke update on public.perk_merchant_claims from authenticated;
 grant update (status,redeemed_at,redeemed_by) on public.perk_merchant_claims to authenticated;
 drop policy if exists "active merchant creates offers" on public.perk_merchant_offers;
