@@ -164,6 +164,7 @@ declare
   v_offer_status text;
   v_starts_on date;
   v_ends_on date;
+  v_merchant_status text;
   v_token text;
 begin
   if v_uid is null then raise exception 'Sign in required.'; end if;
@@ -179,6 +180,8 @@ begin
   if v_offer_status <> 'published' then raise exception 'Offer is not currently redeemable.'; end if;
   if v_starts_on is not null and v_starts_on > current_date then raise exception 'Offer has not started.'; end if;
   if v_ends_on is not null and v_ends_on < current_date then raise exception 'Offer has expired.'; end if;
+  select status into v_merchant_status from public.news_perk_merchants where id = v_merchant_id;
+  if v_merchant_status is distinct from 'approved' then raise exception 'Merchant is not currently approved.'; end if;
   update public.news_perk_tokens set consumed_at = now() where claim_id = p_claim_id and consumed_at is null;
   v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
   insert into public.news_perk_tokens(claim_id, token, expires_at)
