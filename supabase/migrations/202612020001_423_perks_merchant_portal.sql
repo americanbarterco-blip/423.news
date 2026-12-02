@@ -75,6 +75,36 @@ begin
   end if;
 end $$;
 
+-- Existing editor/admin roles are stored in news_profiles.
+do $
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='news_perk_merchants'
+      and policyname='perk_merchant_staff_read'
+  ) then
+    create policy perk_merchant_staff_read on public.news_perk_merchants
+      for select to authenticated using (
+        exists (select 1 from public.news_profiles p
+          where p.id = auth.uid() and p.role in ('editor','admin'))
+      );
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='news_perk_merchants'
+      and policyname='perk_merchant_staff_update'
+  ) then
+    create policy perk_merchant_staff_update on public.news_perk_merchants
+      for update to authenticated using (
+        exists (select 1 from public.news_profiles p
+          where p.id = auth.uid() and p.role in ('editor','admin'))
+      ) with check (
+        exists (select 1 from public.news_profiles p
+          where p.id = auth.uid() and p.role in ('editor','admin'))
+      );
+  end if;
+end $;
+
 -- Merchant offer permissions are limited to the owning approved merchant.
 alter table public.news_perks enable row level security;
 do $$
