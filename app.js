@@ -1404,6 +1404,10 @@
     return sb.from('news_perk_merchants').select('id,business_name,email,phone,website,area,status').eq('owner_user_id',state.user.id).maybeSingle().then(function(r){
       if(r.error)return '<div class="pm-head"><h1>423 Perks Merchant Center</h1><p>Business registration and promotion management.</p></div><div class="panel pad"><b>Merchant database migration required</b><p class="pm-muted">'+esc(r.error.message)+'</p></div>';
       var m=r.data;
+      if(!m && isStaff()) return sb.from('news_perk_merchants').select('id,business_name,email,phone,area,created_at').eq('status','pending').order('created_at',{ascending:false}).limit(50).then(function(ar){
+        if(ar.error)throw hubErr(ar.error);var pending=ar.data||[];
+        return '<div class="pm-head"><h1>423 Perks Merchant Review</h1><p>Approve local businesses before they can publish promotions.</p></div><div class="pm-wrap">'+(pending.length?pending.map(function(x){return '<div class="panel pad"><b>'+esc(x.business_name)+'</b><div class="pm-muted">'+esc(x.email)+' · '+esc(x.phone||'')+' · '+esc(x.area||'')+'</div><button class="btn" type="button" data-mapprove="'+esc(x.id)+'">Approve merchant</button></div>';}).join(''):'<div class="panel pad muted">No pending merchant applications.</div>')+'</div>';
+      });
       if(!m)return '<div class="pm-head"><h1>Become a 423 Perks Partner</h1><p>Register your business to publish local savings and promotions.</p></div><div class="panel pad"><form id="perkMerchantRegister" class="pm-form"><div><label>Business name</label><input name="business_name" required minlength="2" maxlength="100"></div><div class="pm-two"><div><label>Business email</label><input name="email" type="email" required></div><div><label>Phone</label><input name="phone" type="tel"></div></div><div class="pm-two"><div><label>Service area</label><select name="area"><option>Bradley County</option><option>Polk County</option><option>Hamilton County</option>'+HUB_AREAS.map(function(a){return '<option>'+esc(a)+'</option>';}).join('')+'</select></div><div><label>Website</label><input name="website" type="url" placeholder="https://"></div></div><div><label>Business description</label><textarea name="description" rows="3" maxlength="600"></textarea></div><p class="pm-muted">Registration is reviewed by 423.news. Offers cannot be published until approval.</p><div id="pm-reg-error" class="pm-muted"></div><button class="btn" type="submit">Submit business registration</button></form></div>';
       if(m.status!=='approved')return '<div class="pm-head"><h1>'+esc(m.business_name)+'</h1><p>423 Perks Merchant Center</p></div><div class="panel pad"><span class="pm-status">'+esc(m.status||'pending')+'</span><h2>Registration under review</h2><p class="muted">Once approved, you can publish offers, manage promotions, and redeem customer coupons.</p><a href="#/perks">Back to 423 Perks</a></div>';
       return Promise.all([
@@ -1551,6 +1555,7 @@
       }); return;
     }
 
+    if (t.hasAttribute('data-mapprove')) { if(!isStaff())return; sb.from('news_perk_merchants').update({status:'approved'}).eq('id',t.getAttribute('data-mapprove')).then(function(r){if(r.error)toast('Approval failed: '+r.error.message);else{toast('Merchant approved');scrollTop=false;render();}}); return; }
     if (t.hasAttribute('data-mrefresh')) { render(); return; }
     if (t.hasAttribute('data-mpause')) {
       if (!confirm('Pause this offer?')) return;
@@ -1790,7 +1795,7 @@
     }
   });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel], [data-mpause], [data-mrefresh], [data-mscan]'); if (!t) return;
+    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel], [data-mpause], [data-mrefresh], [data-mscan], [data-mapprove]'); if (!t) return;
     function again() { scrollTop = false; render(); }
     if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
     if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
