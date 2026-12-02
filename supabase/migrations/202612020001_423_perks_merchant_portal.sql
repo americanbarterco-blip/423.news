@@ -153,6 +153,67 @@ begin
 end $$;
 
 -- Atomic, one-use redemption. A row lock and unique claim_id prevent race duplicates.
+-- Short-lived, single-use QR tokens. Raw tokens are never readable through table APIs.
+create table if not exists public.news_perk_tokens (
+  id uuid primary key default gen_random_uuid(),
+  claim_id uuid not null references public.news_perk_claims(id) on delete cascade,
+  token text not null unique,
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists news_perk_tokens_claim_idx
+  on public.news_perk_tokens(claim_id, created_at desc);
+alter table public.news_perk_tokens enable row level security;
+
+-- Issue a fresh 60-second token only to the member who owns an active merchant coupon.
+create or replace function public.perk_issue_redemption_token(p_claim_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+  v_merchant_id uuid;
+  v_offer_status text;
+  v_starts_on date;
+  v_ends_on date;
+  v_token text;
+begin
+  if v_uid is null then raise exception 'Sign in required.'; end if;
+
+  select c.user_id, c.status, p.merchant_id, p.status, p.starts_on, p.ends_on
+    into v_owner, v_status, v_merchant_id, v_offer_status, v_starts_on, v_ends_on
+  from public.news_perk_claims c
+  join public.news_perks p on p.id = c.perk_id
+  where c.id = p_claim_id
+  for update of c, p;
+
+  if v_owner is distinct from v_uid then raise exception 'Coupon not found.'; end if;
+  if v_status = 'used' then raise exception 'Coupon already redeemed.'; end if;
+  if v_merchant_id is null then raise exception 'This coupon does not support merchant QR redemption.'; end if;
+  if v_offer_status <> 'published' then raise exception 'Offer is not currently redeemable.'; end if;
+  if v_starts_on is not null and v_starts_on > current_date then raise exception 'Offer has not started.'; end if;
+  if v_ends_on is not null and v_ends_on < current_date then raise exception 'Offer has expired.'; end if;
+
+  update public.news_perk_tokens
+    set consumed_at = now()
+    where claim_id = p_claim_id and consumed_at is null;
+
+  v_token := replace(gen_random_uuid()::text, '-', '') ||
+             replace(gen_random_uuid()::text, '-', '');
+
+  insert into public.news_perk_tokens(claim_id, token, expires_at)
+    values (p_claim_id, v_token, now() + interval '60 seconds');
+
+  return v_token;
+end;
+$$;
+
+-- Redeem a short-lived QR token exactly once, with claim/token row locks and a unique ledger.
 create or replace function public.perk_merchant_redeem(p_code text)
 returns jsonb
 language plpgsql
@@ -161,6 +222,7 @@ set search_path = public, pg_temp
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_token_id uuid;
   v_claim_id uuid;
   v_claim_status text;
   v_merchant_id uuid;
@@ -173,24 +235,30 @@ begin
     return jsonb_build_object('success', false, 'message', 'Sign in required.');
   end if;
   if coalesce(trim(p_code), '') = '' then
-    return jsonb_build_object('success', false, 'message', 'Coupon code required.');
+    return jsonb_build_object('success', false, 'message', 'QR token required.');
   end if;
 
-  select c.id, c.status, p.merchant_id, p.status, p.starts_on, p.ends_on
-    into v_claim_id, v_claim_status, v_merchant_id, v_offer_status, v_starts_on, v_ends_on
+  select id, claim_id into v_token_id, v_claim_id
+  from public.news_perk_tokens
+  where token = trim(p_code) and consumed_at is null and expires_at > now()
+  for update;
+
+  if v_token_id is null then
+    return jsonb_build_object('success', false, 'message', 'QR code expired or already used. Ask the customer to generate a new one.');
+  end if;
+
+  select c.status, p.merchant_id, p.status, p.starts_on, p.ends_on
+    into v_claim_status, v_merchant_id, v_offer_status, v_starts_on, v_ends_on
   from public.news_perk_claims c
   join public.news_perks p on p.id = c.perk_id
-  where upper(c.code) = upper(trim(p_code))
+  where c.id = v_claim_id
   for update of c, p;
 
-  if v_claim_id is null then
-    return jsonb_build_object('success', false, 'message', 'Coupon not found.');
-  end if;
-  if v_claim_status = 'used' then
-    return jsonb_build_object('success', false, 'message', 'Coupon already redeemed.');
+  if v_claim_status is null or v_claim_status = 'used' then
+    return jsonb_build_object('success', false, 'message', 'Coupon already redeemed or invalid.');
   end if;
   if v_merchant_id is null then
-    return jsonb_build_object('success', false, 'message', 'This offer is not registered to a merchant account.');
+    return jsonb_build_object('success', false, 'message', 'Offer is not linked to a merchant account.');
   end if;
   if v_offer_status <> 'published' then
     return jsonb_build_object('success', false, 'message', 'Offer is not currently redeemable.');
@@ -212,15 +280,13 @@ begin
   end if;
 
   insert into public.news_perk_redemption_log(claim_id, merchant_id, redeemed_by)
-  values (v_claim_id, v_merchant_id, v_uid);
+    values (v_claim_id, v_merchant_id, v_uid);
 
-  update public.news_perk_claims
-  set status = 'used'
-  where id = v_claim_id and status <> 'used';
+  update public.news_perk_claims set status = 'used'
+    where id = v_claim_id and status <> 'used';
+  if not found then raise exception 'Coupon was already redeemed.'; end if;
 
-  if not found then
-    raise exception 'Coupon was already redeemed.';
-  end if;
+  update public.news_perk_tokens set consumed_at = now() where id = v_token_id;
 
   return jsonb_build_object('success', true, 'message', 'Coupon successfully redeemed.');
 exception
@@ -229,5 +295,7 @@ exception
 end;
 $$;
 
+revoke all on function public.perk_issue_redemption_token(uuid) from public;
 revoke all on function public.perk_merchant_redeem(text) from public;
+grant execute on function public.perk_issue_redemption_token(uuid) to authenticated;
 grant execute on function public.perk_merchant_redeem(text) to authenticated;
