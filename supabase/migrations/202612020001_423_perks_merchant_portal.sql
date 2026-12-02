@@ -88,7 +88,7 @@ begin
 end $$;
 
 -- Existing editor/admin roles are stored in news_profiles.
-do $
+do $staff$
 begin
   if not exists (
     select 1 from pg_policies
