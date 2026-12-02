@@ -1,0 +1,27 @@
+name: Validate 423 Perks merchant portal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "supabase/migrations/202612020001_423_perks_merchant_portal.sql"
+      - "docs/423-PERKS-MERCHANT-PORTAL.md"
+  push:
+    branches: [feature/423-perks-merchant-portal-complete]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "supabase/migrations/202612020001_423_perks_merchant_portal.sql"
+
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check application JavaScript syntax
+        run: node --check app.js
