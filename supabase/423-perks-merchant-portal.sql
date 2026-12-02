@@ -3,6 +3,8 @@
 -- existing news_perks / news_perk_claims / coin reward system.
 
 create extension if not exists pgcrypto;
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
 
 create table if not exists public.perk_merchants (
   id uuid primary key default gen_random_uuid(),
@@ -49,7 +51,7 @@ create table if not exists public.perk_merchant_claims (
   offer_id uuid not null references public.perk_merchant_offers(id) on delete cascade,
   merchant_id uuid not null references public.perk_merchants(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  claim_code text not null unique,
+  claim_code text not null unique default upper(substr(encode(gen_random_bytes(8),'hex'),1,12)),
   status text not null default 'claimed' check (status in ('claimed','redeemed','expired','cancelled')),
   claimed_at timestamptz not null default now(),
   redeemed_at timestamptz,
@@ -109,8 +111,8 @@ drop policy if exists "public reads approved merchant directory fields" on publi
 create policy "public reads approved merchant directory fields" on public.perk_merchant_public_profiles for select to anon, authenticated using (is_public = true);
 grant select on public.perk_merchant_public_profiles to anon, authenticated;
 
-create or replace function public.sync_perk_merchant_public_profile()
-returns trigger language plpgsql security definer set search_path = public as $sync$
+create or replace function private.sync_perk_merchant_public_profile()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $sync$
 begin
   insert into public.perk_merchant_public_profiles(id,business_name,city,county,category,website,logo_url,is_public,updated_at)
   values(new.id,new.business_name,new.city,new.county,new.category,new.website,new.logo_url,new.status = 'active',now())
@@ -120,12 +122,15 @@ begin
 end; $sync$;
 drop trigger if exists sync_perk_merchant_public_profile on public.perk_merchants;
 create trigger sync_perk_merchant_public_profile after insert or update on public.perk_merchants
-for each row execute function public.sync_perk_merchant_public_profile();
+for each row execute function private.sync_perk_merchant_public_profile();
+revoke all on function private.sync_perk_merchant_public_profile() from public, anon, authenticated;
 
 grant select,insert,update on public.perk_merchants to authenticated;
 grant select on public.perk_merchant_offers to anon,authenticated;
 grant insert,update on public.perk_merchant_offers to authenticated;
-grant select on public.perk_merchant_claims to authenticated;
+grant select,insert on public.perk_merchant_claims to authenticated;
+revoke update on public.perk_merchant_claims from authenticated;
+grant update (status,redeemed_at,redeemed_by) on public.perk_merchant_claims to authenticated;
 drop policy if exists "active merchant creates offers" on public.perk_merchant_offers;
 create policy "active merchant creates offers" on public.perk_merchant_offers for insert to authenticated with check (status in ('draft','pending') and exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = auth.uid() and m.status = 'active'));
 drop policy if exists "active merchant edits own offers" on public.perk_merchant_offers;
@@ -134,7 +139,18 @@ create policy "active merchant edits own offers" on public.perk_merchant_offers 
 drop policy if exists "merchant reads own coupon claims" on public.perk_merchant_claims;
 create policy "merchant reads own coupon claims" on public.perk_merchant_claims for select to authenticated using (exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = auth.uid()));
 drop policy if exists "customer reads own coupon claims" on public.perk_merchant_claims;
-create policy "customer reads own coupon claims" on public.perk_merchant_claims for select to authenticated using (user_id = auth.uid());
+create policy "customer reads own coupon claims" on public.perk_merchant_claims for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "customer claims approved merchant offers" on public.perk_merchant_claims;
+create policy "customer claims approved merchant offers" on public.perk_merchant_claims for insert to authenticated
+with check (user_id = (select auth.uid()) and exists (
+  select 1 from public.perk_merchant_offers o
+  join public.perk_merchant_public_profiles p on p.id = o.merchant_id
+  where o.id = offer_id and o.status = 'published' and o.starts_at <= now() and o.ends_at > now() and p.is_public = true
+));
+drop policy if exists "merchant redeems own claimed coupons" on public.perk_merchant_claims;
+create policy "merchant redeems own claimed coupons" on public.perk_merchant_claims for update to authenticated
+using (status = 'claimed' and exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = (select auth.uid()) and m.status = 'active'))
+with check (status = 'redeemed' and redeemed_by = (select auth.uid()) and exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = (select auth.uid()) and m.status = 'active'));
 
 -- Storage is public-read for offer images; only authenticated merchants can upload
 -- into their own UUID folder. The bucket and policies are safe to re-run.
@@ -153,64 +169,51 @@ drop policy if exists "public reads perk merchant images" on storage.objects;
 create policy "public reads perk merchant images" on storage.objects for select to anon, authenticated using (bucket_id = 'perk-merchant-images');
 
 -- Customers claim offers through the wallet; one claim per customer per offer.
-create or replace function public.perk_merchant_claim(p_offer uuid)
-returns table(claim_id uuid, claim_code text)
-language plpgsql security definer set search_path = public, auth, extensions
-as $$
-declare v_offer public.perk_merchant_offers%rowtype; v_user uuid := auth.uid(); v_claim public.perk_merchant_claims%rowtype;
+-- Private trigger functions provide atomic claim limits without exposing SECURITY DEFINER RPCs.
+create or replace function private.prepare_perk_merchant_claim()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public, auth, extensions as $prepare$
+declare v_offer public.perk_merchant_offers%rowtype;
 begin
-  if v_user is null then raise exception 'Sign in to claim this offer'; end if;
-  select * into v_offer from public.perk_merchant_offers where id = p_offer for update;
-  if not found or v_offer.status <> 'published' or v_offer.starts_at > now() or v_offer.ends_at <= now() then raise exception 'This offer is not currently available'; end if;
-  if v_offer.claim_limit is not null and v_offer.claims_count >= v_offer.claim_limit then raise exception 'This offer has reached its claim limit'; end if;
-  select * into v_claim from public.perk_merchant_claims where offer_id = p_offer and user_id = v_user;
-  if found then return query select v_claim.id,v_claim.claim_code; return; end if;
-  insert into public.perk_merchant_claims(offer_id,merchant_id,user_id,claim_code)
-  values (v_offer.id,v_offer.merchant_id,v_user,upper(substr(encode(gen_random_bytes(8),'hex'),1,12)))
-  returning * into v_claim;
-  update public.perk_merchant_offers set claims_count = claims_count + 1 where id = p_offer;
-  return query select v_claim.id,v_claim.claim_code;
-end; $$;
+  if new.user_id is distinct from auth.uid() then raise exception 'You can only claim offers for your own account'; end if;
+  select * into v_offer from public.perk_merchant_offers where id = new.offer_id;
+  if not found or v_offer.status <> 'published' or v_offer.starts_at > now() or v_offer.ends_at <= now() then
+    raise exception 'This offer is not currently available';
+  end if;
+  if not exists (select 1 from public.perk_merchant_public_profiles p where p.id = v_offer.merchant_id and p.is_public = true) then
+    raise exception 'This merchant offer is not available';
+  end if;
+  new.merchant_id := v_offer.merchant_id;
+  if new.claim_code is null or new.claim_code = '' then
+    new.claim_code := upper(substr(encode(gen_random_bytes(8),'hex'),1,12));
+  end if;
+  return new;
+end; $prepare$;
+revoke all on function private.prepare_perk_merchant_claim() from public, anon, authenticated;
+drop trigger if exists prepare_perk_merchant_claim on public.perk_merchant_claims;
+create trigger prepare_perk_merchant_claim before insert on public.perk_merchant_claims
+for each row execute function private.prepare_perk_merchant_claim();
 
--- Merchant redemption is atomic and only succeeds for the merchant that owns the offer.
-create or replace function public.perk_merchant_redeem(p_code text)
-returns table(offer_title text, redeemed_at timestamptz)
-language plpgsql security definer set search_path = public, auth
-as $$
-declare v_user uuid := auth.uid(); v_claim public.perk_merchant_claims%rowtype; v_title text;
+create or replace function private.increment_perk_merchant_claim_count()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $count$
+declare v_offer public.perk_merchant_offers%rowtype;
 begin
-  if v_user is null then raise exception 'Sign in first'; end if;
-  select c.* into v_claim
-  from public.perk_merchant_claims c
-  join public.perk_merchants m on m.id = c.merchant_id
-  where upper(c.claim_code) = upper(trim(p_code)) and m.owner_user_id = v_user and m.status = 'active'
-  for update of c;
-  if not found then raise exception 'Coupon code not found for your business'; end if;
-  if v_claim.status <> 'claimed' then raise exception 'This coupon has already been used or cancelled'; end if;
-  update public.perk_merchant_claims set status = 'redeemed', redeemed_at = now(), redeemed_by = v_user where id = v_claim.id;
-  select title into v_title from public.perk_merchant_offers where id = v_claim.offer_id;
-  return query select v_title, now();
-end; $$;
-
-create or replace function public.perk_merchant_set_offer_status(p_offer uuid,p_status text)
-returns void language plpgsql security definer set search_path = public, auth
-as $$
-begin
-  if p_status not in ('paused','pending','draft') then raise exception 'Unsupported offer status'; end if;
-  update public.perk_merchant_offers o set status = p_status, updated_at = now()
-  where o.id = p_offer and exists (select 1 from public.perk_merchants m where m.id = o.merchant_id and m.owner_user_id = auth.uid() and m.status = 'active');
-  if not found then raise exception 'Offer not found or merchant is not active'; end if;
-end; $$;
+  select * into v_offer from public.perk_merchant_offers where id = new.offer_id for update;
+  if not found or v_offer.status <> 'published' or v_offer.ends_at <= now() then
+    raise exception 'This offer is no longer available';
+  end if;
+  if v_offer.claim_limit is not null and v_offer.claims_count >= v_offer.claim_limit then
+    raise exception 'This offer has reached its claim limit';
+  end if;
+  update public.perk_merchant_offers set claims_count = claims_count + 1 where id = new.offer_id;
+  return new;
+end; $count$;
+revoke all on function private.increment_perk_merchant_claim_count() from public, anon, authenticated;
+drop trigger if exists increment_perk_merchant_claim_count on public.perk_merchant_claims;
+create trigger increment_perk_merchant_claim_count after insert on public.perk_merchant_claims
+for each row execute function private.increment_perk_merchant_claim_count();
 
 grant select,insert,update on public.perk_merchant_offers to authenticated;
 grant select on public.perk_merchant_claims to authenticated;
-revoke all on function public.perk_merchant_claim(uuid) from public;
-revoke all on function public.perk_merchant_redeem(text) from public;
-revoke all on function public.perk_merchant_set_offer_status(uuid,text) from public;
-grant execute on function public.perk_merchant_claim(uuid) to authenticated;
-grant execute on function public.perk_merchant_redeem(text) to authenticated;
-grant execute on function public.perk_merchant_set_offer_status(uuid,text) to authenticated;
-
 -- Merchant approval is deliberately manual: after reviewing a registration,
 -- an administrator changes perk_merchants.status to 'active' in the Supabase
 -- dashboard. Offer publication is also an administrator moderation step:
