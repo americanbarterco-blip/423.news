@@ -1323,7 +1323,7 @@
   views.perks = function (sub) {
     pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
     var uid = state.user && state.user.id;
-    if (sub === 'merchant') return perkMerchantPortal();
+    if (sub === 'merchant') { location.href = '/merchant-center.html'; return Promise.resolve(''); }
     if (sub === 'wallet') {
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
       return Promise.all([
