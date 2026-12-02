@@ -1326,17 +1326,11 @@
     if (sub === 'merchant') return perkMerchantView();
     if (sub === 'wallet') {
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
-      return Promise.all([
-        sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100),
-        sb.from('perk_merchant_claims').select('id,claim_code,status,claimed_at,perk_merchant_offers(title,terms,ends_at)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100)
-      ]).then(function (r) {
-        if (r[0].error) throw hubErr(r[0].error);
-        if (r[1].error && r[1].error.code !== '42P01') throw hubErr(r[1].error);
-        var rows = r[0].data || [], merchantRows = r[1].data || [];
-        var oldTickets = rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', c.id); }).join('');
-        var merchantTickets = merchantRows.map(function (c) { var p = c.perk_merchant_offers || {}; return perkTicket(c.claim_code, p.title || 'Merchant offer', '423 Perks partner', p.terms, c.status === 'redeemed', null); }).join('');
-        return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed coupons and offers</span></div></div>' +
-          (oldTickets + merchantTickets || empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
+      return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
+        if (r.error) throw hubErr(r.error);
+        var rows = r.data || [];
+        return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed freebies</span></div></div>' +
+          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', c.id); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
       });
     }
     return Promise.all([
@@ -1344,17 +1338,11 @@
       uid ? sb.from('news_perk_claims').select('perk_id').eq('user_id', uid) : Promise.resolve({ data: [] }),
       coinBal(),
       isStaff() ? sb.from('news_perk_requests').select('*').order('created_at', { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
-      uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] }),
-      sb.from('perk_merchant_offers').select('id,merchant_id,title,description,category,offer_type,discount_value,terms,image_url,starts_at,ends_at,claim_limit,claims_count,status,featured').eq('status', 'published').lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(60),
-      uid ? sb.from('perk_merchant_claims').select('offer_id').eq('user_id', uid) : Promise.resolve({ data: [] }),
-      sb.from('perk_merchant_public_profiles').select('id,business_name,city,county').eq('is_public', true)
+      uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] })
     ]).then(function (r) {
       if (r[0].error) throw hubErr(r[0].error);
       var perks = r[0].data || [], claimed = {}; (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
       var bal = r[2], reqs = r[3].data || [], doneToday = (r[4].data || []).length > 0;
-      var merchantOffers = r[5].error ? [] : (r[5].data || []), merchantClaimed = {};
-      (r[6].data || []).forEach(function (x) { merchantClaimed[x.offer_id] = 1; });
-      var merchantProfiles = {}; (r[7].data || []).forEach(function (m) { merchantProfiles[m.id] = m; });
       var hero = uid
         ? '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free stuff from 423 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
           (doneToday ? '<span class="pk-coin" style="opacity:.7">✓ Checked in today</span>' : '<button class="btn" data-checkin style="background:#fff;color:#111">Daily check-in +5</button>') +
@@ -1363,14 +1351,7 @@
       var staff = isStaff() ? '<div class="panel pad" style="margin:0 0 16px"><b>Editor tools</b><div class="pk-row"><button class="btn sm" data-perknew>＋ New perk</button><button class="btn dark sm" data-promoemails>📧 Copy promo emails</button></div>' +
         (reqs.length ? '<div style="margin-top:10px"><b>Partner requests (' + reqs.length + ')</b>' + reqs.map(function (q) { return '<div class="hb-meta" style="margin-top:8px;text-transform:none">' + esc(q.business) + ' · ' + esc(q.contact_name || '') + ' · ' + esc(q.email || '') + ' ' + esc(q.phone || '') + '<br>' + esc(q.message || '') + ' <button type="button" class="hb-x" data-reqdel="' + esc(q.id) + '">dismiss</button></div>'; }).join('') + '</div>' : '') + '</div>' : '';
       var areaSel = '<div class="hb-chips">' + areaSelect('perkarea') + '</div>';
-      var merchantCards = merchantOffers.map(function (p) {
-        var m = merchantProfiles[p.merchant_id] || {}, left = p.claim_limit ? p.claim_limit - p.claims_count : null;
-        var button = merchantClaimed[p.id] ? '<a class="pk-btn off" href="#/perks/wallet">✓ In My Perks</a>' :
-          (uid ? '<button type="button" class="pk-btn" data-merchantclaim="' + esc(p.id) + '">🎟 Claim coupon</button>' : '<button type="button" class="pk-btn" data-auth="signup">Sign up to claim</button>');
-        return '<div class="pk-card' + (p.featured ? ' feat' : '') + '" data-area="' + esc(m.county || 'All 423') + '"><div class="pk-rib">Local offer</div>' +
-          '<div class="pk-adv">' + esc(m.business_name || '423 Perks partner') + ' · ' + esc(m.city || m.county || '423 area') + '</div><h3>' + esc(p.title) + '</h3>' +
-          (safeImg(p.image_url) ? '<img class="pk-img" src="' + esc(safeImg(p.image_url)) + '" alt="" loading="lazy">' : '') +
-          '<p style="margin:4px 0">' + esc(p.description) + '</p><div class="pk-note">' + esc(p.category) + ' · ' + esc(p.offer_type === 'percent' ? p.discount_value + '% off' : p.offer_type === 'amount' ? '
+      var cards = perks.map(function (p) {
         var im = safeImg(p.image_url), have = claimed[p.id], coins = p.unlock_type === 'coins', left = p.max_claims ? p.max_claims - p.claims_count : null, gone = left !== null && left <= 0;
         var locked = coins && !have && bal < p.coin_cost;
         var btn;
@@ -1386,13 +1367,10 @@
           (/^https:\/\//i.test(p.url || '') ? '<div class="pk-note"><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer nofollow" style="text-decoration:underline">Visit ' + esc(p.advertiser) + ' →</a></div>' : '') +
           '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
       }).join('');
-      return hero + staff + areaSel +
-        (merchantCards ? '<h2 style="margin:18px 0 10px">Local business offers</h2><div class="pk-grid">' + merchantCards + '</div>' : '') +
-        '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
-        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><div class="pk-row" style="justify-content:center"><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="#/perks/merchant">Merchant Center</a><a class="btn dark" href="/merchant-center.html">Open Merchant Center →</a></div></div>';
+      return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
+        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="#/perks/merchant">Merchant Center</a></div>';
     });
   };
-
   /* 423 Perks Merchant Center */
   function perkMerchantStyle() {
     if (document.getElementById('pkMerchantStyle')) return;
@@ -1635,238 +1613,6 @@
       b.disabled=true;b.textContent='Verifying…';er.textContent='';
       sb.rpc('perk_merchant_redeem',{p_code:code}).then(function(r){b.disabled=false;b.textContent='Verify and redeem';if(r.error){er.textContent=r.error.message||'Coupon could not be redeemed.';return;}var data=r.data||{};er.textContent=data.success?'APPROVED — coupon redeemed successfully.':(data.message||'Coupon was not approved.');if(data.success){f.reset();toast('Coupon redeemed');}scrollTop=false;render();});
       return;
-    } else if (f.id === 'perkForm') {
-      d = new FormData(f); b = $('#pfsub'); er = $('#pferr'); er.textContent = ''; b.disabled = true; b.textContent = 'Publishing…';
-      var pf = d.get('photo'), pu = (d.get('url') || '').toString().trim(), mx = d.get('max');
-      uploadImage(pf && pf.size ? pf : null).then(function (img) {
-        var coins = d.get('unlock') === 'coins';
-        return sb.from('news_perks').insert({ advertiser: d.get('advertiser').toString().trim(), title: d.get('title').toString().trim(), details: (d.get('details') || '').toString().trim() || null, terms: (d.get('terms') || '').toString().trim() || null,
-          code_prefix: d.get('prefix').toString().trim().toUpperCase(), area: d.get('area'), address: (d.get('address') || '').toString().trim() || null, url: pu || null, image_url: img, starts_on: d.get('starts'), ends_on: d.get('ends'),
-          unlock_type: coins ? 'coins' : 'free', coin_cost: coins ? Number(d.get('cost') || 0) : 0, max_claims: mx ? Number(mx) : null, featured: !!d.get('featured') });
-      }).then(function (r) { done('Publish perk', r, 'Perk published'); }, function (x) { b.disabled = false; b.textContent = 'Publish perk'; er.textContent = x.message; });
-    } else if (f.id === 'partnerForm') {
-      d = new FormData(f); b = $('#ptsub'); er = $('#pterr'); er.textContent = ''; b.disabled = true; b.textContent = 'Sending…';
-      sb.from('news_perk_requests').insert({ business: d.get('business').toString().trim(), contact_name: (d.get('contact') || '').toString().trim() || null, email: d.get('email').toString().trim(), phone: (d.get('phone') || '').toString().trim() || null, message: (d.get('message') || '').toString().trim() || null, user_id: state.user.id })
-        .then(function (r) { done('Send', r, 'Thanks! We will be in touch.'); });
-    } else if (f.id === 'itemFlagForm') {
-      d = new FormData(f); b = $('#ifsub'); er = $('#iferr'); er.textContent = ''; b.disabled = true;
-      sb.from('news_item_flags').insert({ item_kind: d.get('kind'), item_id: d.get('id'), user_id: state.user.id, reason: d.get('reason'), note: (d.get('note') || '').toString().trim() || null }).then(function (r) {
-        if (r.error) { b.disabled = false; er.textContent = /duplicate|23505/i.test(r.error.message + (r.error.code || '')) ? 'You already flagged this.' : r.error.message; return; }
-        closeModal(); toast('Thanks. An editor will take a look.');
-      });
-    }
-  });
-
-  /* hidden listings in the editor review queue */
-  var reviewBase = views.review;
-  views.review = function () {
-    if (!isStaff()) return reviewBase();
-    return Promise.all([reviewBase(), sb.from('news_yardsales').select('*').eq('status', 'hidden').limit(50)]).then(function (r) {
-      var rows = [];
-      ((r[1] && r[1].data) || []).forEach(function (x) { rows.push(['yardsale', x.id, 'Yard sale', x.title, x.address + ' · ' + x.area, x.author_name]); });
-      if (!rows.length) return r[0];
-      return r[0] + '<h2 style="margin-top:28px">🚩 Hidden listings (' + rows.length + ')</h2><p class="muted">Hidden after 3 flags. Restore or delete.</p>' + rows.map(function (x) {
-        return '<div class="panel q-item"><span class="badge">' + esc(x[2]) + '</span> <span class="muted">by ' + esc(x[5]) + '</span><h3>' + esc(x[3]) + '</h3><p class="muted">' + esc(x[4]) + '</p>' +
-          '<div class="row-actions"><button class="btn ok sm" data-hubrestore="' + x[0] + ':' + esc(x[1]) + '">Restore (clear flags)</button><button class="btn danger sm" data-hubdel="' + x[0] + ':' + esc(x[1]) + '">Delete</button></div></div>';
-      }).join('');
-    });
-  };
-
-  /* ---------- boot ---------- */
-  window.addEventListener('hashchange', render);
-  sb.auth.onAuthStateChange(function (event, session) {
-    /* defer: calling Supabase inside this callback can deadlock the auth lock */
-    setTimeout(function () {
-      var before = state.user && state.user.id;
-      applySession(session).then(function () {
-        var after = state.user && state.user.id;
-        if (before !== after && state.route) render();
-      });
-    }, 0);
-  });
-  sb.auth.getSession().then(function (r) { return applySession(r.data && r.data.session); }).then(function () { render(); weather(); });
-})();
- + p.discount_value + ' off' : p.offer_type.replace(/_/g, ' ')) + '</div>' +
-          '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_at)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + button + '</div>';
-      }).join('');
-      var cards = perks.map(function (p) {
-        var im = safeImg(p.image_url), have = claimed[p.id], coins = p.unlock_type === 'coins', left = p.max_claims ? p.max_claims - p.claims_count : null, gone = left !== null && left <= 0;
-        var locked = coins && !have && bal < p.coin_cost;
-        var btn;
-        if (have) btn = '<a class="pk-btn off" href="#/perks/wallet" style="text-decoration:none">✓ In My Perks</a>';
-        else if (gone) btn = '<div class="pk-btn off">All claimed</div>';
-        else if (!uid) btn = '<button type="button" class="pk-btn" data-auth="signup">Sign up to unlock</button>';
-        else if (locked) btn = '<div class="pk-btn lock">🔒 Needs ' + p.coin_cost + ' coins (you have ' + bal + ')</div><a class="pk-note" href="#/games" style="display:block;text-align:center;margin-top:6px;text-decoration:underline">Earn coins in the Game Hub →</a>';
-        else btn = '<button type="button" class="pk-btn' + (coins ? ' lock' : '') + '" data-perkclaim="' + esc(p.id) + '">' + (coins ? '🔓 Unlock for ' + p.coin_cost + ' coins' : '🎁 Claim free') + '</button>';
-        var adm = isStaff() ? '<div style="margin-top:8px"><span class="pk-note">' + p.claims_count + ' claimed · ' + esc(p.status) + '</span> <button type="button" class="hb-x" data-perktoggle="' + esc(p.id) + ':' + (p.status === 'published' ? 'paused' : 'published') + '">' + (p.status === 'published' ? 'Pause' : 'Resume') + '</button><button type="button" class="hb-x" data-perkdel="' + esc(p.id) + '">Delete</button></div>' : '';
-        return '<div class="pk-card' + (p.featured ? ' feat' : '') + (locked ? ' locked' : '') + (p.status === 'paused' ? '" style="opacity:.55' : '') + '" data-area="' + esc(p.area) + '"><div class="pk-rib' + (coins ? ' lock' : '') + '">' + (coins ? 'Unlock' : 'Free') + '</div>' +
-          '<div class="pk-adv">' + (p.featured ? '⭐ ' : '') + esc(p.advertiser) + ' · ' + esc(p.area) + '</div><h3>' + esc(p.title) + '</h3>' + (im ? '<img class="pk-img" src="' + esc(im) + '" alt="" loading="lazy">' : '') +
-          (p.details ? '<p style="margin:4px 0">' + esc(p.details) + '</p>' : '') + (p.address ? '<div class="pk-note">📍 <a href="' + esc(mapLink(p.address, p.area)) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">' + esc(p.address) + '</a></div>' : '') +
-          (/^https:\/\//i.test(p.url || '') ? '<div class="pk-note"><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer nofollow" style="text-decoration:underline">Visit ' + esc(p.advertiser) + ' →</a></div>' : '') +
-          '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
-      }).join('');
-      return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
-        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button></div>';
-    });
-  };
-  views.games = function () {
-    pkStyle(); hubStyle(); document.title = 'Game Hub • 423.news';
-    return coinBal().then(function (bal) {
-      return '<div class="pk-hero" style="background:linear-gradient(135deg,#4f46e5,#0ea5e9)"><h1>🎮 Game Hub</h1><p>Coming soon: play local games, earn coins, unlock free perks.</p>' +
-        (state.user ? '<div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span><a class="btn dark" href="#/perks">Spend on perks</a></div>' : '<div class="pk-row"><button class="btn" data-auth="signup" style="background:#fff;color:#111">Sign up to get ready</button></div>') + '</div>' +
-        '<div class="panel pad"><b>How it will work</b><p class="muted">Play games, earn coins. Use coins to unlock premium perks from 423 businesses. You can already earn coins today with the daily check-in on the Perks page.</p><a class="btn" href="#/perks">Go to 423 Perks</a></div>';
-    });
-  };
-  function perkModal() {
-    var t = ymd(new Date()), e = ymd(new Date(Date.now() + 30 * 864e5));
-    openModal('<h2 style="margin-top:0">New perk</h2><form id="perkForm">' +
-      '<label for="pf1">Sponsor / business</label><input id="pf1" name="advertiser" maxlength="80" minlength="2" required>' +
-      '<label for="pf2">Headline</label><input id="pf2" name="title" maxlength="120" minlength="3" required placeholder="Free medium drink with any entree">' +
-      '<label for="pf3">Details</label><textarea id="pf3" name="details" rows="2" maxlength="600"></textarea>' +
-      '<label for="pf4">Terms (optional)</label><input id="pf4" name="terms" maxlength="400" placeholder="One per customer. Show this screen at checkout.">' +
-      '<label for="pf5">Code prefix (letters/numbers)</label><input id="pf5" name="prefix" maxlength="8" pattern="[A-Za-z0-9]{2,8}" value="PERK" required>' +
-      '<label for="pf6">Area</label><select id="pf6" name="area"><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select>' +
-      '<label for="pf7">Address (optional)</label><input id="pf7" name="address" maxlength="160">' +
-      '<label for="pf8">Link (optional, https)</label><input id="pf8" name="url" type="url" placeholder="https://">' +
-      '<div class="hb-chips" style="margin:0"><div style="flex:1"><label for="pf9">Starts</label><input id="pf9" name="starts" type="date" value="' + t + '" required></div><div style="flex:1"><label for="pf10">Ends</label><input id="pf10" name="ends" type="date" value="' + e + '" required></div></div>' +
-      '<label for="pf11">How members get it</label><select id="pf11" name="unlock"><option value="free">Free for any signed-in member</option><option value="coins">Locked until they spend coins</option></select>' +
-      '<label for="pf12">Coin cost (only if locked)</label><input id="pf12" name="cost" type="number" min="0" max="100000" value="0">' +
-      '<label for="pf13">Limit total claims (optional)</label><input id="pf13" name="max" type="number" min="1" placeholder="No limit">' +
-      '<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="featured" style="width:auto"> Feature at the top</label>' +
-      '<label for="pf14">Photo or logo (optional)</label><input id="pf14" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif">' +
-      '<div id="pferr" style="color:#f87171;min-height:20px"></div><div class="row-actions"><button class="btn" type="submit" id="pfsub">Publish perk</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
-  }
-  function partnerModal() {
-    openModal('<h2 style="margin-top:0">Become a Perks partner</h2><form id="partnerForm">' +
-      '<label for="pt1">Business name</label><input id="pt1" name="business" maxlength="80" minlength="2" required>' +
-      '<label for="pt2">Your name</label><input id="pt2" name="contact" maxlength="80">' +
-      '<label for="pt3">Email</label><input id="pt3" name="email" type="email" maxlength="120" required>' +
-      '<label for="pt4">Phone (optional)</label><input id="pt4" name="phone" maxlength="30">' +
-      '<label for="pt5">What would you like to offer?</label><textarea id="pt5" name="message" rows="3" maxlength="600" placeholder="Free dessert with any entree, a free oil change, etc."></textarea>' +
-      '<div id="pterr" style="color:#f87171;min-height:20px"></div><div class="row-actions"><button class="btn" type="submit" id="ptsub">Send</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
-  }
-
-  /* ---- home: alert banner + this weekend + deals ---- */
-  var homeBase = views.home;
-  views.home = function () {
-    hubStyle();
-    var today = ymd(new Date()), wk = weekendRange();
-    return Promise.all([
-      homeBase(),
-      sb.from('news_alerts').select('id,kind,severity,title,area,expires_at,created_at').order('created_at', { ascending: false }).limit(20).then(function (r) { return r.data || []; }, function () { return []; }),
-      sb.from('news_yardsales').select('id,title,address,area,sale_start,sale_end,hours').eq('status', 'published').gte('sale_end', today).lte('sale_start', wk[1]).order('sale_start', { ascending: true }).limit(4).then(function (r) { return r.data || []; }, function () { return []; }),
-      sb.from('news_perks').select('id,advertiser,title,area,ends_on,unlock_type,coin_cost').eq('status', 'published').gte('ends_on', today).lte('starts_on', today).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(4).then(function (r) { return r.data || []; }, function () { return []; })
-    ]).then(function (r) {
-      var sev = { urgent: 0, warning: 1, info: 2 };
-      var act = r[1].filter(alertActive).sort(function (a, b) { return sev[a.severity] - sev[b.severity]; }).slice(0, 3);
-      var banner = act.map(function (a) {
-        var k = ALERT_KINDS[a.kind] || ALERT_KINDS.other;
-        return '<a class="hb-banner" href="#/alerts" style="--ac:' + (ALERT_COLOR[a.severity] || ALERT_COLOR.info) + '"><b>' + k[0] + ' ' + esc(a.title) + '</b><small>' + esc(a.area) + ' · ' + esc(ago(a.created_at)) + ' · Tap for all alerts</small></a>';
-      }).join('');
-      var extra = '';
-      if (r[2].length) extra += '<div class="sech"><h2>🏷️ Yard sales this weekend</h2><a href="#/yardsales">See all →</a></div><div class="hb-grid" style="margin-bottom:26px">' + r[2].map(function (x) {
-        return '<a class="hb-card" href="#/yardsales" style="--ac:#16a34a;display:block"><div class="hb-meta">' + esc(dLabel(x.sale_start)) + (x.hours ? ' · ' + esc(x.hours) : '') + '</div><h3>' + esc(x.title) + '</h3><div class="muted">' + esc(x.address) + ' · ' + esc(x.area) + '</div></a>';
-      }).join('') + '</div>';
-      if (r[3].length) extra += '<div class="sech"><h2>🎁 423 Perks</h2><a href="#/perks">Free for members →</a></div><div class="hb-grid" style="margin-bottom:26px">' + r[3].map(function (x) {
-        return '<a class="hb-card" href="#/perks" style="--ac:#c026d3;display:block"><div class="hb-meta">' + esc(x.advertiser) + ' · ' + esc(x.area) + '</div><h3>' + esc(x.title) + '</h3><div class="muted">' + (x.unlock_type === 'coins' ? '🔒 ' + x.coin_cost + ' coins' : '🎁 Free for members') + '</div></a>';
-      }).join('') + '</div>';
-      return banner + r[0] + extra;
-    });
-  };
-
-  /* ---- shared handlers ---- */
-  var ITEM_TABLE = { alert: 'news_alerts', yardsale: 'news_yardsales' };
-  function pushAlert(title, body, tag) {
-    return sb.auth.getSession().then(function (r) {
-      var tok = r.data && r.data.session && r.data.session.access_token; if (!tok) return null;
-      return fetch(SB_URL + '/functions/v1/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + tok },
-        body: JSON.stringify({ title: title, body: body, url: 'index.html#/alerts', tag: tag, topics: ['breaking'] }) }).then(function (x) { return x.json(); });
-    }).catch(function () { return null; });
-  }
-  document.addEventListener('change', function (e) {
-    var sel = e.target.closest('[data-hubarea]'); if (sel) {
-      var v = sel.value; document.querySelectorAll('#hubList [data-area]').forEach(function (c) { var a = c.getAttribute('data-area'); c.style.display = !v || a === v || a === 'All 423' ? '' : 'none'; });
-      return;
-    }
-    if (e.target.id === 'promoChk' && state.user) {
-      var on = e.target.checked;
-      sb.from('news_profiles').update({ promo_optin: on }).eq('id', state.user.id).then(function (r) {
-        if (r.error) { toast(r.error.message); e.target.checked = !on; return; }
-        if (state.profile) state.profile.promo_optin = on; toast(on ? 'You will get free perks by email' : 'Email promotions off');
-      });
-    }
-  });
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel], [data-mpause], [data-mrefresh], [data-mscan], [data-mapprove]'); if (!t) return;
-    function again() { scrollTop = false; render(); }
-    if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
-    if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
-    if (t.hasAttribute('data-alertend')) { sb.from('news_alerts').update({ expires_at: new Date().toISOString() }).eq('id', t.getAttribute('data-alertend')).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
-    if (t.hasAttribute('data-hubdel')) {
-      var p = t.getAttribute('data-hubdel').split(':'); if (!confirm('Delete this? This cannot be undone.')) return;
-      sb.from(ITEM_TABLE[p[0]]).delete().eq('id', p[1]).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return;
-    }
-    if (t.hasAttribute('data-hubrestore')) {
-      var q = t.getAttribute('data-hubrestore').split(':');
-      sb.from(ITEM_TABLE[q[0]]).update({ status: 'published' }).eq('id', q[1]).then(function (r) {
-        if (r.error) { toast(r.error.message); return; }
-        sb.from('news_item_flags').delete().eq('item_kind', q[0]).eq('item_id', q[1]).then(again);
-      }); return;
-    }
-    if (t.hasAttribute('data-perktoggle')) { var pt = t.getAttribute('data-perktoggle').split(':'); sb.from('news_perks').update({ status: pt[1] }).eq('id', pt[0]).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
-    if (t.hasAttribute('data-perkdel')) { if (!confirm('Delete this perk and all claims?')) return; sb.from('news_perks').delete().eq('id', t.getAttribute('data-perkdel')).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
-    if (t.hasAttribute('data-reqdel')) { sb.from('news_perk_requests').delete().eq('id', t.getAttribute('data-reqdel')).then(again); return; }
-    if (t.hasAttribute('data-perknew')) { if (isStaff()) perkModal(); return; }
-    if (t.hasAttribute('data-promoemails')) {
-      sb.rpc('perk_promo_emails').then(function (r) {
-        if (r.error) { toast(r.error.message); return; }
-        var rows = r.data || [], txt = rows.map(function (x) { return x.email; }).join(', ');
-        openModal('<h2 style="margin-top:0">Promo emails (' + rows.length + ')</h2><p class="muted">Members who opted in to free perks by email. Include an unsubscribe link in every email you send.</p><textarea id="promoTxt" rows="6" readonly style="width:100%">' + esc(txt) + '</textarea><div class="row-actions"><button class="btn" type="button" id="promoCopy">Copy</button><button class="btn dark" type="button" data-close>Close</button></div>');
-        var cb = document.getElementById('promoCopy'); if (cb) cb.onclick = function () { var ta = document.getElementById('promoTxt'); ta.select(); try { document.execCommand('copy'); toast('Copied'); } catch (x) { toast('Select and copy the text'); } };
-      }); return;
-    }
-    if (t.hasAttribute('data-partner')) { if (!state.user) { toast('Sign in first'); openAuth('signup'); return; } partnerModal(); return; }
-    if (t.hasAttribute('data-perkuse')) { if (!confirm('Mark this perk as used?')) return; sb.rpc('perk_use', { p_claim: t.getAttribute('data-perkuse') }).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
-    if (t.hasAttribute('data-checkin')) { if (!state.user) { openAuth('signup'); return; } t.disabled = true; sb.rpc('perk_daily_checkin').then(function (r) { if (r.error) { t.disabled = false; toast(r.error.message.replace(/^.*: /, '')); return; } toast('+5 coins! You have ' + r.data); again(); }); return; }
-    if (t.hasAttribute('data-perkclaim')) {
-      if (!state.user) { openAuth('signup'); return; }
-      t.disabled = true; var pid = t.getAttribute('data-perkclaim');
-      sb.rpc('perk_claim', { p_perk: pid }).then(function (r) {
-        if (r.error) { t.disabled = false; toast((r.error.message || '').replace(/^.*: /, '')); return; }
-        var card = t.closest('.pk-card'), ttl = card && card.querySelector('h3'), adv = card && card.querySelector('.pk-adv');
-        openModal('<h2 style="margin-top:0">🎉 It’s yours!</h2>' + perkTicket(r.data.code, ttl ? ttl.textContent : 'Perk', adv ? adv.textContent.replace(/^⭐ /, '').split(' · ')[0] : '', '', false, null) + '<div class="row-actions"><a class="btn" href="#/perks/wallet" data-close>Open My Perks</a><button class="btn dark" type="button" data-close>Close</button></div>');
-        again();
-      }); return;
-    }
-    if (!state.user) { toast('Sign in first'); openAuth('signin'); return; }
-    if (t.hasAttribute('data-salenew')) { saleModal(); return; }
-    if (t.hasAttribute('data-itemflag')) {
-      var f = t.getAttribute('data-itemflag').split(':');
-      openModal('<h2 style="margin-top:0">Flag this listing</h2><form id="itemFlagForm"><input type="hidden" name="kind" value="' + esc(f[0]) + '"><input type="hidden" name="id" value="' + esc(f[1]) + '">' +
-        '<label for="if1">What is wrong?</label><select id="if1" name="reason"><option value="scam">Looks like a scam</option><option value="inappropriate">Inappropriate</option><option value="spam">Spam or ad</option><option value="false">False or expired</option><option value="other">Something else</option></select>' +
-        '<label for="if2">Details (optional)</label><textarea id="if2" name="note" rows="3" maxlength="300"></textarea><div id="iferr" style="color:#f87171;min-height:20px"></div>' +
-        '<div class="row-actions"><button class="btn" type="submit" id="ifsub">Send flag</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
-    }
-  });
-  document.addEventListener('submit', function (e) {
-    var f = e.target; if (!f || !f.id) return;
-    var d, b, er;
-    function done(label, r, okMsg) { if (r.error) { b.disabled = false; b.textContent = label; er.textContent = hubErr(r.error).message; return false; } closeModal(); toast(okMsg); scrollTop = false; render(); return true; }
-    if (f.id === 'alertForm') {
-      d = new FormData(f); b = $('#alsub'); er = $('#alerr'); er.textContent = ''; b.disabled = true; b.textContent = 'Posting…';
-      var h = d.get('hours'), u = (d.get('url') || '').toString().trim(), ttl = d.get('title').toString().trim(), bd = (d.get('body') || '').toString().trim(), kk = ALERT_KINDS[d.get('kind')] || ALERT_KINDS.other;
-      sb.from('news_alerts').insert({ kind: d.get('kind'), severity: d.get('severity'), area: d.get('area'), title: ttl, body: bd || null, url: u || null, expires_at: h ? new Date(Date.now() + Number(h) * 3600e3).toISOString() : null }).then(function (r) {
-        if (r.error) { done('Post alert', r, ''); return; }
-        if (d.get('push')) {
-          pushAlert(kk[0] + ' ' + (d.get('area') === 'All 423' ? 'Alert' : d.get('area') + ' alert'), ttl + (bd ? '. ' + bd : ''), 'alert-' + Date.now()).then(function (j) { done('Post alert', r, j && j.sent != null ? 'Alert posted and sent to ' + j.sent + ' phone' + (j.sent === 1 ? '' : 's') : 'Alert posted'); });
-        } else done('Post alert', r, 'Alert posted');
-      });
-    } else if (f.id === 'saleForm') {
-      d = new FormData(f); b = $('#yssub'); er = $('#yserr'); er.textContent = ''; b.disabled = true; b.textContent = 'Posting…';
-      var file = d.get('photo');
-      uploadImage(file && file.size ? file : null).then(function (img) {
-        return sb.from('news_yardsales').insert({ title: d.get('title').toString().trim(), address: d.get('address').toString().trim(), area: d.get('area'), sale_start: d.get('start'), sale_end: d.get('end'), hours: (d.get('hours') || '').toString().trim() || null, description: (d.get('description') || '').toString().trim() || null, image_url: img });
-      }).then(function (r) { done('Post sale', r, 'Sale posted'); }, function (x) { b.disabled = false; b.textContent = 'Post sale'; er.textContent = x.message; });
     } else if (f.id === 'perkForm') {
       d = new FormData(f); b = $('#pfsub'); er = $('#pferr'); er.textContent = ''; b.disabled = true; b.textContent = 'Publishing…';
       var pf = d.get('photo'), pu = (d.get('url') || '').toString().trim(), mx = d.get('max');
