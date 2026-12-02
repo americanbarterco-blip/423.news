@@ -1318,7 +1318,7 @@
   function perkTicket(code, title, adv, terms, used, id) {
     return '<div class="pk-tix' + (used ? ' used' : '') + '"><div class="hb-meta">🎁 ' + esc(adv || '') + '</div><b>' + esc(title || '') + '</b><div class="pk-code">' + esc(code) + '</div>' +
       '<div class="pk-note">' + (used ? 'Used' : 'Show this screen to the business to redeem.') + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
-      (id && !used ? '<button type="button" class="hb-x" data-perkqr="' + esc(id) + '" style="margin-top:6px">Generate secure QR code</button><div id="pkqr-' + esc(id) + '" style="display:none;margin-top:10px;text-align:center"><div class="pk-qr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px"></div><div class="pk-note">Refreshes every 60 seconds. Show this to the business.</div></div>' : '') + '</div>';
+      (id && !used ? '<button type="button" class="hb-x" data-perkqr="' + esc(id) + '" style="margin-top:6px">Generate secure QR code</button><div id="pkqr-' + esc(id) + '" style="display:none;margin-top:10px;text-align:center"><div class="pk-qr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px"></div><div class="pk-note">Expires in 60 seconds. Generate a new QR if it expires.</div></div>' : '') + '</div>';
   }
   views.perks = function (sub) {
     pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
@@ -1684,7 +1684,7 @@
           };
           if (imageUrl) row.image_url = imageUrl;
           if (offerId) return sb.from('news_perks').update(row).eq('id', offerId).eq('merchant_id', mr.data.id);
-          row.merchant_id = mr.data.id; row.advertiser = mr.data.business_name; row.unlock_type = 'free'; row.coin_cost = 0;
+          row.merchant_id = mr.data.id; row.advertiser = mr.data.business_name; row.code_prefix = '423'; row.unlock_type = 'free'; row.coin_cost = 0;
           if (!imageUrl) row.image_url = null;
           return sb.from('news_perks').insert(row);
         });
