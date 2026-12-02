@@ -7,7 +7,13 @@ on:
       - "app.js"
       - "index.html"
       - "supabase/migrations/202612020001_423_perks_merchant_portal.sql"
+      - "supabase/migrations/202612020002_423_perks_security_hardening.sql"
+      - "supabase/migrations/202612020003_423_perks_qr_token_hash.sql"
+      - ".github/workflows/validate-423-perks.yml"
       - "docs/423-PERKS-MERCHANT-PORTAL.md"
+      - ".github/workflows/validate-423-perks.yml"
+      - "supabase/migrations/202612020002_423_perks_security_hardening.sql"
+      - "supabase/migrations/202612020003_423_perks_qr_token_hash.sql"
   push:
     branches: [feature/423-perks-merchant-portal-complete]
     paths:
