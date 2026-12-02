@@ -63,13 +63,13 @@ create index if not exists perk_claims_code_idx on public.perk_merchant_claims(c
 
 -- Prevent merchants from changing their own verification state.
 create or replace function public.guard_perk_merchant_status()
-returns trigger language plpgsql set search_path = public, auth as $
+returns trigger language plpgsql set search_path = public, auth as $guard$
 begin
   if auth.uid() = old.owner_user_id and new.status is distinct from old.status then
     raise exception 'Merchant verification status is managed by 423.news administrators';
   end if;
   return new;
-end; $;
+end; $guard$;
 drop trigger if exists guard_perk_merchant_status on public.perk_merchants;
 create trigger guard_perk_merchant_status before update on public.perk_merchants
 for each row execute function public.guard_perk_merchant_status();
@@ -110,14 +110,14 @@ create policy "public reads approved merchant directory fields" on public.perk_m
 grant select on public.perk_merchant_public_profiles to anon, authenticated;
 
 create or replace function public.sync_perk_merchant_public_profile()
-returns trigger language plpgsql security definer set search_path = public as $
+returns trigger language plpgsql security definer set search_path = public as $sync$
 begin
   insert into public.perk_merchant_public_profiles(id,business_name,city,county,category,website,logo_url,is_public,updated_at)
   values(new.id,new.business_name,new.city,new.county,new.category,new.website,new.logo_url,new.status = 'active',now())
   on conflict (id) do update set business_name=excluded.business_name,city=excluded.city,county=excluded.county,
     category=excluded.category,website=excluded.website,logo_url=excluded.logo_url,is_public=excluded.is_public,updated_at=now();
   return new;
-end; $;
+end; $sync$;
 drop trigger if exists sync_perk_merchant_public_profile on public.perk_merchants;
 create trigger sync_perk_merchant_public_profile after insert or update on public.perk_merchants
 for each row execute function public.sync_perk_merchant_public_profile();
