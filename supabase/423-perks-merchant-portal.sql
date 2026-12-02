@@ -51,7 +51,7 @@ create table if not exists public.perk_merchant_claims (
   offer_id uuid not null references public.perk_merchant_offers(id) on delete cascade,
   merchant_id uuid not null references public.perk_merchants(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  claim_code text not null unique default upper(substr(encode(gen_random_bytes(8),'hex'),1,12)),
+  claim_code text not null unique default upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),
   status text not null default 'claimed' check (status in ('claimed','redeemed','expired','cancelled')),
   claimed_at timestamptz not null default now(),
   redeemed_at timestamptz,
@@ -188,7 +188,7 @@ begin
   end if;
   new.merchant_id := v_offer.merchant_id;
   if new.claim_code is null or new.claim_code = '' then
-    new.claim_code := upper(substr(encode(gen_random_bytes(8),'hex'),1,12));
+    new.claim_code := upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
   end if;
   return new;
 end; $prepare$;
