@@ -44,6 +44,7 @@ create table if not exists public.news_perk_redemption_log (
 
 create index if not exists news_perk_redemption_merchant_date_idx
   on public.news_perk_redemption_log(merchant_id, redeemed_at desc);
+alter table public.news_perk_redemption_log add column if not exists perk_id uuid references public.news_perks(id);
 
 alter table public.news_perk_merchants enable row level security;
 grant select, insert, update on public.news_perk_merchants to authenticated;
@@ -232,7 +233,7 @@ create or replace function public.perk_issue_redemption_token(p_claim_id uuid)
 returns text
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_uid uuid := auth.uid();
