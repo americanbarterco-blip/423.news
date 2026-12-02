@@ -1317,8 +1317,18 @@
   function coinBal() { return state.user ? sb.rpc('perk_balance').then(function (r) { return r.error ? 0 : (r.data || 0); }, function () { return 0; }) : Promise.resolve(0); }
   function perkTicket(code, title, adv, terms, used, id) {
     return '<div class="pk-tix' + (used ? ' used' : '') + '"><div class="hb-meta">🎁 ' + esc(adv || '') + '</div><b>' + esc(title || '') + '</b><div class="pk-code">' + esc(code) + '</div>' +
-      '<div class="pk-note">' + (used ? 'Used' : 'Show this screen to the business to redeem.') + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
-      (id && !used ? '<button type="button" class="hb-x" data-perkuse="' + esc(id) + '" style="margin-top:6px">Mark as used</button>' : '') + '</div>';
+      '<div class="pk-note">' + (used ? 'Redeemed' : 'Show your secure QR code or coupon code to the business.') + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
+      (id && !used ? '<button type="button" class="hb-x" data-perkqr="' + esc(id) + '" style="margin-top:8px">Generate secure QR code</button><div class="pk-qr-wrap" id="pkqr-' + esc(id) + '" style="display:none;margin-top:10px;text-align:center"><div class="pk-qr" style="display:inline-block;background:#fff;padding:10px;border-radius:8px"></div><div class="pk-note">QR expires in 60 seconds. Generate a new one if it expires.</div></div>' : '') + '</div>';
+  }
+  function pkRenderQrs() {
+    setTimeout(function () {
+      if (!window.QRCode) return;
+      document.querySelectorAll('.pk-qr[data-token]').forEach(function (el) {
+        if (el.getAttribute('data-ready') === '1') return;
+        el.setAttribute('data-ready', '1');
+        new QRCode(el, { text: el.getAttribute('data-token'), width: 168, height: 168, colorDark: '#111111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      });
+    }, 0);
   }
   views.perks = function (sub) {
     pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
@@ -1341,7 +1351,7 @@
       uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] })
     ]).then(function (r) {
       if (r[0].error) throw hubErr(r[0].error);
-      var perks = r[0].data || [], claimed = {}; (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
+      var perks = (r[0].data || []).filter(function (p) { return p.status === 'published' || isStaff(); }), claimed = {}; (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
       var bal = r[2], reqs = r[3].data || [], doneToday = (r[4].data || []).length > 0;
       var hero = uid
         ? '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free stuff from 423 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
@@ -1493,7 +1503,7 @@
     }
   });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-merchantclaim],[data-perkuse],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel]'); if (!t) return;
+    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-merchantclaim],[data-perkuse],[data-perkqr],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel],[data-mpause],[data-mrefresh],[data-mscan],[data-mapprove]'); if (!t) return;
     function again() { scrollTop = false; render(); }
     if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
     if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
@@ -1542,6 +1552,20 @@
       }).catch(function (err) { t.disabled = false; toast((err.message || 'Could not claim offer').replace(/^.*: /, '')); }); return;
     }
 
+    if (t.hasAttribute('data-perkqr')) {
+      if (!state.user) { openAuth('signin'); return; }
+      var claimId = t.getAttribute('data-perkqr'), qrBtn = t, qrWrap = document.getElementById('pkqr-' + claimId);
+      qrBtn.disabled = true; qrBtn.textContent = 'Generating secure QR…';
+      sb.rpc('perk_issue_redemption_token', { p_claim_id: claimId }).then(function (r) {
+        qrBtn.disabled = false; qrBtn.textContent = 'Generate secure QR code';
+        if (r.error) { toast(r.error.message || 'Could not generate QR code'); return; }
+        var token = typeof r.data === 'string' ? r.data : (r.data && r.data.token);
+        if (!token || !qrWrap) { toast('Could not display QR code'); return; }
+        qrWrap.style.display = 'block';
+        var qr = qrWrap.querySelector('.pk-qr'); qr.innerHTML = ''; qr.setAttribute('data-token', token); qr.removeAttribute('data-ready'); pkRenderQrs();
+      });
+      return;
+    }
     if (t.hasAttribute('data-mapprove')) { if(!isStaff())return; sb.from('news_perk_merchants').update({status:'approved'}).eq('id',t.getAttribute('data-mapprove')).then(function(r){if(r.error)toast('Approval failed: '+r.error.message);else{toast('Merchant approved');scrollTop=false;render();}}); return; }
     if (t.hasAttribute('data-mrefresh')) { render(); return; }
     if (t.hasAttribute('data-mpause')) {
