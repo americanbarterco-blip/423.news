@@ -1528,8 +1528,62 @@
     }
   });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel]'); if (!t) return;
+    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-perkqr],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel],[data-mapprove],[data-mrefresh],[data-mpause],[data-mscan],[data-medit],[data-medit-cancel]'); if (!t) return;
     function again() { scrollTop = false; render(); }
+    if (t.hasAttribute('data-mapprove')) {
+      if (!isStaff()) return;
+      sb.from('news_perk_merchants').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('id', t.getAttribute('data-mapprove')).then(function (r) {
+        if (r.error) toast('Approval failed: ' + r.error.message); else { toast('Merchant approved'); again(); }
+      }); return;
+    }
+    if (t.hasAttribute('data-mrefresh')) { again(); return; }
+    if (t.hasAttribute('data-mpause')) {
+      if (!confirm('Pause this offer? It will disappear from public Perks until reviewed again.')) return;
+      sb.from('news_perks').update({ status: 'paused' }).eq('id', t.getAttribute('data-mpause')).then(function (r) {
+        if (r.error) toast('Could not pause offer: ' + r.error.message); else { toast('Offer paused'); again(); }
+      }); return;
+    }
+    if (t.hasAttribute('data-medit')) { state.perkMerchantEditId = t.getAttribute('data-medit'); again(); return; }
+    if (t.hasAttribute('data-medit-cancel')) { state.perkMerchantEditId = null; again(); return; }
+    if (t.hasAttribute('data-perkqr')) {
+      var claimId = t.getAttribute('data-perkqr'), qrWrap = document.getElementById('pkqr-' + claimId);
+      t.disabled = true; t.textContent = 'Generating secure QR…';
+      sb.rpc('perk_issue_redemption_token', { p_claim_id: claimId }).then(function (r) {
+        t.disabled = false; t.textContent = 'Generate secure QR code';
+        if (r.error) { toast(r.error.message || 'Could not generate QR code.'); return; }
+        if (!window.QRCode || !qrWrap) { toast('QR renderer is unavailable. Refresh the page and try again.'); return; }
+        var node = qrWrap.querySelector('.pk-qr'); node.innerHTML = '';
+        new QRCode(node, { text: location.origin + location.pathname + '#t=' + encodeURIComponent(r.data), width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        qrWrap.style.display = 'block';
+      }); return;
+    }
+    if (t.hasAttribute('data-mscan')) {
+      var video = document.getElementById('pm-camera'), result = document.getElementById('pm-redeem-result');
+      if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.BarcodeDetector) {
+        if (result) result.textContent = 'Camera QR scanning is unavailable in this browser. Paste the short-lived token manually.';
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
+        video.srcObject = stream; video.style.display = 'block';
+        return video.play().then(function () { return stream; });
+      }).then(function (stream) {
+        var detector = new BarcodeDetector({ formats: ['qr_code'] }), stopped = false;
+        function scan() {
+          if (stopped || !video.srcObject) return;
+          detector.detect(video).then(function (codes) {
+            if (codes && codes.length) {
+              stopped = true; stream.getTracks().forEach(function (tr) { tr.stop(); });
+              var raw = codes[0].rawValue || '', code = raw.indexOf('#t=') >= 0 ? raw.split('#t=').pop() : raw;
+              var input = document.getElementById('pm-code'); if (input) input.value = decodeURIComponent(code);
+              if (result) result.textContent = 'QR token scanned. Tap Verify and redeem.';
+              video.style.display = 'none'; video.srcObject = null;
+            } else if (!stopped) requestAnimationFrame(scan);
+          }).catch(function () { if (!stopped) requestAnimationFrame(scan); });
+        }
+        requestAnimationFrame(scan);
+      }).catch(function (er) { if (result) result.textContent = 'Camera unavailable: ' + er.message; });
+      return;
+    }
     if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
     if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
     if (t.hasAttribute('data-alertend')) { sb.from('news_alerts').update({ expires_at: new Date().toISOString() }).eq('id', t.getAttribute('data-alertend')).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
