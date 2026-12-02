@@ -61,6 +61,19 @@ create index if not exists perk_offers_merchant_status_idx on public.perk_mercha
 create index if not exists perk_claims_merchant_date_idx on public.perk_merchant_claims(merchant_id,claimed_at desc);
 create index if not exists perk_claims_code_idx on public.perk_merchant_claims(claim_code);
 
+-- Prevent merchants from changing their own verification state.
+create or replace function public.guard_perk_merchant_status()
+returns trigger language plpgsql set search_path = public, auth as $
+begin
+  if auth.uid() = old.owner_user_id and new.status is distinct from old.status then
+    raise exception 'Merchant verification status is managed by 423.news administrators';
+  end if;
+  return new;
+end; $;
+drop trigger if exists guard_perk_merchant_status on public.perk_merchants;
+create trigger guard_perk_merchant_status before update on public.perk_merchants
+for each row execute function public.guard_perk_merchant_status();
+
 alter table public.perk_merchants enable row level security;
 alter table public.perk_merchant_offers enable row level security;
 alter table public.perk_merchant_claims enable row level security;
