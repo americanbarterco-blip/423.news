@@ -84,7 +84,7 @@
   function safeImg(u) {
     if (!u) return '';
     u = String(u);
-    if (u.indexOf(MEDIA_BASE) === 0 || u.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0 || u.indexOf(SB_URL + '/storage/v1/object/public/perk-merchant-images/') === 0) return u;
+    if (u.indexOf(MEDIA_BASE) === 0 || u.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0) return u;
     return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
   }
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
@@ -1336,16 +1336,11 @@
     if (sub === 'merchant') return perkMerchantView();
     if (sub === 'wallet') {
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
-      return Promise.all([
-        sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on,merchant_id)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100),
-        sb.from('perk_merchant_claims').select('id,claim_code,status,claimed_at,perk_merchant_offers(title,terms,ends_at)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100)
-      ]).then(function (r) {
-        if (r[0].error) throw hubErr(r[0].error);
-        var rows = r[0].data || [], merchantRows = r[1].error ? [] : (r[1].data || []);
-        var oldTickets = rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', p.merchant_id ? c.id : null); }).join('');
-        var merchantTickets = merchantRows.map(function (c) { var p = c.perk_merchant_offers || {}; return perkTicket(c.claim_code, p.title || 'Merchant offer', '423 Perks partner', p.terms, c.status === 'redeemed', null); }).join('');
-        return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed coupons and offers</span></div></div>' +
-          (oldTickets + merchantTickets || empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
+      return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on,merchant_id)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
+        if (r.error) throw hubErr(r.error);
+        var rows = r.data || [];
+        return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed freebies</span></div></div>' +
+          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', p.merchant_id ? c.id : null); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
       });
     }
     return Promise.all([
@@ -1353,17 +1348,11 @@
       uid ? sb.from('news_perk_claims').select('perk_id').eq('user_id', uid) : Promise.resolve({ data: [] }),
       coinBal(),
       isStaff() ? sb.from('news_perk_requests').select('*').order('created_at', { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
-      uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] }),
-      sb.from('perk_merchant_offers').select('id,merchant_id,title,description,category,offer_type,discount_value,terms,image_url,starts_at,ends_at,claim_limit,claims_count,status,featured').eq('status', 'published').lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(60),
-      uid ? sb.from('perk_merchant_claims').select('offer_id').eq('user_id', uid) : Promise.resolve({ data: [] }),
-      sb.from('perk_merchant_public_profiles').select('id,business_name,city,county').eq('is_public', true)
+      uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] })
     ]).then(function (r) {
       if (r[0].error) throw hubErr(r[0].error);
       var perks = (r[0].data || []).filter(function (p) { return p.status === 'published' || isStaff(); }), claimed = {}; (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
       var bal = r[2], reqs = r[3].data || [], doneToday = (r[4].data || []).length > 0;
-      var merchantOffers = r[5].error ? [] : (r[5].data || []), merchantClaimed = {}, merchantProfiles = {};
-      (r[6].data || []).forEach(function (x) { merchantClaimed[x.offer_id] = 1; });
-      (r[7].data || []).forEach(function (m) { merchantProfiles[m.id] = m; });
       var hero = uid
         ? '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free stuff from 423 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
           (doneToday ? '<span class="pk-coin" style="opacity:.7">✓ Checked in today</span>' : '<button class="btn" data-checkin style="background:#fff;color:#111">Daily check-in +5</button>') +
@@ -1372,14 +1361,7 @@
       var staff = isStaff() ? '<div class="panel pad" style="margin:0 0 16px"><b>Editor tools</b><div class="pk-row"><button class="btn sm" data-perknew>＋ New perk</button><button class="btn dark sm" data-promoemails>📧 Copy promo emails</button></div>' +
         (reqs.length ? '<div style="margin-top:10px"><b>Partner requests (' + reqs.length + ')</b>' + reqs.map(function (q) { return '<div class="hb-meta" style="margin-top:8px;text-transform:none">' + esc(q.business) + ' · ' + esc(q.contact_name || '') + ' · ' + esc(q.email || '') + ' ' + esc(q.phone || '') + '<br>' + esc(q.message || '') + ' <button type="button" class="hb-x" data-reqdel="' + esc(q.id) + '">dismiss</button></div>'; }).join('') + '</div>' : '') + '</div>' : '';
       var areaSel = '<div class="hb-chips">' + areaSelect('perkarea') + '</div>';
-      var merchantCards = merchantOffers.map(function (p) {
-        var m = merchantProfiles[p.merchant_id] || {}, left = p.claim_limit ? p.claim_limit - p.claims_count : null;
-        var button = merchantClaimed[p.id] ? '<a class="pk-btn off" href="#/perks/wallet">✓ In My Perks</a>' :
-          (uid ? '<button type="button" class="pk-btn" data-merchantclaim="' + esc(p.id) + '">🎟 Claim coupon</button>' : '<button type="button" class="pk-btn" data-auth="signup">Sign up to claim</button>');
-        return '<div class="pk-card' + (p.featured ? ' feat' : '') + '" data-area="' + esc(m.county || 'All 423') + '"><div class="pk-rib">Local offer</div>' +
-          '<div class="pk-adv">' + esc(m.business_name || '423 Perks partner') + ' · ' + esc(m.city || m.county || '423 area') + '</div><h3>' + esc(p.title) + '</h3>' +
-          (safeImg(p.image_url) ? '<img class="pk-img" src="' + esc(safeImg(p.image_url)) + '" alt="" loading="lazy">' : '') +
-          '<p style="margin:4px 0">' + esc(p.description) + '</p><div class="pk-note">' + esc(p.category) + ' · ' + esc(p.offer_type === 'percent' ? p.discount_value + '% off' : p.offer_type === 'amount' ? '
+      var cards = perks.map(function (p) {
         var im = safeImg(p.image_url), have = claimed[p.id], coins = p.unlock_type === 'coins', left = p.max_claims ? p.max_claims - p.claims_count : null, gone = left !== null && left <= 0;
         var locked = coins && !have && bal < p.coin_cost;
         var btn;
@@ -1395,8 +1377,8 @@
           (/^https:\/\//i.test(p.url || '') ? '<div class="pk-note"><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer nofollow" style="text-decoration:underline">Visit ' + esc(p.advertiser) + ' →</a></div>' : '') +
           '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
       }).join('');
-      return hero + staff + areaSel + (merchantCards ? '<h2 style="margin:18px 0 10px">Local business offers</h2><div class="pk-grid">' + merchantCards + '</div>' : '') + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
-        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="/merchant-center.html">Merchant Center</a> <a class="btn dark" href="#/perks/merchant">Legacy Merchant tools</a></div>';
+      return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
+        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="#/perks/merchant">Merchant Center</a></div>';
     });
   };
   /* 423 Perks Merchant Center */
@@ -1521,7 +1503,7 @@
     }
   });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-merchantclaim],[data-perkuse],[data-perkqr],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel],[data-mpause],[data-mrefresh],[data-mscan],[data-mapprove]'); if (!t) return;
+    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-perkqr],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel],[data-mpause],[data-mrefresh],[data-mscan],[data-mapprove]'); if (!t) return;
     function again() { scrollTop = false; render(); }
     if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
     if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
@@ -1552,24 +1534,6 @@
     if (t.hasAttribute('data-partner')) { if (!state.user) { toast('Sign in first'); openAuth('signup'); return; } partnerModal(); return; }
     if (t.hasAttribute('data-perkuse')) { if (!confirm('Mark this perk as used?')) return; sb.rpc('perk_use', { p_claim: t.getAttribute('data-perkuse') }).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
     if (t.hasAttribute('data-checkin')) { if (!state.user) { openAuth('signup'); return; } t.disabled = true; sb.rpc('perk_daily_checkin').then(function (r) { if (r.error) { t.disabled = false; toast(r.error.message.replace(/^.*: /, '')); return; } toast('+5 coins! You have ' + r.data); again(); }); return; }
-    if (t.hasAttribute('data-merchantclaim')) {
-      if (!state.user) { openAuth('signup'); return; }
-      t.disabled = true;
-      var offerId = t.getAttribute('data-merchantclaim');
-      sb.from('perk_merchant_claims').select('id,claim_code,status').eq('offer_id', offerId).eq('user_id', state.user.id).maybeSingle().then(function (existing) {
-        if (existing.error) throw existing.error;
-        if (existing.data) return existing.data;
-        return sb.from('perk_merchant_claims').insert({ offer_id: offerId, user_id: state.user.id }).select('id,claim_code,status').single().then(function (created) {
-          if (!created.error) return created.data;
-          if (created.error.code === '23505') return sb.from('perk_merchant_claims').select('id,claim_code,status').eq('offer_id', offerId).eq('user_id', state.user.id).single().then(function (again) { if (again.error) throw again.error; return again.data; });
-          throw created.error;
-        });
-      }).then(function (row) {
-        openModal('<h2 style="margin-top:0">🎉 Coupon added to My Perks</h2>' + perkTicket(row.claim_code, '423 Perks offer', 'Local business', '', row.status === 'redeemed', null) + '<div class="row-actions"><a class="btn" href="#/perks/wallet" data-close>Open My Perks</a><button class="btn dark" type="button" data-close>Close</button></div>');
-        again();
-      }).catch(function (err) { t.disabled = false; toast((err.message || 'Could not claim offer').replace(/^.*: /, '')); }); return;
-    }
-
     if (t.hasAttribute('data-perkqr')) {
       if (!state.user) { openAuth('signin'); return; }
       var claimId = t.getAttribute('data-perkqr'), qrBtn = t, qrWrap = document.getElementById('pkqr-' + claimId);
