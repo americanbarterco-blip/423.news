@@ -9,6 +9,9 @@ create table if not exists public.news_perk_merchants (
   phone text,
   website text,
   area text,
+  city text,
+  address text,
+  category text,
   description text,
   status text not null default 'pending'
     check (status in ('pending','approved','rejected','suspended')),
@@ -21,6 +24,10 @@ alter table public.news_perks
   add column if not exists merchant_id uuid
   references public.news_perk_merchants(id) on delete set null;
 
+alter table public.news_perk_merchants add column if not exists city text;
+alter table public.news_perk_merchants add column if not exists address text;
+alter table public.news_perk_merchants add column if not exists category text;
+
 create index if not exists news_perks_merchant_idx
   on public.news_perks(merchant_id, created_at desc);
 
@@ -30,6 +37,7 @@ create table if not exists public.news_perk_redemption_log (
     references public.news_perk_claims(id),
   merchant_id uuid not null
     references public.news_perk_merchants(id),
+  perk_id uuid references public.news_perks(id),
   redeemed_by uuid not null references auth.users(id),
   redeemed_at timestamptz not null default now()
 );
@@ -38,6 +46,10 @@ create index if not exists news_perk_redemption_merchant_date_idx
   on public.news_perk_redemption_log(merchant_id, redeemed_at desc);
 
 alter table public.news_perk_merchants enable row level security;
+grant select, insert, update on public.news_perk_merchants to authenticated;
+grant select on public.news_perk_redemption_log to authenticated;
+grant select, insert, update on public.news_perks to authenticated;
+grant select on public.news_perks to anon;
 alter table public.news_perk_redemption_log enable row level security;
 
 -- Merchant owners may see their own profile and create a pending application.
@@ -103,7 +115,7 @@ begin
           where p.id = auth.uid() and p.role in ('editor','admin'))
       );
   end if;
-end $;
+end $staff$;
 
 -- Merchant offer permissions are limited to the owning approved merchant.
 alter table public.news_perks enable row level security;
@@ -156,7 +168,50 @@ begin
         )
       );
   end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='news_perks'
+      and policyname='perk_merchant_owner_edit_paused_offer'
+  ) then
+    create policy perk_merchant_owner_edit_paused_offer on public.news_perks
+      for update to authenticated using (
+        status = 'paused' and exists (
+          select 1 from public.news_perk_merchants m
+          where m.id = merchant_id and m.owner_user_id = auth.uid()
+            and m.status = 'approved'
+        )
+      ) with check (
+        status = 'paused' and featured = false and exists (
+          select 1 from public.news_perk_merchants m
+          where m.id = merchant_id and m.owner_user_id = auth.uid()
+            and m.status = 'approved'
+        )
+      );
+  end if;
 end $$;
+
+-- Prevent merchant-owned offers from changing moderation, ownership or claim counters.
+create or replace function public.guard_news_perk_merchant_offer()
+returns trigger language plpgsql set search_path = pg_catalog, public, auth as $offer_guard$
+begin
+  if exists (
+    select 1 from public.news_perk_merchants m
+    where m.id = old.merchant_id and m.owner_user_id = auth.uid()
+  ) then
+    if new.merchant_id is distinct from old.merchant_id
+      or new.advertiser is distinct from old.advertiser
+      or new.claims_count is distinct from old.claims_count
+      or new.featured is distinct from false
+      or new.unlock_type is distinct from 'free'
+      or new.coin_cost is distinct from 0 then
+      raise exception 'Merchant accounts cannot change offer ownership, moderation or claim counters.';
+    end if;
+  end if;
+  return new;
+end; $offer_guard$;
+drop trigger if exists guard_news_perk_merchant_offer on public.news_perks;
+create trigger guard_news_perk_merchant_offer before update on public.news_perks
+for each row execute function public.guard_news_perk_merchant_offer();
 
 -- Atomic, one-use redemption. A row lock and unique claim_id prevent race duplicates.
 -- Short-lived, single-use QR tokens. Raw tokens are never readable through table APIs.
@@ -184,6 +239,7 @@ declare
   v_owner uuid;
   v_status text;
   v_merchant_id uuid;
+  v_perk_id uuid;
   v_offer_status text;
   v_starts_on date;
   v_ends_on date;
@@ -253,8 +309,8 @@ begin
     return jsonb_build_object('success', false, 'message', 'QR code expired or already used. Ask the customer to generate a new one.');
   end if;
 
-  select c.status, p.merchant_id, p.status, p.starts_on, p.ends_on
-    into v_claim_status, v_merchant_id, v_offer_status, v_starts_on, v_ends_on
+  select c.status, p.merchant_id, p.id, p.status, p.starts_on, p.ends_on
+    into v_claim_status, v_merchant_id, v_perk_id, v_offer_status, v_starts_on, v_ends_on
   from public.news_perk_claims c
   join public.news_perks p on p.id = c.perk_id
   where c.id = v_claim_id
@@ -285,8 +341,8 @@ begin
     return jsonb_build_object('success', false, 'message', 'You are not authorized to redeem this merchant coupon.');
   end if;
 
-  insert into public.news_perk_redemption_log(claim_id, merchant_id, redeemed_by)
-    values (v_claim_id, v_merchant_id, v_uid);
+  insert into public.news_perk_redemption_log(claim_id, merchant_id, perk_id, redeemed_by)
+    values (v_claim_id, v_merchant_id, v_perk_id, v_uid);
 
   update public.news_perk_claims set status = 'used'
     where id = v_claim_id and status <> 'used';
