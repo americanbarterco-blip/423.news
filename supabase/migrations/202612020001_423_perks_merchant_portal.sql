@@ -136,6 +136,8 @@ begin
   if exists (select 1 from public.news_perk_merchants m where m.id = old.merchant_id and m.owner_user_id = (select auth.uid())) then
     if new.merchant_id is distinct from old.merchant_id
       or new.advertiser is distinct from old.advertiser
+      or new.code_prefix is distinct from old.code_prefix
+      or (new.max_claims is not null and new.max_claims < old.claims_count)
       or new.claims_count is distinct from old.claims_count
       or new.redemptions_count is distinct from old.redemptions_count
       or new.featured is distinct from false
