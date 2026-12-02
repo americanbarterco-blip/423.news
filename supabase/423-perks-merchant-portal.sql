@@ -254,19 +254,22 @@ declare
   v_offer_status text;
   v_starts_at timestamptz;
   v_ends_at timestamptz;
+  v_merchant_status text;
   v_token text;
 begin
   if v_uid is null then raise exception 'Sign in required.'; end if;
 
-  select c.user_id, c.status, o.status, o.starts_at, o.ends_at
-    into v_owner, v_claim_status, v_offer_status, v_starts_at, v_ends_at
+  select c.user_id, c.status, o.status, o.starts_at, o.ends_at, m.status
+    into v_owner, v_claim_status, v_offer_status, v_starts_at, v_ends_at, v_merchant_status
   from public.perk_merchant_claims c
   join public.perk_merchant_offers o on o.id = c.offer_id
+  join public.perk_merchants m on m.id = c.merchant_id
   where c.id = p_claim_id
-  for update of c, o;
+  for update of c, o, m;
 
   if v_owner is distinct from v_uid then raise exception 'Coupon not found.'; end if;
   if v_claim_status <> 'claimed' then raise exception 'Coupon is no longer available.'; end if;
+  if v_merchant_status <> 'active' then raise exception 'Merchant is not currently active.'; end if;
   if v_offer_status <> 'published' or v_starts_at > now() or v_ends_at <= now() then
     raise exception 'Offer is not currently redeemable.';
   end if;
