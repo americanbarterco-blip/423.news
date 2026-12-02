@@ -148,7 +148,13 @@ begin
           where m.id = merchant_id and m.owner_user_id = auth.uid()
             and m.status = 'approved'
         )
-      ) with check (status = 'paused' and featured = false);
+      ) with check (
+        status = 'paused' and featured = false and exists (
+          select 1 from public.news_perk_merchants m
+          where m.id = merchant_id and m.owner_user_id = auth.uid()
+            and m.status = 'approved'
+        )
+      );
   end if;
 end $$;
 
