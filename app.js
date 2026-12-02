@@ -1318,47 +1318,19 @@
   function perkTicket(code, title, adv, terms, used, id) {
     return '<div class="pk-tix' + (used ? ' used' : '') + '"><div class="hb-meta">🎁 ' + esc(adv || '') + '</div><b>' + esc(title || '') + '</b><div class="pk-code">' + esc(code) + '</div>' +
       '<div class="pk-note">' + (used ? 'Used' : 'Show this screen to the business to redeem.') + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
-      (id && !used ? '<button type="button" class="hb-x" data-perkuse="' + esc(id) + '" style="margin-top:6px">Mark as used</button>' : '') + '</div>';
-  }
-  function perkMerchantPortal() {
-    if (!state.user) return Promise.resolve(empty('423 Perks Merchant Center', 'Sign in or create a free member account to register your local business and submit offers.', '<button class="btn" data-auth="signin">Sign in</button> <button class="btn dark" data-auth="signup">Create account</button>'));
-    var today = ymd(new Date()), end = ymd(new Date(Date.now() + 30 * 864e5));
-    return Promise.resolve(
-      '<a class="muted" href="#/perks">← Browse 423 Perks</a>' +
-      '<div class="pk-hero" style="margin-top:10px"><h1>🏪 Merchant Center</h1><p>Register your business and submit image-rich local offers for review by the 423.news team.</p></div>' +
-      '<div class="panel pad" style="margin-bottom:14px"><b>How it works</b><p class="muted">Submit your business details and first promotion. Our team reviews the listing before it appears publicly. Existing Perks, member claims and offer images remain in place.</p></div>' +
-      '<form id="perkMerchantForm" class="panel pad">' +
-      '<h2 style="margin-top:0">Business registration</h2>' +
-      '<label for="pmBusiness">Business name</label><input id="pmBusiness" name="business" maxlength="80" minlength="2" required>' +
-      '<label for="pmContact">Contact name</label><input id="pmContact" name="contact" maxlength="80" required>' +
-      '<label for="pmEmail">Business email</label><input id="pmEmail" name="email" type="email" maxlength="120" required value="' + esc(state.user.email || '') + '">' +
-      '<label for="pmPhone">Phone (optional)</label><input id="pmPhone" name="phone" maxlength="30">' +
-      '<label for="pmArea">Service area</label><select id="pmArea" name="area"><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select>' +
-      '<label for="pmAddress">Business address (optional)</label><input id="pmAddress" name="address" maxlength="160">' +
-      '<label for="pmWebsite">Website (optional)</label><input id="pmWebsite" name="website" type="url" placeholder="https://">' +
-      '<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">' +
-      '<h2>First promotion</h2><label for="pmTitle">Offer headline</label><input id="pmTitle" name="title" maxlength="120" required placeholder="10% off your next visit">' +
-      '<label for="pmDetails">Offer details</label><textarea id="pmDetails" name="details" rows="3" maxlength="600" required></textarea>' +
-      '<label for="pmTerms">Redemption terms</label><textarea id="pmTerms" name="terms" rows="2" maxlength="400" placeholder="One per customer; exclusions apply"></textarea>' +
-      '<div class="hb-chips" style="margin:0"><div style="flex:1"><label for="pmStart">Starts</label><input id="pmStart" name="starts" type="date" value="' + today + '" required></div><div style="flex:1"><label for="pmEnd">Ends</label><input id="pmEnd" name="ends" type="date" value="' + end + '" required></div></div>' +
-      '<label for="pmPhoto">Promotion image or logo</label><input id="pmPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif">' +
-      '<div class="pk-note">JPG, PNG, WebP or GIF · maximum 5 MB. Your image is uploaded to the existing 423.news media storage; existing Perks images are not changed.</div>' +
-      '<div id="pmPreview" style="margin-top:10px"></div><div id="pmErr" style="color:#f87171;min-height:22px"></div>' +
-      '<div class="row-actions"><button class="btn" type="submit" id="pmSubmit">Submit for review</button><a class="btn dark" href="#/perks">Cancel</a></div></form>' +
-      '<div class="panel pad" style="margin-top:14px"><b>After approval</b><p class="muted">Approved offers appear in the public 423 Perks feed with their original images. Merchant self-service editing, live QR redemption and per-business analytics require the verified merchant and redemption backend; this registration form does not pretend those controls are active yet.</p></div>'
-    );
+      (id && !used ? '<button type="button" class="hb-x" data-perkqr="' + esc(id) + '" style="margin-top:6px">Generate secure QR code</button><div id="pkqr-' + esc(id) + '" style="display:none;margin-top:10px;text-align:center"><div class="pk-qr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px"></div><div class="pk-note">Expires in 60 seconds. Generate a new QR if it expires.</div></div>' : '') + '</div>';
   }
   views.perks = function (sub) {
     pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
     var uid = state.user && state.user.id;
-    if (sub === 'merchant') return perkMerchantPortal();
+    if (sub === 'merchant') return perkMerchantView();
     if (sub === 'wallet') {
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
-      return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
+      return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on,merchant_id)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
         if (r.error) throw hubErr(r.error);
         var rows = r.data || [];
-        return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed freebies</span></div></div>' +
-          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', c.id); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
+        return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed coupons</span></div></div>' +
+          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', p.merchant_id ? c.id : null); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
       });
     }
     return Promise.all([
@@ -1369,7 +1341,8 @@
       uid ? sb.from('news_coins').select('id').eq('user_id', uid).eq('source', 'daily').gte('created_at', ymd(new Date()) + 'T00:00:00') : Promise.resolve({ data: [] })
     ]).then(function (r) {
       if (r[0].error) throw hubErr(r[0].error);
-      var perks = r[0].data || [], claimed = {}; (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
+      var perks = (r[0].data || []).filter(function (p) { return p.status === 'published' || isStaff(); }), claimed = {};
+      (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
       var bal = r[2], reqs = r[3].data || [], doneToday = (r[4].data || []).length > 0;
       var hero = uid
         ? '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free stuff from 423 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
@@ -1381,8 +1354,7 @@
       var areaSel = '<div class="hb-chips">' + areaSelect('perkarea') + '</div>';
       var cards = perks.map(function (p) {
         var im = safeImg(p.image_url), have = claimed[p.id], coins = p.unlock_type === 'coins', left = p.max_claims ? p.max_claims - p.claims_count : null, gone = left !== null && left <= 0;
-        var locked = coins && !have && bal < p.coin_cost;
-        var btn;
+        var locked = coins && !have && bal < p.coin_cost, btn;
         if (have) btn = '<a class="pk-btn off" href="#/perks/wallet" style="text-decoration:none">✓ In My Perks</a>';
         else if (gone) btn = '<div class="pk-btn off">All claimed</div>';
         else if (!uid) btn = '<button type="button" class="pk-btn" data-auth="signup">Sign up to unlock</button>';
@@ -1396,9 +1368,78 @@
           '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
       }).join('');
       return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
-        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><a class="btn" href="#/perks/merchant">Open Merchant Center</a></div>';
+        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="#/perks/merchant">Merchant Center</a></div>';
     });
   };
+  /* 423 Perks Merchant Center */
+  function perkMerchantStyle() {
+    if (document.getElementById('pkMerchantStyle')) return;
+    var s = document.createElement('style'); s.id = 'pkMerchantStyle';
+    s.textContent = '.pm-wrap{display:grid;gap:14px}.pm-head{border-radius:16px;padding:20px;color:#fff;background:linear-gradient(125deg,#123c2b,#176b4a 60%,#245b8c)}.pm-head h1{font-size:clamp(26px,5vw,38px);font-weight:950;margin:0}.pm-head p{color:#d9eee2;margin:5px 0}.pm-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.pm-metric{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}.pm-metric b{font-size:25px;display:block}.pm-metric span,.pm-muted{font-size:12px;color:var(--muted)}.pm-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:105px minmax(0,1fr);gap:12px}.pm-card img{width:105px;height:88px;object-fit:cover;border-radius:9px}.pm-form{display:grid;gap:10px}.pm-form label{display:block;font-size:12px;font-weight:750;margin-bottom:4px}.pm-form input,.pm-form textarea,.pm-form select{width:100%;min-width:0}.pm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pm-status{font-size:11px;border-radius:99px;padding:3px 8px;background:var(--s2);color:var(--muted)}.pm-camera{display:none;width:100%;max-height:260px;background:#111;border-radius:12px}@media(max-width:760px){.pm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.pm-card{grid-template-columns:82px minmax(0,1fr)}.pm-card img{width:82px;height:78px}.pm-two{grid-template-columns:1fr}}';
+    document.head.appendChild(s);
+  }
+  function perkMerchantView() {
+    perkMerchantStyle(); hubStyle(); document.title = 'Merchant Center • 423 Perks • 423.news';
+    if (!state.user) return Promise.resolve('<div class="pm-head"><h1>423 Perks Merchant Center</h1><p>Manage your local offers and reach customers across the 423.</p></div><div class="panel pad"><h2>Sign in to continue</h2><button class="btn" data-auth="signin">Sign in</button> <button class="btn dark" data-auth="signup">Create member account</button></div>');
+    return sb.from('news_perk_merchants').select('id,business_name,email,phone,website,area,city,address,category,description,status').eq('owner_user_id', state.user.id).maybeSingle().then(function (r) {
+      if (r.error) return '<div class="pm-head"><h1>423 Perks Merchant Center</h1><p>Business registration and promotion management.</p></div><div class="panel pad"><b>Merchant database migration required</b><p class="pm-muted">' + esc(r.error.message) + '</p></div>';
+      var m = r.data;
+      if (!m && isStaff()) return sb.from('news_perk_merchants').select('id,business_name,email,phone,area,city,category,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(50).then(function (ar) {
+        if (ar.error) throw hubErr(ar.error);
+        var pending = ar.data || [];
+        return '<div class="pm-head"><h1>423 Perks Merchant Review</h1><p>Approve local businesses before they can publish promotions.</p></div><div class="pm-wrap">' +
+          (pending.length ? pending.map(function (x) { return '<div class="panel pad"><b>' + esc(x.business_name) + '</b><div class="pm-muted">' + esc(x.category || 'Business') + ' · ' + esc(x.city || '') + ', ' + esc(x.area || '') + '<br>' + esc(x.email) + ' · ' + esc(x.phone || '') + '</div><button class="btn" type="button" data-mapprove="' + esc(x.id) + '">Approve merchant</button></div>'; }).join('') : '<div class="panel pad muted">No pending merchant applications.</div>') + '</div>';
+      });
+      if (!m) return '<div class="pm-head"><h1>Become a 423 Perks Partner</h1><p>Register your business to publish local savings and promotions.</p></div><div class="panel pad"><form id="perkMerchantRegister" class="pm-form">' +
+        '<div><label>Business name *</label><input name="business_name" required minlength="2" maxlength="100"></div>' +
+        '<div class="pm-two"><div><label>Business email *</label><input name="email" type="email" required></div><div><label>Phone</label><input name="phone" type="tel"></div></div>' +
+        '<div class="pm-two"><div><label>Business category</label><select name="category"><option>Restaurant & Food</option><option>Shopping & Retail</option><option>Automotive</option><option>Home Services</option><option>Health & Wellness</option><option>Entertainment</option><option>Professional Services</option><option>Other</option></select></div><div><label>Service area *</label><select name="area"><option>Bradley County</option><option>Polk County</option><option>Hamilton County</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="pm-two"><div><label>City</label><input name="city" maxlength="100"></div><div><label>Street address</label><input name="address" maxlength="180"></div></div>' +
+        '<div class="pm-two"><div><label>Website</label><input name="website" type="url" placeholder="https://"></div><div><label>Business description</label><input name="description" maxlength="600"></div></div>' +
+        '<p class="pm-muted">Registration is reviewed by 423.news. Offers cannot be published until approval.</p><div id="pm-reg-error" class="pm-muted"></div><button class="btn" type="submit">Submit business registration</button></form></div>';
+      if (m.status !== 'approved') return '<div class="pm-head"><h1>' + esc(m.business_name) + '</h1><p>423 Perks Merchant Center</p></div><div class="panel pad"><span class="pm-status">' + esc(m.status || 'pending') + '</span><h2>Registration under review</h2><p class="muted">Once approved, you can publish offers, manage promotions, and redeem customer coupons.</p><button class="btn dark" type="button" data-mrefresh>Check approval status</button> <a href="#/perks">Back to 423 Perks</a></div>';
+      return Promise.all([
+        sb.from('news_perks').select('id,title,details,terms,address,image_url,area,status,starts_on,ends_on,max_claims,claims_count,redemptions_count,created_at').eq('merchant_id', m.id).order('created_at', { ascending: false }).limit(100),
+        sb.from('news_perk_redemption_log').select('id,claim_id,perk_id,redeemed_at', { count: 'exact' }).eq('merchant_id', m.id).order('redeemed_at', { ascending: false }).limit(20)
+      ]).then(function (rs) {
+        if (rs[0].error) throw hubErr(rs[0].error);
+        var offers = rs[0].data || [], red = rs[1].data || [];
+        var totalClaims = offers.reduce(function (n, o) { return n + Number(o.claims_count || 0); }, 0);
+        var totalRedemptions = offers.reduce(function (n, o) { return n + Number(o.redemptions_count || 0); }, 0);
+        var active = offers.filter(function (o) { return o.status === 'published'; }).length;
+        var awaiting = offers.filter(function (o) { return o.status === 'paused'; }).length;
+        var redemptionRate = totalClaims ? Math.round(totalRedemptions / totalClaims * 100) : 0;
+        var edit = state.perkMerchantEditId ? offers.find(function (o) { return o.id === state.perkMerchantEditId && o.status !== 'published'; }) : null;
+        if (state.perkMerchantEditId && !edit) state.perkMerchantEditId = null;
+        var cards = offers.map(function (o) {
+          var im = safeImg(o.image_url), st = o.status === 'published' ? 'Published' : o.status === 'rejected' ? 'Needs changes' : o.status === 'paused' ? 'Awaiting review / paused' : esc(o.status);
+          return '<article class="pm-card">' + (im ? '<img src="' + esc(im) + '" alt="' + esc(o.title) + '" loading="lazy">' : '<div class="pm-status">No image</div>') +
+            '<div><span class="pm-status">' + st + '</span><h3>' + esc(o.title) + '</h3><div class="pm-muted">' + esc(o.area || '') + ' · ' + esc(o.claims_count || 0) + ' claimed · ' + esc(o.redemptions_count || 0) + ' redeemed</div><div class="pm-muted">Ends ' + esc(dLabel(o.ends_on)) + '</div>' +
+            (o.status === 'published' ? '<button class="hb-x" type="button" data-mpause="' + esc(o.id) + '">Pause offer</button>' : '<button class="hb-x" type="button" data-medit="' + esc(o.id) + '">Edit offer</button><span class="pm-muted">Editor approval required to publish.</span>') +
+            '</div></article>';
+        }).join('');
+        var performance = offers.map(function (o) {
+          var rate = Number(o.claims_count || 0) ? Math.round(Number(o.redemptions_count || 0) / Number(o.claims_count || 0) * 100) : 0;
+          return '<tr><td>' + esc(o.title) + '</td><td>' + Number(o.claims_count || 0) + '</td><td>' + Number(o.redemptions_count || 0) + '</td><td>' + rate + '%</td><td>' + esc(o.status) + '</td></tr>';
+        }).join('');
+        return '<div class="pm-wrap"><div class="pm-head"><h1>' + esc(m.business_name) + '</h1><p>' + esc(m.category || 'Local business') + ' · ' + esc(m.city || m.area || '423 region') + '</p><div class="pk-row"><a class="btn" href="#/perks">View public offers</a><button class="btn dark" type="button" data-mrefresh>Refresh</button></div></div>' +
+          '<div class="pm-metrics"><div class="pm-metric"><b>' + offers.length + '</b><span>Total offers</span></div><div class="pm-metric"><b>' + active + '</b><span>Published</span></div><div class="pm-metric"><b>' + awaiting + '</b><span>Awaiting review</span></div><div class="pm-metric"><b>' + totalClaims + '</b><span>Coupons claimed</span></div><div class="pm-metric"><b>' + totalRedemptions + '</b><span>Redeemed · ' + redemptionRate + '%</span></div></div>' +
+          '<section class="panel pad"><h2 style="margin-top:0">' + (edit ? 'Edit promotion' : 'Create a promotion') + '</h2><form id="perkMerchantOffer" class="pm-form"><input type="hidden" name="offer_id" value="' + esc(edit ? edit.id : '') + '">' +
+          '<div><label>Offer headline *</label><input name="title" required maxlength="120" placeholder="20% off your next visit" value="' + esc(edit ? edit.title : '') + '"></div>' +
+          '<div><label>Description</label><textarea name="details" rows="2" maxlength="600">' + esc(edit ? edit.details : '') + '</textarea></div><div><label>Terms and conditions</label><textarea name="terms" rows="2" maxlength="500">' + esc(edit ? edit.terms : '') + '</textarea></div>' +
+          '<div class="pm-two"><div><label>Offer area</label><select name="area"><option>' + esc(edit ? edit.area : (m.area || 'All 423')) + '</option><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div><div><label>Business address</label><input name="address" maxlength="180" value="' + esc(edit ? edit.address : (m.address || '')) + '"></div></div>' +
+          '<div class="pm-two"><div><label>Starts</label><input name="starts_on" type="date" value="' + esc(edit ? edit.starts_on : ymd(new Date())) + '" required></div><div><label>Ends</label><input name="ends_on" type="date" value="' + esc(edit ? edit.ends_on : ymd(new Date(Date.now() + 30 * 864e5))) + '" required></div></div>' +
+          '<div class="pm-two"><div><label>Maximum claims</label><input name="max_claims" type="number" min="1" max="100000" value="' + esc(edit ? edit.max_claims : '') + '"></div><div><label>Offer photo or logo</label><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div></div>' +
+          (edit && edit.image_url ? '<div class="pm-muted">Current image will be kept unless you upload a replacement.</div>' : '') +
+          '<p class="pm-muted">Images use the existing 423.news news-media upload flow. New and edited offers return to editorial review before publication.</p><div id="pmo-error" class="pm-muted"></div><div class="pk-row"><button class="btn" type="submit">' + (edit ? 'Save changes for review' : 'Submit offer for approval') + '</button>' + (edit ? '<button class="btn dark" type="button" data-medit-cancel>Cancel edit</button>' : '') + '</div></form></section>' +
+          '<section class="panel pad"><h2 style="margin-top:0">Coupon redemption</h2><p class="pm-muted">Scan a customer’s short-lived 423 Perks QR token, or paste the token from their wallet. Each token can be redeemed once by its issuing merchant.</p><form id="perkMerchantRedeem" class="pm-form"><label>Secure QR token</label><input name="code" id="pm-code" required maxlength="100" autocomplete="off" placeholder="Scan or paste the customer token"><div class="pk-row"><button class="btn" type="submit">Verify and redeem</button><button class="btn dark" type="button" data-mscan>Use camera scanner</button></div><video id="pm-camera" class="pm-camera" playsinline muted></video><div id="pm-redeem-result" class="pm-muted" role="status"></div></form></section>' +
+          '<section><h2>Promotion management</h2><div class="pm-wrap">' + (cards || '<div class="panel pad muted">You have not created any offers yet.</div>') + '</div></section>' +
+          '<section class="panel pad"><h2 style="margin-top:0">Offer performance</h2><div style="overflow:auto"><table style="width:100%;min-width:520px"><thead><tr><th>Offer</th><th>Claims</th><th>Redeemed</th><th>Rate</th><th>Status</th></tr></thead><tbody>' + (performance || '<tr><td colspan="5">No offers yet.</td></tr>') + '</tbody></table></div></section>' +
+          '<section class="panel pad"><h2 style="margin-top:0">Recent redemptions</h2>' + (red.length ? red.map(function (x) { var o = offers.find(function (y) { return y.id === x.perk_id; }); return '<div class="pm-muted" style="padding:7px 0;border-bottom:1px solid var(--line)">' + esc(o ? o.title : '423 Perks offer') + ' · Redeemed ' + esc(new Date(x.redeemed_at).toLocaleString()) + '</div>'; }).join('') : '<p class="pm-muted">No coupons redeemed yet.</p>') + '</section></div>';
+      });
+    });
+  }
+
   views.games = function () {
     pkStyle(); hubStyle(); document.title = 'Game Hub • 423.news';
     return coinBal().then(function (bal) {
@@ -1487,8 +1528,62 @@
     }
   });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel]'); if (!t) return;
+    var t = e.target.closest('[data-alertnew],[data-alertend],[data-alertpush],[data-salenew],[data-hubdel],[data-itemflag],[data-hubrestore],[data-perkclaim],[data-perkuse],[data-perkqr],[data-checkin],[data-perknew],[data-perktoggle],[data-perkdel],[data-promoemails],[data-partner],[data-reqdel],[data-mapprove],[data-mrefresh],[data-mpause],[data-mscan],[data-medit],[data-medit-cancel]'); if (!t) return;
     function again() { scrollTop = false; render(); }
+    if (t.hasAttribute('data-mapprove')) {
+      if (!isStaff()) return;
+      sb.from('news_perk_merchants').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('id', t.getAttribute('data-mapprove')).then(function (r) {
+        if (r.error) toast('Approval failed: ' + r.error.message); else { toast('Merchant approved'); again(); }
+      }); return;
+    }
+    if (t.hasAttribute('data-mrefresh')) { again(); return; }
+    if (t.hasAttribute('data-mpause')) {
+      if (!confirm('Pause this offer? It will disappear from public Perks until reviewed again.')) return;
+      sb.from('news_perks').update({ status: 'paused' }).eq('id', t.getAttribute('data-mpause')).then(function (r) {
+        if (r.error) toast('Could not pause offer: ' + r.error.message); else { toast('Offer paused'); again(); }
+      }); return;
+    }
+    if (t.hasAttribute('data-medit')) { state.perkMerchantEditId = t.getAttribute('data-medit'); again(); return; }
+    if (t.hasAttribute('data-medit-cancel')) { state.perkMerchantEditId = null; again(); return; }
+    if (t.hasAttribute('data-perkqr')) {
+      var claimId = t.getAttribute('data-perkqr'), qrWrap = document.getElementById('pkqr-' + claimId);
+      t.disabled = true; t.textContent = 'Generating secure QR…';
+      sb.rpc('perk_issue_redemption_token', { p_claim_id: claimId }).then(function (r) {
+        t.disabled = false; t.textContent = 'Generate secure QR code';
+        if (r.error) { toast(r.error.message || 'Could not generate QR code.'); return; }
+        if (!window.QRCode || !qrWrap) { toast('QR renderer is unavailable. Refresh the page and try again.'); return; }
+        var node = qrWrap.querySelector('.pk-qr'); node.innerHTML = '';
+        new QRCode(node, { text: location.origin + location.pathname + '#t=' + encodeURIComponent(r.data), width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        qrWrap.style.display = 'block';
+      }); return;
+    }
+    if (t.hasAttribute('data-mscan')) {
+      var video = document.getElementById('pm-camera'), result = document.getElementById('pm-redeem-result');
+      if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.BarcodeDetector) {
+        if (result) result.textContent = 'Camera QR scanning is unavailable in this browser. Paste the short-lived token manually.';
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
+        video.srcObject = stream; video.style.display = 'block';
+        return video.play().then(function () { return stream; });
+      }).then(function (stream) {
+        var detector = new BarcodeDetector({ formats: ['qr_code'] }), stopped = false;
+        function scan() {
+          if (stopped || !video.srcObject) return;
+          detector.detect(video).then(function (codes) {
+            if (codes && codes.length) {
+              stopped = true; stream.getTracks().forEach(function (tr) { tr.stop(); });
+              var raw = codes[0].rawValue || '', code = raw.indexOf('#t=') >= 0 ? raw.split('#t=').pop() : raw;
+              var input = document.getElementById('pm-code'); if (input) input.value = decodeURIComponent(code);
+              if (result) result.textContent = 'QR token scanned. Tap Verify and redeem.';
+              video.style.display = 'none'; video.srcObject = null;
+            } else if (!stopped) requestAnimationFrame(scan);
+          }).catch(function () { if (!stopped) requestAnimationFrame(scan); });
+        }
+        requestAnimationFrame(scan);
+      }).catch(function (er) { if (result) result.textContent = 'Camera unavailable: ' + er.message; });
+      return;
+    }
     if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
     if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
     if (t.hasAttribute('data-alertend')) { sb.from('news_alerts').update({ expires_at: new Date().toISOString() }).eq('id', t.getAttribute('data-alertend')).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
@@ -1557,6 +1652,65 @@
       uploadImage(file && file.size ? file : null).then(function (img) {
         return sb.from('news_yardsales').insert({ title: d.get('title').toString().trim(), address: d.get('address').toString().trim(), area: d.get('area'), sale_start: d.get('start'), sale_end: d.get('end'), hours: (d.get('hours') || '').toString().trim() || null, description: (d.get('description') || '').toString().trim() || null, image_url: img });
       }).then(function (r) { done('Post sale', r, 'Sale posted'); }, function (x) { b.disabled = false; b.textContent = 'Post sale'; er.textContent = x.message; });
+    } else if (f.id === 'perkMerchantRegister') {
+      d = new FormData(f); b = f.querySelector('button[type=submit]'); er = $('#pm-reg-error'); er.textContent = ''; b.disabled = true; b.textContent = 'Submitting…';
+      sb.from('news_perk_merchants').insert({
+        owner_user_id: state.user.id, business_name: (d.get('business_name') || '').toString().trim(),
+        email: (d.get('email') || '').toString().trim(), phone: (d.get('phone') || '').toString().trim() || null,
+        website: (d.get('website') || '').toString().trim() || null, area: d.get('area'),
+        city: (d.get('city') || '').toString().trim() || null, address: (d.get('address') || '').toString().trim() || null,
+        category: d.get('category'), description: (d.get('description') || '').toString().trim() || null, status: 'pending'
+      }).then(function (r) {
+        b.disabled = false; b.textContent = 'Submit business registration';
+        if (r.error) { er.textContent = r.error.message; return; }
+        toast('Business registration submitted for review'); scrollTop = false; render();
+      });
+      return;
+    } else if (f.id === 'perkMerchantOffer') {
+      d = new FormData(f); b = f.querySelector('button[type=submit]'); er = $('#pmo-error'); er.textContent = ''; b.disabled = true; b.textContent = 'Uploading image…';
+      var photo = d.get('photo'), maxClaims = d.get('max_claims'), offerId = (d.get('offer_id') || '').toString().trim();
+      var startsOn = d.get('starts_on'), endsOn = d.get('ends_on');
+      if (endsOn < startsOn) { b.disabled = false; b.textContent = offerId ? 'Save changes for review' : 'Submit offer for approval'; er.textContent = 'End date must be on or after the start date.'; return; }
+      sb.from('news_perk_merchants').select('id,business_name,status').eq('owner_user_id', state.user.id).maybeSingle().then(function (mr) {
+        if (mr.error) throw mr.error;
+        if (!mr.data || mr.data.status !== 'approved') throw new Error('Merchant account is not approved.');
+        return uploadImage(photo && photo.size ? photo : null).then(function (imageUrl) {
+          b.textContent = offerId ? 'Saving changes…' : 'Submitting offer…';
+          var row = {
+            title: (d.get('title') || '').toString().trim(), details: (d.get('details') || '').toString().trim() || null,
+            terms: (d.get('terms') || '').toString().trim() || null, area: d.get('area'),
+            address: (d.get('address') || '').toString().trim() || null, starts_on: startsOn, ends_on: endsOn,
+            max_claims: maxClaims ? Number(maxClaims) : null, status: 'paused', featured: false
+          };
+          if (imageUrl) row.image_url = imageUrl;
+          if (offerId) return sb.from('news_perks').update(row).eq('id', offerId).eq('merchant_id', mr.data.id);
+          row.merchant_id = mr.data.id; row.advertiser = mr.data.business_name; row.code_prefix = '423'; row.unlock_type = 'free'; row.coin_cost = 0;
+          if (!imageUrl) row.image_url = null;
+          return sb.from('news_perks').insert(row);
+        });
+      }).then(function (r) {
+        if (r && r.error) throw r.error;
+        state.perkMerchantEditId = null; toast(offerId ? 'Changes saved and returned for editorial review.' : 'Offer submitted for editorial approval.');
+        scrollTop = false; render();
+      }).catch(function (x) {
+        b.disabled = false; b.textContent = offerId ? 'Save changes for review' : 'Submit offer for approval';
+        er.textContent = x.message || 'Could not submit offer.';
+      });
+      return;
+    } else if (f.id === 'perkMerchantRedeem') {
+      d = new FormData(f); b = f.querySelector('button[type=submit]'); er = $('#pm-redeem-result');
+      var code = (d.get('code') || '').toString().trim();
+      if (!code) { er.textContent = 'Scan or enter the secure QR token.'; return; }
+      b.disabled = true; b.textContent = 'Verifying…'; er.textContent = '';
+      sb.rpc('perk_merchant_redeem', { p_code: code }).then(function (r) {
+        b.disabled = false; b.textContent = 'Verify and redeem';
+        if (r.error) { er.textContent = r.error.message || 'Coupon could not be redeemed.'; return; }
+        var data = r.data || {};
+        er.textContent = data.success ? 'APPROVED — coupon redeemed successfully.' : (data.message || 'Coupon was not approved.');
+        if (data.success) { f.reset(); toast('Coupon redeemed'); }
+        scrollTop = false; render();
+      });
+      return;
     } else if (f.id === 'perkForm') {
       d = new FormData(f); b = $('#pfsub'); er = $('#pferr'); er.textContent = ''; b.disabled = true; b.textContent = 'Publishing…';
       var pf = d.get('photo'), pu = (d.get('url') || '').toString().trim(), mx = d.get('max');
