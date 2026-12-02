@@ -89,6 +89,11 @@ drop policy if exists "merchant reads own offers" on public.perk_merchant_offers
 create policy "merchant reads own offers" on public.perk_merchant_offers for select to authenticated using (exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = auth.uid()));
 drop policy if exists "public reads published merchant offers" on public.perk_merchant_offers;
 create policy "public reads published merchant offers" on public.perk_merchant_offers for select to anon, authenticated using (status = 'published' and starts_at <= now() and ends_at > now());
+drop policy if exists "customer reads previously claimed offer details" on public.perk_merchant_offers;
+create policy "customer reads previously claimed offer details" on public.perk_merchant_offers for select to authenticated
+using (exists (select 1 from public.perk_merchant_claims c where c.offer_id = id and c.user_id = auth.uid()));
+drop policy if exists "public reads active merchant display fields" on public.perk_merchants;
+create policy "public reads active merchant display fields" on public.perk_merchants for select to anon, authenticated using (status = 'active');
 drop policy if exists "active merchant creates offers" on public.perk_merchant_offers;
 create policy "active merchant creates offers" on public.perk_merchant_offers for insert to authenticated with check (status in ('draft','pending') and exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = auth.uid() and m.status = 'active'));
 drop policy if exists "active merchant edits own offers" on public.perk_merchant_offers;
