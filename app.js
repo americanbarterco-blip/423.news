@@ -1336,11 +1336,11 @@
     if (sub === 'merchant') return perkMerchantView();
     if (sub === 'wallet') {
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
-      return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
+      return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on,merchant_id)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
         if (r.error) throw hubErr(r.error);
         var rows = r.data || [];
         return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed freebies</span></div></div>' +
-          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', c.id); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
+          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', p.merchant_id ? c.id : null); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
       });
     }
     return Promise.all([
