@@ -1527,12 +1527,19 @@
     if (t.hasAttribute('data-merchantclaim')) {
       if (!state.user) { openAuth('signup'); return; }
       t.disabled = true;
-      sb.rpc('perk_merchant_claim', { p_offer: t.getAttribute('data-merchantclaim') }).then(function (r) {
-        if (r.error) { t.disabled = false; toast((r.error.message || 'Could not claim offer').replace(/^.*: /, '')); return; }
-        var row = r.data && r.data[0] || {};
-        openModal('<h2 style="margin-top:0">🎉 Coupon added to My Perks</h2>' + perkTicket(row.claim_code, '423 Perks offer', 'Local business', '', false, null) + '<div class="row-actions"><a class="btn" href="#/perks/wallet" data-close>Open My Perks</a><button class="btn dark" type="button" data-close>Close</button></div>');
+      var offerId = t.getAttribute('data-merchantclaim');
+      sb.from('perk_merchant_claims').select('id,claim_code,status').eq('offer_id', offerId).eq('user_id', state.user.id).maybeSingle().then(function (existing) {
+        if (existing.error) throw existing.error;
+        if (existing.data) return existing.data;
+        return sb.from('perk_merchant_claims').insert({ offer_id: offerId, user_id: state.user.id }).select('id,claim_code,status').single().then(function (created) {
+          if (!created.error) return created.data;
+          if (created.error.code === '23505') return sb.from('perk_merchant_claims').select('id,claim_code,status').eq('offer_id', offerId).eq('user_id', state.user.id).single().then(function (again) { if (again.error) throw again.error; return again.data; });
+          throw created.error;
+        });
+      }).then(function (row) {
+        openModal('<h2 style="margin-top:0">🎉 Coupon added to My Perks</h2>' + perkTicket(row.claim_code, '423 Perks offer', 'Local business', '', row.status === 'redeemed', null) + '<div class="row-actions"><a class="btn" href="#/perks/wallet" data-close>Open My Perks</a><button class="btn dark" type="button" data-close>Close</button></div>');
         again();
-      }); return;
+      }).catch(function (err) { t.disabled = false; toast((err.message || 'Could not claim offer').replace(/^.*: /, '')); }); return;
     }
 
     if (t.hasAttribute('data-mapprove')) { if(!isStaff())return; sb.from('news_perk_merchants').update({status:'approved'}).eq('id',t.getAttribute('data-mapprove')).then(function(r){if(r.error)toast('Approval failed: '+r.error.message);else{toast('Merchant approved');scrollTop=false;render();}}); return; }
