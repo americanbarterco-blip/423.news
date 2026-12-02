@@ -1320,9 +1320,38 @@
       '<div class="pk-note">' + (used ? 'Used' : 'Show this screen to the business to redeem.') + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
       (id && !used ? '<button type="button" class="hb-x" data-perkuse="' + esc(id) + '" style="margin-top:6px">Mark as used</button>' : '') + '</div>';
   }
+  function perkMerchantPortal() {
+    if (!state.user) return Promise.resolve(empty('423 Perks Merchant Center', 'Sign in or create a free member account to register your local business and submit offers.', '<button class="btn" data-auth="signin">Sign in</button> <button class="btn dark" data-auth="signup">Create account</button>'));
+    var today = ymd(new Date()), end = ymd(new Date(Date.now() + 30 * 864e5));
+    return Promise.resolve(
+      '<a class="muted" href="#/perks">← Browse 423 Perks</a>' +
+      '<div class="pk-hero" style="margin-top:10px"><h1>🏪 Merchant Center</h1><p>Register your business and submit image-rich local offers for review by the 423.news team.</p></div>' +
+      '<div class="panel pad" style="margin-bottom:14px"><b>How it works</b><p class="muted">Submit your business details and first promotion. Our team reviews the listing before it appears publicly. Existing Perks, member claims and offer images remain in place.</p></div>' +
+      '<form id="perkMerchantForm" class="panel pad">' +
+      '<h2 style="margin-top:0">Business registration</h2>' +
+      '<label for="pmBusiness">Business name</label><input id="pmBusiness" name="business" maxlength="80" minlength="2" required>' +
+      '<label for="pmContact">Contact name</label><input id="pmContact" name="contact" maxlength="80" required>' +
+      '<label for="pmEmail">Business email</label><input id="pmEmail" name="email" type="email" maxlength="120" required value="' + esc(state.user.email || '') + '">' +
+      '<label for="pmPhone">Phone (optional)</label><input id="pmPhone" name="phone" maxlength="30">' +
+      '<label for="pmArea">Service area</label><select id="pmArea" name="area"><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select>' +
+      '<label for="pmAddress">Business address (optional)</label><input id="pmAddress" name="address" maxlength="160">' +
+      '<label for="pmWebsite">Website (optional)</label><input id="pmWebsite" name="website" type="url" placeholder="https://">' +
+      '<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">' +
+      '<h2>First promotion</h2><label for="pmTitle">Offer headline</label><input id="pmTitle" name="title" maxlength="120" required placeholder="10% off your next visit">' +
+      '<label for="pmDetails">Offer details</label><textarea id="pmDetails" name="details" rows="3" maxlength="600" required></textarea>' +
+      '<label for="pmTerms">Redemption terms</label><textarea id="pmTerms" name="terms" rows="2" maxlength="400" placeholder="One per customer; exclusions apply"></textarea>' +
+      '<div class="hb-chips" style="margin:0"><div style="flex:1"><label for="pmStart">Starts</label><input id="pmStart" name="starts" type="date" value="' + today + '" required></div><div style="flex:1"><label for="pmEnd">Ends</label><input id="pmEnd" name="ends" type="date" value="' + end + '" required></div></div>' +
+      '<label for="pmPhoto">Promotion image or logo</label><input id="pmPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif">' +
+      '<div class="pk-note">JPG, PNG, WebP or GIF · maximum 5 MB. Your image is uploaded to the existing 423.news media storage; existing Perks images are not changed.</div>' +
+      '<div id="pmPreview" style="margin-top:10px"></div><div id="pmErr" style="color:#f87171;min-height:22px"></div>' +
+      '<div class="row-actions"><button class="btn" type="submit" id="pmSubmit">Submit for review</button><a class="btn dark" href="#/perks">Cancel</a></div></form>' +
+      '<div class="panel pad" style="margin-top:14px"><b>After approval</b><p class="muted">Approved offers appear in the public 423 Perks feed with their original images. Merchant self-service editing, live QR redemption and per-business analytics require the verified merchant and redemption backend; this registration form does not pretend those controls are active yet.</p></div>'
+    );
+  }
   views.perks = function (sub) {
     pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
     var uid = state.user && state.user.id;
+    if (sub === 'merchant') return perkMerchantPortal();
     if (sub === 'wallet') {
       if (!uid) return Promise.resolve(empty('My Perks', 'Sign up free to claim perks and keep them here.', '<button class="btn" data-auth="signup">Sign up free</button>'));
       return sb.from('news_perk_claims').select('id,code,status,claimed_at,news_perks(advertiser,title,terms,ends_on)').eq('user_id', uid).order('claimed_at', { ascending: false }).limit(100).then(function (r) {
@@ -1367,7 +1396,7 @@
           '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
       }).join('');
       return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
-        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button></div>';
+        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><a class="btn" href="#/perks/merchant">Open Merchant Center</a></div>';
     });
   };
   views.games = function () {
@@ -1537,6 +1566,31 @@
           code_prefix: d.get('prefix').toString().trim().toUpperCase(), area: d.get('area'), address: (d.get('address') || '').toString().trim() || null, url: pu || null, image_url: img, starts_on: d.get('starts'), ends_on: d.get('ends'),
           unlock_type: coins ? 'coins' : 'free', coin_cost: coins ? Number(d.get('cost') || 0) : 0, max_claims: mx ? Number(mx) : null, featured: !!d.get('featured') });
       }).then(function (r) { done('Publish perk', r, 'Perk published'); }, function (x) { b.disabled = false; b.textContent = 'Publish perk'; er.textContent = x.message; });
+    } else if (f.id === 'perkMerchantForm') {
+      d = new FormData(f); b = $('#pmSubmit'); er = $('#pmErr'); er.textContent = ''; b.disabled = true; b.textContent = 'Uploading and submitting…';
+      var merchantPhoto = d.get('photo'), merchantWebsite = (d.get('website') || '').toString().trim();
+      if (merchantWebsite && !/^https:\/\//i.test(merchantWebsite)) { b.disabled = false; b.textContent = 'Submit for review'; er.textContent = 'Website must start with https://'; return; }
+      uploadImage(merchantPhoto && merchantPhoto.size ? merchantPhoto : null).then(function (imageUrl) {
+        var message = '423 PERKS MERCHANT APPLICATION\\n' +
+          'Service area: ' + d.get('area') + '\\nAddress: ' + ((d.get('address') || '').toString().trim() || 'Not provided') +
+          '\\nWebsite: ' + (merchantWebsite || 'Not provided') + '\\n\\nPROPOSED OFFER\\nTitle: ' + d.get('title') +
+          '\\nDetails: ' + d.get('details') + '\\nTerms: ' + ((d.get('terms') || '').toString().trim() || 'Not provided') +
+          '\\nStarts: ' + d.get('starts') + '\\nEnds: ' + d.get('ends') + '\\nImage URL: ' + (imageUrl || 'No image supplied');
+        return sb.from('news_perk_requests').insert({
+          business: d.get('business').toString().trim(),
+          contact_name: d.get('contact').toString().trim(),
+          email: d.get('email').toString().trim(),
+          phone: (d.get('phone') || '').toString().trim() || null,
+          message: message,
+          user_id: state.user.id
+        });
+      }).then(function (r) {
+        if (r.error) throw hubErr(r.error);
+        closeModal(); toast('Merchant application submitted for review.');
+        location.hash = '#/perks';
+      }).catch(function (x) {
+        b.disabled = false; b.textContent = 'Submit for review'; er.textContent = (x && x.message) || 'Could not submit. Please try again.';
+      });
     } else if (f.id === 'partnerForm') {
       d = new FormData(f); b = $('#ptsub'); er = $('#pterr'); er.textContent = ''; b.disabled = true; b.textContent = 'Sending…';
       sb.from('news_perk_requests').insert({ business: d.get('business').toString().trim(), contact_name: (d.get('contact') || '').toString().trim() || null, email: d.get('email').toString().trim(), phone: (d.get('phone') || '').toString().trim() || null, message: (d.get('message') || '').toString().trim() || null, user_id: state.user.id })
