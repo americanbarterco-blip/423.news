@@ -1652,6 +1652,65 @@
       uploadImage(file && file.size ? file : null).then(function (img) {
         return sb.from('news_yardsales').insert({ title: d.get('title').toString().trim(), address: d.get('address').toString().trim(), area: d.get('area'), sale_start: d.get('start'), sale_end: d.get('end'), hours: (d.get('hours') || '').toString().trim() || null, description: (d.get('description') || '').toString().trim() || null, image_url: img });
       }).then(function (r) { done('Post sale', r, 'Sale posted'); }, function (x) { b.disabled = false; b.textContent = 'Post sale'; er.textContent = x.message; });
+    } else if (f.id === 'perkMerchantRegister') {
+      d = new FormData(f); b = f.querySelector('button[type=submit]'); er = $('#pm-reg-error'); er.textContent = ''; b.disabled = true; b.textContent = 'Submitting…';
+      sb.from('news_perk_merchants').insert({
+        owner_user_id: state.user.id, business_name: (d.get('business_name') || '').toString().trim(),
+        email: (d.get('email') || '').toString().trim(), phone: (d.get('phone') || '').toString().trim() || null,
+        website: (d.get('website') || '').toString().trim() || null, area: d.get('area'),
+        city: (d.get('city') || '').toString().trim() || null, address: (d.get('address') || '').toString().trim() || null,
+        category: d.get('category'), description: (d.get('description') || '').toString().trim() || null, status: 'pending'
+      }).then(function (r) {
+        b.disabled = false; b.textContent = 'Submit business registration';
+        if (r.error) { er.textContent = r.error.message; return; }
+        toast('Business registration submitted for review'); scrollTop = false; render();
+      });
+      return;
+    } else if (f.id === 'perkMerchantOffer') {
+      d = new FormData(f); b = f.querySelector('button[type=submit]'); er = $('#pmo-error'); er.textContent = ''; b.disabled = true; b.textContent = 'Uploading image…';
+      var photo = d.get('photo'), maxClaims = d.get('max_claims'), offerId = (d.get('offer_id') || '').toString().trim();
+      var startsOn = d.get('starts_on'), endsOn = d.get('ends_on');
+      if (endsOn < startsOn) { b.disabled = false; b.textContent = offerId ? 'Save changes for review' : 'Submit offer for approval'; er.textContent = 'End date must be on or after the start date.'; return; }
+      sb.from('news_perk_merchants').select('id,business_name,status').eq('owner_user_id', state.user.id).maybeSingle().then(function (mr) {
+        if (mr.error) throw mr.error;
+        if (!mr.data || mr.data.status !== 'approved') throw new Error('Merchant account is not approved.');
+        return uploadImage(photo && photo.size ? photo : null).then(function (imageUrl) {
+          b.textContent = offerId ? 'Saving changes…' : 'Submitting offer…';
+          var row = {
+            title: (d.get('title') || '').toString().trim(), details: (d.get('details') || '').toString().trim() || null,
+            terms: (d.get('terms') || '').toString().trim() || null, area: d.get('area'),
+            address: (d.get('address') || '').toString().trim() || null, starts_on: startsOn, ends_on: endsOn,
+            max_claims: maxClaims ? Number(maxClaims) : null, status: 'paused', featured: false
+          };
+          if (imageUrl) row.image_url = imageUrl;
+          if (offerId) return sb.from('news_perks').update(row).eq('id', offerId).eq('merchant_id', mr.data.id);
+          row.merchant_id = mr.data.id; row.advertiser = mr.data.business_name; row.unlock_type = 'free'; row.coin_cost = 0;
+          if (!imageUrl) row.image_url = null;
+          return sb.from('news_perks').insert(row);
+        });
+      }).then(function (r) {
+        if (r && r.error) throw r.error;
+        state.perkMerchantEditId = null; toast(offerId ? 'Changes saved and returned for editorial review.' : 'Offer submitted for editorial approval.');
+        scrollTop = false; render();
+      }).catch(function (x) {
+        b.disabled = false; b.textContent = offerId ? 'Save changes for review' : 'Submit offer for approval';
+        er.textContent = x.message || 'Could not submit offer.';
+      });
+      return;
+    } else if (f.id === 'perkMerchantRedeem') {
+      d = new FormData(f); b = f.querySelector('button[type=submit]'); er = $('#pm-redeem-result');
+      var code = (d.get('code') || '').toString().trim();
+      if (!code) { er.textContent = 'Scan or enter the secure QR token.'; return; }
+      b.disabled = true; b.textContent = 'Verifying…'; er.textContent = '';
+      sb.rpc('perk_merchant_redeem', { p_code: code }).then(function (r) {
+        b.disabled = false; b.textContent = 'Verify and redeem';
+        if (r.error) { er.textContent = r.error.message || 'Coupon could not be redeemed.'; return; }
+        var data = r.data || {};
+        er.textContent = data.success ? 'APPROVED — coupon redeemed successfully.' : (data.message || 'Coupon was not approved.');
+        if (data.success) { f.reset(); toast('Coupon redeemed'); }
+        scrollTop = false; render();
+      });
+      return;
     } else if (f.id === 'perkForm') {
       d = new FormData(f); b = $('#pfsub'); er = $('#pferr'); er.textContent = ''; b.disabled = true; b.textContent = 'Publishing…';
       var pf = d.get('photo'), pu = (d.get('url') || '').toString().trim(), mx = d.get('max');
