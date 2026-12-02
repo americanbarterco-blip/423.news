@@ -92,8 +92,40 @@ create policy "public reads published merchant offers" on public.perk_merchant_o
 drop policy if exists "customer reads previously claimed offer details" on public.perk_merchant_offers;
 create policy "customer reads previously claimed offer details" on public.perk_merchant_offers for select to authenticated
 using (exists (select 1 from public.perk_merchant_claims c where c.offer_id = id and c.user_id = auth.uid()));
-drop policy if exists "public reads active merchant display fields" on public.perk_merchants;
-create policy "public reads active merchant display fields" on public.perk_merchants for select to anon, authenticated using (status = 'active');
+-- Publish only deliberately selected business-directory fields. Contact details stay private.
+create table if not exists public.perk_merchant_public_profiles (
+  id uuid primary key references public.perk_merchants(id) on delete cascade,
+  business_name text not null,
+  city text not null,
+  county text not null,
+  category text not null,
+  website text,
+  logo_url text,
+  is_public boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.perk_merchant_public_profiles enable row level security;
+drop policy if exists "public reads approved merchant directory fields" on public.perk_merchant_public_profiles;
+create policy "public reads approved merchant directory fields" on public.perk_merchant_public_profiles for select to anon, authenticated using (is_public = true);
+grant select on public.perk_merchant_public_profiles to anon, authenticated;
+
+create or replace function public.sync_perk_merchant_public_profile()
+returns trigger language plpgsql security definer set search_path = public as $
+begin
+  insert into public.perk_merchant_public_profiles(id,business_name,city,county,category,website,logo_url,is_public,updated_at)
+  values(new.id,new.business_name,new.city,new.county,new.category,new.website,new.logo_url,new.status = 'active',now())
+  on conflict (id) do update set business_name=excluded.business_name,city=excluded.city,county=excluded.county,
+    category=excluded.category,website=excluded.website,logo_url=excluded.logo_url,is_public=excluded.is_public,updated_at=now();
+  return new;
+end; $;
+drop trigger if exists sync_perk_merchant_public_profile on public.perk_merchants;
+create trigger sync_perk_merchant_public_profile after insert or update on public.perk_merchants
+for each row execute function public.sync_perk_merchant_public_profile();
+
+grant select,insert,update on public.perk_merchants to authenticated;
+grant select on public.perk_merchant_offers to anon,authenticated;
+grant insert,update on public.perk_merchant_offers to authenticated;
+grant select on public.perk_merchant_claims to authenticated;
 drop policy if exists "active merchant creates offers" on public.perk_merchant_offers;
 create policy "active merchant creates offers" on public.perk_merchant_offers for insert to authenticated with check (status in ('draft','pending') and exists (select 1 from public.perk_merchants m where m.id = merchant_id and m.owner_user_id = auth.uid() and m.status = 'active'));
 drop policy if exists "active merchant edits own offers" on public.perk_merchant_offers;
@@ -170,6 +202,8 @@ begin
   if not found then raise exception 'Offer not found or merchant is not active'; end if;
 end; $$;
 
+grant select,insert,update on public.perk_merchant_offers to authenticated;
+grant select on public.perk_merchant_claims to authenticated;
 revoke all on function public.perk_merchant_claim(uuid) from public;
 revoke all on function public.perk_merchant_redeem(text) from public;
 revoke all on function public.perk_merchant_set_offer_status(uuid,text) from public;
