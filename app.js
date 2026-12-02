@@ -1364,7 +1364,7 @@
         return '<div class="pk-card' + (p.featured ? ' feat' : '') + (locked ? ' locked' : '') + (p.status === 'paused' ? '" style="opacity:.55' : '') + '" data-area="' + esc(p.area) + '"><div class="pk-rib' + (coins ? ' lock' : '') + '">' + (coins ? 'Unlock' : 'Free') + '</div>' +
           '<div class="pk-adv">' + (p.featured ? '⭐ ' : '') + esc(p.advertiser) + ' · ' + esc(p.area) + '</div><h3>' + esc(p.title) + '</h3>' + (im ? '<img class="pk-img" src="' + esc(im) + '" alt="" loading="lazy">' : '') +
           (p.details ? '<p style="margin:4px 0">' + esc(p.details) + '</p>' : '') + (p.address ? '<div class="pk-note">📍 <a href="' + esc(mapLink(p.address, p.area)) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">' + esc(p.address) + '</a></div>' : '') +
-          (/^https:\\/\\//i.test(p.url || '') ? '<div class="pk-note"><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer nofollow" style="text-decoration:underline">Visit ' + esc(p.advertiser) + ' →</a></div>' : '') +
+          (/^https:\/\//i.test(p.url || '') ? '<div class="pk-note"><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer nofollow" style="text-decoration:underline">Visit ' + esc(p.advertiser) + ' →</a></div>' : '') +
           '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
       }).join('');
       return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
