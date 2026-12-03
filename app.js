@@ -1315,10 +1315,15 @@
     document.head.appendChild(s);
   }
   function coinBal() { return state.user ? sb.rpc('perk_balance').then(function (r) { return r.error ? 0 : (r.data || 0); }, function () { return 0; }) : Promise.resolve(0); }
-  function perkTicket(code, title, adv, terms, used, id) {
-    return '<div class="pk-tix' + (used ? ' used' : '') + '"><div class="hb-meta">🎁 ' + esc(adv || '') + '</div><b>' + esc(title || '') + '</b><div class="pk-code">' + esc(code) + '</div>' +
-      '<div class="pk-note">' + (used ? 'Used' : 'Show this screen to the business to redeem.') + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
-      (id && !used ? '<button type="button" class="hb-x" data-perkqr="' + esc(id) + '" style="margin-top:6px">Generate secure QR code</button><div id="pkqr-' + esc(id) + '" style="display:none;margin-top:10px;text-align:center"><div class="pk-qr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px"></div><div class="pk-note">Expires in 60 seconds. Generate a new QR if it expires.</div></div>' : '') + '</div>';
+  function perkTicket(code, title, adv, terms, used, id, merchantQr) {
+    var redemption = used ? 'Used' : (merchantQr
+      ? (id ? 'Show the merchant your secure QR code. It expires after 60 seconds.' : 'Open My Perks to generate your secure, one-time QR code before checkout.')
+      : 'Show this coupon code to the business to redeem.');
+    return '<div class="pk-tix' + (used ? ' used' : '') + '"><div class="hb-meta">🎁 ' + esc(adv || '') + '</div><b>' + esc(title || '') + '</b>' +
+      (merchantQr ? '' : '<div class="pk-code">' + esc(code) + '</div>') +
+      '<div class="pk-note">' + redemption + '</div>' + (terms ? '<div class="pk-note" style="margin-top:4px">' + esc(terms) + '</div>' : '') +
+      (id && !used && merchantQr ? '<button type="button" class="hb-x" data-perkqr="' + esc(id) + '" style="margin-top:6px">Generate secure QR code</button><div id="pkqr-' + esc(id) + '" style="display:none;margin-top:10px;text-align:center"><div class="pk-qr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px"></div><div class="pk-note">Expires in 60 seconds. Generate a new QR if it expires.</div></div>' : '') +
+      (merchantQr && !id && !used ? '<a class="hb-x" href="#/perks/wallet" style="display:inline-block;margin-top:6px">Open My Perks</a>' : '') + '</div>';
   }
   views.perks = function (sub) {
     pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
@@ -1330,7 +1335,7 @@
         if (r.error) throw hubErr(r.error);
         var rows = r.data || [];
         return '<a class="muted" href="#/perks">← All perks</a><div class="hb-head" style="--hc:#c026d3;margin-top:10px"><div><h1>My Perks</h1><span class="s">Your claimed coupons</span></div></div>' +
-          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', p.merchant_id ? c.id : null); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
+          (rows.length ? rows.map(function (c) { var p = c.news_perks || {}; return perkTicket(c.code, p.title || 'Perk (expired)', p.advertiser, p.terms, c.status === 'used', p.merchant_id ? c.id : null, !!p.merchant_id); }).join('') : empty('Nothing here yet', 'Claim a free perk and it shows up here.', '<a class="btn" href="#/perks">Browse perks</a>'));
       });
     }
     return Promise.all([
@@ -1361,7 +1366,7 @@
         else if (locked) btn = '<div class="pk-btn lock">🔒 Needs ' + p.coin_cost + ' coins (you have ' + bal + ')</div><a class="pk-note" href="#/games" style="display:block;text-align:center;margin-top:6px;text-decoration:underline">Earn coins in the Game Hub →</a>';
         else btn = '<button type="button" class="pk-btn' + (coins ? ' lock' : '') + '" data-perkclaim="' + esc(p.id) + '">' + (coins ? '🔓 Unlock for ' + p.coin_cost + ' coins' : '🎁 Claim free') + '</button>';
         var adm = isStaff() ? '<div style="margin-top:8px"><span class="pk-note">' + p.claims_count + ' claimed · ' + esc(p.status) + '</span> <button type="button" class="hb-x" data-perktoggle="' + esc(p.id) + ':' + (p.status === 'published' ? 'paused' : 'published') + '">' + (p.status === 'published' ? 'Pause' : 'Resume') + '</button><button type="button" class="hb-x" data-perkdel="' + esc(p.id) + '">Delete</button></div>' : '';
-        return '<div class="pk-card' + (p.featured ? ' feat' : '') + (locked ? ' locked' : '') + (p.status === 'paused' ? '" style="opacity:.55' : '') + '" data-area="' + esc(p.area) + '"><div class="pk-rib' + (coins ? ' lock' : '') + '">' + (coins ? 'Unlock' : 'Free') + '</div>' +
+        return '<div class="pk-card' + (p.featured ? ' feat' : '') + (locked ? ' locked' : '') + (p.status === 'paused' ? '" style="opacity:.55' : '') + '" data-merchant-qr="' + (p.merchant_id ? 'true' : 'false') + '" data-area="' + esc(p.area) + '"><div class="pk-rib' + (coins ? ' lock' : '') + '">' + (coins ? 'Unlock' : 'Free') + '</div>' +
           '<div class="pk-adv">' + (p.featured ? '⭐ ' : '') + esc(p.advertiser) + ' · ' + esc(p.area) + '</div><h3>' + esc(p.title) + '</h3>' + (im ? '<img class="pk-img" src="' + esc(im) + '" alt="" loading="lazy">' : '') +
           (p.details ? '<p style="margin:4px 0">' + esc(p.details) + '</p>' : '') + (p.address ? '<div class="pk-note">📍 <a href="' + esc(mapLink(p.address, p.area)) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">' + esc(p.address) + '</a></div>' : '') +
           (/^https:\/\//i.test(p.url || '') ? '<div class="pk-note"><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer nofollow" style="text-decoration:underline">Visit ' + esc(p.advertiser) + ' →</a></div>' : '') +
@@ -1619,7 +1624,7 @@
       sb.rpc('perk_claim', { p_perk: pid }).then(function (r) {
         if (r.error) { t.disabled = false; toast((r.error.message || '').replace(/^.*: /, '')); return; }
         var card = t.closest('.pk-card'), ttl = card && card.querySelector('h3'), adv = card && card.querySelector('.pk-adv');
-        openModal('<h2 style="margin-top:0">🎉 It’s yours!</h2>' + perkTicket(r.data.code, ttl ? ttl.textContent : 'Perk', adv ? adv.textContent.replace(/^⭐ /, '').split(' · ')[0] : '', '', false, null) + '<div class="row-actions"><a class="btn" href="#/perks/wallet" data-close>Open My Perks</a><button class="btn dark" type="button" data-close>Close</button></div>');
+        openModal('<h2 style="margin-top:0">🎉 It’s yours!</h2>' + perkTicket(r.data.code, ttl ? ttl.textContent : 'Perk', adv ? adv.textContent.replace(/^⭐ /, '').split(' · ')[0] : '', '', false, null, !!(card && card.getAttribute('data-merchant-qr') === 'true')) + '<div class="row-actions"><a class="btn" href="#/perks/wallet" data-close>Open My Perks</a><button class="btn dark" type="button" data-close>Close</button></div>');
         again();
       }); return;
     }
