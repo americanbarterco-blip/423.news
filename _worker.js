@@ -776,6 +776,19 @@ export default {
       return handleTomTomFlowTile(request, env);
     }
 
+    // The root document is the homepage. Redirect the duplicate /index.html
+    // entry point to the root while preserving query parameters.
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/index.html") {
+      url.pathname = "/";
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.toString(),
+          "Cache-Control": "public, max-age=3600"
+        }
+      });
+    }
+
     // /report and /report.html serve the same report template. Consolidate the
     // legacy short route while preserving the report ID query string.
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/report") {
