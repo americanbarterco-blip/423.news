@@ -124,6 +124,21 @@
     <changefreq>hourly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url>
+    <loc>https://423.news/cleveland-news</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://423.news/bradley-county-news</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://423.news/polk-county-news</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
   <!-- DYNAMIC-STORIES:START -->
   <!-- DYNAMIC-STORIES:END -->
   <url>
