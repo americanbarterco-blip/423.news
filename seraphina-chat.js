@@ -60,7 +60,7 @@ export async function handleSeraphinaChat(request, env) {
 
   const model = String(env.GEMINI_MODEL || "gemini-3.5-flash-lite").replace(/[^a-zA-Z0-9._-]/g, "");
   const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+    encodeURIComponent(model) + ":generateContent";
 
   const payload = {
     systemInstruction: {
@@ -75,7 +75,7 @@ export async function handleSeraphinaChat(request, env) {
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(18000)
     });
