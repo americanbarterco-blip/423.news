@@ -19,7 +19,7 @@ def gemini(prompt: str):
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret")
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    model = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash-lite"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     body = {"contents":[{"parts":[{"text":prompt}]}],
             "generationConfig":{"temperature":0.8,"responseMimeType":"application/json"}}
