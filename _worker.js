@@ -766,6 +766,15 @@ export default {
       });
     }
 
+    // Serve the canonical clean Traffic Center URL from the standalone static page.
+    // Keep the browser at /traffic so canonical links and navigation use one URL.
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/traffic" && request.method === "GET") {
+      const trafficAssetUrl = new URL("/traffic.html" + url.search, url.origin);
+      const trafficAssetRequest = new Request(trafficAssetUrl.toString(), request);
+      const trafficResponse = await env.ASSETS.fetch(trafficAssetRequest);
+      return injectClaudiaWidgets(injectSiteLayout(trafficResponse, url), url);
+    }
+
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/weather") {
       return handleTrafficWeatherAlerts(request);
     }
