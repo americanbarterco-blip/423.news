@@ -73,7 +73,7 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400, origin); }
     const requestedRole = body && body.role === "administrator" ? "administrator" : "public";
     const requestedAgent = body && body.agent_name === "seraphina-consult" ? "seraphina" : "claudia";
-    if (requestedAgent === "seraphina-consult" && (origin !== "https://423.news" || requestedRole === "administrator")) {
+    if (requestedAgent === "seraphina" && (origin !== "https://423.news" || requestedRole === "administrator")) {
       return json({ error: "Seraphina consultation is available only from the public horoscope experience." }, 403, origin);
     }
     let isAdmin = false;
@@ -85,7 +85,7 @@ export default {
     }
 
     try {
-      const roomName = (requestedAgent === "seraphina-consult" ? "423-news-seraphina-" : "423-news-claudia-") + crypto.randomUUID();
+      const roomName = (requestedAgent === "seraphina" ? "423-news-seraphina-" : "423-news-claudia-") + crypto.randomUUID();
       const identity = (isAdmin ? "admin-" : "visitor-") + crypto.randomUUID();
       const role = isAdmin ? "administrator" : "public";
       const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
@@ -104,7 +104,7 @@ export default {
             role,
             platform: "423.news",
             authorization: isAdmin ? "verified-admin-session" : "public-session",
-            ...(requestedAgent === "seraphina-consult" ? {
+            ...(requestedAgent === "seraphina" ? {
               sun_sign: typeof body.sign === "string" ? body.sign.slice(0, 24) : "",
               horoscope: body.reading && typeof body.reading === "object" ? {
                 headline: typeof body.reading.headline === "string" ? body.reading.headline.slice(0, 180) : "",

@@ -239,7 +239,7 @@ seraphinaPending=true;
 await room.localParticipant.sendText(q,{topic:'lk.chat'});
 }catch(error){
 seraphinaPending=false;
-$('seraphina-answer-text').textContent=(error.message||'Seraphina is temporarily unavailable.')+' Please try again.';
+$('seraphina-answer-text').textContent=(error.message||'Seraphina could not connect to her consultation service.')+' Please try again. If this continues, the site team needs to inspect the LiveKit connection—not add a Gemini key.';
 button.disabled=false;button.textContent='Ask';
 }
 }
