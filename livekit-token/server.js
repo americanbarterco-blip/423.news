@@ -72,7 +72,7 @@ export default {
     let body = {};
     try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400, origin); }
     const requestedRole = body && body.role === "administrator" ? "administrator" : "public";
-    const requestedAgent = body && body.agent_name === "seraphina-consult" ? "seraphina-consult" : "claudia-green";
+    const requestedAgent = body && body.agent_name === "seraphina-consult" ? "seraphina" : "claudia";
     if (requestedAgent === "seraphina-consult" && (origin !== "https://423.news" || requestedRole === "administrator")) {
       return json({ error: "Seraphina consultation is available only from the public horoscope experience." }, 403, origin);
     }
@@ -98,8 +98,9 @@ export default {
       // Never trust a role supplied directly by a browser without the HMAC session check above.
       token.roomConfig = new RoomConfiguration({
         agents: [new RoomAgentDispatch({
-          agentName: requestedAgent,
+          agentName: "claudia-green",
           metadata: JSON.stringify({
+            assistant: requestedAgent,
             role,
             platform: "423.news",
             authorization: isAdmin ? "verified-admin-session" : "public-session",
