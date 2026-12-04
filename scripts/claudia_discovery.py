@@ -27,28 +27,73 @@ def fetch(url):
         return data.decode("utf-8", "replace"), ctype
 
 class FeatureImageMeta(HTMLParser):
-    """Read publisher-declared social preview images from an article page."""
+    """Extract publisher image candidates, preferring canonical/high-resolution originals."""
     def __init__(self):
-        super().__init__(); self.images=[]
+        super().__init__(); self.images=[]; self.jsonld=[]; self._in_jsonld=False
     def handle_starttag(self, tag, attrs):
-        if tag.lower() != "meta": return
         values={str(k).lower():str(v) for k,v in attrs if k and v}
-        key=(values.get("property") or values.get("name") or "").lower()
-        if key in ("og:image","og:image:url","twitter:image","twitter:image:src"):
-            value=values.get("content","").strip()
-            if value: self.images.append(value)
+        if tag.lower()=="meta":
+            key=(values.get("property") or values.get("name") or "").lower()
+            if key in ("og:image","og:image:url","og:image:secure_url","twitter:image","twitter:image:src"):
+                value=values.get("content","").strip()
+                if value: self.images.append((0,value))
+        elif tag.lower()=="link":
+            rel=values.get("rel","").lower()
+            if "image_src" in rel:
+                value=values.get("href","").strip()
+                if value: self.images.append((1,value))
+        elif tag.lower()=="img":
+            src=values.get("data-src") or values.get("data-lazy-src") or values.get("src") or ""
+            src=src.strip()
+            if src: self.images.append((3,src))
+            srcset=values.get("data-srcset") or values.get("srcset") or ""
+            for part in srcset.split(","):
+                candidate=part.strip().split()
+                if candidate:
+                    # Prefer the largest declared width/density candidate.
+                    score=0
+                    if len(candidate)>1:
+                        descriptor=candidate[1].lower()
+                        try: score=int(descriptor[:-1]) if descriptor.endswith("w") else int(float(descriptor[:-1])*1000)
+                        except Exception: score=0
+                    self.images.append((2-score/100000,candidate[0]))
+        elif tag.lower()=="script" and values.get("type","").lower().split(";")[0]=="application/ld+json":
+            self._in_jsonld=True
+    def handle_endtag(self,tag):
+        if tag.lower()=="script": self._in_jsonld=False
+    def handle_data(self,data):
+        if self._in_jsonld and data.strip(): self.jsonld.append(data)
+
+def _jsonld_images(value):
+    found=[]
+    if isinstance(value,str):
+        if value.startswith(("http://","https://","/")): found.append(value)
+    elif isinstance(value,list):
+        for item in value: found.extend(_jsonld_images(item))
+    elif isinstance(value,dict):
+        for key,item in value.items():
+            if key.lower()=="image": found.extend(_jsonld_images(item))
+            elif isinstance(item,(dict,list)): found.extend(_jsonld_images(item))
+    return found
 
 def parse_feature_image(html, article_url):
     parser=FeatureImageMeta(); parser.feed(html)
-    for candidate in parser.images:
+    candidates=list(parser.images)
+    for block in parser.jsonld:
+        try:
+            candidates.extend((1,value) for value in _jsonld_images(json.loads(block)))
+        except Exception:
+            continue
+    for _,candidate in sorted(candidates,key=lambda item:item[0]):
         resolved=urllib.parse.urljoin(article_url,candidate)
         parsed=urllib.parse.urlsplit(resolved)
         if parsed.scheme in ("http","https") and parsed.netloc:
-            return resolved
+            if (parsed.hostname or "").lower() not in ("news.google.com","google.com") or "/rss/articles/" not in parsed.path:
+                return resolved
     return None
 
 def fetch_feature_image(article_url):
-    """Read the publisher's declared feature image without copying the media."""
+    """Extract the publisher's actual declared image URL; writer validates the binary before use."""
     try:
         html,_=fetch(article_url)
         return parse_feature_image(html,article_url)
