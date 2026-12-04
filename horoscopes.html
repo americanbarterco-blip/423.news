@@ -150,7 +150,7 @@ const signs=[
 ['aries','♈','Aries','Mar 21 – Apr 19','Fire','Cardinal'],['taurus','♉','Taurus','Apr 20 – May 20','Earth','Fixed'],['gemini','♊','Gemini','May 21 – Jun 20','Air','Mutable'],['cancer','♋','Cancer','Jun 21 – Jul 22','Water','Cardinal'],['leo','♌','Leo','Jul 23 – Aug 22','Fire','Fixed'],['virgo','♍','Virgo','Aug 23 – Sep 22','Earth','Mutable'],['libra','♎','Libra','Sep 23 – Oct 22','Air','Cardinal'],['scorpio','♏','Scorpio','Oct 23 – Nov 21','Water','Fixed'],['sagittarius','♐','Sagittarius','Nov 22 – Dec 21','Fire','Mutable'],['capricorn','♑','Capricorn','Dec 22 – Jan 19','Earth','Cardinal'],['aquarius','♒','Aquarius','Jan 20 – Feb 18','Air','Fixed'],['pisces','♓','Pisces','Feb 19 – Mar 20','Water','Mutable']];
 const $=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let edition=null,activeSign=null,natalChart=null,profile=null,seraphinaRoom=null,seraphinaConnecting=false,seraphinaPending=false,hasAskedSeraphina=false;
-let language=(function(){try{const saved=localStorage.getItem('423lang');if(saved==='es'||saved==='en')return saved;}catch(e){}return /^es(?:-|$)/i.test(navigator.language||'')?'es':'en';})();
+let language=(function(){const requested=new URLSearchParams(location.search).get('lang');if(requested==='es'||requested==='en')return requested;try{const saved=localStorage.getItem('423lang');if(saved==='es'||saved==='en')return saved;}catch(e){}return /^es(?:-|$)/i.test(navigator.language||'')?'es':'en';})();
 const signNamesEs={aries:'Aries',taurus:'Tauro',gemini:'Géminis',cancer:'Cáncer',leo:'Leo',virgo:'Virgo',libra:'Libra',scorpio:'Escorpio',sagittarius:'Sagitario',capricorn:'Capricornio',aquarius:'Acuario',pisces:'Piscis'};
 const signDatesEs={aries:'21 mar – 19 abr',taurus:'20 abr – 20 may',gemini:'21 may – 20 jun',cancer:'21 jun – 22 jul',leo:'23 jul – 22 ago',virgo:'23 ago – 22 sep',libra:'23 sep – 22 oct',scorpio:'23 oct – 21 nov',sagittarius:'22 nov – 21 dic',capricorn:'22 dic – 19 ene',aquarius:'20 ene – 18 feb',pisces:'19 feb – 20 mar'};
 function tr(en,es){return language==='es'?es:en;}
@@ -162,6 +162,7 @@ function applyLanguage(){
  document.title=tr('Horoscopes | Seraphina at 423.news','Horóscopos | Seraphina en 423.news');
  const description=document.querySelector('meta[name="description"]');if(description)description.content=tr('Daily horoscopes, personalized birth charts, zodiac compatibility and astrology guidance with Seraphina at 423.news.','Horóscopos diarios, cartas natales personalizadas, compatibilidad zodiacal y orientación astrológica con Seraphina en 423.news.');
  $('back-link').textContent=tr('← Back to 423.news','← Volver a 423.news');
+ $('back-link').href=language==='es'?'/es/':'/';
  const set=(selector,value)=>{const el=document.querySelector(selector);if(el)el.textContent=value;};
  set('.seraphina-film figcaption',tr('MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC','CONOCE A SERAPHINA · LA ASTRÓLOGA DE 423.NEWS'));
  set('.chat-heading h2',tr('Talk with Seraphina','Habla con Seraphina'));
