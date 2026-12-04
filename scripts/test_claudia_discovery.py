@@ -22,6 +22,18 @@ class DiscoveryTests(unittest.TestCase):
         html='<meta name="twitter:image" content="data:image/png;base64,abc"><meta property="og:image" content="https://cdn.example/photo.jpg">'
         self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.example/photo.jpg")
 
+    def test_feature_image_finds_high_resolution_srcset_candidate(self):
+        html='<article><img src="/thumb.jpg" srcset="/small.jpg 400w, /original.jpg 1600w"></article>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://publisher.example/original.jpg")
+
+    def test_feature_image_finds_lazy_loaded_original(self):
+        html='<article><img data-src="https://cdn.publisher.example/photos/full-size.jpg"></article>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.publisher.example/photos/full-size.jpg")
+
+    def test_feature_image_finds_jsonld_original(self):
+        html='<script type="application/ld+json">{"@type":"NewsArticle","image":["https://cdn.publisher.example/photos/original.jpg"]}</script>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.publisher.example/photos/original.jpg")
+
     def test_memphis_edition_routes_to_separate_table(self):
         self.assertEqual(table_for_edition("memphis"),"claudia_memphis_story_leads")
         self.assertEqual(table_for_edition("knoxville"),"claudia_knoxville_story_leads")
