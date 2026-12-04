@@ -30,8 +30,9 @@ The source registry also includes dedicated Google News RSS searches for FOX Cha
 1. Use a valid image enclosure/thumbnail already supplied by RSS/Atom.
 2. If absent, fetch that story's own publisher page and inspect its Open Graph/Twitter feature-image metadata. This per-story lookup runs during publishing even when the discovery run's optional 30-page enrichment budget has been exhausted.
 3. If the original page has no declared image, use the configured Serper web search (`SERPER_API_KEY`) to deep-search the story headline and Tennessee/local context. Search results are only candidate pages: Claudia fetches each matching page and accepts only an image explicitly declared by that page, rather than treating a search thumbnail as proof.
-4. If no suitable publisher/official-page image is found, select a category-matched image from Claudia's complete checked-in editorial image library and attach it as `news_posts.image_url`.
-5. If neither source is available, publish without an image. Never fabricate an image URL or present library artwork as documentary photography.
+4. Validate each candidate by requesting the image itself, following redirects, requiring HTTPS and an image content type, and checking raster-image bytes. Reject Google News article tokens, HTML pages, SVG, error pages, and expired links; never store them as `image_url`.
+5. If no valid publisher/official image remains, select and validate a category-matched image from Claudia's complete checked-in editorial image library and attach it as `news_posts.image_url`.
+6. If neither source is available, publish without an image. Never store raw IDs, RSS tokens, article URLs, or unverified URLs in `image_url`; never fabricate an image URL or present library artwork as documentary photography.
 
 Third-party images remain hosted at their original source URL and receive source/credit attribution; 423.news does not copy or claim ownership of publisher media. Claudia's library artwork receives the explicit illustrative-image caption. The discovery workflow continues as one 15-minute discovery, intake, research, draft, and publish pipeline.
 
