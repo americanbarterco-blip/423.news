@@ -415,8 +415,10 @@
       var line = fresh && feed.claudia && feed.claudia.line ? '<div class="hl-note" style="padding:8px 0">' + esc(feed.claudia.line) + '</div>' : '';
       var ago = function (ts) { var s = Math.max(0, (Date.now() - Date.parse(ts)) / 1000); return s < 90 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' hr ago' : 'yesterday'; };
       el.innerHTML = line + (rows.map(function (r) {
-        return '<a class="hl-row" href="report.html?id=' + encodeURIComponent(r.id) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(r.kind || '') ? ' sev' : '') + '">' +
-          esc(r.kind || 'Report') + '</span><div>' + esc(r.headline) + '<small>' + esc(r.dateline || '') + (r.dateline ? ' · ' : '') + esc(ago(r.ts)) + '</small></div></a>';
+        var kind = String(r.kind || 'Report');
+        if (kind.toUpperCase() === 'FIELD') kind = 'News';
+        return '<a class="hl-row" href="report.html?id=' + encodeURIComponent(r.id) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(kind) ? ' sev' : '') + '">' +
+          esc(kind) + '</span><div>' + esc(r.headline) + '<small>' + esc(r.dateline || '') + (r.dateline ? ' · ' : '') + esc(ago(r.ts)) + '</small></div></a>';
       }).join('') || '<div class="hl-note">No new reports in the last ' + CFG.claudiaFreshHours + ' hours. Claudia files here the moment something develops. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Earlier reports</a>.</div>');
       if (stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     });
