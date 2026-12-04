@@ -866,12 +866,15 @@ async def claudia_green(ctx: agents.JobContext):
         session = AgentSession(llm=inference.LLM(model=CLAUDIA_LLM_MODEL))
         assistant = SeraphinaConsultation(job_metadata)
 
-        def handle_seraphina_text(session: AgentSession, event: room_io.TextInputEvent) -> None:
+        async def handle_seraphina_text(session: AgentSession, event: room_io.TextInputEvent) -> None:
             message = (event.text or "").strip()
             if not message:
                 return
             logger.info("Seraphina received visitor text input (%d characters)", len(message))
-            session.generate_reply(user_input=message)
+            try:
+                await session.generate_reply(user_input=message)
+            except Exception:
+                logger.exception("Seraphina failed to generate a reply to visitor text")
 
         # Make the text-only chat path explicit rather than relying on room defaults.
         await session.start(
