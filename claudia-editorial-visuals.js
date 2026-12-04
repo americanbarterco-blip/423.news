@@ -103,7 +103,7 @@
   var imageUseCount = Object.create(null);
   var STOP_WORDS = /^(the|and|for|with|from|that|this|was|were|are|has|have|will|into|near|over|after|before|area|county|city|local|news|report|reports|update|updates|live|wire|claudia|green|423|newsroom|official|today|tonight|morning|evening|says|said|according|police|sheriff|department|tennessee)$/;
   function words(value) {
-    return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
+    return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
   function choose(rows, category, seed) {
     /* Match descriptive asset filenames to report text, while keeping a strict category boundary. */
