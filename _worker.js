@@ -817,17 +817,46 @@ export default {
       return injectSiteLayout(response, url);
     }
 
-    // Claudia's Report is a Pages clean-URL asset. Resolve both legacy .html and
-    // clean requests to the clean path before calling ASSETS, avoiding a Pages
-    // .html <-> clean-URL redirect cycle inside the Worker.
+    // Claudia's Report: try the concrete HTML asset first, then the Pages
+    // clean URL. Use manual redirect handling so canonicalization cannot loop.
     if (url.hostname.toLowerCase() === "423.news" &&
         (url.pathname === "/live-wire" || url.pathname === "/live-wire.html") &&
         request.method === "GET") {
-      const assetUrl = new URL("/live-wire", url.origin);
-      assetUrl.search = url.search;
-      const assetRequest = new Request(assetUrl.toString(), request);
-      const response = await env.ASSETS.fetch(assetRequest);
-      return injectSiteLayout(response, url);
+      let response = null;
+      for (const candidate of ["/live-wire.html", "/live-wire"]) {
+        const assetUrl = new URL(candidate, url.origin);
+        assetUrl.search = url.search;
+        const assetRequest = new Request(assetUrl.toString(), {
+          method: request.method,
+          headers: request.headers,
+          redirect: "manual"
+        });
+        response = await env.ASSETS.fetch(assetRequest);
+        if (response.status >= 200 && response.status < 300) break;
+        if (response.status >= 300 && response.status < 400) {
+          const location = response.headers.get("Location");
+          if (location) {
+            const target = new URL(location, assetUrl);
+            if (target.origin === url.origin &&
+                (target.pathname === "/live-wire" || target.pathname === "/live-wire.html")) {
+              const targetRequest = new Request(target.toString(), {
+                method: request.method,
+                headers: request.headers,
+                redirect: "manual"
+              });
+              const targetResponse = await env.ASSETS.fetch(targetRequest);
+              if (targetResponse.status >= 200 && targetResponse.status < 300) {
+                response = targetResponse;
+                break;
+              }
+            }
+          }
+        }
+      }
+      return injectSiteLayout(response || new Response("Claudia's Report is temporarily unavailable.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      }), url);
     }
 
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/weather") {
