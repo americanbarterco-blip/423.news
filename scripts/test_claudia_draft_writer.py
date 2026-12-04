@@ -72,8 +72,9 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("CLAUDIA_AUTO_FLAGGED",patch["notes"])
         self.assertIn("prior note",patch["notes"])
 
+    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value=None)
     @patch("scripts.claudia_draft_writer.api")
-    def test_missing_evidence_still_publishes_an_attributed_intake_brief(self,mocked_api):
+    def test_missing_evidence_still_publishes_an_attributed_intake_brief(self,mocked_api, mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"lead-2","title":"Unverified item","summary":"A source says a new project was announced.","url":"https://source.example/item","source_name":"Example News"}
@@ -149,8 +150,9 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(is_intake_lead({"notes":"CLAUDIA_INTAKE:abc"}))
         self.assertFalse(is_intake_lead({"notes":"ordinary discovery lead"}))
 
+    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value=None)
     @patch("scripts.claudia_draft_writer.api")
-    def test_single_source_unverified_intake_publishes_as_developing(self, mocked_api):
+    def test_single_source_unverified_intake_publishes_as_developing(self, mocked_api, mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
             (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report."}])),
@@ -182,6 +184,40 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         from scripts.claudia_draft_writer import media_source_url
         media={"id":"media-1","status":"attached","source_url":None}
         self.assertIsNone(media_source_url("https://db.example",media))
+
+
+    @patch("scripts.claudia_draft_writer.deep_search_story_image", return_value=None)
+    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value=None)
+    @patch("scripts.claudia_draft_writer.select_library_image", return_value="https://db.example/storage/v1/object/public/claudia-editorial-library/community/fallback.jpg")
+    @patch("scripts.claudia_draft_writer.api")
+    def test_every_published_story_uses_library_when_web_image_search_fails(self, mocked_api, mocked_library, mocked_page, mocked_deep):
+        from scripts.claudia_draft_writer import process_lead
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
+        self.assertTrue(result)
+        mocked_page.assert_called_once_with("https://publisher.example/story")
+        mocked_deep.assert_called_once_with(lead)
+        mocked_library.assert_called_once()
+        published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
+        row=json.loads(published[0].args[4].decode())
+        self.assertEqual(row["image_url"],"https://db.example/storage/v1/object/public/claudia-editorial-library/community/fallback.jpg")
+        self.assertIn("Illustrative image",row["body"])
+
+    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value="https://publisher.example/images/story.jpg")
+    @patch("scripts.claudia_draft_writer.select_library_image")
+    @patch("scripts.claudia_draft_writer.api")
+    def test_publisher_feature_image_wins_before_library_fallback(self, mocked_api, mocked_library, mocked_page):
+        from scripts.claudia_draft_writer import process_lead
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        lead={"id":"image-source-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
+        self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
+        mocked_page.assert_called_once_with("https://publisher.example/story")
+        mocked_library.assert_not_called()
+        published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
+        row=json.loads(published[0].args[4].decode())
+        self.assertEqual(row["image_url"],"https://publisher.example/images/story.jpg")
+        self.assertIn("Original image source",row["body"])
 
 if __name__=="__main__":
     unittest.main()
