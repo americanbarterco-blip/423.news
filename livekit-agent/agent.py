@@ -13,7 +13,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Any
 
 from livekit import agents
-from livekit.agents import Agent, AgentServer, AgentSession, RunContext, function_tool, inference
+from livekit.agents import Agent, AgentServer, AgentSession, RunContext, function_tool, inference, room_io
 from claudia_memory import recall as memory_recall, save_memory as memory_save
 from claudia_platforms import get_platform_connection, list_managed_platforms
 from claudia_public_search import search_sources as public_source_search
@@ -865,7 +865,26 @@ async def claudia_green(ctx: agents.JobContext):
         ctx.log_context_fields = {"assistant": "seraphina", "platform": "423.news", "access": "public"}
         session = AgentSession(llm=inference.LLM(model=CLAUDIA_LLM_MODEL))
         assistant = SeraphinaConsultation(job_metadata)
-        await session.start(room=ctx.room, agent=assistant)
+
+        def handle_seraphina_text(session: AgentSession, event: room_io.TextInputEvent) -> None:
+            message = (event.text or "").strip()
+            if not message:
+                return
+            logger.info("Seraphina received visitor text input (%d characters)", len(message))
+            session.generate_reply(user_input=message)
+
+        # Make the text-only chat path explicit rather than relying on room defaults.
+        await session.start(
+            room=ctx.room,
+            agent=assistant,
+            room_options=room_io.RoomOptions(
+                audio_input=False,
+                audio_output=False,
+                text_input=room_io.TextInputOptions(text_input_cb=handle_seraphina_text),
+                text_output=True,
+            ),
+        )
+        logger.info("Seraphina text-only session started")
         await session.generate_reply(instructions="Welcome the visitor as Seraphina. Invite them to ask about today's horoscope, relationships, work, or a personal reflection. Keep the greeting brief and warm.")
         return
 
