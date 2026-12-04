@@ -1,4 +1,4 @@
-name: Claudia Green — 423 Cosmic daily edition
+name: Claudia Green — Seraphina Horoscopes daily edition
 on:
   schedule:
     - cron: "30 10 * * *"
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: 423-cosmic-daily
+  group: seraphina-horoscopes-daily
   cancel-in-progress: false
 jobs:
   publish:
@@ -28,4 +28,4 @@ jobs:
           git config user.name "423news-bot"
           git config user.email "bot@users.noreply.github.com"
           git add horoscopes/daily.json
-          git diff --cached --quiet || (git commit -m "Publish 423 Cosmic daily horoscope edition" && git push)
+          git diff --cached --quiet || (git commit -m "Publish Seraphina Horoscopes daily horoscope edition" && git push)
