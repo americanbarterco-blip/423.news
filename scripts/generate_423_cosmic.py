@@ -21,13 +21,48 @@ def gemini(prompt: str):
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret")
     model = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    body = {"contents":[{"parts":[{"text":prompt}]}],
-            "generationConfig":{"temperature":0.8,"responseMimeType":"application/json"}}
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type":"application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=90) as response:
-        payload = json.loads(response.read().decode())
-    text = "".join(part.get("text","") for part in payload["candidates"][0]["content"]["parts"])
-    return json.loads(text)
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.8,
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 8192
+        }
+    }
+    data = json.dumps(body).encode("utf-8")
+    payload = None
+    for attempt in range(4):
+        req = urllib.request.Request(
+            url,
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": key
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 3:
+                detail = exc.read().decode("utf-8", errors="replace")[:1000]
+                raise RuntimeError(f"Gemini API returned HTTP {exc.code}: {detail}") from exc
+            time.sleep(2 ** attempt)
+    if payload is None:
+        raise RuntimeError("Gemini generation did not return a response")
+    candidates = payload.get("candidates") or []
+    if not candidates:
+        raise RuntimeError("Gemini returned no candidates")
+    parts = candidates[0].get("content", {}).get("parts", [])
+    response_text = "".join(part.get("text", "") for part in parts)
+    if not response_text:
+        raise RuntimeError("Gemini returned an empty response")
+    try:
+        return json.loads(response_text)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Gemini returned invalid JSON") from exc
 
 def main():
     now = datetime.now(ZoneInfo("America/New_York"))
