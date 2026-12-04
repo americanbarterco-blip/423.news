@@ -48,8 +48,9 @@ jobs:
           from pathlib import Path
           html = Path("horoscopes.html").read_text(encoding="utf-8")
           scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, flags=re.I | re.S)
-          scripts = [body for _attrs, body in scripts]
-          inline = [s.strip() for s in scripts if s.strip()]
+          # JSON data blocks are not executable JavaScript and must not be passed to node --check.
+          inline = [body.strip() for attrs, body in scripts
+                    if 'application/json' not in attrs.lower() and body.strip()]
           if not inline:
               raise SystemExit("No inline JavaScript found")
           Path("/tmp/horoscopes-inline.js").write_text(chr(10) + ";" + chr(10).join(inline), encoding="utf-8")
