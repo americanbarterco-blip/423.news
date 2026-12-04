@@ -85,6 +85,7 @@
     if (!u) return '';
     u = String(u);
     if (u.indexOf(MEDIA_BASE) === 0 || u.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0) return u;
+    if (/^https:\/\//i.test(u) && !/^https:\/\/news\.google\.com\/rss\/articles\//i.test(u)) return u;
     return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
   }
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
