@@ -54,7 +54,8 @@ function loadRegionalSpeeds(){
  }).catch(function(e){statusNode.textContent=(es?'No se pudieron cargar las velocidades: ':'Could not load speeds: ')+(e.message||'Error')})
  .then(function(){btn.disabled=false;btn.textContent=es?'Actualizar velocidades':'Refresh regional speeds'});
 }
-\nvar flowLayer=null,flowEnabled=false;
+
+var flowLayer=null,flowEnabled=false;
 function initTrafficFlow(){
  var toggle=$('traffic-flow-toggle'),statusNode=$('traffic-flow-status');
  if(!toggle||!state.map)return;
