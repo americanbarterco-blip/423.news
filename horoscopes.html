@@ -23,7 +23,7 @@ html{background:#070811;scroll-behavior:smooth}
 body{background:radial-gradient(ellipse at 50% 18%,#35203b 0%,#151426 38%,#080914 78%);color:var(--ink)}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.4;background-image:radial-gradient(1px 1px at 8% 13%,#fff 98%,transparent),radial-gradient(1px 1px at 22% 78%,#f6d27c 98%,transparent),radial-gradient(2px 2px at 83% 22%,#fff 98%,transparent),radial-gradient(1px 1px at 71% 67%,#fff 98%,transparent),radial-gradient(1px 1px at 46% 42%,#fff 98%,transparent),radial-gradient(2px 2px at 92% 84%,#f6d27c 98%,transparent);background-size:240px 220px,310px 270px,390px 330px,270px 300px,330px 260px,420px 360px}
 .wrap{width:min(1180px,calc(100% - 28px))}
-.top{padding:16px 0 10px}.brand{color:#f8d98c}.back{color:#e8d8b3}
+.top{padding:16px 0 10px}.brand{color:#f8d98c}.back{color:#e8d8b3}.top-actions{display:flex;align-items:center;gap:12px}.language-toggle{padding:8px 12px;border-radius:999px;border-color:#b58a52;color:#f7e8c8;background:#171326}.language-toggle:hover{background:#3b2940}
 .hero{padding:18px 10px 10px}.hero h1{font-size:clamp(2.4rem,7vw,4rem);letter-spacing:.035em;color:#fff0c2;text-shadow:0 0 24px #f6c96c55}.hero p{color:#d4c9dc}.eyebrow{color:#f2cf80}
 .seraphina-film{width:min(100%,260px);margin:0 auto 14px;border:1px solid #b08b55;border-radius:14px;box-shadow:0 0 34px #e9bb6740}.seraphina-film video{max-height:290px;aspect-ratio:4/5}.seraphina-film figcaption{color:#f0d89c}
 .cosmic-stage{position:relative;isolation:isolate;overflow:hidden;width:min(100%,900px);margin:8px auto 22px;aspect-ratio:1.5/1;border:1px solid #b88a4c66;border-radius:24px;background:radial-gradient(ellipse at 50% 50%,#6b3e2c 0%,#24152c 34%,#100f22 70%,#080914 100%);box-shadow:0 24px 75px #0009,inset 0 0 70px #f5c66d18}
@@ -74,7 +74,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 </style>
 </head>
 <body><div class="wrap">
-<header class="top"><a class="brand" href="/">423.NEWS / HOROSCOPES</a><a class="back" href="/">← Back to 423.news</a></header>
+<header class="top"><a class="brand" href="/">423.NEWS / HOROSCOPES</a><div class="top-actions"><button class="action language-toggle" id="language-toggle" type="button" aria-label="Change language">Español</button><a class="back" id="back-link" href="/">← Back to 423.news</a></div></header>
 <section class="hero"><div class="seraphina-presence" id="seraphina-presence"><figure class="seraphina-film"><video controls autoplay muted loop playsinline preload="metadata" aria-label="Meet Seraphina"><source src="/seraphina.mp4" type="video/mp4">Your browser does not support the Seraphina video.</video><figcaption>MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC</figcaption></figure><section id="tab-ask" class="seraphina-chat-panel" aria-labelledby="seraphina-chat-title">
 <div class="chat-heading"><span class="chat-orb" aria-hidden="true">✧</span><div><h2 id="seraphina-chat-title">Talk with Seraphina</h2><p>Ask your question. She is here with you.</p></div><span class="chat-live"><i></i> READY TO LISTEN</span></div>
 <div class="chat-conversation" id="seraphina-answer" aria-live="polite"><div class="seraphina-message"><span class="message-sigil">S</span><div><strong>Seraphina</strong><p id="seraphina-answer-text">Welcome, dear one. What would you like to explore today? Ask me about your horoscope, relationships, work, or the path ahead.</p></div></div></div>
@@ -149,7 +149,60 @@ const API='https://api.cosmyday.com';
 const signs=[
 ['aries','♈','Aries','Mar 21 – Apr 19','Fire','Cardinal'],['taurus','♉','Taurus','Apr 20 – May 20','Earth','Fixed'],['gemini','♊','Gemini','May 21 – Jun 20','Air','Mutable'],['cancer','♋','Cancer','Jun 21 – Jul 22','Water','Cardinal'],['leo','♌','Leo','Jul 23 – Aug 22','Fire','Fixed'],['virgo','♍','Virgo','Aug 23 – Sep 22','Earth','Mutable'],['libra','♎','Libra','Sep 23 – Oct 22','Air','Cardinal'],['scorpio','♏','Scorpio','Oct 23 – Nov 21','Water','Fixed'],['sagittarius','♐','Sagittarius','Nov 22 – Dec 21','Fire','Mutable'],['capricorn','♑','Capricorn','Dec 22 – Jan 19','Earth','Cardinal'],['aquarius','♒','Aquarius','Jan 20 – Feb 18','Air','Fixed'],['pisces','♓','Pisces','Feb 19 – Mar 20','Water','Mutable']];
 const $=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let edition=null,activeSign=null,natalChart=null,profile=null;
+let edition=null,activeSign=null,natalChart=null,profile=null,seraphinaRoom=null,seraphinaConnecting=false,seraphinaPending=false,hasAskedSeraphina=false;
+let language=(function(){try{const saved=localStorage.getItem('423lang');if(saved==='es'||saved==='en')return saved;}catch(e){}return /^es(?:-|$)/i.test(navigator.language||'')?'es':'en';})();
+const signNamesEs={aries:'Aries',taurus:'Tauro',gemini:'Géminis',cancer:'Cáncer',leo:'Leo',virgo:'Virgo',libra:'Libra',scorpio:'Escorpio',sagittarius:'Sagitario',capricorn:'Capricornio',aquarius:'Acuario',pisces:'Piscis'};
+const signDatesEs={aries:'21 mar – 19 abr',taurus:'20 abr – 20 may',gemini:'21 may – 20 jun',cancer:'21 jun – 22 jul',leo:'23 jul – 22 ago',virgo:'23 ago – 22 sep',libra:'23 sep – 22 oct',scorpio:'23 oct – 21 nov',sagittarius:'22 nov – 21 dic',capricorn:'22 dic – 19 ene',aquarius:'20 ene – 18 feb',pisces:'19 feb – 20 mar'};
+function tr(en,es){return language==='es'?es:en;}
+function applyLanguage(){
+ document.documentElement.lang=language;
+ try{localStorage.setItem('423lang',language);}catch(e){}
+ $('language-toggle').textContent=language==='es'?'English':'Español';
+ $('language-toggle').setAttribute('aria-label',tr('Switch to Spanish','Cambiar a inglés'));
+ document.title=tr('Horoscopes | Seraphina at 423.news','Horóscopos | Seraphina en 423.news');
+ const description=document.querySelector('meta[name="description"]');if(description)description.content=tr('Daily horoscopes, personalized birth charts, zodiac compatibility and astrology guidance with Seraphina at 423.news.','Horóscopos diarios, cartas natales personalizadas, compatibilidad zodiacal y orientación astrológica con Seraphina en 423.news.');
+ $('back-link').textContent=tr('← Back to 423.news','← Volver a 423.news');
+ const set=(selector,value)=>{const el=document.querySelector(selector);if(el)el.textContent=value;};
+ set('.seraphina-film figcaption',tr('MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC','CONOCE A SERAPHINA · LA ASTRÓLOGA DE 423.NEWS'));
+ set('.chat-heading h2',tr('Talk with Seraphina','Habla con Seraphina'));
+ set('.chat-heading p',tr('Ask your question. She is here with you.','Haz tu pregunta. Ella está aquí para escucharte.'));
+ const live=$('.chat-live');if(live)live.innerHTML='<i></i>'+tr(' READY TO LISTEN',' LISTA PARA ESCUCHAR');
+ $('seraphina-question').placeholder=tr('Ask Seraphina anything…','Pregúntale lo que quieras a Seraphina…');
+ $('seraphina-question').setAttribute('aria-label',tr('Your question for Seraphina','Tu pregunta para Seraphina'));
+ if(!hasAskedSeraphina)$('seraphina-answer-text').textContent=tr('Welcome, dear one. What would you like to explore today? Ask me about your horoscope, relationships, work, or the path ahead.','Bienvenida, alma querida. ¿Qué te gustaría explorar hoy? Pregúntame sobre tu horóscopo, tus relaciones, el trabajo o el camino que tienes por delante.');
+ $('ask-seraphina').textContent=tr('Send ✦','Enviar ✦');
+ set('.chat-footnote',tr('Private AI-assisted reflections · Astrology is for insight and entertainment','Reflexiones privadas asistidas por IA · La astrología es para orientación y entretenimiento'));
+ set('.hero .eyebrow',tr('MEET SERAPHINA • 423.NEWS IN-HOUSE PSYCHIC','CONOCE A SERAPHINA • LA ASTRÓLOGA DE 423.NEWS'));
+ set('.hero h1','Horoscopes'=== 'Horoscopes' ? tr('Horoscopes','Horóscopos') : '');
+ set('.hero > p',tr('Daily astrology, birth-chart discovery and zodiac compatibility. Claudia researches the sky; Seraphina brings the readings to life.','Astrología diaria, carta natal y compatibilidad zodiacal. Claudia investiga el cielo; Seraphina da vida a las lecturas.'));
+ const tabLabels={daily:tr('☼ Daily','☼ Diario'),chart:tr('✧ Birth chart','✧ Carta natal'),match:tr('♡ Compatibility','♡ Compatibilidad'),ask:tr('✦ Ask Seraphina','✦ Pregúntale a Seraphina')};
+ document.querySelectorAll('[data-tab]').forEach(b=>b.textContent=tabLabels[b.dataset.tab]);
+ set('#tab-daily .sky h2',tr("Today's astrological outlook",'Panorama astrológico de hoy'));
+ set('#tab-daily .panel h2',tr('Your sign, your reading','Tu signo, tu lectura'));
+ set('#tab-daily .panel p',tr('Choose a sign to bring its reading to the top. Your selection stays on this device only if you choose to save it in your browser.','Elige un signo para destacar su lectura. Tu selección solo se guarda en este dispositivo si decides conservarla en tu navegador.'));
+ $('sign-selector').setAttribute('aria-label',tr('Choose your zodiac sign','Elige tu signo zodiacal'));
+ $('horoscope-grid').setAttribute('aria-label',tr('Daily horoscopes','Horóscopos diarios'));
+ set('#tab-chart .panel h2',tr('Discover your birth chart','Descubre tu carta natal'));
+ set('#tab-chart .panel > p',tr('A birth chart maps planetary positions for your birth moment and location. For the most useful result, enter the birth time from a birth certificate. If you do not know the time, use noon and treat the houses and rising sign as unavailable or approximate.','Una carta natal muestra las posiciones planetarias en el momento y lugar de tu nacimiento. Para obtener el resultado más preciso, introduce la hora que aparece en tu certificado de nacimiento. Si no la sabes, usa el mediodía y considera las casas y el ascendente como aproximados o no disponibles.'));
+ const fieldLabels={'birth-date':tr('Date of birth','Fecha de nacimiento'),'birth-time':tr('Local birth time','Hora local de nacimiento'),'birth-place':tr('Birthplace (city, region, country)','Lugar de nacimiento (ciudad, región, país)'),'birth-name':tr('Name (optional, stays on this device)','Nombre (opcional; permanece en este dispositivo)')};
+ Object.entries(fieldLabels).forEach(([id,value])=>{const el=document.querySelector('label[for="'+id+'"]');if(el)el.textContent=value;});
+ $('birth-place').placeholder=tr('Cleveland, Tennessee, USA','Cleveland, Tennessee, EE. UU.');
+ $('birth-name').placeholder=tr('What should Seraphina call you?','¿Cómo debería llamarte Seraphina?');
+ const check=$('#save-profile').parentElement.querySelector('span');check.textContent=tr("Save my birth details on this device so I do not have to enter them again. This uses this browser's local storage; it does not create a 423.news account.","Guardar mis datos de nacimiento en este dispositivo para no tener que introducirlos de nuevo. Se almacenan en este navegador; no crea una cuenta de 423.news.");
+ const privacy=document.querySelector('#tab-chart .tiny');privacy.textContent=tr("Privacy: to calculate your chart, your birth date, local time and birthplace coordinates are sent directly from your browser to CosmyDay's astrology API. 423.news does not receive or store this information. Do not use a shared device if you do not want your details saved locally.","Privacidad: para calcular tu carta, la fecha, hora local y coordenadas del lugar de nacimiento se envían directamente desde tu navegador a la API astrológica de CosmyDay. 423.news no recibe ni almacena estos datos. No guardes tus datos en un dispositivo compartido.");
+ $('calculate-chart').textContent=tr('Calculate my chart','Calcular mi carta');$('clear-profile').textContent=tr('Clear saved details','Borrar datos guardados');
+ set('#tab-match .panel h2','Zodiac compatibility'=== 'Zodiac compatibility'?tr('Zodiac compatibility','Compatibilidad zodiacal'):'');
+ set('#tab-match .panel > p',tr('Explore how two Sun signs may approach connection, communication and shared priorities. This is an astrology-based reflection, not a scientific measure or a verdict on a relationship.','Explora cómo dos signos solares pueden relacionarse, comunicarse y compartir prioridades. Es una reflexión astrológica, no una medida científica ni un veredicto sobre una relación.'));
+ const l1=document.querySelector('label[for="sign-one"]'),l2=document.querySelector('label[for="sign-two"]');if(l1)l1.textContent=tr('Your sign','Tu signo');if(l2)l2.textContent=tr('Their sign','Su signo');
+ $('check-match').textContent=tr('Explore this connection','Explorar esta conexión');
+ set('.foot > strong',tr('About Horoscopes','Acerca de los horóscopos'));
+ const sourceLinks=document.querySelectorAll('.sources a');if(sourceLinks.length===3){sourceLinks[0].textContent=tr('Astrology calculations and sky data by CosmyDay','Cálculos astrológicos y datos celestes de CosmyDay');sourceLinks[1].textContent=tr('Astrodienst — editorial reference','Astrodienst — referencia editorial');sourceLinks[2].textContent=tr('AstroStyle — editorial reference','AstroStyle — referencia editorial');}
+ const foot=document.querySelector('.foot > p');if(foot)foot.textContent=tr("Seraphina is 423.news's in-house psychic and horoscope personality. Claudia researches daily astrology data and prepares original readings for Seraphina to present. Natal chart calculations are supplied by CosmyDay's Swiss Ephemeris-powered API. Astrology is for reflection and entertainment, not medical, legal, or financial advice.","Seraphina es la astróloga y personalidad de horóscopos de 423.news. Claudia investiga los datos astrológicos diarios y prepara lecturas originales que Seraphina presenta. Los cálculos de la carta natal provienen de la API de CosmyDay, basada en Swiss Ephemeris. La astrología es para reflexión y entretenimiento; no sustituye el consejo médico, legal ni financiero.");
+ populateSignSelects();
+ if(edition)renderDaily(edition);
+}
+$('language-toggle').addEventListener('click',()=>{language=language==='es'?'en':'es';if(seraphinaRoom){seraphinaRoom.disconnect();seraphinaRoom=null;}seraphinaPending=false;applyLanguage();loadSkyEvents();});
+
 function signForDate(value){if(!value)return null;const [y,m,d]=value.split('-').map(Number);const md=m*100+d;const ranges=[[321,419,'aries'],[420,520,'taurus'],[521,620,'gemini'],[621,722,'cancer'],[723,822,'leo'],[823,922,'virgo'],[923,1022,'libra'],[1023,1121,'scorpio'],[1122,1221,'sagittarius'],[1222,119,'capricorn'],[120,218,'aquarius'],[219,320,'pisces']];return (ranges.find(([a,b])=>a<=b?(md>=a&&md<=b):(md>=a||md<=b))||[])[2]||null;}
 function switchTab(tab){
 if(tab==='ask'){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));$('seraphina-presence').scrollIntoView({behavior:'smooth',block:'center'});$('seraphina-question').focus({preventScroll:true});return;}
@@ -158,54 +211,72 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 function renderDaily(data){
-edition=data;$('edition-date').textContent=data.date_label||data.date||'Daily edition';$('sky-summary').textContent=data.sky_summary||'A fresh day brings a new perspective. Read your sign below.';$('year').textContent=new Date().getFullYear();
+edition=data;const spanish=data.translations&&data.translations.es;const localized=language==='es'?spanish:null;
+$('edition-date').textContent=language==='es'?new Date((data.date||'').slice(0,10)+'T12:00:00').toLocaleDateString('es-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}):(data.date_label||data.date||'Daily edition');
+$('sky-summary').textContent=localized?.sky_summary||(language==='es'?'La edición completa en español se está preparando.':'')||data.sky_summary||'A fresh day brings a new perspective. Read your sign below.';
+$('year').textContent=new Date().getFullYear();
+const sourceSigns=localized?.signs||data.signs||{};
 const selector=$('sign-selector'),grid=$('horoscope-grid');selector.innerHTML='';grid.innerHTML='';
-signs.forEach(([key,glyph,name,dates])=>{const item=(data.signs||{})[key]||{};const btn=document.createElement('button');btn.type='button';btn.textContent=glyph+' '+name;btn.setAttribute('aria-pressed','false');btn.addEventListener('click',()=>selectSign(key,btn));selector.appendChild(btn);
-const card=document.createElement('article');card.className='sign';card.id='sign-'+key;const sections=[['Love','love'],['Career & purpose','career'],['Money','money'],['Wellness','wellness']];card.innerHTML='<div class="signhead"><div class="glyph">'+glyph+'</div><div><h2>'+name+'</h2><div class="dates">'+dates+'</div></div></div><div class="tagline">'+safe(item.headline||'A day to move with intention')+'</div>'+sections.map(([label,k])=>'<div class="reading"><h3>'+label+'</h3><p>'+safe(item[k]||'Stay curious, keep your priorities clear, and make room for a thoughtful choice.')+'</p></div>').join('')+'<div class="focus">Today\'s focus: '+safe(item.focus||'Balance')+'</div>';grid.appendChild(card);
+signs.forEach(([key,glyph,name,dates])=>{const item=sourceSigns[key]||{};const shownName=language==='es'?signNamesEs[key]:name,shownDates=language==='es'?signDatesEs[key]:dates;const btn=document.createElement('button');btn.type='button';btn.textContent=glyph+' '+shownName;btn.setAttribute('aria-pressed','false');btn.addEventListener('click',()=>selectSign(key,btn));selector.appendChild(btn);
+const card=document.createElement('article');card.className='sign';card.id='sign-'+key;const sections=language==='es'?[['Amor','love'],['Carrera y propósito','career'],['Dinero','money'],['Bienestar','wellness']]:[['Love','love'],['Career & purpose','career'],['Money','money'],['Wellness','wellness']];
+const missing=language==='es'&&!localized?'<div class="empty">La lectura en español estará disponible en la próxima edición bilingüe.</div>':'';
+card.innerHTML='<div class="signhead"><div class="glyph">'+glyph+'</div><div><h2>'+shownName+'</h2><div class="dates">'+shownDates+'</div></div></div>'+missing+'<div class="tagline">'+safe(item.headline||'')+'</div>'+sections.map(([label,k])=>'<div class="reading"><h3>'+label+'</h3><p>'+safe(item[k]||'')+'</p></div>').join('')+'<div class="focus">'+tr("Today's focus: ","Enfoque de hoy: ")+safe(item.focus||'')+'</div>';grid.appendChild(card);
 });
-if(activeSign){const b=[...selector.children].find(x=>x.textContent.includes(signs.find(s=>s[0]===activeSign)?.[2]||''));if(b)selectSign(activeSign,b,false);}
-$('status').textContent=data.generated_at?'Updated '+new Date(data.generated_at).toLocaleString():'Today\'s horoscope edition';
+if(activeSign){const b=[...selector.children].find(x=>x.textContent.includes(language==='es'?signNamesEs[activeSign]:signs.find(s=>s[0]===activeSign)?.[2]||''));if(b)selectSign(activeSign,b,false);}
+$('status').textContent=data.generated_at?(language==='es'?'Actualizado ':'Updated ')+new Date(data.generated_at).toLocaleString(language==='es'?'es-US':'en-US'):(language==='es'?'Edición diaria de horóscopos':'Today\'s horoscope edition');
+loadSkyEvents();
 }
 function selectSign(key,button,scroll=true){activeSign=key;document.querySelectorAll('.selector button').forEach(x=>x.setAttribute('aria-pressed','false'));if(button)button.setAttribute('aria-pressed','true');document.querySelectorAll('.sign').forEach(x=>x.classList.remove('selected'));const card=$('sign-'+key);if(card){card.classList.add('selected');if(scroll)card.scrollIntoView({behavior:'smooth',block:'center'});}}
-async function loadSkyEvents(){try{const r=await fetch(API+'/events/upcoming?days=14&min_importance=45');if(!r.ok)return;const data=await r.json();const events=(data.events||[]).slice(0,5);$('sky-events').innerHTML=events.length?'<div style="margin-top:12px"><strong style="color:var(--lav)">Upcoming sky events</strong>'+events.map(e=>'<div class="event"><strong>'+safe(e.date||'')+' · '+safe(e.headline||e.kind||'Sky event')+'</strong><div class="tiny">'+safe(e.short||e.long||'')+'</div></div>').join('')+'</div>':'';}catch(e){$('sky-events').innerHTML='';}}
+async function loadSkyEvents(){try{let events=[];if(language==='es'){events=edition?.translations?.es?.events||[];}else{const r=await fetch(API+'/events/upcoming?days=14&min_importance=45');if(!r.ok)return;const data=await r.json();events=(data.events||[]).slice(0,5);}const title=tr('Upcoming sky events','Próximos eventos astrales');$('sky-events').innerHTML=events.length?'<div style="margin-top:12px"><strong style="color:var(--lav)">'+title+'</strong>'+events.slice(0,5).map(e=>'<div class="event"><strong>'+safe(e.date||'')+' · '+safe(e.headline||e.kind||'Sky event')+'</strong><div class="tiny">'+safe(e.short||e.long||'')+'</div></div>').join('')+'</div>':(language==='es'?'<div class="tiny">Los próximos eventos astrales en español aparecerán con la edición bilingüe.</div>':'');}catch(e){$('sky-events').innerHTML='';}}
 async function loadDaily(){try{const r=await fetch('/horoscopes/daily.json',{cache:'no-store'});if(!r.ok)throw Error('Daily edition not published');const d=await r.json();if(!d.signs||!Object.keys(d.signs).length)throw Error('Daily edition is being prepared');renderDaily(d);}catch(e){$('status').textContent='The next daily edition is not available yet. Please check back soon.';$('horoscope-grid').innerHTML='<div class="empty">Seraphina\'s next horoscope edition is being prepared by Claudia. Please check back soon.</div>';}}
-function populateSignSelects(){['sign-one','sign-two'].forEach(id=>{const el=$(id);el.innerHTML=signs.map(s=>'<option value="'+s[0]+'">'+s[1]+' '+s[2]+'</option>').join('');});}
+function populateSignSelects(){['sign-one','sign-two'].forEach(id=>{const el=$(id);el.innerHTML=signs.map(s=>'<option value="'+s[0]+'">'+s[1]+' '+(language==='es'?signNamesEs[s[0]]:s[2])+'</option>').join('');});}
 function getSign(key){return signs.find(s=>s[0]===key);}
-function compatibility(a,b){const x=getSign(a),y=getSign(b);if(!x||!y)return;let title,body,questions;
-if(x[4]===y[4]){title='A familiar rhythm';body='Both signs share the '+x[4].toLowerCase()+' element, so you may recognize each other\'s instincts. The opportunity is mutual understanding; the challenge is making room for differences rather than assuming you see everything the same way.';questions=['Where do your similar instincts help you work as a team?','Where might you need to make space for a different approach?'];}
-else if((x[4]==='Fire'&&y[4]==='Air')||(x[4]==='Air'&&y[4]==='Fire')){title='Ideas meet momentum';body='Fire and air are traditionally read as energizing one another: enthusiasm can meet fresh perspective. Keep the connection grounded by listening carefully and agreeing on practical next steps.';questions=['How can you turn shared excitement into follow-through?','What helps each of you feel heard?'];}
-else if((x[4]==='Earth'&&y[4]==='Water')||(x[4]==='Water'&&y[4]==='Earth')){title='Steadiness meets sensitivity';body='Earth and water are traditionally associated with support and growth. One may emphasize practical stability while the other notices emotional undercurrents. Neither role should become a fixed expectation.';questions=['How do you balance practical needs and emotional needs?','What does dependable support look like to each of you?'];}
+function compatibility(a,b){
+const x=getSign(a),y=getSign(b);if(!x||!y)return;
+const same=x[4]===y[4],fireAir=(x[4]==='Fire'&&y[4]==='Air')||(x[4]==='Air'&&y[4]==='Fire'),earthWater=(x[4]==='Earth'&&y[4]==='Water')||(x[4]==='Water'&&y[4]==='Earth');
+if(language==='es'){
+let title,body,questions;
+if(same){title='Un ritmo familiar';body='Ambos signos comparten el elemento '+x[4].toLowerCase()+', por lo que pueden reconocer muchos de sus instintos. La oportunidad está en comprenderse; el reto es aceptar las diferencias sin dar por hecho que piensan igual.';questions=['¿En qué aspectos sus instintos similares les ayudan a trabajar en equipo?','¿Dónde necesitan dar espacio a otra manera de hacer las cosas?'];}
+else if(fireAir){title='Las ideas encuentran impulso';body='Tradicionalmente, el fuego y el aire se estimulan mutuamente: el entusiasmo puede encontrarse con nuevas perspectivas. Mantengan los pies en la tierra escuchándose y acordando pasos concretos.';questions=['¿Cómo pueden convertir el entusiasmo compartido en acciones concretas?','¿Qué necesita cada persona para sentirse escuchada?'];}
+else if(earthWater){title='La estabilidad se une a la sensibilidad';body='La tierra y el agua suelen asociarse con apoyo y crecimiento. Una persona puede priorizar la estabilidad práctica y la otra percibir los matices emocionales. Ningún papel debe convertirse en una expectativa fija.';questions=['¿Cómo equilibran las necesidades prácticas y emocionales?','¿Cómo se ve el apoyo confiable para cada uno?'];}
+else{title='Una oportunidad para aprender el lenguaje del otro';body='Tradicionalmente, estos elementos tienen ritmos distintos. Esa diferencia puede despertar curiosidad, pero requiere comunicación clara en lugar de suposiciones.';questions=['¿Qué diferencias se convierten en fortalezas cuando las respetan?','¿Qué acuerdo facilitaría la comunicación?'];}
+return '<div class="result"><h3>'+safe(signNamesEs[a])+' + '+safe(signNamesEs[b])+': '+title+'</h3><p>'+body+'</p><p><strong>Exploren juntos</strong></p><ul>'+questions.map(q=>'<li>'+q+'</li>').join('')+'</ul><p class="tiny">Solo simbolismo tradicional de los signos solares. Una sinastría completa requiere ambas cartas natales y no se calcula en esta versión.</p></div>';
+}
+let title,body,questions;
+if(same){title='A familiar rhythm';body='Both signs share the '+x[4].toLowerCase()+' element, so you may recognize each other\'s instincts. The opportunity is mutual understanding; the challenge is making room for differences rather than assuming you see everything the same way.';questions=['Where do your similar instincts help you work as a team?','Where might you need to make space for a different approach?'];}
+else if(fireAir){title='Ideas meet momentum';body='Fire and air are traditionally read as energizing one another: enthusiasm can meet fresh perspective. Keep the connection grounded by listening carefully and agreeing on practical next steps.';questions=['How can you turn shared excitement into follow-through?','What helps each of you feel heard?'];}
+else if(earthWater){title='Steadiness meets sensitivity';body='Earth and water are traditionally associated with support and growth. One may emphasize practical stability while the other notices emotional undercurrents. Neither role should become a fixed expectation.';questions=['How do you balance practical needs and emotional needs?','What does dependable support look like to each of you?'];}
 else{title='A chance to learn each other\'s language';body='These elements are traditionally described as having different rhythms. That difference can invite curiosity, but it calls for clear communication instead of assumptions about what the other person means.';questions=['Which differences are strengths when you respect them?','What agreement would make communication easier?'];}
-return '<div class="result"><h3>'+safe(x[2])+' + '+safe(y[2])+': '+title+'</h3><p>'+body+'</p><p><strong>Explore together</strong></p><ul>'+questions.map(q=>'<li>'+q+'</li>').join('')+'</ul><p class="tiny">Traditional Sun-sign symbolism only. A complete synastry reading requires both birth charts and is not calculated in this version.</p></div>';}
+return '<div class="result"><h3>'+safe(x[2])+' + '+safe(y[2])+': '+title+'</h3><p>'+body+'</p><p><strong>Explore together</strong></p><ul>'+questions.map(q=>'<li>'+q+'</li>').join('')+'</ul><p class="tiny">Traditional Sun-sign symbolism only. A complete synastry reading requires both birth charts and is not calculated in this version.</p></div>';
+}
 $('check-match').addEventListener('click',()=>{$('compat-result').innerHTML=compatibility($('sign-one').value,$('sign-two').value)||'';});
 function loadSaved(){try{const raw=localStorage.getItem('423.seraphina.profile');if(!raw)return;profile=JSON.parse(raw);if(profile.date)$('birth-date').value=profile.date;if(profile.time)$('birth-time').value=profile.time;if(profile.place)$('birth-place').value=profile.place;if(profile.name)$('birth-name').value=profile.name;$('save-profile').checked=true;const s=signForDate(profile.date);if(s){$('sign-one').value=s;activeSign=s;}}catch(e){profile=null;}}
-function clearSaved(){try{localStorage.removeItem('423.seraphina.profile');}catch(e){}profile=null;$('save-profile').checked=false;$('chart-status').textContent='Saved birth details cleared from this browser.';}
+function clearSaved(){try{localStorage.removeItem('423.seraphina.profile');}catch(e){}profile=null;$('save-profile').checked=false;$('chart-status').textContent=tr('Saved birth details cleared from this browser.','Se borraron los datos de nacimiento guardados en este navegador.');}
 $('clear-profile').addEventListener('click',clearSaved);
 function extractPlacements(data){const source=data.planets||data.positions||data.planet_positions||data.bodies||{};const out=[];if(Array.isArray(source)){source.forEach((p,i)=>{if(p&&typeof p==='object')out.push([p.name||p.planet||'Body '+(i+1),p.sign||p.zodiac||p.longitude_sign||'Position returned']);});}else if(source&&typeof source==='object'){Object.entries(source).forEach(([name,p])=>{if(p&&typeof p==='object')out.push([name,p.sign||p.zodiac||p.longitude_sign||(p.longitude!==undefined?p.longitude+'°':'Position returned')]);else if(typeof p==='string')out.push([name,p]);});}return out;}
-async function calculateChart(){const date=$('birth-date').value,time=$('birth-time').value,place=$('birth-place').value.trim();if(!date||!time||place.length<2){$('chart-status').textContent='Enter your birth date, local time and birthplace first.';return;}
-const [year,month,day]=date.split('-').map(Number),[hour,minute]=time.split(':').map(Number);if(year<1900||year>2100){$('chart-status').textContent='Enter a birth year between 1900 and 2100.';return;}
-$('chart-status').textContent='Finding birthplace coordinates…';$('chart-result').innerHTML='';
+async function calculateChart(){const date=$('birth-date').value,time=$('birth-time').value,place=$('birth-place').value.trim();if(!date||!time||place.length<2){$('chart-status').textContent=tr('Enter your birth date, local time and birthplace first.','Introduce primero tu fecha, hora y lugar de nacimiento.');return;}
+const [year,month,day]=date.split('-').map(Number),[hour,minute]=time.split(':').map(Number);if(year<1900||year>2100){$('chart-status').textContent=tr('Enter a birth year between 1900 and 2100.','Introduce un año de nacimiento entre 1900 y 2100.');return;}
+$('chart-status').textContent=tr('Finding birthplace coordinates…','Buscando las coordenadas del lugar de nacimiento…');$('chart-result').innerHTML='';
 try{
-const geo=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(place)+'&count=5&language=en&format=json');if(!geo.ok)throw Error('Birthplace lookup failed');const gd=await geo.json();const locations=gd.results||[];if(!locations.length)throw Error('No matching birthplace found. Add a state, region or country to narrow it down.');
-const loc=locations[0];$('chart-status').textContent='Calculating planetary positions…';
-const response=await fetch(API+'/natal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({year,month,day,hour,minute,lat:loc.latitude,lon:loc.longitude})});if(!response.ok)throw Error('Chart service returned '+response.status+'. Please try again.');const chart=await response.json();natalChart=chart;
+const geo=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(place)+'&count=5&language=en&format=json');if(!geo.ok)throw Error(tr('Birthplace lookup failed','No se pudo localizar el lugar de nacimiento'));const gd=await geo.json();const locations=gd.results||[];if(!locations.length)throw Error(tr('No matching birthplace found. Add a state, region or country to narrow it down.','No se encontró ese lugar. Añade el estado, la región o el país para precisar la búsqueda.'));
+const loc=locations[0];$('chart-status').textContent=tr('Calculating planetary positions…','Calculando las posiciones planetarias…');
+const response=await fetch(API+'/natal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({year,month,day,hour,minute,lat:loc.latitude,lon:loc.longitude})});if(!response.ok)throw Error(tr('Chart service returned ','El servicio de la carta respondió ')+response.status+tr('. Please try again.','. Inténtalo de nuevo.'));const chart=await response.json();natalChart=chart;
 const placements=extractPlacements(chart);const placeLabel=[loc.name,loc.admin1,loc.country].filter(Boolean).join(', ');
 if($('save-profile').checked){profile={date,time,place,name:$('birth-name').value.trim()};try{localStorage.setItem('423.seraphina.profile',JSON.stringify(profile));}catch(e){$('chart-status').textContent='Chart calculated, but this browser could not save the profile.';}}
 const sun=signForDate(date);if(sun){activeSign=sun;$('sign-one').value=sun;}
-$('chart-result').innerHTML='<div class="result"><h3>Your birth chart is ready</h3><p class="muted">'+safe($('birth-name').value.trim()||'Your chart')+' · '+safe(placeLabel)+' · '+safe(date)+' at '+safe(time)+'</p>'+(sun?'<p>Your Sun sign by birth date: <strong>'+safe(getSign(sun)[2])+'</strong>.</p>':'')+(placements.length?'<div class="placementgrid">'+placements.map(([n,v])=>'<div class="placement"><b>'+safe(n)+'</b>'+safe(v)+'</div>').join('')+'</div>':'<p>Chart calculations returned successfully. The service response is available for interpretation, but its placement fields were not in the expected format.</p>')+'<p class="tiny">Calculated by CosmyDay using Swiss Ephemeris. Birth time is interpreted as local time at the selected coordinates. A birth time that is unknown or approximate can change the houses and Ascendant.</p></div>';
-$('chart-status').textContent='Chart calculated successfully.';
-}catch(e){$('chart-status').textContent=e.message||'Could not calculate the chart. Please try again.';}
+$('chart-result').innerHTML='<div class="result"><h3>'+tr('Your birth chart is ready','Tu carta natal está lista')+'</h3><p class="muted">'+safe($('birth-name').value.trim()||tr('Your chart','Tu carta'))+' · '+safe(placeLabel)+' · '+safe(date)+' '+tr('at','a las')+' '+safe(time)+'</p>'+(sun?'<p>'+tr('Your Sun sign by birth date:','Tu signo solar según tu fecha de nacimiento:')+' <strong>'+safe(language==='es'?signNamesEs[sun]:getSign(sun)[2])+'</strong>.</p>':'')+(placements.length?'<div class="placementgrid">'+placements.map(([n,v])=>'<div class="placement"><b>'+safe(n)+'</b>'+safe(v)+'</div>').join('')+'</div>':'<p>'+tr('Chart calculations returned successfully. The service response is available for interpretation, but its placement fields were not in the expected format.','El cálculo de la carta terminó correctamente. La respuesta del servicio está disponible para interpretarla, pero los campos de posiciones no tienen el formato esperado.')+'</p>')+'<p class="tiny">'+tr('Calculated by CosmyDay using Swiss Ephemeris. Birth time is interpreted as local time at the selected coordinates. A birth time that is unknown or approximate can change the houses and Ascendant.','Calculada por CosmyDay con Swiss Ephemeris. La hora de nacimiento se interpreta como hora local en las coordenadas seleccionadas. Si la hora es desconocida o aproximada, las casas y el ascendente pueden variar.')+'</p></div>';
+$('chart-status').textContent=tr('Chart calculated successfully.','La carta se calculó correctamente.');
+}catch(e){$('chart-status').textContent=e.message||tr('Could not calculate the chart. Please try again.','No se pudo calcular la carta. Inténtalo de nuevo.');}
 }
 $('calculate-chart').addEventListener('click',calculateChart);
 const prompts=['What should I pay attention to today?','How can I approach a relationship conversation?','What energy should I bring to my work?','What can help me find balance?'];
-let seraphinaRoom=null,seraphinaConnecting=false,seraphinaPending=false;
 async function connectSeraphina(sign,reading){
 if(seraphinaRoom)return seraphinaRoom;
 if(seraphinaConnecting)throw new Error('Seraphina is connecting. Please try again in a moment.');
 seraphinaConnecting=true;
 try{
 const lk=await import('https://esm.sh/livekit-client@2.15.6');
-const response=await fetch('https://voice-api.423.news/getToken',{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_name:'seraphina-consult',sign,reading})});
+const response=await fetch('https://voice-api.423.news/getToken',{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_name:'seraphina-consult',sign,reading,language})});
 const credentials=await response.json().catch(()=>({}));
 if(!response.ok)throw new Error(credentials.error||'Seraphina could not connect right now.');
 const room=new lk.Room({adaptiveStream:true,dynacast:true});
@@ -215,7 +286,7 @@ const message=await reader.readAll();
 if(message&&participantIdentity!==room.localParticipant.identity){
 $('seraphina-answer-text').textContent=message;
 $('seraphina-question').value='';
-$('ask-seraphina').disabled=false;$('ask-seraphina').textContent='Ask';
+$('ask-seraphina').disabled=false;$('ask-seraphina').textContent=tr('Ask','Preguntar');
 seraphinaPending=false;
 }
 }catch(error){console.error('Seraphina reply stream failed:',error);}
@@ -224,7 +295,7 @@ seraphinaPending=false;
 // Keep lk.transcription registered as a compatibility path for transcript output.
 room.registerTextStreamHandler('lk.chat',handleSeraphinaReply);
 room.registerTextStreamHandler('lk.transcription',handleSeraphinaReply);
-room.on(lk.RoomEvent.Disconnected,()=>{seraphinaRoom=null;seraphinaPending=false;$('ask-seraphina').disabled=false;$('ask-seraphina').textContent='Ask';});
+room.on(lk.RoomEvent.Disconnected,()=>{seraphinaRoom=null;seraphinaPending=false;$('ask-seraphina').disabled=false;$('ask-seraphina').textContent=tr('Ask','Preguntar');});
 await room.connect(credentials.server_url,credentials.participant_token);
 seraphinaRoom=room;
 return room;
@@ -232,23 +303,24 @@ return room;
 }
 async function askSeraphina(){
 const q=$('seraphina-question').value.trim();
-if(!q){$('seraphina-answer-text').textContent='Tell me what is on your mind, and we will begin there.';$('seraphina-answer').classList.remove('hidden');return;}
+if(q)hasAskedSeraphina=true;
+if(!q){$('seraphina-answer-text').textContent=tr('Tell me what is on your mind, and we will begin there.','Cuéntame qué tienes en mente y comenzaremos por ahí.');$('seraphina-answer').classList.remove('hidden');return;}
 if(seraphinaPending)return;
-const button=$('ask-seraphina');button.disabled=true;button.textContent='Listening…';
-$('seraphina-answer-text').textContent='Seraphina is considering your question…';$('seraphina-answer').classList.remove('hidden');
-const reading=activeSign&&edition?.signs?.[activeSign]?edition.signs[activeSign]:null;
+const button=$('ask-seraphina');button.disabled=true;button.textContent=tr('Listening…','Escuchando…');
+$('seraphina-answer-text').textContent=tr('Seraphina is considering your question…','Seraphina está considerando tu pregunta…');$('seraphina-answer').classList.remove('hidden');
+const activeReadings=language==='es'?(edition?.translations?.es?.signs||edition?.signs):(edition?.signs);const reading=activeSign&&activeReadings?.[activeSign]?activeReadings[activeSign]:null;
 try{
 const room=await connectSeraphina(activeSign,reading);
 seraphinaPending=true;
 await room.localParticipant.sendText(q,{topic:'lk.chat'});
 }catch(error){
 seraphinaPending=false;
-$('seraphina-answer-text').textContent=(error.message||'Seraphina could not connect to her consultation service.')+' Please try again. If this continues, the site team needs to inspect the LiveKit connection—not add a Gemini key.';
-button.disabled=false;button.textContent='Ask';
+$('seraphina-answer-text').textContent=(error.message||tr('Seraphina could not connect to her consultation service.','Seraphina no pudo conectarse al servicio de consulta.'))+' '+tr('Please try again. If this continues, the site team needs to inspect the LiveKit connection—not add a Gemini key.','Inténtalo de nuevo. Si el problema continúa, el equipo del sitio debe revisar la conexión de LiveKit; no necesitas otra clave Gemini.');
+button.disabled=false;button.textContent=tr('Ask','Preguntar');
 }
 }
 $('ask-seraphina').addEventListener('click',askSeraphina);$('seraphina-question').addEventListener('keydown',e=>{if(e.key==='Enter')askSeraphina();});
-populateSignSelects();loadSaved();loadDaily();loadSkyEvents();
+populateSignSelects();loadSaved();applyLanguage();loadDaily();
 })();
 </script>
 </body></html>
