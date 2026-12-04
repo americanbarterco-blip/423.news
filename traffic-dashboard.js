@@ -2,7 +2,7 @@
 'use strict';
 var es=document.documentElement.getAttribute('data-traffic-language')==='es';
 var T=es?{
- all:'Toda la región',areas:['Chattanooga','Cleveland','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
+ all:'Toda la región',areas:['Cleveland','Benton','Chattanooga','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
  filters:[['all','Todos'],['accident','Accidentes'],['congestion','Congestión'],['closed','Cierres'],['works','Obras'],['hazard','Peligros']],
  connecting:'Conectando con TomTom…',ok:'Datos recientes de TomTom',stale:'Instantánea de TomTom desactualizada',bad:'No se pudo verificar el servicio TomTom',
  updated:'Actualizado',notUpdated:'No hay una fecha de actualización disponible',mapAll:'Todas las zonas',reports:'incidentes ubicados',
