@@ -127,7 +127,20 @@ SOURCE EDITION JSON:
     target=Path("horoscopes/daily.json")
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(edition,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(f"Generated Seraphina's Horoscopes for {date}: all 12 signs validated.")
+    # Embed the same validated edition in the page so readings do not depend on a second asset request.
+    page=Path("horoscopes.html")
+    page_html=page.read_text(encoding="utf-8")
+    marker_start='<script id="seraphina-daily-edition" type="application/json">'
+    marker_end='</script>'
+    if marker_start not in page_html:
+        raise RuntimeError("Horoscopes page is missing its embedded-edition marker")
+    before, remainder=page_html.split(marker_start,1)
+    if marker_end not in remainder:
+        raise RuntimeError("Horoscopes page embedded-edition marker is incomplete")
+    _, after=remainder.split(marker_end,1)
+    safe_json=json.dumps(edition,ensure_ascii=False,separators=(",",":")).replace("<", "\\u003c")
+    page.write_text(before+marker_start+safe_json+marker_end+after,encoding="utf-8")
+    print(f"Generated Seraphina's Horoscopes for {date}: all 12 signs validated and embedded in the page.")
 
 if __name__=="__main__":
     main()
