@@ -36,12 +36,12 @@ class FeatureImageMeta(HTMLParser):
             key=(values.get("property") or values.get("name") or "").lower()
             if key in ("og:image","og:image:url","og:image:secure_url","twitter:image","twitter:image:src"):
                 value=values.get("content","").strip()
-                if value: self.images.append((0,value))
+                if value: self.images.append((1,value))
         elif tag.lower()=="link":
             rel=values.get("rel","").lower()
             if "image_src" in rel:
                 value=values.get("href","").strip()
-                if value: self.images.append((1,value))
+                if value: self.images.append((2,value))
         elif tag.lower()=="img":
             src=values.get("data-src") or values.get("data-lazy-src") or values.get("src") or ""
             src=src.strip()
@@ -56,7 +56,7 @@ class FeatureImageMeta(HTMLParser):
                         descriptor=candidate[1].lower()
                         try: score=int(descriptor[:-1]) if descriptor.endswith("w") else int(float(descriptor[:-1])*1000)
                         except Exception: score=0
-                    self.images.append((2-score/100000,candidate[0]))
+                    self.images.append((-1-score/100000 if score >= 1000 else 1.5-score/100000,candidate[0]))
         elif tag.lower()=="script" and values.get("type","").lower().split(";")[0]=="application/ld+json":
             self._in_jsonld=True
     def handle_endtag(self,tag):
@@ -81,7 +81,7 @@ def parse_feature_image(html, article_url):
     candidates=list(parser.images)
     for block in parser.jsonld:
         try:
-            candidates.extend((1,value) for value in _jsonld_images(json.loads(block)))
+            candidates.extend((1.25,value) for value in _jsonld_images(json.loads(block)))
         except Exception:
             continue
     for _,candidate in sorted(candidates,key=lambda item:item[0]):
