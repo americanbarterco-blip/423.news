@@ -10,7 +10,7 @@ var T=es?{
  error:'No se pudo cargar el informe de tráfico. Inténtalo de nuevo más tarde.', refresh:'↻ Actualizar datos', hub:'Zona',
  noLocation:'Sin ubicación en el mapa', source:'Fuente: TomTom', other:'Incidente', accident:'Accidente', jam:'Congestión', closed:'Cierre de carretera', works:'Obras viales', breakdown:'Vehículo averiado', weather:'Condición peligrosa', delay:'Demora estimada', length:'Longitud del atasco', at:'Actualizado en el dispositivo', count:'incidentes', allMapped:'Incidentes ubicados', disclaimer:'Un mapa sin incidentes no demuestra que la carretera esté despejada.'
 }:{
- all:'All region',areas:['Chattanooga','Cleveland','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
+ all:'All region',areas:['Cleveland','Benton','Chattanooga','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
  filters:[['all','All'],['accident','Accidents'],['congestion','Congestion'],['closed','Closures'],['works','Construction'],['hazard','Hazards']],
  connecting:'Connecting to TomTom…',ok:'Recent TomTom snapshot',stale:'TomTom snapshot is stale',bad:'TomTom service could not be verified',
  updated:'Snapshot updated',notUpdated:'No snapshot timestamp available',mapAll:'All coverage hubs',reports:'mapped incidents',
@@ -19,7 +19,7 @@ var T=es?{
  noLocation:'No mapped location',source:'Source: TomTom',other:'Incident',accident:'Accident',jam:'Traffic jam',closed:'Road closure',works:'Road works',breakdown:'Broken-down vehicle',weather:'Hazardous condition',delay:'Estimated delay',length:'Backup length',at:'Retrieved on this device',count:'incidents',allMapped:'Mapped incidents',disclaimer:'A map with no incidents does not prove the road is clear.'
 };
 var hubs=[
-{name:'Chattanooga',lat:35.0456,lon:-85.3097},{name:'Cleveland',lat:35.1595,lon:-84.8766},
+{name:'Cleveland',lat:35.1595,lon:-84.8766},{name:'Benton',lat:35.1740,lon:-84.6530},{name:'Chattanooga',lat:35.0456,lon:-85.3097},
 {name:'Athens',lat:35.4429,lon:-84.5927},{name:'Knoxville',lat:35.9606,lon:-83.9207},
 {name:'Morristown',lat:36.2140,lon:-83.2949},{name:'Johnson City',lat:36.3134,lon:-82.3535},
 {name:'Kingsport',lat:36.5484,lon:-82.5618},{name:'Bristol',lat:36.5951,lon:-82.1887}
@@ -39,7 +39,7 @@ function speedColor(d){if(d.road_closure)return '#f05252';var ratio=d.current_sp
 function loadRegionalSpeeds(){
  var btn=$('traffic-speed-refresh'),statusNode=$('traffic-speed-status'),grid=$('traffic-speed-grid');
  if(!btn||btn.disabled)return;btn.disabled=true;btn.textContent=es?'Consultando…':'Loading…';
- statusNode.textContent=es?'Consultando ocho puntos regionales de TomTom…':'Requesting TomTom readings for eight regional sample points…';
+ statusNode.textContent=es?'Consultando nueve puntos regionales de TomTom…':'Requesting TomTom readings for nine regional sample points…';
  var requests=Promise.all(hubs.map(function(h){return fetch('/api/traffic/flow?lat='+encodeURIComponent(h.lat)+'&lon='+encodeURIComponent(h.lon),{headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));return {hub:h,data:d}})}).catch(function(e){return {hub:h,error:e.message||'Unavailable'}})}));
  requests.then(function(rows){
   var good=rows.filter(function(x){return x.data}),bad=rows.length-good.length;
