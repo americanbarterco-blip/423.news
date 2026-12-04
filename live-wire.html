@@ -3746,7 +3746,7 @@ function applyClaudiaReportDesign() {
     html.scanner-embed body{background:radial-gradient(ellipse at 12% 0%,#12315a 0%,transparent 38%),linear-gradient(180deg,#061326,#030914 72%)!important;color:#f4f8ff!important}
     html.scanner-embed body.cg-page main.wrap.page-pad{max-width:1540px!important;padding:18px clamp(10px,2vw,28px) 34px!important}
     html.scanner-embed .cg{--report-line:rgba(117,169,226,.24);--report-panel:linear-gradient(145deg,rgba(13,37,67,.96),rgba(5,19,37,.98));}
-    html.scanner-embed .cg-hero{grid-template-columns:clamp(116px,15vw,190px) minmax(0,1fr)!important;gap:clamp(16px,3vw,34px)!important;min-height:230px!important;padding:clamp(16px,2.6vw,30px)!important;margin:0 0 18px!important;border:1px solid rgba(92,174,255,.38)!important;border-radius:22px!important;background:linear-gradient(100deg,rgba(3,15,34,.96),rgba(8,43,79,.76)),url('/fx-header.jpg') center/cover!important;box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 -3px #24c7f2!important}
+    html.scanner-embed .cg-hero{grid-template-columns:clamp(190px,23vw,310px) minmax(280px,1fr) minmax(280px,34%)!important;gap:clamp(16px,3vw,34px)!important;min-height:230px!important;padding:clamp(16px,2.6vw,30px)!important;margin:0 0 18px!important;border:1px solid rgba(92,174,255,.38)!important;border-radius:22px!important;background:linear-gradient(100deg,rgba(3,15,34,.96),rgba(8,43,79,.76)),url('/fx-header.jpg') center/cover!important;box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 -3px #24c7f2!important}
     html.scanner-embed .cg-hero-portrait{display:block!important;position:relative!important;width:100%!important;height:180px!important;min-height:0!important;overflow:hidden!important;border:1px solid rgba(124,196,255,.48)!important;border-radius:18px!important;background:#071629!important;box-shadow:0 10px 28px rgba(0,0,0,.3)!important}
     html.scanner-embed .cg-hero-portrait>img{width:100%!important;height:100%!important;object-fit:cover!important}
     html.scanner-embed .cg-hero-portrait video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 18%!important}
@@ -3756,7 +3756,14 @@ function applyClaudiaReportDesign() {
     html.scanner-embed .cg-hero-copy h1{margin:12px 0 8px!important;font-size:clamp(32px,5vw,58px)!important;line-height:.98!important;letter-spacing:-.045em!important;font-style:normal!important}
     html.scanner-embed .cg-hero-copy h1 span{display:block!important;margin-top:7px!important;color:#78dfff!important;font-size:.46em!important;letter-spacing:.14em!important;text-transform:uppercase!important;background:none!important;-webkit-text-fill-color:#78dfff!important}
     html.scanner-embed .cg-hero-tag{font-size:11px!important;letter-spacing:.18em!important;color:#bad9f8!important}
-    html.scanner-embed .cg-hero-room{display:none!important}
+    html.scanner-embed .cg-hero-room{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:230px!important;align-self:stretch!important;padding:0!important;border:1px solid rgba(74,190,241,.5)!important;border-radius:16px!important;overflow:hidden!important;background:linear-gradient(145deg,#071d36,#041225)!important}
+    html.scanner-embed .cg-hero-room>img,html.scanner-embed .cg-hero-room .cg-hero-brand{display:none!important}
+    html.scanner-embed .cg-radar-heading{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#eaf6ff;font-size:12px;font-weight:900;letter-spacing:.05em}
+    html.scanner-embed .cg-live-dot{width:10px;height:10px;border-radius:50%;background:#59ed37;box-shadow:0 0 12px #59ed37}
+    html.scanner-embed .cg-radar-updating{margin-left:auto;color:#a8c9e8;font-size:10px;font-weight:500}
+    html.scanner-embed .cg-hero-room #radarMount{display:block!important;flex:1;min-height:175px!important;width:100%!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#061a2c!important}
+    html.scanner-embed .cg-hero-room #radarMount .cg-map-box{min-height:175px!important;height:100%!important;border:0!important;border-radius:0!important}
+    html.scanner-embed .cg-hero-room #radarMount .cg-ph,html.scanner-embed .cg-hero-room #radarMount .cg-voice-note{display:none!important}
     html.scanner-embed .cg-hero-top{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
     html.scanner-embed .cg-persona{max-width:720px!important;color:#d2e5fa!important;font-size:14px!important;line-height:1.55!important}
     html.scanner-embed .cg-dash{grid-template-columns:minmax(0,1.65fr) minmax(285px,.8fr)!important;grid-template-areas:"feed side" "map side"!important;gap:18px!important;align-items:start!important}
@@ -3797,8 +3804,10 @@ function applyClaudiaReportDesign() {
     html.scanner-embed .cg-btn:focus-visible,html.scanner-embed button:focus-visible,html.scanner-embed a:focus-visible,html.scanner-embed input:focus-visible,html.scanner-embed select:focus-visible{outline:2px solid #62dcff!important;outline-offset:3px!important}
     @media(max-width:760px){
       html.scanner-embed body.cg-page main.wrap.page-pad{padding:9px 8px 22px!important}
-      html.scanner-embed .cg-hero{grid-template-columns:94px minmax(0,1fr)!important;gap:12px!important;min-height:0!important;padding:12px!important;border-radius:16px!important}
-      html.scanner-embed .cg-hero-portrait{height:132px!important;border-radius:12px!important}
+      html.scanner-embed .cg-hero{grid-template-columns:108px minmax(0,1fr)!important;gap:12px!important;min-height:0!important;padding:12px!important;border-radius:16px!important}
+      html.scanner-embed .cg-hero-portrait{height:150px!important;border-radius:12px!important}
+      html.scanner-embed .cg-hero-room{grid-column:1/-1!important;min-height:220px!important}
+      html.scanner-embed .cg-hero-room #radarMount,html.scanner-embed .cg-hero-room #radarMount .cg-map-box{min-height:180px!important}
       html.scanner-embed .cg-hero-portrait .cg-snd{font-size:9px!important;padding:4px 6px!important}
       html.scanner-embed .cg-hero-copy h1{font-size:clamp(25px,7vw,36px)!important}
       html.scanner-embed .cg-hero-copy h1 span{font-size:.48em!important}
@@ -4236,6 +4245,8 @@ async function mount(hash) {
   leave(); S = fresh(); S.mounted = true;
   const n = N(), root = S.root = n.app();
   root.innerHTML = template(); document.body.classList.add('cg-page'); applyClaudiaReportDesign();
+  const heroRadar = root.querySelector('.cg-hero-room'), liveRadar = root.querySelector('#radarMount');
+  if (heroRadar && liveRadar) { heroRadar.innerHTML = '<div class="cg-radar-heading"><span class="cg-live-dot"></span> LIVE REGIONAL INTELLIGENCE <span class="cg-radar-updating">Updating…</span></div>'; heroRadar.appendChild(liveRadar); }
   document.title = 'Claudia Green Live Wire \u2022 423.news';
   bind(); applyVolume(); drawIdle(); watchModal();
   if (n.noZones) $('#cgZone', root).hidden = true;
