@@ -7,6 +7,10 @@ try:
     from claudia_image_library import select_library_image, category_for as image_category_for, image_caption
 except ModuleNotFoundError:
     from scripts.claudia_image_library import select_library_image, category_for as image_category_for, image_caption
+try:
+    from claudia_discovery import fetch_feature_image
+except ModuleNotFoundError:
+    from scripts.claudia_discovery import fetch_feature_image
 
 DEFAULT_BATCH_SIZE = 8
 MAX_BATCH_SIZE = 25
@@ -382,6 +386,52 @@ def media_source_url(base,media):
     return None
 
 
+def deep_search_story_image(lead):
+    """Search additional publisher/official pages for a story-specific declared image.
+
+    This discovers source-page feature images; it does not scrape or copy image binaries.
+    Search results are only leads. The selected image must be declared by the linked page.
+    """
+    token=os.getenv("SERPER_API_KEY","").strip()
+    title=str(lead.get("title") or "").strip()
+    if not token or not title:
+        return None
+    region=str(lead.get("county") or lead.get("location") or "Tennessee").strip()
+    query='"%s" %s Tennessee' % (title[:180], region[:80])
+    payload=json.dumps({"q":query,"num":8}).encode("utf-8")
+    request=urllib.request.Request(
+        "https://google.serper.dev/search", data=payload, method="POST",
+        headers={"X-API-KEY":token,"Content-Type":"application/json","User-Agent":"423.news-Claudia/1.0"})
+    try:
+        with urllib.request.urlopen(request,timeout=12) as response:
+            results=json.loads(response.read().decode("utf-8","replace")).get("organic") or []
+    except Exception as exc:
+        print("Deep story-image search unavailable: %s: %s"%(type(exc).__name__,str(exc)[:160]))
+        return None
+    original=str(lead.get("url") or "").strip()
+    seen={original}
+    for result in results[:8]:
+        page=str(result.get("link") or "").strip()
+        parsed=urllib.parse.urlsplit(page)
+        if parsed.scheme not in ("http","https") or not parsed.netloc or page in seen:
+            continue
+        seen.add(page)
+        # Avoid unrelated search results: require meaningful title-token overlap.
+        candidate_title=str(result.get("title") or "")
+        wanted=set(re.findall(r"[a-z0-9]{4,}",title.lower()))
+        observed=set(re.findall(r"[a-z0-9]{4,}",candidate_title.lower()))
+        if wanted and len(wanted & observed)/max(1,min(len(wanted),8)) < 0.35:
+            continue
+        try:
+            image=fetch_feature_image(page)
+            if image:
+                return {"image_url":image,"page_url":page,
+                        "credit":str(result.get("source") or parsed.netloc)[:300]}
+        except Exception as exc:
+            print("Deep image candidate skipped: %s"%(str(exc)[:140]))
+    return None
+
+
 def process_lead(base, key, ai_key, model, lead, classification, lessons=None, ai_base_url=None):
     lead_id=lead.get("id")
     if not lead_id:
@@ -461,10 +511,32 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 image_url=candidate
                 image_source=candidate
                 image_credit=str(lead.get("source_name") or "").strip()
+    # Every story gets its own publisher-page image lookup, even if discovery's
+    # run-wide metadata budget was exhausted. This keeps the image workflow universal.
+    if not image_url:
+        try:
+            candidate=fetch_feature_image(str(lead.get("url") or ""))
+            if candidate:
+                image_url=candidate
+                image_source=str(lead.get("url") or "")
+                image_credit=str(lead.get("source_name") or "") or urllib.parse.urlsplit(image_source).netloc
+                print("Retrieved publisher-declared feature image for story.")
+        except Exception as image_error:
+            print("Publisher feature-image lookup failed: "+str(image_error)[:180])
+    # Deep-search other matching publisher/official pages before using Claudia's own art.
+    if not image_url:
+        try:
+            found=deep_search_story_image(lead)
+            if found:
+                image_url=found["image_url"]
+                image_source=found["page_url"]
+                image_credit=found["credit"]
+                print("Deep search found a story-matched publisher feature image.")
+        except Exception as image_error:
+            print("Deep story-image search failed: "+str(image_error)[:180])
     image_is_illustration=False
     if not image_url:
-        # Original/source imagery remains preferred. If none is usable, select
-        # a categorized illustration from the checked-in 95-image embedded library.
+        # Final image fallback: categorized artwork from Claudia's checked-in library.
         try:
             library_image=select_library_image(lead,classification,base)
             if library_image:
