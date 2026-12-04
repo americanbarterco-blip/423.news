@@ -3538,10 +3538,18 @@ const view = () => N().mapView || { center: DEFAULT_VIEW, zoom: 9 };
 const REFRESH_MS = 20000;
 const LEAF_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';
 const LEAF_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
+// Stable geographic reference points provide a useful regional map even when
+// there are no active reports. These are community centers, never incident pins.
+const COVERAGE_PLACES = [
+  ['Chattanooga',35.0456,-85.3097],['Cleveland',35.1595,-84.8766],
+  ['Benton',35.1742,-84.6535],['Etowah',35.3237,-84.5241],
+  ['Dayton',35.4939,-85.0125],['Soddy-Daisy',35.2359,-85.1908],
+  ['East Ridge',34.9951,-85.2352],['Ooltewah',35.0751,-85.0622],
+  ['Collegedale',35.0531,-85.0502],['Athens',35.4429,-84.5927]
+];
 const TILES = {
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-  attr: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+  url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  attr: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
 };
 const SOURCES = [
   { name: 'TDOT SmartWay', sub: 'Tennessee traffic and road conditions', url: 'https://smartway.tn.gov' },
@@ -3586,7 +3594,7 @@ let S = null;
 const fresh = () => ({
   mounted: false, root: null, ac: null, items: [], source: 'live', status: 'loading', err: '', last: null, busy: false,
   cat: 'All', zone: '', q: '', sel: null, seen: new Set(), firstLoad: true, demoOn: false, demoOff: false, timer: null,
-  map: null, markers: new Map(), fb: false, cfg: {}, el: null, an: null, ctx: null, raf: 0, aState: 'none', aMsg: '',
+  map: null, markers: new Map(), coverageLayer: null, fb: false, cfg: {}, el: null, an: null, ctx: null, raf: 0, aState: 'none', aMsg: '',
   speaking: false, openId: null, mo: null, pendingHash: '', lastOpener: null
 });
 const isLocal = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -3696,7 +3704,7 @@ function template() {
       <div id="cgFb" class="cg-fb" hidden aria-label="Incident marker positions"></div>
     </div>
     <div class="cg-map-legend" aria-label="Map legend"><span><i style="--c:#ef4444"></i>Police</span><span><i style="--c:#f97316"></i>Fire</span><span><i style="--c:#38bdf8"></i>EMS</span><span><i style="--c:#eab308"></i>Traffic</span><span><i style="--c:#22c55e"></i>Weather / Community</span></div>
-    <p class="cg-voice-note">Only reports with mapped coordinates appear. Map positions are approximate; this is not an emergency dispatch map.</p>
+    <p class="cg-voice-note">Blue dots mark community reference locations. Colored pins mark published reports with coordinates. No incident is inferred from a community marker. This is not an emergency dispatch map. Basemap: OpenStreetMap.</p>
   </section>
   <div class="cg-side">
     <section class="cg-panel" id="cgAudio" aria-labelledby="cgAudH">
@@ -3976,9 +3984,19 @@ async function initMap() {
   if (!ok) { S.fb = true; $('#cgLeaf', S.root).hidden = true; $('#cgFb', S.root).hidden = false; renderMap(); return; }
   const L = window.L, cfg = S.cfg;
   const map = L.map($('#cgLeaf', S.root), { zoomControl: false, minZoom: 6, maxZoom: 18 }).setView(view().center, view().zoom);
-  L.tileLayer(cfg.mapTileUrl || TILES.url, { attribution: cfg.mapAttribution || TILES.attr, maxZoom: 18 }).addTo(map);
-  if (!cfg.mapTileUrl) L.tileLayer(TILES.labels, { maxZoom: 18, opacity: .9 }).addTo(map);
+  // Use a labeled street basemap as the dependable default; the old imagery
+  // layer often rendered as an unlabeled dark/blank-looking surface.
+  L.tileLayer(cfg.mapTileUrl || TILES.url, { attribution: cfg.mapAttribution || TILES.attr, maxZoom: 19, subdomains: 'abc' }).addTo(map);
   S.map = map;
+  S.coverageLayer = L.layerGroup().addTo(map);
+  COVERAGE_PLACES.forEach(([name, lat, lng]) => {
+    const marker = L.circleMarker([lat, lng], { radius: 5, color: '#b9e8ff', weight: 2, fillColor: '#1479ff', fillOpacity: .95 });
+    marker.bindTooltip(name, { direction: 'top', offset: [0, -5] });
+    marker.addTo(S.coverageLayer);
+  });
+  const incidentLayer = L.layerGroup().addTo(map);
+  S.incidentLayer = incidentLayer;
+  L.control.layers(null, { 'Coverage communities': S.coverageLayer, 'Live reports': incidentLayer }, { collapsed: true, position: 'topright' }).addTo(map);
   $('#cgZin', S.root).disabled = $('#cgZout', S.root).disabled = $('#cgReset', S.root).disabled = false;
   renderMap(true);
   setTimeout(() => map.invalidateSize(), 150);
@@ -3986,7 +4004,7 @@ async function initMap() {
 function renderMap(fit) {
   if (!S || !S.mounted || !$('#cgMapPanel', S.root)) return;
   const geo = filtered().filter(hasGeo), all = filtered();
-  $('#cgMapped', S.root).textContent = geo.length + ' of ' + all.length + ' on map';
+  $('#cgMapped', S.root).textContent = geo.length + ' live reports mapped · ' + COVERAGE_PLACES.length + ' communities shown';
   $('#cgMapNote', S.root).hidden = !(all.length && !geo.length);
   if (S.fb) { renderFb(geo); return; }
   if (!S.map) return;
@@ -3996,7 +4014,7 @@ function renderMap(fit) {
     let m = S.markers.get(id);
     const icon = L.divIcon({ className: 'cg-pin', html: pinHtml(i), iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -38] });
     if (!m) {
-      m = L.marker([i.lat, i.lng], { icon, title: i.category + ': ' + i.headline, alt: i.category + ': ' + i.headline, riseOnHover: true }).addTo(S.map);
+      m = L.marker([i.lat, i.lng], { icon, title: i.category + ': ' + i.headline, alt: i.category + ': ' + i.headline, riseOnHover: true }).addTo(S.incidentLayer || S.map);
       m.bindPopup(() => cardHtml(m._cg), { autoPanPadding: [30, 30] });
       m.on('click', () => select(id, { fromMap: true }));
       S.markers.set(id, m);
