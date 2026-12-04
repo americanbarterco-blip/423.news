@@ -111,6 +111,7 @@ details.sources{max-width:1380px;margin:18px auto;padding:0 16px 24px}details.so
   if(!frame)return;
   try{
    var doc=frame.contentDocument;if(!doc)return;
+   if(frame.__claudiaResizeObserver){frame.__claudiaResizeObserver.disconnect();frame.__claudiaResizeObserver=null;}
    var body=doc.body,root=doc.documentElement;
    var sync=function(){
     var h=Math.max(body?body.scrollHeight:0,root?root.scrollHeight:0,body?body.offsetHeight:0,root?root.offsetHeight:0);
