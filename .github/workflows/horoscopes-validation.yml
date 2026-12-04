@@ -37,10 +37,11 @@ jobs:
           import re
           from pathlib import Path
           html = Path("horoscopes.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, flags=re.I | re.S)
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, flags=re.I | re.S)
+          scripts = [body for _attrs, body in scripts]
           inline = [s.strip() for s in scripts if s.strip()]
           if not inline:
               raise SystemExit("No inline JavaScript found")
-          Path("/tmp/horoscopes-inline.js").write_text("\\n;\\n".join(inline), encoding="utf-8")
+          Path("/tmp/horoscopes-inline.js").write_text(chr(10) + ";" + chr(10).join(inline), encoding="utf-8")
           PY
           node --check /tmp/horoscopes-inline.js
