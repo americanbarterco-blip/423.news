@@ -766,13 +766,13 @@ export default {
       });
     }
 
-    // Serve the canonical clean Traffic Center URL from the standalone static page.
-    // Keep the browser at /traffic so canonical links and navigation use one URL.
+    // Cloudflare Pages clean-URL handling maps /traffic directly to traffic.html.
+    // Fetch the requested clean path through the Assets binding; do not request
+    // /traffic.html here, because Pages may redirect that filename back to /traffic.
+    // That filename-to-clean-URL redirect would loop through this Worker route.
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/traffic" && request.method === "GET") {
-      const trafficAssetUrl = new URL("/traffic.html" + url.search, url.origin);
-      const trafficAssetRequest = new Request(trafficAssetUrl.toString(), request);
-      const trafficResponse = await env.ASSETS.fetch(trafficAssetRequest);
-      return injectClaudiaWidgets(injectSiteLayout(trafficResponse, url), url);
+      const response = await env.ASSETS.fetch(request);
+      return injectSiteLayout(response, url);
     }
 
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/weather") {
