@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate original 423 Cosmic daily readings from licensed astrology data."""
+"""Generate original Horoscopes daily readings from licensed astrology data."""
 from __future__ import annotations
 import json, os, urllib.request
 from datetime import datetime
@@ -37,8 +37,8 @@ def main():
     transit = get_json(BASE + "/content/transit")
     events = get_json(BASE + "/events/upcoming?days=3&min_importance=40")
     research = {"date":date,"daily_reference":daily,"transit_reference":transit,"upcoming_sky_events":events}
-    prompt = """You are Claudia Green, astrology editor for 423.news. Create a completely original daily horoscope edition for the given date.
-Use the supplied astrology material only as research context. Do not copy sentences, distinctive phrasing, or structure from the reference horoscopes. Synthesize the broad themes with the transit and sky-event data, and write fresh, useful interpretations for each zodiac sign.
+    prompt = """Claudia Green is the research and production assistant for 423.news. The in-house psychic and horoscope personality presenting the readings is Seraphina. Write the complete original daily horoscope edition in Seraphina's warm, perceptive, engaging voice. Claudia gathers and verifies the supplied astrology material; Seraphina is the named host and personality. Do not claim supernatural certainty or guaranteed predictions.
+Use the supplied astrology material only as research context. Do not copy sentences, distinctive phrasing, or structure from Astrodienst, AstroStyle, or any reference horoscope. Synthesize the broad themes with the transit and sky-event data, and write fresh, useful interpretations for each zodiac sign.
 Return ONLY JSON with this exact shape:
 {"sky_summary":"2-4 sentences describing verified sky activity and its astrology symbolism","signs":{"aries":{"headline":"short original theme","love":"2-3 sentences","career":"2-3 sentences","money":"2-3 sentences","wellness":"2-3 sentences","focus":"2-5 words"}, ... all 12 signs ...}}
 All 12 sign keys are required. Avoid deterministic predictions, medical claims, guaranteed outcomes, and specific financial instructions. Money readings should be reflective, not investment advice. Never invent planetary positions or aspects not supported by the supplied data. If the data does not support a specific claim, describe it as a general reflective theme. Keep each sign distinct; do not recycle the same advice. Use warm, grounded, engaging language for a general US audience. The date is """ + date + ".\nASTROLOGY RESEARCH JSON:\n" + json.dumps(research, ensure_ascii=False)[:50000]
@@ -64,7 +64,7 @@ All 12 sign keys are required. Avoid deterministic predictions, medical claims, 
     target=Path("horoscopes/daily.json")
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(edition,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(f"Generated 423 Cosmic for {date}: all 12 signs validated.")
+    print(f"Generated Seraphina's Horoscopes for {date}: all 12 signs validated.")
 
 if __name__=="__main__":
     main()
