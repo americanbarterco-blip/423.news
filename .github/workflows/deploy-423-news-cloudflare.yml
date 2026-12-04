@@ -52,6 +52,18 @@ jobs:
           download_game "game-atv-deer-dodge.html" "b7d67b0564e3b32410cf232312149cc227b5d6bfb6b479286c295bad330d6373"
           download_game "game-apex-society-hunt.html" "681f0806428e516f961fe5f36817557fc62d7aa731e510163b515b8d383537e2"
           python3 scripts/prepare-arcade-games.py
+      - name: Sync Seraphina Gemini API key to Worker
+        if: steps.credentials.outcome == 'success'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::warning::GEMINI_API_KEY is not configured in GitHub Actions repository secrets. Seraphina chat will remain unavailable until it is added."
+            exit 0
+          fi
+          printf '%s' "$GEMINI_API_KEY" | npx --yes wrangler@4 secret put GEMINI_API_KEY --config wrangler.jsonc
       - name: Deploy with Wrangler
         id: deploy
         if: steps.credentials.outcome == 'success'
