@@ -405,7 +405,7 @@ async function claudiaScannerStatus(request) {
       const html = await response.text();
       const liveBlock = /Live Audio[\s\S]{0,500}?Online/i.test(html);
       const offlineBlock = /Live Audio[\s\S]{0,500}?(?:Offline|Feed Offline)/i.test(html);
-      const listenerMatch = /Online\s*[·|]\s*([\d,]+)\s+listening/i.exec(html) || /([\d,]+)\s+listening/i.exec(html);
+      const listenerMatch = /Online\s*[·|]\s*([\d,]+)\s+listening/i.exec(html);
       const listeners = listenerMatch ? Number(listenerMatch[1].replace(/,/g, "")) : null;
       const status = offlineBlock ? "offline" : liveBlock ? "online" : "unknown";
       return { ...feed, status, listeners, checked_at: checkedAt, provider_url: pageUrl,
