@@ -1360,7 +1360,7 @@ body.cg-page .cg-item[data-sel="true"] { box-shadow:inset 0 0 0 2px #00cfff!impo
 /* Live Wire: remove the unused report map and give the feed the full canvas. */
 body.cg-page .cg-dash, html.scanner-embed .cg-dash {
   display:grid!important; grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto auto!important; grid-template-areas:"feed" "side" "latest"!important;
+  grid-template-rows:auto!important; grid-template-areas:"feed" "map" "side" "latest"!important;
   gap:18px!important; width:100%!important; max-width:100%!important;
 }
 body.cg-page .cg-feed, body.cg-page .cg-side, body.cg-page .cg-latest,
@@ -1379,6 +1379,10 @@ body.cg-page .cg-cardl, html.scanner-embed .cg-cardl {
   white-space:normal!important; overflow-wrap:anywhere; scroll-snap-align:start;
 }
 body.cg-page .cg-list, html.scanner-embed .cg-list { border-top:0; }
+/* Keep the incident map in normal document flow; the former mobile polish rule accidentally omitted it. */
+body.cg-page .cg-map, html.scanner-embed .cg-map { grid-area:map!important; display:flex!important; min-height:430px!important; }
+body.cg-page .cg-leaf, html.scanner-embed .cg-leaf, body.cg-page .cg-fb, html.scanner-embed .cg-fb { display:block; width:100%!important; height:390px!important; min-height:390px!important; }
+body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page .cg-fb[hidden], html.scanner-embed .cg-fb[hidden] { display:none!important; }
 @media(max-width:720px) {
   body.cg-page main.wrap.page-pad, html.scanner-embed body.cg-page main.wrap.page-pad {
     width:100%!important; max-width:100%!important; padding:10px 12px 28px!important;
