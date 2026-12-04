@@ -119,6 +119,7 @@ function safeStoryImage(value) {
   const mediaBase = SUPABASE_URL + "/storage/v1/object/public/news-media/";
   const editorialBase = SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/";
   if (image.indexOf(mediaBase) === 0 || image.indexOf(editorialBase) === 0) return image;
+  if (/^https:\/\//i.test(image) && !/^https:\/\/news\.google\.com\/rss\/articles\//i.test(image)) return image;
   if (image.indexOf("data:image/jpeg;base64,") === 0 &&
       /^[A-Za-z0-9+/=]+$/.test(image.slice(23)) && image.length <= 1800000) return image;
   return "";
