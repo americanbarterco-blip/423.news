@@ -209,16 +209,16 @@ const response=await fetch('https://voice-api.423.news/getToken',{method:'POST',
 const credentials=await response.json().catch(()=>({}));
 if(!response.ok)throw new Error(credentials.error||'Seraphina could not connect right now.');
 const room=new lk.Room({adaptiveStream:true,dynacast:true});
-const handleSeraphinaReply=async(reader,participantInfo)=>{
+const handleSeraphinaReply=async(reader,participantIdentity)=>{
 try{
 const message=await reader.readAll();
-if(message&&participantInfo&&participantInfo.identity!==room.localParticipant.identity){
+if(message&&participantIdentity!==room.localParticipant.identity){
 $('seraphina-answer-text').textContent=message;
 $('seraphina-question').value='';
 $('ask-seraphina').disabled=false;$('ask-seraphina').textContent='Ask';
 seraphinaPending=false;
 }
-}catch(_){}
+}catch(error){console.error('Seraphina reply stream failed:',error);}
 };
 // Visitor questions are sent on lk.chat; listen there for the agent's text reply.
 // Keep lk.transcription registered as a compatibility path for transcript output.
