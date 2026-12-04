@@ -2,7 +2,7 @@
 'use strict';
 var es=document.documentElement.getAttribute('data-traffic-language')==='es';
 var T=es?{
- all:'Toda la región',areas:['Chattanooga','Cleveland','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
+ all:'Toda la región',areas:['Cleveland','Benton','Chattanooga','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
  filters:[['all','Todos'],['accident','Accidentes'],['congestion','Congestión'],['closed','Cierres'],['works','Obras'],['hazard','Peligros']],
  connecting:'Conectando con TomTom…',ok:'Datos recientes de TomTom',stale:'Instantánea de TomTom desactualizada',bad:'No se pudo verificar el servicio TomTom',
  updated:'Actualizado',notUpdated:'No hay una fecha de actualización disponible',mapAll:'Todas las zonas',reports:'incidentes ubicados',
@@ -10,7 +10,7 @@ var T=es?{
  error:'No se pudo cargar el informe de tráfico. Inténtalo de nuevo más tarde.', refresh:'↻ Actualizar datos', hub:'Zona',
  noLocation:'Sin ubicación en el mapa', source:'Fuente: TomTom', other:'Incidente', accident:'Accidente', jam:'Congestión', closed:'Cierre de carretera', works:'Obras viales', breakdown:'Vehículo averiado', weather:'Condición peligrosa', delay:'Demora estimada', length:'Longitud del atasco', at:'Actualizado en el dispositivo', count:'incidentes', allMapped:'Incidentes ubicados', disclaimer:'Un mapa sin incidentes no demuestra que la carretera esté despejada.'
 }:{
- all:'All region',areas:['Chattanooga','Cleveland','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
+ all:'All region',areas:['Cleveland','Benton','Chattanooga','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
  filters:[['all','All'],['accident','Accidents'],['congestion','Congestion'],['closed','Closures'],['works','Construction'],['hazard','Hazards']],
  connecting:'Connecting to TomTom…',ok:'Recent TomTom snapshot',stale:'TomTom snapshot is stale',bad:'TomTom service could not be verified',
  updated:'Snapshot updated',notUpdated:'No snapshot timestamp available',mapAll:'All coverage hubs',reports:'mapped incidents',
@@ -19,7 +19,7 @@ var T=es?{
  noLocation:'No mapped location',source:'Source: TomTom',other:'Incident',accident:'Accident',jam:'Traffic jam',closed:'Road closure',works:'Road works',breakdown:'Broken-down vehicle',weather:'Hazardous condition',delay:'Estimated delay',length:'Backup length',at:'Retrieved on this device',count:'incidents',allMapped:'Mapped incidents',disclaimer:'A map with no incidents does not prove the road is clear.'
 };
 var hubs=[
-{name:'Chattanooga',lat:35.0456,lon:-85.3097},{name:'Cleveland',lat:35.1595,lon:-84.8766},
+{name:'Cleveland',lat:35.1595,lon:-84.8766},{name:'Benton',lat:35.1740,lon:-84.6530},{name:'Chattanooga',lat:35.0456,lon:-85.3097},
 {name:'Athens',lat:35.4429,lon:-84.5927},{name:'Knoxville',lat:35.9606,lon:-83.9207},
 {name:'Morristown',lat:36.2140,lon:-83.2949},{name:'Johnson City',lat:36.3134,lon:-82.3535},
 {name:'Kingsport',lat:36.5484,lon:-82.5618},{name:'Bristol',lat:36.5951,lon:-82.1887}
@@ -32,6 +32,28 @@ function typeLabel(x){var k=kind(x);return k==='accident'?T.accident:k==='closed
 function color(x){var k=kind(x);return k==='accident'||k==='closed'?'#f05252':k==='congestion'?'#f5c542':k==='works'?'#a78bfa':'#24c982'}
 function selected(){return state.items.filter(function(x){return (state.hub==='all'||x.hub===state.hub)&&(state.filter==='all'||kind(x)===state.filter)&&(state.search===''||[x.type,x.text,x.road,x.from,x.to,x.hub].join(' ').toLowerCase().indexOf(state.search)>=0)}).sort(function(a,b){return (b.severe?1:0)-(a.severe?1:0)})}
 function initMap(){if(!window.L)return;state.map=L.map('traffic-map',{scrollWheelZoom:false}).setView([35.75,-84.35],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(state.map);state.layer=L.layerGroup().addTo(state.map)}
+
+
+var speedLayer=null,speedLoaded=false;
+function speedColor(d){if(d.road_closure)return '#f05252';var ratio=d.current_speed_mph/Math.max(1,d.free_flow_speed_mph);return ratio<.6?'#f05252':ratio<.8?'#f5c542':'#24c982'}
+function loadRegionalSpeeds(){
+ var btn=$('traffic-speed-refresh'),statusNode=$('traffic-speed-status'),grid=$('traffic-speed-grid');
+ if(!btn||btn.disabled)return;btn.disabled=true;btn.textContent=es?'Consultando…':'Loading…';
+ statusNode.textContent=es?'Consultando nueve puntos regionales de TomTom…':'Requesting TomTom readings for nine regional sample points…';
+ var requests=Promise.all(hubs.map(function(h){return fetch('/api/traffic/flow?lat='+encodeURIComponent(h.lat)+'&lon='+encodeURIComponent(h.lon),{headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));return {hub:h,data:d}})}).catch(function(e){return {hub:h,error:e.message||'Unavailable'}})}));
+ requests.then(function(rows){
+  var good=rows.filter(function(x){return x.data}),bad=rows.length-good.length;
+  grid.innerHTML=rows.map(function(x){if(!x.data)return '<article class="traffic-speed-card"><h3>'+esc(x.hub.name)+'</h3><div class="traffic-speed-meta">'+esc(x.error||'Unavailable')+'</div></article>';
+   var d=x.data,ratio=Math.max(0,Math.min(100,Math.round(d.current_speed_mph/Math.max(1,d.free_flow_speed_mph)*100))),delay=Math.max(0,Math.round((d.current_travel_time_seconds-d.free_flow_travel_time_seconds)/60)),c=speedColor(d),cls=d.road_closure?'closed':ratio<80?'slow':'fast';
+   return '<article class="traffic-speed-card '+cls+'"><h3>'+esc(x.hub.name)+'</h3><div class="traffic-speed-number" style="color:'+c+'">'+Math.round(d.current_speed_mph)+' mph</div><div class="traffic-speed-meta">'+(es?'Flujo libre':'Free flow')+': '+Math.round(d.free_flow_speed_mph)+' mph · '+(es?'Confianza':'Confidence')+': '+Math.round(d.confidence*100)+'%</div><div class="traffic-speed-bar"><i style="width:'+ratio+'%;background:'+c+'"></i></div><div class="traffic-speed-meta">'+(d.road_closure?(es?'Cierre indicado por TomTom':'TomTom reports road closure'):ratio+'% '+(es?'de velocidad libre':'of free-flow speed'))+' · '+(es?'Demora estimada':'Estimated delay')+': '+delay+' min<br>'+new Date(d.retrieved_at).toLocaleTimeString(es?'es-US':'en-US')+'</div></article>';
+  }).join('');
+  if(speedLayer)state.map.removeLayer(speedLayer);speedLayer=L.layerGroup();
+  rows.forEach(function(x){if(!x.data||!x.data.coordinates||!Array.isArray(x.data.coordinates.coordinate))return;var pts=x.data.coordinates.coordinate.map(function(p){return [p.latitude,p.longitude]});if(pts.length>1)L.polyline(pts,{color:speedColor(x.data),weight:5,opacity:.85}).bindPopup('<strong>'+esc(x.hub.name)+' · TomTom Flow</strong><br>'+Math.round(x.data.current_speed_mph)+' mph / '+Math.round(x.data.free_flow_speed_mph)+' mph').addTo(speedLayer)});
+  if(state.map)speedLayer.addTo(state.map);speedLoaded=true;
+  statusNode.textContent=(es?'Lecturas correctas: ':'Successful readings: ')+good.length+'/'+rows.length+(bad?' · '+bad+(es?' sin datos':' unavailable'):'')+' · '+(es?'Actualizado ':'Updated ')+new Date().toLocaleTimeString(es?'es-US':'en-US');
+ }).catch(function(e){statusNode.textContent=(es?'No se pudieron cargar las velocidades: ':'Could not load speeds: ')+(e.message||'Error')})
+ .then(function(){btn.disabled=false;btn.textContent=es?'Actualizar velocidades':'Refresh regional speeds'});
+}
 
 var flowLayer=null,flowEnabled=false;
 function initTrafficFlow(){
@@ -125,5 +147,5 @@ function loadWeatherAlerts(){
 
 var search=document.createElement('input');search.type='search';search.id='traffic-search';search.placeholder=es?'Buscar carretera, zona o incidente…':'Search road, area or incident…';search.setAttribute('aria-label',search.placeholder);search.style.cssText='margin:0 0 10px;background:#081827;border:1px solid #29465e;border-radius:12px;padding:12px 14px;color:#fff;width:100%;font:inherit';$('traffic-filters').parentNode.insertBefore(search,$('traffic-filters'));search.addEventListener('input',function(){state.search=this.value.trim().toLowerCase();render()});
 $('traffic-refresh').addEventListener('click',load);
-initMap();initTrafficFlow();render();load();loadWeatherAlerts();loadHamiltonCad();
+initMap();initTrafficFlow();var speedButton=$('traffic-speed-refresh');if(speedButton)speedButton.addEventListener('click',loadRegionalSpeeds);render();load();loadWeatherAlerts();loadHamiltonCad();
 })();

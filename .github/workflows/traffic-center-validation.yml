@@ -5,6 +5,7 @@ on:
     branches:
       - traffic-intelligence-model-2027
       - traffic-flow-integration-2027
+      - ultimate-423-traffic-center
     paths:
       - "traffic.html"
       - "traffic-dashboard.js"
