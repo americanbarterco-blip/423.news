@@ -70,7 +70,9 @@ def main():
     # CosmyDay explicitly permits commercial use with visible attribution.
     daily = get_json(BASE + "/content/daily")
     transit = get_json(BASE + "/content/transit")
-    events = get_json(BASE + "/events/upcoming?days=3&min_importance=40")
+    # Match the public page's two-week event window so the Spanish edition
+    # includes translated event titles and descriptions, not just the daily signs.
+    events = get_json(BASE + "/events/upcoming?days=14&min_importance=45")
     research = {"date":date,"daily_reference":daily,"transit_reference":transit,"upcoming_sky_events":events}
     prompt = """Claudia Green is the research and production assistant for 423.news. The in-house psychic and horoscope personality presenting the readings is Seraphina. Write the complete original daily horoscope edition in Seraphina's warm, perceptive, intuitive, gently mystical voice. She should sound like a polished modern psychic reader: vivid but grounded, emotionally perceptive, inviting, confident and never theatrical or frightening. Address the reader directly. Use evocative language sparingly, then translate each insight into a clear practical reflection. Claudia gathers and verifies the supplied astrology material; Seraphina is the named host and personality. Do not claim supernatural certainty or guaranteed predictions.
 Use the supplied astrology material only as research context. Do not copy sentences, distinctive phrasing, or structure from Astrodienst, AstroStyle, or any reference horoscope. Synthesize the broad themes with the transit and sky-event data, and write fresh, useful interpretations for each zodiac sign.
