@@ -106,6 +106,7 @@ export default {
             authorization: isAdmin ? "verified-admin-session" : "public-session",
             ...(requestedAgent === "seraphina" ? {
               sun_sign: typeof body.sign === "string" ? body.sign.slice(0, 24) : "",
+              language: body.language === "es" ? "es" : "en",
               horoscope: body.reading && typeof body.reading === "object" ? {
                 headline: typeof body.reading.headline === "string" ? body.reading.headline.slice(0, 180) : "",
                 focus: typeof body.reading.focus === "string" ? body.reading.focus.slice(0, 120) : "",
