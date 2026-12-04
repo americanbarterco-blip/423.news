@@ -149,7 +149,7 @@ const API='https://api.cosmyday.com';
 const signs=[
 ['aries','♈','Aries','Mar 21 – Apr 19','Fire','Cardinal'],['taurus','♉','Taurus','Apr 20 – May 20','Earth','Fixed'],['gemini','♊','Gemini','May 21 – Jun 20','Air','Mutable'],['cancer','♋','Cancer','Jun 21 – Jul 22','Water','Cardinal'],['leo','♌','Leo','Jul 23 – Aug 22','Fire','Fixed'],['virgo','♍','Virgo','Aug 23 – Sep 22','Earth','Mutable'],['libra','♎','Libra','Sep 23 – Oct 22','Air','Cardinal'],['scorpio','♏','Scorpio','Oct 23 – Nov 21','Water','Fixed'],['sagittarius','♐','Sagittarius','Nov 22 – Dec 21','Fire','Mutable'],['capricorn','♑','Capricorn','Dec 22 – Jan 19','Earth','Cardinal'],['aquarius','♒','Aquarius','Jan 20 – Feb 18','Air','Fixed'],['pisces','♓','Pisces','Feb 19 – Mar 20','Water','Mutable']];
 const $=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let edition=null,activeSign=null,natalChart=null,profile=null,seraphinaRoom=null,seraphinaConnecting=false,seraphinaPending=false;
+let edition=null,activeSign=null,natalChart=null,profile=null,seraphinaRoom=null,seraphinaConnecting=false,seraphinaPending=false,hasAskedSeraphina=false;
 let language=(function(){try{const saved=localStorage.getItem('423lang');if(saved==='es'||saved==='en')return saved;}catch(e){}return /^es(?:-|$)/i.test(navigator.language||'')?'es':'en';})();
 const signNamesEs={aries:'Aries',taurus:'Tauro',gemini:'Géminis',cancer:'Cáncer',leo:'Leo',virgo:'Virgo',libra:'Libra',scorpio:'Escorpio',sagittarius:'Sagitario',capricorn:'Capricornio',aquarius:'Acuario',pisces:'Piscis'};
 const signDatesEs={aries:'21 mar – 19 abr',taurus:'20 abr – 20 may',gemini:'21 may – 20 jun',cancer:'21 jun – 22 jul',leo:'23 jul – 22 ago',virgo:'23 ago – 22 sep',libra:'23 sep – 22 oct',scorpio:'23 oct – 21 nov',sagittarius:'22 nov – 21 dic',capricorn:'22 dic – 19 ene',aquarius:'20 ene – 18 feb',pisces:'19 feb – 20 mar'};
@@ -169,6 +169,7 @@ function applyLanguage(){
  const live=$('.chat-live');if(live)live.innerHTML='<i></i>'+tr(' READY TO LISTEN',' LISTA PARA ESCUCHAR');
  $('seraphina-question').placeholder=tr('Ask Seraphina anything…','Pregúntale lo que quieras a Seraphina…');
  $('seraphina-question').setAttribute('aria-label',tr('Your question for Seraphina','Tu pregunta para Seraphina'));
+ if(!hasAskedSeraphina)$('seraphina-answer-text').textContent=tr('Welcome, dear one. What would you like to explore today? Ask me about your horoscope, relationships, work, or the path ahead.','Bienvenida, alma querida. ¿Qué te gustaría explorar hoy? Pregúntame sobre tu horóscopo, tus relaciones, el trabajo o el camino que tienes por delante.');
  $('ask-seraphina').textContent=tr('Send ✦','Enviar ✦');
  set('.chat-footnote',tr('Private AI-assisted reflections · Astrology is for insight and entertainment','Reflexiones privadas asistidas por IA · La astrología es para orientación y entretenimiento'));
  set('.hero .eyebrow',tr('MEET SERAPHINA • 423.NEWS IN-HOUSE PSYCHIC','CONOCE A SERAPHINA • LA ASTRÓLOGA DE 423.NEWS'));
@@ -274,7 +275,7 @@ const message=await reader.readAll();
 if(message&&participantIdentity!==room.localParticipant.identity){
 $('seraphina-answer-text').textContent=message;
 $('seraphina-question').value='';
-$('ask-seraphina').disabled=false;$('ask-seraphina').textContent='Ask';
+$('ask-seraphina').disabled=false;$('ask-seraphina').textContent=tr('Ask','Preguntar');
 seraphinaPending=false;
 }
 }catch(error){console.error('Seraphina reply stream failed:',error);}
@@ -283,7 +284,7 @@ seraphinaPending=false;
 // Keep lk.transcription registered as a compatibility path for transcript output.
 room.registerTextStreamHandler('lk.chat',handleSeraphinaReply);
 room.registerTextStreamHandler('lk.transcription',handleSeraphinaReply);
-room.on(lk.RoomEvent.Disconnected,()=>{seraphinaRoom=null;seraphinaPending=false;$('ask-seraphina').disabled=false;$('ask-seraphina').textContent='Ask';});
+room.on(lk.RoomEvent.Disconnected,()=>{seraphinaRoom=null;seraphinaPending=false;$('ask-seraphina').disabled=false;$('ask-seraphina').textContent=tr('Ask','Preguntar');});
 await room.connect(credentials.server_url,credentials.participant_token);
 seraphinaRoom=room;
 return room;
@@ -291,6 +292,7 @@ return room;
 }
 async function askSeraphina(){
 const q=$('seraphina-question').value.trim();
+if(q)hasAskedSeraphina=true;
 if(!q){$('seraphina-answer-text').textContent=tr('Tell me what is on your mind, and we will begin there.','Cuéntame qué tienes en mente y comenzaremos por ahí.');$('seraphina-answer').classList.remove('hidden');return;}
 if(seraphinaPending)return;
 const button=$('ask-seraphina');button.disabled=true;button.textContent=tr('Listening…','Escuchando…');
@@ -303,7 +305,7 @@ await room.localParticipant.sendText(q,{topic:'lk.chat'});
 }catch(error){
 seraphinaPending=false;
 $('seraphina-answer-text').textContent=(error.message||tr('Seraphina could not connect to her consultation service.','Seraphina no pudo conectarse al servicio de consulta.'))+' '+tr('Please try again. If this continues, the site team needs to inspect the LiveKit connection—not add a Gemini key.','Inténtalo de nuevo. Si el problema continúa, el equipo del sitio debe revisar la conexión de LiveKit; no necesitas otra clave Gemini.');
-button.disabled=false;button.textContent='Ask';
+button.disabled=false;button.textContent=tr('Ask','Preguntar');
 }
 }
 $('ask-seraphina').addEventListener('click',askSeraphina);$('seraphina-question').addEventListener('keydown',e=>{if(e.key==='Enter')askSeraphina();});
