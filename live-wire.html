@@ -3694,7 +3694,7 @@ function template() {
       <div class="cg-wave-wrap"><canvas class="cg-wave" id="cgWave" width="600" height="128" role="img" aria-label="Audio level display"></canvas><span class="cg-wave-msg" id="cgWaveMsg"></span></div>
       <div class="cg-player"><button class="cg-play" id="cgPlay" aria-label="Play audio" disabled>${ico('play')}</button>
         <button class="cg-iconbtn" id="cgMute" aria-label="Mute" aria-pressed="${P.muted}">${ico(P.muted ? 'mute' : 'vol')}</button>
-        <input id="cgVol" type="range" min="0" max="100" value="${Math.round(P.vol * 100)}" aria-label="Volume"></div>
+        <input id="cgVol" type="range" min="0" max="100" value="${Math.round(P.vol * 100)}" aria-label="Volume"></div></div>
       ${sw('alerts', 'Alerts', 'On-screen notice when a new report arrives')}
       ${sw('voice', 'Voice announcements', 'Synthesized voice on this device')}
       ${sw('music', 'Background music', 'No music source is configured', true)}
@@ -3844,6 +3844,7 @@ function applyClaudiaReportDesign() {
     html.scanner-embed .cg-map-legend span,body.cg-page .cg-map-legend span{display:inline-flex!important;align-items:center!important;gap:5px!important}
     html.scanner-embed .cg-map-legend i,body.cg-page .cg-map-legend i{display:inline-block!important;width:8px!important;height:8px!important;border-radius:50%!important;background:var(--c)!important}
     html.scanner-embed .cg-audio-live,body.cg-page .cg-audio-live{display:block!important}
+    html.scanner-embed #cgLeaf[hidden],html.scanner-embed #cgFb[hidden],body.cg-page #cgLeaf[hidden],body.cg-page #cgFb[hidden]{display:none!important}
     html.scanner-embed .cg-fb-pin,body.cg-page .cg-fb-pin{position:absolute!important;transform:translate(-50%,-50%)!important}
     html.scanner-embed .cg-fb-pop,body.cg-page .cg-fb-pop{position:absolute!important;left:8px!important;right:8px!important;bottom:8px!important;z-index:5!important}
     html.scanner-embed .cg-hero-room,body.cg-page .cg-hero-room{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
