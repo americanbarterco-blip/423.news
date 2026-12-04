@@ -292,6 +292,88 @@ Deno.serve(async (req) => {
       'Archive record ID: ' + String(report.id || '')
     ].filter(Boolean).join('\n\n').slice(0, 12000);
   };
+  const claudiaLibraryImage = (report: any, section: string, topic: string | null) => {
+    const text = (String(report.headline || '') + ' ' + String(report.summary || '')).toLowerCase();
+    let category = 'community';
+    if (/police|sheriff|arrest|crime|court|judge|lawsuit|charged/.test(text)) category = 'law';
+    else if (/fire department|firefighter|structure fire|wildfire/.test(text)) category = 'fire';
+    else if (/ambulance|\bems\b|medical response|rescue squad/.test(text)) category = 'ems';
+    else if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning/.test(text) || topic === 'weather') category = 'weather';
+    else if (/crash|traffic|road closure|highway|bridge closure|detour/.test(text) || topic === 'traffic') category = 'transportation';
+    else if (/election|ballot|candidate|campaign|vote/.test(text)) category = 'politics';
+    else if (/restaurant|food|coffee|menu|chef|pizza|burger/.test(text)) category = 'food';
+    else if (/business|store|shop|company|jobs|employer|opening|closing/.test(text)) category = 'business';
+    else if (/school|student|teacher|district|college|university|graduation/.test(text) || section === 'schools') category = 'education';
+    else if (/hospital|healthcare|clinic|health department/.test(text)) category = 'health';
+    else if (/concert|festival|parade|event|fair|celebration/.test(text)) category = 'events';
+    else if (/farm|agriculture|crop|livestock|farmers market/.test(text)) category = 'agriculture';
+    else if (/hunting|fishing|hiking|trail|wildlife|outdoors|park|camping/.test(text) || section === 'outdoors') category = 'outdoors';
+    else if (/city council|county commission|mayor|government|legislation|ordinance/.test(text) || section === 'government') category = 'government';
+    else if (section === 'sports') category = 'sports';
+    const names: Record<string, string[]> = {
+      law: ['set_b_police_cruiser_response.jpg','set_b_handcuffs_law_enforcement_symbol.jpg'],
+      fire: ['set_b_fire_engine_response.jpg'], ems: ['set_b_ems_ambulance_response.jpg'],
+      weather: ['set_b_tornado_rural_landscape.jpg','set_b_lightning_storm.jpg'],
+      transportation: ['set_b_road_construction_excavator.jpg','set_c_interstate_highway_sign.jpg'],
+      politics: ['set_b_voting_ballot.jpg'], food: ['set_b_local_burger_restaurant.jpg'],
+      business: ['set_b_local_retail_storefront.jpg'], education: ['set_b_school_bus.jpg'],
+      health: ['set_b_hospital_building.jpg'], events: ['set_b_community_concert.jpg'],
+      agriculture: ['set_b_farmers_market_produce.jpg'], outdoors: ['set_b_tennessee_waterfall.jpg'],
+      government: ['set_b_tennessee_state_flag.jpg'], sports: ['set_b_american_football.jpg'],
+      community: ['set_b_chattanooga_skyline_sunset.jpg']
+    };
+    const files = names[category] || names.community;
+    const filename = files[0];
+    return { url: URL_ + '/storage/v1/object/public/claudia-editorial-library/' + category + '/' + filename, category, illustrative: true };
+  };
+  const pageFeatureImage = async (pageUrl: string) => {
+    try {
+      const response = await fetch(pageUrl, { headers: { 'User-Agent': '423.news-Claudia/1.0', 'Accept': 'text/html' }, signal: AbortSignal.timeout(7000) });
+      if (!response.ok) return null;
+      const html = (await response.text()).slice(0, 2_000_000);
+      const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+      for (const tag of tags) {
+        const key = (tag.match(/(?:property|name)=["'](og:image|og:image:url|twitter:image|twitter:image:src)["']/i) || [])[1];
+        const content = (tag.match(/content=["']([^"']+)["']/i) || [])[1];
+        if (!key || !content) continue;
+        const candidate = new URL(content, pageUrl);
+        if (candidate.protocol === 'https:' || candidate.protocol === 'http:') return candidate.toString();
+      }
+    } catch { /* continue to deep search and the local image library */ }
+    return null;
+  };
+  const resolveClaudiaStoryImage = async (report: any, section: string, topic: string | null) => {
+    const sources = Array.isArray(report.sources) ? report.sources : [];
+    const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => /^https?:\\/\\//i.test(url)).slice(0, 5);
+    for (const page of pages) {
+      const image = await pageFeatureImage(page);
+      if (image) return { url: image, source: page, credit: 'Original reporting source', illustrative: false };
+    }
+    const serper = Deno.env.get('SERPER_API_KEY') || '';
+    if (serper) {
+      try {
+        const q = '"' + String(report.headline || '').slice(0, 170) + '" ' + String(report.dateline || 'Tennessee').slice(0, 80);
+        const response = await fetch('https://google.serper.dev/search', {
+          method: 'POST', headers: { 'X-API-KEY': serper, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q, num: 8 }), signal: AbortSignal.timeout(9000)
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const wanted = new Set((String(report.headline || '').toLowerCase().match(/[a-z0-9]{4,}/g) || []));
+          for (const result of (data.organic || []).slice(0, 8)) {
+            const page = String(result.link || '');
+            if (!/^https?:\\/\\//i.test(page) || pages.includes(page)) continue;
+            const observed = new Set((String(result.title || '').toLowerCase().match(/[a-z0-9]{4,}/g) || []));
+            const overlap = [...wanted].filter(word => observed.has(word)).length / Math.max(1, Math.min(wanted.size, 8));
+            if (wanted.size && overlap < 0.35) continue;
+            const image = await pageFeatureImage(page);
+            if (image) return { url: image, source: page, credit: String(result.source || new URL(page).hostname).slice(0, 200), illustrative: false };
+          }
+        }
+      } catch { /* local library remains the final fallback */ }
+    }
+    return { ...claudiaLibraryImage(report, section, topic), source: '', credit: '', illustrative: true };
+  };
   if (a === 'claudiaStoryQueue') {
     const [reportsR, postsR] = await Promise.all([
       rest('news_reports?select=id,ts,kind,dateline,confidence,headline,summary,sources,uncertain,published&published=eq.true&order=ts.desc&limit=100'),
@@ -392,11 +474,15 @@ Deno.serve(async (req) => {
     const existing = (await existingR.json())[0];
     if (existing) return j({ ok: true, alreadyPublished: true, slug: existing.slug, story_id: existing.id });
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
+    const image = await resolveClaudiaStoryImage(report, section, topic);
+    const imageNote = image.illustrative
+      ? '\n\n*Illustrative image — representative artwork, not a photograph of this specific event.*'
+      : '\n\n*Image/source attribution: ' + String(image.credit || 'Original reporting source').slice(0, 200) + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
     const post = {
       slug, section, topic, title,
-      body: body + '\n\n' + claudiaBody(report),
+      body: body + '\n\n' + claudiaBody(report) + imageNote,
       author_name: 'Claudia Green', author_id: null, status: 'published',
-      image_url: null, created_at: stamp, updated_at: new Date().toISOString()
+      image_url: image.url, created_at: stamp, updated_at: new Date().toISOString()
     };
     const saveR = await rest('news_posts', { method: 'POST', body: JSON.stringify(post), prefer: 'return=representation' });
     if (!saveR.ok) return j({ error: 'story_create' }, 400);
