@@ -4215,7 +4215,7 @@ function initCond() {
   });
   let start = new URLSearchParams(location.search).get('area');
   if (!start) { try { start = localStorage.getItem('claudia.area'); } catch { /* ignore */ } }
-  whenVisible(box, () => load(start || CFG.defaultArea || 'Johnson City, Tennessee'));
+  whenVisible(radar, () => load(start || CFG.defaultArea || 'Johnson City, Tennessee'));
 }
 async function initStudio() {
   const root = S.root, v = $('#cgCamVideo', root), snd = $('#cgCamSound', root);
