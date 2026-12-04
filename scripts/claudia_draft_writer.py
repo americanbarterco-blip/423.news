@@ -592,6 +592,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             image_url=None
             image_credit=None
             image_source=None
+    # A Google News RSS token is a source locator, never an image-origin page.
+    # Keep it in the story Sources list, but do not expose it as image attribution.
+    if image_source:
+        source_parts=urllib.parse.urlsplit(str(image_source))
+        if (source_parts.hostname or "").lower()=="news.google.com" and "/rss/articles/" in source_parts.path:
+            image_source=None
     # Final fallback: select and validate a category-matched library asset.
     if not image_url:
         try:
