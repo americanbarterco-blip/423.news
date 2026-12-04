@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate original Horoscopes daily readings from licensed astrology data."""
 from __future__ import annotations
-import json, os, urllib.request
+import json, os, time, urllib.error, urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -19,8 +19,8 @@ def gemini(prompt: str):
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret")
-    model = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash-lite"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    model = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {"contents":[{"parts":[{"text":prompt}]}],
             "generationConfig":{"temperature":0.8,"responseMimeType":"application/json"}}
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type":"application/json"}, method="POST")
