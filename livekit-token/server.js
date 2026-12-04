@@ -72,6 +72,10 @@ export default {
     let body = {};
     try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400, origin); }
     const requestedRole = body && body.role === "administrator" ? "administrator" : "public";
+    const requestedAgent = body && body.agent_name === "seraphina-consult" ? "seraphina-consult" : "claudia-green";
+    if (requestedAgent === "seraphina-consult" && (origin !== "https://423.news" || requestedRole === "administrator")) {
+      return json({ error: "Seraphina consultation is available only from the public horoscope experience." }, 403, origin);
+    }
     let isAdmin = false;
     if (requestedRole === "administrator") {
       const sessionSecret = env.CLAUDIA_ADMIN_SESSION_SECRET || "";
@@ -81,7 +85,7 @@ export default {
     }
 
     try {
-      const roomName = "423-news-claudia-" + crypto.randomUUID();
+      const roomName = (requestedAgent === "seraphina-consult" ? "423-news-seraphina-" : "423-news-claudia-") + crypto.randomUUID();
       const identity = (isAdmin ? "admin-" : "visitor-") + crypto.randomUUID();
       const role = isAdmin ? "administrator" : "public";
       const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
@@ -94,11 +98,22 @@ export default {
       // Never trust a role supplied directly by a browser without the HMAC session check above.
       token.roomConfig = new RoomConfiguration({
         agents: [new RoomAgentDispatch({
-          agentName: "claudia-green",
+          agentName: requestedAgent,
           metadata: JSON.stringify({
             role,
             platform: "423.news",
-            authorization: isAdmin ? "verified-admin-session" : "public-session"
+            authorization: isAdmin ? "verified-admin-session" : "public-session",
+            ...(requestedAgent === "seraphina-consult" ? {
+              sun_sign: typeof body.sign === "string" ? body.sign.slice(0, 24) : "",
+              horoscope: body.reading && typeof body.reading === "object" ? {
+                headline: typeof body.reading.headline === "string" ? body.reading.headline.slice(0, 180) : "",
+                focus: typeof body.reading.focus === "string" ? body.reading.focus.slice(0, 120) : "",
+                love: typeof body.reading.love === "string" ? body.reading.love.slice(0, 350) : "",
+                career: typeof body.reading.career === "string" ? body.reading.career.slice(0, 350) : "",
+                money: typeof body.reading.money === "string" ? body.reading.money.slice(0, 250) : "",
+                wellness: typeof body.reading.wellness === "string" ? body.reading.wellness.slice(0, 250) : ""
+              } : {}
+            } : {})
           })
         })]
       });
