@@ -159,12 +159,14 @@ function applyLanguage(){
  try{localStorage.setItem('423lang',language);}catch(e){}
  $('language-toggle').textContent=language==='es'?'English':'Español';
  $('language-toggle').setAttribute('aria-label',tr('Switch to Spanish','Cambiar a inglés'));
+ document.title=tr('Horoscopes | Seraphina at 423.news','Horóscopos | Seraphina en 423.news');
+ const description=document.querySelector('meta[name="description"]');if(description)description.content=tr('Daily horoscopes, personalized birth charts, zodiac compatibility and astrology guidance with Seraphina at 423.news.','Horóscopos diarios, cartas natales personalizadas, compatibilidad zodiacal y orientación astrológica con Seraphina en 423.news.');
  $('back-link').textContent=tr('← Back to 423.news','← Volver a 423.news');
  const set=(selector,value)=>{const el=document.querySelector(selector);if(el)el.textContent=value;};
  set('.seraphina-film figcaption',tr('MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC','CONOCE A SERAPHINA · LA ASTRÓLOGA DE 423.NEWS'));
  set('.chat-heading h2',tr('Talk with Seraphina','Habla con Seraphina'));
  set('.chat-heading p',tr('Ask your question. She is here with you.','Haz tu pregunta. Ella está aquí para escucharte.'));
- set('.chat-live',tr(' READY TO LISTEN',' LISTA PARA ESCUCHAR'));
+ const live=$('.chat-live');if(live)live.innerHTML='<i></i>'+tr(' READY TO LISTEN',' LISTA PARA ESCUCHAR');
  $('seraphina-question').placeholder=tr('Ask Seraphina anything…','Pregúntale lo que quieras a Seraphina…');
  $('seraphina-question').setAttribute('aria-label',tr('Your question for Seraphina','Tu pregunta para Seraphina'));
  $('ask-seraphina').textContent=tr('Send ✦','Enviar ✦');
@@ -193,6 +195,7 @@ function applyLanguage(){
  const l1=document.querySelector('label[for="sign-one"]'),l2=document.querySelector('label[for="sign-two"]');if(l1)l1.textContent=tr('Your sign','Tu signo');if(l2)l2.textContent=tr('Their sign','Su signo');
  $('check-match').textContent=tr('Explore this connection','Explorar esta conexión');
  set('.foot > strong',tr('About Horoscopes','Acerca de los horóscopos'));
+ const sourceLinks=document.querySelectorAll('.sources a');if(sourceLinks.length===3){sourceLinks[0].textContent=tr('Astrology calculations and sky data by CosmyDay','Cálculos astrológicos y datos celestes de CosmyDay');sourceLinks[1].textContent=tr('Astrodienst — editorial reference','Astrodienst — referencia editorial');sourceLinks[2].textContent=tr('AstroStyle — editorial reference','AstroStyle — referencia editorial');}
  const foot=document.querySelector('.foot > p');if(foot)foot.textContent=tr("Seraphina is 423.news's in-house psychic and horoscope personality. Claudia researches daily astrology data and prepares original readings for Seraphina to present. Natal chart calculations are supplied by CosmyDay's Swiss Ephemeris-powered API. Astrology is for reflection and entertainment, not medical, legal, or financial advice.","Seraphina es la astróloga y personalidad de horóscopos de 423.news. Claudia investiga los datos astrológicos diarios y prepara lecturas originales que Seraphina presenta. Los cálculos de la carta natal provienen de la API de CosmyDay, basada en Swiss Ephemeris. La astrología es para reflexión y entretenimiento; no sustituye el consejo médico, legal ni financiero.");
  populateSignSelects();
  if(edition)renderDaily(edition);
@@ -249,7 +252,7 @@ const response=await fetch(API+'/natal',{method:'POST',headers:{'Content-Type':'
 const placements=extractPlacements(chart);const placeLabel=[loc.name,loc.admin1,loc.country].filter(Boolean).join(', ');
 if($('save-profile').checked){profile={date,time,place,name:$('birth-name').value.trim()};try{localStorage.setItem('423.seraphina.profile',JSON.stringify(profile));}catch(e){$('chart-status').textContent='Chart calculated, but this browser could not save the profile.';}}
 const sun=signForDate(date);if(sun){activeSign=sun;$('sign-one').value=sun;}
-$('chart-result').innerHTML='<div class="result"><h3>'+tr('Your birth chart is ready','Tu carta natal está lista')+'</h3><p class="muted">'+safe($('birth-name').value.trim()||'Your chart')+' · '+safe(placeLabel)+' · '+safe(date)+' at '+safe(time)+'</p>'+(sun?'<p>Your Sun sign by birth date: <strong>'+safe(getSign(sun)[2])+'</strong>.</p>':'')+(placements.length?'<div class="placementgrid">'+placements.map(([n,v])=>'<div class="placement"><b>'+safe(n)+'</b>'+safe(v)+'</div>').join('')+'</div>':'<p>Chart calculations returned successfully. The service response is available for interpretation, but its placement fields were not in the expected format.</p>')+'<p class="tiny">Calculated by CosmyDay using Swiss Ephemeris. Birth time is interpreted as local time at the selected coordinates. A birth time that is unknown or approximate can change the houses and Ascendant.</p></div>';
+$('chart-result').innerHTML='<div class="result"><h3>'+tr('Your birth chart is ready','Tu carta natal está lista')+'</h3><p class="muted">'+safe($('birth-name').value.trim()||tr('Your chart','Tu carta'))+' · '+safe(placeLabel)+' · '+safe(date)+' '+tr('at','a las')+' '+safe(time)+'</p>'+(sun?'<p>'+tr('Your Sun sign by birth date:','Tu signo solar según tu fecha de nacimiento:')+' <strong>'+safe(language==='es'?signNamesEs[sun]:getSign(sun)[2])+'</strong>.</p>':'')+(placements.length?'<div class="placementgrid">'+placements.map(([n,v])=>'<div class="placement"><b>'+safe(n)+'</b>'+safe(v)+'</div>').join('')+'</div>':'<p>'+tr('Chart calculations returned successfully. The service response is available for interpretation, but its placement fields were not in the expected format.','El cálculo de la carta terminó correctamente. La respuesta del servicio está disponible para interpretarla, pero los campos de posiciones no tienen el formato esperado.')+'</p>')+'<p class="tiny">'+tr('Calculated by CosmyDay using Swiss Ephemeris. Birth time is interpreted as local time at the selected coordinates. A birth time that is unknown or approximate can change the houses and Ascendant.','Calculada por CosmyDay con Swiss Ephemeris. La hora de nacimiento se interpreta como hora local en las coordenadas seleccionadas. Si la hora es desconocida o aproximada, las casas y el ascendente pueden variar.')+'</p></div>';
 $('chart-status').textContent=tr('Chart calculated successfully.','La carta se calculó correctamente.');
 }catch(e){$('chart-status').textContent=e.message||tr('Could not calculate the chart. Please try again.','No se pudo calcular la carta. Inténtalo de nuevo.');}
 }
