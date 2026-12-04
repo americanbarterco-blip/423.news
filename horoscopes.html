@@ -168,7 +168,7 @@ function applyLanguage(){
  set('.seraphina-film figcaption',tr('MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC','CONOCE A SERAPHINA · LA ASTRÓLOGA DE 423.NEWS'));
  set('.chat-heading h2',tr('Talk with Seraphina','Habla con Seraphina'));
  set('.chat-heading p',tr('Ask your question. She is here with you.','Haz tu pregunta. Ella está aquí para escucharte.'));
- const live=$('.chat-live');if(live)live.innerHTML='<i></i>'+tr(' READY TO LISTEN',' LISTA PARA ESCUCHAR');
+ const live=document.querySelector('.chat-live');if(live)live.innerHTML='<i></i>'+tr(' READY TO LISTEN',' LISTA PARA ESCUCHAR');
  $('seraphina-question').placeholder=tr('Ask Seraphina anything…','Pregúntale lo que quieras a Seraphina…');
  $('seraphina-question').setAttribute('aria-label',tr('Your question for Seraphina','Tu pregunta para Seraphina'));
  if(!hasAskedSeraphina)$('seraphina-answer-text').textContent=tr('Welcome, dear one. What would you like to explore today? Ask me about your horoscope, relationships, work, or the path ahead.','Bienvenida, alma querida. ¿Qué te gustaría explorar hoy? Pregúntame sobre tu horóscopo, tus relaciones, el trabajo o el camino que tienes por delante.');
@@ -195,7 +195,7 @@ function applyLanguage(){
  Object.entries(fieldLabels).forEach(([id,value])=>{const el=document.querySelector('label[for="'+id+'"]');if(el)el.textContent=value;});
  $('birth-place').placeholder=tr('Cleveland, Tennessee, USA','Cleveland, Tennessee, EE. UU.');
  $('birth-name').placeholder=tr('What should Seraphina call you?','¿Cómo debería llamarte Seraphina?');
- const check=$('#save-profile').parentElement.querySelector('span');check.textContent=tr("Save my birth details on this device so I do not have to enter them again. This uses this browser's local storage; it does not create a 423.news account.","Guardar mis datos de nacimiento en este dispositivo para no tener que introducirlos de nuevo. Se almacenan en este navegador; no crea una cuenta de 423.news.");
+ const check=$('save-profile').parentElement.querySelector('span');check.textContent=tr("Save my birth details on this device so I do not have to enter them again. This uses this browser's local storage; it does not create a 423.news account.","Guardar mis datos de nacimiento en este dispositivo para no tener que introducirlos de nuevo. Se almacenan en este navegador; no crea una cuenta de 423.news.");
  const privacy=document.querySelector('#tab-chart .tiny');privacy.textContent=tr("Privacy: to calculate your chart, your birth date, local time and birthplace coordinates are sent directly from your browser to CosmyDay's astrology API. 423.news does not receive or store this information. Do not use a shared device if you do not want your details saved locally.","Privacidad: para calcular tu carta, la fecha, hora local y coordenadas del lugar de nacimiento se envían directamente desde tu navegador a la API astrológica de CosmyDay. 423.news no recibe ni almacena estos datos. No guardes tus datos en un dispositivo compartido.");
  $('calculate-chart').textContent=tr('Calculate my chart','Calcular mi carta');$('clear-profile').textContent=tr('Clear saved details','Borrar datos guardados');
  set('#tab-match .panel h2','Zodiac compatibility'=== 'Zodiac compatibility'?tr('Zodiac compatibility','Compatibilidad zodiacal'):'');
@@ -203,7 +203,7 @@ function applyLanguage(){
  const l1=document.querySelector('label[for="sign-one"]'),l2=document.querySelector('label[for="sign-two"]');if(l1)l1.textContent=tr('Your sign','Tu signo');if(l2)l2.textContent=tr('Their sign','Su signo');
  $('check-match').textContent=tr('Explore this connection','Explorar esta conexión');
  set('.foot > strong',tr('About Horoscopes','Acerca de los horóscopos'));
- const copyright=$('#year')?.parentElement;if(copyright&&copyright.lastChild)copyright.lastChild.textContent=tr(' 423.news · Horoscopes',' 423.news · Horóscopos');
+ const copyright=$('year')?.parentElement;if(copyright&&copyright.lastChild)copyright.lastChild.textContent=tr(' 423.news · Horoscopes',' 423.news · Horóscopos');
  const sourceLinks=document.querySelectorAll('.sources a');if(sourceLinks.length===3){sourceLinks[0].textContent=tr('Astrology calculations and sky data by CosmyDay','Cálculos astrológicos y datos celestes de CosmyDay');sourceLinks[1].textContent=tr('Astrodienst — editorial reference','Astrodienst — referencia editorial');sourceLinks[2].textContent=tr('AstroStyle — editorial reference','AstroStyle — referencia editorial');}
  const foot=document.querySelector('.foot > p');if(foot)foot.textContent=tr("Seraphina is 423.news's in-house psychic and horoscope personality. Claudia researches daily astrology data and prepares original readings for Seraphina to present. Natal chart calculations are supplied by CosmyDay's Swiss Ephemeris-powered API. Astrology is for reflection and entertainment, not medical, legal, or financial advice.","Seraphina es la astróloga y personalidad de horóscopos de 423.news. Claudia investiga los datos astrológicos diarios y prepara lecturas originales que Seraphina presenta. Los cálculos de la carta natal provienen de la API de CosmyDay, basada en Swiss Ephemeris. La astrología es para reflexión y entretenimiento; no sustituye el consejo médico, legal ni financiero.");
  populateSignSelects();
