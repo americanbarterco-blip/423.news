@@ -870,9 +870,19 @@ async def claudia_green(ctx: agents.JobContext):
             message = (event.text or "").strip()
             if not message:
                 return
-            logger.info("Seraphina received visitor text input (%d characters)", len(message))
+            participant_identity = event.participant.identity if event.participant else "unknown"
+            logger.info(
+                "Seraphina received visitor text input (%d characters) from %s",
+                len(message),
+                participant_identity,
+            )
             try:
-                await session.generate_reply(user_input=message)
+                # Match LiveKit's documented chat-turn behavior: stop any
+                # greeting/output still in progress before answering the visitor.
+                await session.interrupt()
+                reply = session.generate_reply(user_input=message)
+                await reply
+                logger.info("Seraphina completed visitor text reply for %s", participant_identity)
             except Exception:
                 logger.exception("Seraphina failed to generate a reply to visitor text")
 
