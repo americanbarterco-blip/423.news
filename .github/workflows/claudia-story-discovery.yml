@@ -22,6 +22,7 @@ on:
       - scripts/test_claudia_intake_processor.py
       - scripts/test_claudia_image_library.py
       - supabase/functions/claudia-workspace/index.ts
+      - supabase/functions/admin/index.ts
       - claudia-workspace.html
   pull_request:
     paths:
