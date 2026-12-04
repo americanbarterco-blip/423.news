@@ -32,19 +32,51 @@ a{color:inherit;text-decoration:none}.banner{position:relative;min-height:246px;
 details.sources{max-width:1380px;margin:18px auto;padding:0 16px 24px}details.sources summary{cursor:pointer;color:#b9d3f5;font-weight:750;padding:12px;border:1px solid #284b79;border-radius:10px;background:#08182e}
 .source-content{padding-top:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:linear-gradient(150deg,#14263a,#0e1a28);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.card h2{font-size:18px;margin:0 0 5px}.card p{margin:7px 0;color:#c7d4e1;font-size:13px}.card a{color:var(--cyan)}.muted{color:var(--muted);font-size:12px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
 @media(max-width:700px){.banner-in{grid-template-columns:minmax(0,1fr) 172px;padding:14px 16px;min-height:230px;gap:8px}.banner{min-height:230px}.presenter{min-height:210px}.presenter video{height:224px;width:172px}.byline{letter-spacing:.2em}.wave{max-width:300px}.actions{gap:10px;padding:12px 10px}.action{min-height:64px;border-radius:13px;font-size:15px;padding:8px}.mast{gap:10px;padding:14px 12px 6px}.mast-sub{letter-spacing:.17em}.mast-divider{height:28px}.tools{grid-template-columns:1fr;padding:4px 10px 10px}.search{min-height:50px}.desk{justify-self:center}.nav{gap:13px;padding:0 10px 12px}.nav a{letter-spacing:.12em}.feed-shell{padding:0 0 12px}.feed-frame{height:1450px;border-radius:0}.foot{padding:16px}.foot small{width:100%}}
+
+/* Claudia's Report — unified newsroom shell */
+.banner{min-height:220px!important;background:linear-gradient(105deg,rgba(2,12,29,.96),rgba(5,39,76,.72)),url('/fx-header.jpg') center/cover!important}
+.banner-in{min-height:220px!important;grid-template-columns:minmax(0,1fr) 240px!important;max-width:1500px!important;padding:22px clamp(16px,3vw,42px)!important}
+.brand{font-size:clamp(42px,6vw,76px)!important;letter-spacing:-.06em!important}
+.byline{font-size:12px!important;letter-spacing:.28em!important;color:#8fe5ff!important}
+.banner h1{font-size:clamp(28px,4vw,44px)!important;font-style:normal!important;letter-spacing:-.035em!important}
+.banner h1 small{font-size:.45em!important;letter-spacing:.13em!important;text-transform:uppercase!important;color:#b8d8f8!important}
+.presenter{min-height:175px!important}
+.presenter video{width:100%!important;max-width:220px!important;right:0!important;border-radius:18px 18px 0 0!important;mask-image:linear-gradient(90deg,transparent 0%,#000 18%)!important}
+.actions{max-width:1500px!important;grid-template-columns:1fr 1fr!important;gap:12px!important;padding:12px clamp(12px,2vw,28px)!important;background:rgba(3,12,27,.96)!important;border-bottom:1px solid #23476d!important}
+.action{min-height:58px!important;border-radius:13px!important;font-size:clamp(14px,1.6vw,19px)!important;letter-spacing:.02em!important;background:linear-gradient(110deg,#07558d,#087bb5)!important;border:1px solid #43c7f3!important;box-shadow:0 7px 20px rgba(0,0,0,.18)!important}
+.action.secondary{background:#0a1d35!important;border-color:#345779!important;color:#dcecff!important}
+.mast{display:none!important}
+.tools{max-width:1500px!important;padding:12px clamp(12px,2vw,28px)!important;grid-template-columns:minmax(0,1fr) auto!important}
+.search{min-height:52px!important;border-radius:13px!important;border-color:#315d87!important;background:#041326!important}
+.desk{border-radius:12px!important;border-color:#43c7f3!important;background:#071a30!important;color:#a8eaff!important;padding:12px 16px!important}
+.nav{max-width:1500px!important;justify-content:flex-start!important;gap:clamp(12px,2.5vw,32px)!important;padding:0 clamp(12px,2vw,28px) 13px!important;border-bottom:1px solid rgba(91,145,199,.18)!important}
+.nav a{font-size:11px!important;letter-spacing:.13em!important}
+.feed-shell{max-width:1500px!important;padding:0 clamp(8px,1.4vw,20px) 18px!important}
+.feed-frame{height:clamp(1800px,210vh,2700px)!important;border:1px solid rgba(75,145,207,.24)!important;border-radius:18px!important;overflow:hidden!important;background:#030b18!important}
+.foot{max-width:1500px!important;margin:10px auto 0!important;border-top:1px solid #24507c!important;background:linear-gradient(110deg,#06142b,#09264a)!important;border-radius:14px 14px 0 0!important}
+@media(max-width:700px){
+ .banner-in{grid-template-columns:minmax(0,1fr) 104px!important;min-height:175px!important;padding:14px 12px!important;gap:6px!important}
+ .banner{min-height:175px!important}.presenter{min-height:140px!important}.presenter video{height:150px!important;width:104px!important}
+ .brand{font-size:40px!important}.byline{font-size:9px!important;letter-spacing:.15em!important;margin:5px 0 10px!important}
+ .wave{height:12px!important;margin:6px 0 9px!important}.banner h1{font-size:25px!important}.banner h1 small{font-size:10px!important;letter-spacing:.06em!important}
+ .actions{padding:9px 8px!important;gap:8px!important}.action{min-height:54px!important;font-size:12px!important;padding:7px!important;gap:6px!important}
+ .tools{grid-template-columns:1fr!important;padding:8px!important}.desk{justify-self:center!important}
+ .nav{justify-content:center!important;gap:12px!important;padding:0 8px 10px!important}.nav a{font-size:9px!important;letter-spacing:.08em!important}
+ .feed-shell{padding:0 4px 10px!important}.feed-frame{height:2050px!important;border-radius:12px!important}
+}
 </style>
 </head>
 <body>
 <header class="banner">
  <div class="banner-in">
-  <div><div class="brand">423<span class="dot">.</span>news</div><div class="byline">CLAUDIA GREEN</div><div class="wave" aria-hidden="true"></div><h1>Claudia's Report <small>Live Wire · Scanner &amp; Verified Reports</small></h1></div>
+  <div><div class="brand">423<span class="dot">.</span>news</div><div class="byline">CLAUDIA GREEN</div><div class="wave" aria-hidden="true"></div><h1>Claudia's Report <small>Live intelligence · Verified reporting · 423.news</small></h1></div>
   <div class="presenter"><video src="/claudia-onair.mp4" poster="/claudia-app-icon.svg" autoplay muted loop playsinline preload="metadata" aria-label="Claudia Green newsroom presenter"></video></div>
  </div>
 </header>
 <div class="actions"><a class="action" href="#liveReports"><span aria-hidden="true">♧</span><span>Live Wire<br><small style="font-size:.65em;font-weight:500">Scanner &amp; Reports</small></span></a><button class="action secondary" id="reloadSection" type="button"><span aria-hidden="true">↻</span> Reload section</button></div>
-<div class="mast"><div class="mast-brand">423<i>.</i>news</div><div class="mast-divider"></div><div class="mast-sub">CLAUDIA GREEN</div></div>
+
 <div class="tools"><label class="search"><span aria-hidden="true">⌕</span><input id="wireSearch" type="search" placeholder="Search the wire, or a location…" aria-label="Search Live Wire reports"><button id="voiceSearch" type="button" aria-label="Voice search">🎙</button></label><span class="desk">● AT HER DESK</span></div>
-<nav class="nav" aria-label="Main navigation"><a href="/welcome.html">Language</a><a href="/es/live-wire.html">Español</a><a href="/index.html">Home</a><a href="/index.html#/alerts">🚨 Alerts</a><a href="/index.html#/news">News</a><a href="/index.html#/claudia">Claudia Green</a></nav>
+<nav class="nav" aria-label="Main navigation"><a href="/welcome.html">Language</a><a href="/es/live-wire.html">Español</a><a href="/index.html">Home</a><a href="/index.html#/alerts">Alerts</a><a href="/index.html#/news">News</a><a href="/index.html#/claudia">Ask Claudia</a></nav>
 <main id="liveReports" class="feed-shell"><iframe id="liveWireFrame" class="feed-frame" title="Claudia’s Report — Live Wire scanner reports" src="/live-wire.html?scanner=embed"></iframe></main>
 <footer class="foot"><span>Claudia’s Report · Keeping You Informed — 423.news</span><span><strong>423<i>.</i>news</strong><br><small>LOCAL · TRUSTED · ALWAYS ON</small></span></footer>
 <details class="sources"><summary>Regional public-safety sources, Hamilton County CAD and coverage notes</summary><div class="source-content">
