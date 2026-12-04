@@ -1,0 +1,46 @@
+name: Horoscopes build validation
+on:
+  pull_request:
+    paths:
+      - "horoscopes.html"
+      - "horoscopes/**"
+      - "scripts/generate_423_cosmic.py"
+      - ".github/workflows/horoscopes-validation.yml"
+  push:
+    branches:
+      - "feature/423-cosmic-horoscopes"
+    paths:
+      - "horoscopes.html"
+      - "horoscopes/**"
+      - "scripts/generate_423_cosmic.py"
+      - ".github/workflows/horoscopes-validation.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile horoscope generator
+        run: python -m py_compile scripts/generate_423_cosmic.py
+      - name: Validate daily edition JSON
+        run: python -m json.tool horoscopes/daily.json > /dev/null
+      - name: Check inline browser JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("horoscopes.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, flags=re.I | re.S)
+          inline = [s.strip() for s in scripts if s.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/horoscopes-inline.js").write_text("\\n;\\n".join(inline), encoding="utf-8")
+          PY
+          node --check /tmp/horoscopes-inline.js
