@@ -40,9 +40,6 @@ function loadRegionalSpeeds(){
  var btn=$('traffic-speed-refresh'),statusNode=$('traffic-speed-status'),grid=$('traffic-speed-grid');
  if(!btn||btn.disabled)return;btn.disabled=true;btn.textContent=es?'Consultando…':'Loading…';
  statusNode.textContent=es?'Consultando ocho puntos regionales de TomTom…':'Requesting TomTom readings for eight regional sample points…';
- var completed=0;
- Promise.all(hubs.map(function(h){return fetch('/api/traffic/flow?lat='+encodeURIComponent(h.lat)+'&lon='+encodeURIComponent(h.lon),{headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));return {hub:h,data:d}})}).catch(function(e){return {hub:h,error:e.message||'Unavailable'}}).then(function(x){completed++;statusNode.textContent=(es?'Consultados ':'Checked ')+completed+'/'+hubs.length;return x})}));
- Promise.all([]); 
  var requests=Promise.all(hubs.map(function(h){return fetch('/api/traffic/flow?lat='+encodeURIComponent(h.lat)+'&lon='+encodeURIComponent(h.lon),{headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));return {hub:h,data:d}})}).catch(function(e){return {hub:h,error:e.message||'Unavailable'}})}));
  requests.then(function(rows){
   var good=rows.filter(function(x){return x.data}),bad=rows.length-good.length;
