@@ -817,6 +817,19 @@ export default {
       return injectSiteLayout(response, url);
     }
 
+    // Claudia's Report is a Pages clean-URL asset. Resolve both legacy .html and
+    // clean requests to the clean path before calling ASSETS, avoiding a Pages
+    // .html <-> clean-URL redirect cycle inside the Worker.
+    if (url.hostname.toLowerCase() === "423.news" &&
+        (url.pathname === "/live-wire" || url.pathname === "/live-wire.html") &&
+        request.method === "GET") {
+      const assetUrl = new URL("/live-wire", url.origin);
+      assetUrl.search = url.search;
+      const assetRequest = new Request(assetUrl.toString(), request);
+      const response = await env.ASSETS.fetch(assetRequest);
+      return injectSiteLayout(response, url);
+    }
+
     if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/traffic/weather") {
       return handleTrafficWeatherAlerts(request);
     }
