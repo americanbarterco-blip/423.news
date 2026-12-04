@@ -53,10 +53,10 @@
 </div>
 </section>
 <section id="tab-ask" class="hidden">
-<div class="panel"><h2>Ask Seraphina</h2><p class="muted">Bring a question about relationships, purpose, work, change or your chart. Seraphina's guided reflection uses the published horoscope and any birth chart you have calculated in this session. It is an interactive reflection guide, not a live psychic service or a substitute for professional advice.</p>
+<div class="panel"><h2>Ask Seraphina</h2><p class="muted">Ask about relationships, purpose, work, change or today's horoscope. Seraphina responds with AI-assisted, original reflections informed by the daily reading you selected. Astrology is for reflection and entertainment, not professional advice.</p>
 <div class="askrow"><input id="seraphina-question" type="text" maxlength="400" placeholder="What should I pay attention to today?"><button class="action primary" id="ask-seraphina" type="button">Ask</button></div>
 <div class="result hidden" id="seraphina-answer" aria-live="polite"><h3>Seraphina's reflection</h3><div class="answer" id="seraphina-answer-text"></div></div>
-<div class="tiny" style="margin-top:12px">This first version generates guided reflections in your browser. It does not send your question or chart details to an AI service.</div>
+<div class="tiny" style="margin-top:12px">Your question and the selected daily horoscope context are sent securely to the 423.news Seraphina service. Your birth-chart details are not sent with chat questions.</div>
 </div>
 </section>
 <footer class="foot"><strong>About Horoscopes</strong><p>Seraphina is 423.news's in-house psychic and horoscope personality. Claudia researches daily astrology data and prepares original readings for Seraphina to present. Natal chart calculations are supplied by CosmyDay's Swiss Ephemeris-powered API. Astrology is for reflection and entertainment, not medical, legal, or financial advice.</p><div class="sources"><a href="https://cosmyday.com/" rel="noopener noreferrer">Astrology calculations and sky data by CosmyDay</a><a href="https://www.astro.com/" rel="noopener noreferrer">Astrodienst — editorial reference</a><a href="https://astrostyle.com/" rel="noopener noreferrer">AstroStyle — editorial reference</a></div><p>Astrodienst and AstroStyle are independent third-party publishers. 423.news is not affiliated with or endorsed by them. Their copyrighted readings and artwork are not reproduced here.</p><p>© <span id="year"></span> 423.news · Horoscopes</p></footer>
@@ -113,17 +113,22 @@ $('chart-status').textContent='Chart calculated successfully.';
 }
 $('calculate-chart').addEventListener('click',calculateChart);
 const prompts=['What should I pay attention to today?','How can I approach a relationship conversation?','What energy should I bring to my work?','What can help me find balance?'];
-function askSeraphina(){const q=$('seraphina-question').value.trim();if(!q){$('seraphina-answer-text').textContent='Tell me what is on your mind, and we will begin there.';$('seraphina-answer').classList.remove('hidden');return;}
-const s=activeSign?getSign(activeSign):null,reading=activeSign&&edition?.signs?.[activeSign];let context=reading?('For '+s[2]+', today\'s theme is '+(reading.headline||'a fresh perspective')+'. '+(reading.focus?'Keep this focus in mind: '+reading.focus+'.':'')+' '):'Without a selected sign, begin with what feels most important to you. ';
-const lower=q.toLowerCase();let angle='Start by separating what you know from what you are assuming. Give yourself room to notice your feelings without letting the first reaction make the whole decision.';
-if(/love|relationship|partner|dating|crush|heart/.test(lower))angle='In relationships, look for consistency between words and actions. Say what you need plainly, then make room to hear the other person without deciding their answer in advance.';
-else if(/work|career|job|business|purpose|boss/.test(lower))angle='For work and purpose, choose one meaningful next step instead of trying to solve the entire path at once. Clear priorities and a direct conversation may help more than waiting for a perfect moment.';
-else if(/money|cash|debt|spend|invest|finance/.test(lower))angle='With money, slow the decision down. Check the practical facts, understand the trade-offs and avoid making a financial choice based on a horoscope. A grounded plan is more useful than a prediction.';
-else if(/health|sick|pain|medicine|wellness|stress|sleep/.test(lower))angle='For your wellbeing, pay attention to what your body and circumstances are telling you. Astrology cannot diagnose or treat health concerns; use qualified medical support for those questions.';
-else if(/future|happen|predict|tomorrow|when/.test(lower))angle='I cannot promise what will happen or give you a guaranteed timeline. A more useful question is: what is within your influence, and what choice would leave you feeling aligned with your values?';
-const chartNote=natalChart?' Your birth-chart calculation is available in this session; use it as a map for reflection, not a fixed script.':' If you calculate your birth chart, I can use its placements as another reflection point in a later version.';
-$('seraphina-answer-text').textContent='Here is where I would begin. '+context+angle+'\n\nA question to carry with you: What is one honest, practical step you can take next?'+chartNote;
-$('seraphina-answer').classList.remove('hidden');}
+async function askSeraphina(){
+const q=$('seraphina-question').value.trim();
+if(!q){$('seraphina-answer-text').textContent='Tell me what is on your mind, and we will begin there.';$('seraphina-answer').classList.remove('hidden');return;}
+const button=$('ask-seraphina');button.disabled=true;button.textContent='Listening…';
+$('seraphina-answer-text').textContent='Seraphina is considering your question…';$('seraphina-answer').classList.remove('hidden');
+const reading=activeSign&&edition?.signs?.[activeSign]?edition.signs[activeSign]:null;
+try{
+const response=await fetch('/api/seraphina-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,sign:activeSign,reading})});
+const data=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(data.error||'Seraphina is temporarily unavailable. Please try again.');
+$('seraphina-answer-text').textContent=data.answer||'Seraphina could not form a reply. Please try again.';
+$('seraphina-question').value='';
+}catch(error){
+$('seraphina-answer-text').textContent=(error.message||'Seraphina is temporarily unavailable.')+' The site owner may need to add the GEMINI_API_KEY secret to the 423-news Cloudflare Worker.';
+}finally{button.disabled=false;button.textContent='Ask';}
+}
 $('ask-seraphina').addEventListener('click',askSeraphina);$('seraphina-question').addEventListener('keydown',e=>{if(e.key==='Enter')askSeraphina();});
 populateSignSelects();loadSaved();loadDaily();loadSkyEvents();
 })();
