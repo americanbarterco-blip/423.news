@@ -105,9 +105,15 @@
   function words(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
-  function choose(rows, category, seed) {
-    /* Match descriptive asset filenames to report text, while keeping a strict category boundary. */
+  function choose(rows, category, seed, emergencyCad) {
+    /* CAD rows require the matching emergency VEHICLE asset, never a generic law/fire/health illustration. */
     var choices = rows.filter(function (x) { return x.category === category; });
+    if (emergencyCad) {
+      var vehiclePattern = category === 'law' ? /(police[_-]?cruiser|patrol[_-]?car)/i :
+        category === 'fire' ? /(fire[_-]?engine|fire[_-]?truck)/i :
+        category === 'ems' ? /(ambulance|ems[_-]?ambulance)/i : null;
+      choices = vehiclePattern ? choices.filter(function (x) { return vehiclePattern.test(x.filename); }) : [];
+    }
     if (!choices.length) return null;
     var terms = words(seed), ranked = choices.map(function (item) {
       var assetTerms = words(item.title + ' ' + item.filename), score = 0;
@@ -152,7 +158,9 @@
 
   function addCardImage(el, rows, type) {
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-    var txt = textOf(el), category = categoryFor(txt), item = choose(rows, category, txt);
+    var txt = textOf(el), category = categoryFor(txt);
+    var emergencyCad = /\\bCAD\\b/i.test(txt) && /^(law|fire|ems)$/.test(category);
+    var item = choose(rows, category, txt, emergencyCad);
     if (!item) return;
     var isLiveWireRow = type === 'wire' && !!el.querySelector('.cg-row');
     var image = figure(item, type === 'wire' ? ('cg-editorial-wire-image' + (isLiveWireRow ? ' cg-editorial-live-row-image' : '')) : type === 'small' ? 'cg-editorial-small-image' : 'cg-editorial-card-image');
