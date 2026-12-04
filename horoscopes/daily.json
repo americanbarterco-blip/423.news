@@ -1,9 +1,123 @@
 {
-  "date": "",
-  "date_label": "Daily edition is being prepared",
-  "generated_at": "",
-  "sky_summary": "Claudia's original daily Seraphina's Horoscopes edition will appear here after the first successful scheduled generation.",
+  "date": "2026-12-03",
+  "date_label": "Thursday, December 3, 2026",
+  "generated_at": "2026-12-04T03:28:43.714801+00:00",
+  "sky_summary": "The skies on December 3, 2026, feature the Sun anchored in expansive Sagittarius while the Moon rests in relational Libra during its last quarter phase. Dynamic alignments between Mars, Uranus, and Mercury stir up quick thinking and unexpected pivots, while steady connections involving Saturn, Pluto, and Neptune encourage deep, reflective integration beneath the surface.",
   "host": "Seraphina",
   "editorial_research_by": "Claudia Green",
-  "signs": {}
+  "signs": {
+    "aries": {
+      "headline": "Bridging raw momentum with steady reflection",
+      "love": "Your instinct is to charge forward, but sharing your softer, more vulnerable side brings unexpected warmth to close bonds. Take time to listen rather than just reacting to your partner's pace.",
+      "career": "Professional efforts benefit from looking at the big picture rather than fighting daily administrative fires. Revisit your foundational systems instead of forcing an immediate overhaul.",
+      "money": "Reflect on how your financial habits align with your long-term values rather than making reactive adjustments today.",
+      "wellness": "Physical stamina is strong, but your mind will appreciate moments of quiet grounding to release built-up tension.",
+      "focus": "Patience before quick action"
+    },
+    "taurus": {
+      "headline": "Navigating comfort and necessary pivots",
+      "love": "Connections feel deeply personal today, inviting you to balance your need for stability with an openness to transformation. Let trusted companions support you without questioning their motives.",
+      "career": "Your steady Earth energy meets a slight test of patience as external variables shift unexpectedly. Look for where a small adaptation saves you significant effort.",
+      "money": "Consider whether your current budget reflects your true priorities or merely old habits of security.",
+      "wellness": "Ground your physical body with nourishing food, good rest, and deliberate breaks from constant screen time.",
+      "focus": "Embrace small, flexible adjustments"
+    },
+    "gemini": {
+      "headline": "Sparks of insight meet practical sorting",
+      "love": "Conversations carry an unpredictable charge, making it easy to speak before you think. Aim for direct honesty while keeping a gentle filter on your delivery.",
+      "career": "A sudden flash of inspiration could alter how you approach a current task. Stay open to unconventional methods instead of clinging to rigid plans.",
+      "money": "Avoid making hasty financial choices based on fast-moving news or temporary digital noise.",
+      "wellness": "Your mental energy is running high, which can leave your nervous system feeling wired. Balance the mental stimulation with physical relaxation.",
+      "focus": "Keep your schedule adaptable"
+    },
+    "cancer": {
+      "headline": "Balancing sanctuary with outward connection",
+      "love": "Your emotional radar is sensitive today, making it tempting to retreat into your shell if misunderstandings arise. Express your feelings plainly instead of assuming the worst.",
+      "career": "Collaborative energy offers a welcome lift if you share the load rather than carrying every team responsibility alone.",
+      "money": "Reflect on your spending triggers and whether purchases are serving your peace of mind or emotional comfort.",
+      "wellness": "Honor your fluctuating energy levels by giving yourself permission to step back into quiet spaces when needed.",
+      "focus": "Protect your emotional peace"
+    },
+    "leo": {
+      "headline": "Integrating creative fire with steady rhythm",
+      "love": "Your natural warmth draws positive attention, but watch out for a tendency to take neutral remarks a bit too personally. A listening ear deepens your closest bonds.",
+      "career": "Big-picture visions are favored over launching brand-new initiatives. Wrap up loose ends and let your past preparation speak for itself.",
+      "money": "A reflective look at your discretionary spending helps you realign your resources with your creative goals.",
+      "wellness": "Your physical vitality is robust, though your ego may appreciate a break from high-stress environments.",
+      "focus": "Wrap up loose ends"
+    },
+    "virgo": {
+      "headline": "Adapting detail-oriented plans on the fly",
+      "love": "Interactions carry a slightly sharper edge today, making simple exchanges feel more high-stakes than intended. Pause before correcting someone's minor mistake.",
+      "career": "A project timeline may hit a brief snag, pushing you to rethink your approach without rewriting the entire playbook. Focus on high-impact problem solving.",
+      "money": "Review your accounts with a calm, analytical eye rather than letting sudden logistical shifts cause anxiety.",
+      "wellness": "Your mind may race ahead of your body; incorporate deliberate stretching or breathing exercises to center yourself.",
+      "focus": "Flexible problem-solving over perfection"
+    },
+    "libra": {
+      "headline": "Honoring personal boundaries within partnerships",
+      "love": "Intense currents in your relationships require you to check whether you are bending over backward just to keep the peace. Honor your own needs first.",
+      "career": "Productivity takes deliberate effort today as you balance competing demands from colleagues. Prioritize grounded progress over instant fixes.",
+      "money": "Evaluate financial choices through the lens of long-term equilibrium rather than short-term social pressures.",
+      "wellness": "Step back from social noise when your personal radar feels overloaded. Rest is productive.",
+      "focus": "Stand firmly in balance"
+    },
+    "scorpio": {
+      "headline": "Magnetic personal presence meets mental speed",
+      "love": "Your personal magnetism is running high, bringing warmth and depth to your closest connections. Use your persuasive charm to clear up minor friction rather than guarding your feelings.",
+      "career": "Your mind is moving rapidly, which can create friction with slower environmental logistics. Use this sharp focus to audit your workflow for bottlenecks.",
+      "money": "Reflect on investments in yourself and ensure your financial path supports your authentic evolution.",
+      "wellness": "Channel your high energetic charge into physical movement or focused creative projects to release internal pressure.",
+      "focus": "Warmth over emotional armor"
+    },
+    "sagittarius": {
+      "headline": "Expansive vision meets grounded follow-through",
+      "love": "Conversations flow with refreshing ease, helping you clear the air and see eye-to-eye with close companions. Directness paired with kindness works wonders.",
+      "career": "Your natural optimism makes this an ideal time to map out long-term goals and pitch bold concepts. Just verify your logistics before moving forward.",
+      "money": "Maintain a balanced view of your resources, keeping your grand plans tethered to a realistic budget.",
+      "wellness": "Your physical and mental vitality are aligning nicely, providing a strong baseline for outdoor activity or movement.",
+      "focus": "Big-picture planning with logistics"
+    },
+    "capricorn": {
+      "headline": "Consolidating foundations behind the scenes",
+      "love": "Connections feel reflective and quiet today. Listening closely to what someone else values brings unexpected harmony to your interactions.",
+      "career": "Your natural discipline shines as you quietly finalize long-term plans and honor the structural integrity of what you've built this year.",
+      "money": "Assess your long-term financial security with steady patience rather than rushing into new commitments.",
+      "wellness": "Give yourself permission to slow down and rest, trusting that background progress is happening without force.",
+      "focus": "Quiet, steady consolidation"
+    },
+    "aquarius": {
+      "headline": "Integrating resilience and quiet preparation",
+      "love": "Conversations within your close circles lean toward the reflective side. Give yourself space to process rather than over-explaining your perspective.",
+      "career": "Long-term plans are hitting a natural consolidation phase. Focus on background structural details that will support your future ambitions.",
+      "money": "Reflect on how your financial habits support your independence and future innovations.",
+      "wellness": "A digital declutter or a quiet workspace update provides a tangible win for your restless mind.",
+      "focus": "Reflective integration"
+    },
+    "pisces": {
+      "headline": "Translating inner feelings into clear words",
+      "love": "Lingering friction asks to be addressed directly rather than swept under the rug. Speak plainly about what you need from those closest to you.",
+      "career": "A professional collaboration requires you to bridge differing perspectives. Anchor your choices in practical, workable solutions.",
+      "money": "Reflect on your relationship with material security and avoid making emotional purchasing decisions.",
+      "wellness": "Your emotional bandwidth is wide today; protect your energy by setting firm boundaries around your time.",
+      "focus": "Direct and honest expression"
+    }
+  },
+  "sources": [
+    {
+      "name": "CosmyDay Astrology API",
+      "url": "https://cosmyday.com/api-docs",
+      "role": "licensed daily horoscope and sky-event research; visible attribution required"
+    },
+    {
+      "name": "Astrodienst",
+      "url": "https://www.astro.com/",
+      "role": "editorial reference only; no automated extraction"
+    },
+    {
+      "name": "AstroStyle",
+      "url": "https://astrostyle.com/",
+      "role": "editorial reference only; no automated extraction"
+    }
+  ]
 }
