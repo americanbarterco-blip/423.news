@@ -196,16 +196,22 @@
     all('.cg-item').forEach(function (el) { addCardImage(el, rows, 'wire'); });
     all('.incident').forEach(function (el) { addCardImage(el, rows, 'wire'); });
 
-    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story').forEach(function (el) {
+    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el);
       var category = categoryFor(txt);
       var item = choose(rows, category, txt);
       if (!item || item.category !== category) return;
       var image = figure(item, 'cg-editorial-card-image');
-      var heading = el.querySelector('h1,h2,h3,.title,.headline');
-      if (heading) heading.parentNode.insertBefore(image, heading);
-      else el.insertBefore(image, el.firstChild);
+      var placeholder = el.querySelector('[data-editorial-placeholder]');
+      if (placeholder) placeholder.replaceWith(image);
+      else {
+        var content = el.querySelector('.pad,.content,.card-body');
+        var heading = el.querySelector('h1,h2,h3,.title,.headline');
+        if (content) content.insertBefore(image, content.firstChild);
+        else if (heading) heading.parentNode.insertBefore(image, heading);
+        else el.insertBefore(image, el.firstChild);
+      }
       el.dataset.cgEditorialDone = '1';
     });
 
