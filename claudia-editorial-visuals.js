@@ -159,7 +159,7 @@
   function addCardImage(el, rows, type) {
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
     var txt = textOf(el), category = categoryFor(txt);
-    var emergencyCad = /\\bCAD\\b/i.test(txt) && /^(law|fire|ems)$/.test(category);
+    var emergencyCad = /\bCAD\b/i.test(txt) && /^(law|fire|ems)$/.test(category);
     var item = choose(rows, category, txt, emergencyCad);
     if (!item) return;
     var isLiveWireRow = type === 'wire' && !!el.querySelector('.cg-row');
