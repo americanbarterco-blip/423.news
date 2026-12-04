@@ -3669,6 +3669,12 @@ function template() {
     <div class="cg-hero-brand"><p>First to the call.<br>First to you.</p><b>423<i>.</i>NEWS</b></div></div>
 </section>
 <div class="cg-warn" id="cgDemo" hidden></div>
+<section class="cg-panel" aria-labelledby="cgLiveWireHeading" style="margin:0 0 16px;padding:14px 16px;border:1px solid rgba(74,190,241,.48);border-radius:16px;background:linear-gradient(120deg,#071a30,#0b2b49);box-shadow:0 8px 26px rgba(0,0,0,.18)">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div><h2 id="cgLiveWireHeading" style="margin:0;font-size:clamp(18px,2.5vw,24px);color:#f1f8ff">🟢 Claudia Green — Live Wire</h2><p style="margin:5px 0 0;color:#b8cee2;font-size:13px">Scanner reports and newsroom updates for the 423 area.</p></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(74,190,241,.4);border-radius:10px;color:#eaf6ff;background:#103149;font-weight:750">📡 Live Wire <small style="display:block;color:#b8cee2;font-weight:500">Scanner &amp; reports</small></span><button type="button" class="cg-iconbtn" data-reload-section aria-label="Reload section" title="Reload section" style="min-height:40px;padding:8px 13px">↻ Reload section</button></div>
+  </div>
+</section>
 <div class="cg-dash">
   <section class="cg-panel cg-feed" id="cgFeed" aria-labelledby="cgFeedH" aria-busy="true">
     <div class="cg-ph"><div class="cg-ph-l"><span id="cgFeedPill">${pill()}</span><h2 id="cgFeedH">Local &amp; Regional Wire Reports</h2></div>
@@ -4171,6 +4177,7 @@ function bind() {
   R.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t || !R.contains(t)) return;
     const d = t.dataset;
+    if (d.reloadSection !== undefined) { refresh(); return; }
     if (d.open !== undefined) { e.preventDefault(); return openDetail(d.open, t); }
     if (d.pick !== undefined) { S.sel = d.pick; renderFeed(); return openDetail(d.pick, t); }
     if (d.fbpin !== undefined) return select(d.fbpin, { fromMap: true });
