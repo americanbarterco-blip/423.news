@@ -331,7 +331,7 @@ Deno.serve(async (req) => {
       const response = await fetch(pageUrl, { headers: { 'User-Agent': '423.news-Claudia/1.0', 'Accept': 'text/html' }, signal: AbortSignal.timeout(7000) });
       if (!response.ok) return null;
       const html = (await response.text()).slice(0, 2_000_000);
-      const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+      const tags = html.match(/<meta\b[^>]*>/gi) || [];
       for (const tag of tags) {
         const key = (tag.match(/(?:property|name)=["'](og:image|og:image:url|twitter:image|twitter:image:src)["']/i) || [])[1];
         const content = (tag.match(/content=["']([^"']+)["']/i) || [])[1];
@@ -344,7 +344,7 @@ Deno.serve(async (req) => {
   };
   const resolveClaudiaStoryImage = async (report: any, section: string, topic: string | null) => {
     const sources = Array.isArray(report.sources) ? report.sources : [];
-    const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => /^https?:\\/\\//i.test(url)).slice(0, 5);
+    const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => /^https?:\/\//i.test(url)).slice(0, 5);
     for (const page of pages) {
       const image = await pageFeatureImage(page);
       if (image) return { url: image, source: page, credit: 'Original reporting source', illustrative: false };
@@ -362,7 +362,7 @@ Deno.serve(async (req) => {
           const wanted = new Set((String(report.headline || '').toLowerCase().match(/[a-z0-9]{4,}/g) || []));
           for (const result of (data.organic || []).slice(0, 8)) {
             const page = String(result.link || '');
-            if (!/^https?:\\/\\//i.test(page) || pages.includes(page)) continue;
+            if (!/^https?:\/\//i.test(page) || pages.includes(page)) continue;
             const observed = new Set((String(result.title || '').toLowerCase().match(/[a-z0-9]{4,}/g) || []));
             const overlap = [...wanted].filter(word => observed.has(word)).length / Math.max(1, Math.min(wanted.size, 8));
             if (wanted.size && overlap < 0.35) continue;
