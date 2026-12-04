@@ -12,9 +12,6 @@
     videoUrl: '',
     videoTitle: '423 live news',
 
-    /* TomTom Traffic key (restrict it to your domain in the TomTom dashboard).
-       Empty = the panel links to TDOT SmartWay instead of inventing incidents. */
-    trafficKey: 'cMbIUJuSZbzdjBSuZRxNdf2VgGH17QSz',
     radiusKm: 12,
     maxPerHub: 4,
     refreshSeconds: 120,
@@ -68,6 +65,7 @@
   var SEVERE = { 1: 1, 5: 1, 6: 1, 7: 1, 8: 1, 11: 1 };
   var hubFilter = 'All';
   var results = [];
+  var snapshotUpdated = null;
   var timer = null;
 
   function esc(s) {
@@ -242,7 +240,8 @@
 
   /* ---------------- traffic ---------------- */
   function fetchHub(h) {
-    return window.TomTom.incidents(h.lat, h.lon, CFG.radiusKm, CFG.trafficKey).then(function (list) {
+    if (!window.TomTom || !window.TomTom.incidents) return Promise.resolve({ hub: h.name, ok: false, error: 'Traffic service is unavailable', list: [] });
+    return window.TomTom.incidents(h.lat, h.lon, CFG.radiusKm).then(function (list) {
       return { hub: h.name, ok: true, list: list.map(function (x) { x.hub = h.name; return x; }).slice(0, CFG.maxPerHub) };
     }).catch(function (e) { return { hub: h.name, ok: false, error: e.message, list: [] }; });
   }
@@ -348,11 +347,9 @@
 
   function paintTraffic(root) {
     var chips = root.querySelector('.hl-chips'), list = root.querySelector('.hl-list'), stamp = root.querySelector('.hl-stamp');
-    if (!CFG.trafficKey) {
+    if (!window.TomTom || !window.TomTom.incidents) {
       chips.innerHTML = '';
-      list.innerHTML = '<div class="hl-note">Live incident feed is not connected yet (needs a TomTom Traffic key in home-live.js). ' +
-        'Until then, official road conditions for the whole state: ' +
-        '<a href="https://smartway.tn.gov" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">TDOT SmartWay</a>.</div>';
+      list.innerHTML = '<div class="hl-note">The traffic snapshot service is unavailable. Check the standalone <a href="/traffic.html" style="text-decoration:underline">423 Traffic Center</a> or <a href="https://smartway.tn.gov" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">TDOT SmartWay</a>.</div>';
       return;
     }
     var names = ['All'].concat(CFG.hubs.map(function (h) { return h.name; }));
@@ -370,19 +367,24 @@
     var html;
     if (!loaded) html = '<div class="hl-note">Loading traffic…</div>';
     else if (rows.length) html = rows.map(rowHtml).join('');
-    else if (failed < results.length) html = '<div class="hl-clear"><b>✓</b><span>No incidents reported' + (hubFilter === 'All' ? ' in the 423 area' : ' near ' + esc(hubFilter)) + ' right now.</span></div>';
-    else html = '';
+    else if (failed < results.length) html = '<div class="hl-note">No incidents are listed in the current TomTom snapshot ' + (hubFilter === 'All' ? 'across the regional sample points' : 'within the sample area around ' + esc(hubFilter)) + '. This is not confirmation that roads are clear.</div>';
+    else html = '<div class="hl-note">No traffic readings could be loaded for this view. Check the standalone Traffic Center or TDOT SmartWay.</div>';
     if (failed) { var why = ''; results.some(function (r) { if (!r.ok) { why = r.error; return true; } });
       html += '<div class="hl-note">' + (failed === results.length ? 'Live traffic could not be loaded. ' : failed + ' area' + (failed > 1 ? 's' : '') + ' could not be loaded. ') + esc(why) + '</div>'; }
     list.innerHTML = html;
     applyView(root);
     if (view === 'map' && loaded) paintMap(root, rows);
-    stamp.textContent = loaded ? 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    stamp.textContent = loaded ? (snapshotUpdated ? 'Snapshot ' + new Date(snapshotUpdated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Snapshot timestamp unavailable') : '';
   }
 
   function refreshTraffic(root) {
-    if (!CFG.trafficKey) { paintTraffic(root); return; }
-    Promise.all(CFG.hubs.map(fetchHub)).then(function (r) { results = r; paintTraffic(root); });
+    if (!window.TomTom || !window.TomTom.incidents) { results = []; paintTraffic(root); return; }
+    var meta = window.TomTom.snapshot ? window.TomTom.snapshot().catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([meta, Promise.all(CFG.hubs.map(fetchHub))]).then(function (r) {
+      snapshotUpdated = r[0] && r[0].updated || null;
+      results = r[1];
+      paintTraffic(root);
+    }).catch(function () { results = []; paintTraffic(root); });
   }
 
   /* ---------------- shared Claudia locality guard ---------------- */
@@ -413,8 +415,10 @@
       var line = fresh && feed.claudia && feed.claudia.line ? '<div class="hl-note" style="padding:8px 0">' + esc(feed.claudia.line) + '</div>' : '';
       var ago = function (ts) { var s = Math.max(0, (Date.now() - Date.parse(ts)) / 1000); return s < 90 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' hr ago' : 'yesterday'; };
       el.innerHTML = line + (rows.map(function (r) {
-        return '<a class="hl-row" href="report.html?id=' + encodeURIComponent(r.id) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(r.kind || '') ? ' sev' : '') + '">' +
-          esc(r.kind || 'Report') + '</span><div>' + esc(r.headline) + '<small>' + esc(r.dateline || '') + (r.dateline ? ' · ' : '') + esc(ago(r.ts)) + '</small></div></a>';
+        var kind = String(r.kind || 'Report');
+        if (kind.toUpperCase() === 'FIELD') kind = 'News';
+        return '<a class="hl-row" href="report.html?id=' + encodeURIComponent(r.id) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(kind) ? ' sev' : '') + '">' +
+          esc(kind) + '</span><div>' + esc(r.headline) + '<small>' + esc(r.dateline || '') + (r.dateline ? ' · ' : '') + esc(ago(r.ts)) + '</small></div></a>';
       }).join('') || '<div class="hl-note">No new reports in the last ' + CFG.claudiaFreshHours + ' hours. Claudia files here the moment something develops. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Earlier reports</a>.</div>');
       if (stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     });
@@ -490,13 +494,13 @@
       '<div class="hl"><div class="hl-h"><h2><span class="hl-dot" id="hlDot"></span>Live news</h2><span class="muted" id="hlTag"></span></div>' +
       '<div class="hl-video" id="hlVideo"></div></div>' +
       '<div class="hl-side">' +
-      '<div class="hl"><div class="hl-h"><h2>Claudia Green</h2><span class="hl-acts"><span class="muted hl-cstamp"></span><a href="' + esc(CFG.claudiaUrl) + '" style="font-size:12px;text-decoration:underline">All reports →</a></span></div>' +
+      '<div class="hl"><div class="hl-h"><h2>⚡ Claudia’s Report</h2><span class="hl-acts"><span class="muted hl-cstamp"></span><a href="' + esc(CFG.claudiaUrl) + '" style="font-size:12px;text-decoration:underline">Live Wire · All reports →</a></span></div>' +
       (CFG.claudiaImage ? '<div style="padding:12px 14px 0"><div class="hl-video" style="aspect-ratio:16/9;border-radius:12px"><img src="' + esc(CFG.claudiaImage) + '" alt="Claudia Green at the 423.news anchor desk (illustration)" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%"><button type="button" class="cg-snd" style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:99px;padding:7px 11px;font:600 12px system-ui;cursor:pointer">Enable voice</button></div><div class="hl-note" style="padding:6px 0 0">Claudia Green, 423.news’s AI correspondent. Illustration. <a href="#/tip" style="text-decoration:underline">Send Claudia a tip</a></div></div>' : '') +
       '<div class="hl-claudia"><div class="hl-note">Loading…</div></div></div>' +
       '<div class="hl"><div class="hl-h"><h2>Traffic · 423 area</h2><span class="hl-acts"><span class="muted hl-stamp"></span><button type="button" class="hl-view" data-view="list" aria-pressed="true">List</button><button type="button" class="hl-view" data-view="map" aria-pressed="false">Map</button><button type="button" class="hl-refresh">Refresh</button></span></div>' +
       '<div class="hl-chips"></div><div class="hl-list" aria-live="polite"></div>' +
       '<div class="hl-mapbox" hidden><div class="hl-map-el"></div><div class="hl-mapbar"><button type="button" class="hl-me">📍 My location</button><a href="https://www.google.com/maps/dir/" target="_blank" rel="noopener noreferrer">Get directions</a><span class="hl-mapnote"></span></div></div>' +
-      '<div class="hl-foot">Don’t use while driving. <a href="report.html">Report a problem</a> · Traffic data © <a href="https://www.tomtom.com/" target="_blank" rel="noopener noreferrer">TomTom</a></div></div></div>';
+      '<div class="hl-foot">Don’t use while driving. Hub counts are 12 km sample areas, not countywide coverage; zero means no incidents in this snapshot, not clear roads. <a href="/traffic.html">Open Traffic Center</a> · <a href="report.html">Report a problem</a> · Traffic data © <a href="https://www.tomtom.com/" target="_blank" rel="noopener noreferrer">TomTom</a></div></div></div>';
     app.insertBefore(root, app.firstChild);
     var sports = document.createElement('section');
     sports.id = 'homeSports';

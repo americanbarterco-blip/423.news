@@ -223,8 +223,8 @@
         var place = esc(report.dateline || '423 Area');
         return {
           stamp: stamp,
-          tile: '<a class="tile" href="' + url + '"><span class="badge">FIELD · NEWS</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
-          mini: '<a class="mini" href="' + url + '"><div><span class="badge">FIELD · NEWS</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
+          tile: '<a class="tile" href="' + url + '"><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
+          mini: '<a class="mini" href="' + url + '"><div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
         };
       });
       latestItems = latestItems.concat(recentField).sort(function (x, y) { return y.stamp - x.stamp; });
@@ -301,7 +301,7 @@
         }).map(function (report) {
           var link = 'report.html?id=' + encodeURIComponent(report.id);
           return { stamp: new Date(report.ts || 0).getTime() || 0, html:
-            '<article class="panel pad"><div class="row" style="justify-content:space-between;gap:8px"><span class="badge">FIELD · NEWS</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
+            '<article class="panel pad"><div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
             '<h3 style="margin:10px 0 6px"><a href="' + esc(link) + '">' + esc(report.headline || 'Local field report') + '</a></h3>' +
             '<p class="muted">' + esc((report.summary || '').slice(0, 220)) + '</p><div class="muted">' + esc(report.dateline || '423 Area') +
             (report.confidence ? ' · ' + esc(String(report.confidence).toUpperCase()) : '') + '</div><a href="' + esc(link) + '" style="display:inline-block;margin-top:10px;font-weight:700">Read field report →</a></article>' };
