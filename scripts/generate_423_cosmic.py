@@ -96,6 +96,28 @@ All 12 sign keys are required. Avoid deterministic predictions, medical claims, 
                         {"name":"AstroStyle","url":"https://astrostyle.com/","role":"editorial reference only; no automated extraction"}]}
     if len(edition["sky_summary"])<30:
         raise RuntimeError("Sky summary is too short")
+
+    # Publish a complete Spanish companion edition with the same source date.
+    # If translation fails validation, do not replace the previous public edition.
+    translation_prompt = """Translate the following original 423.news Seraphina horoscope edition into natural, polished Latin American Spanish. Preserve meaning, tone, sign distinctions, and the exact factual content. Do not add predictions, planetary placements, aspects, or advice. Translate the sky summary, all 12 sign headlines and all love/career/money/wellness/focus readings, plus the upcoming sky-event headlines and descriptions. Preserve event dates and times exactly. Return ONLY valid JSON with this shape:
+{"sky_summary":"...","events":[{"date":"same date","headline":"Spanish headline","short":"Spanish description"}],"signs":{"aries":{"headline":"...","love":"...","career":"...","money":"...","wellness":"...","focus":"..."}, ... all 12 sign keys ...}}
+All 12 sign keys and all six fields per sign are required. Do not translate zodiac keys or event date values. Use inclusive, neutral Spanish for a broad US Hispanic audience. Keep astrology framed as reflection and entertainment.
+SOURCE EDITION JSON:
+""" + json.dumps({"sky_summary":edition["sky_summary"],"events":events.get("events",[])[:8],"signs":edition["signs"]},ensure_ascii=False)
+    spanish = gemini(translation_prompt)
+    if not isinstance(spanish,dict) or not isinstance(spanish.get("signs"),dict) or not isinstance(spanish.get("events"),list):
+        raise RuntimeError("Spanish translation returned an invalid edition")
+    for sign in SIGNS:
+        translated = spanish["signs"].get(sign)
+        if not isinstance(translated,dict):
+            raise RuntimeError("Spanish translation is missing sign: " + sign)
+        for field in required:
+            value = translated.get(field)
+            if not isinstance(value,str) or not value.strip():
+                raise RuntimeError("Spanish translation is incomplete: " + sign + "." + field)
+    if not isinstance(spanish.get("sky_summary"),str) or len(spanish["sky_summary"].strip())<30:
+        raise RuntimeError("Spanish sky summary is missing or too short")
+    edition["translations"] = {"es": spanish}
     target=Path("horoscopes/daily.json")
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(edition,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
