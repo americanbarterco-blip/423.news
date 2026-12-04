@@ -77,7 +77,7 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
  function render(){
   const type=$("type").value,area=$("area").value,status=$("statusFilter").value;
   const list=records.filter(x=>(!type||x.type===type)&&(!area||x.area===area)&&(!status||x.status===status));
-  $("incidents").innerHTML=list.length?list.map(x=>{const k=/fire/i.test(x.type||"")?"fire":/law|police/i.test(x.type||"")?"law":/ems|medical/i.test(x.type||"")?"ems":/road|traffic|closure/i.test(x.type||"")?"road":"other";return '<article class="incident">'+categoryArt(x.type)+'<div><div class="kind '+k+'">'+esc(x.type)+'</div><div class="agency">'+esc(x.agency||"Agency not listed")+'</div><div class="area">'+esc(x.event||"Incident details not listed")+' · '+esc(x.area||"Area not listed")+' · '+esc(x.created||"Time not listed")+'</div></div><span class="status">'+esc(x.status||"Status unavailable")+'</span></article>';}).join(""):(records.length?'<div class="empty">No listed incidents match these filters. Clear a filter to review every record returned by this source.</div>':'<div class="empty">Hamilton County’s public feed returned no readable incident rows in this snapshot. That is not a regional all-clear: this source omits some incident types and does not cover Bradley, Polk, or the full 423 area. Check the official source and retry.</div>');
+  $("incidents").innerHTML=list.length?list.map(x=>{const k=/fire/i.test(x.type||"")?"fire":/law|police/i.test(x.type||"")?"law":/ems|medical/i.test(x.type||"")?"ems":/road|traffic|closure/i.test(x.type||"")?"road":"other";return '<article class="incident">'+categoryArt(x.type)+'<div><div class="kind '+k+'">'+esc(x.type)+'</div><div class="agency">'+esc(x.agency||"Agency not listed")+'</div><div class="area">'+esc(x.event||"Incident details not listed")+' · '+esc(x.area||"Area not listed")+' · '+esc(x.created||"Time not listed")+'</div></div><span class="status">'+esc(x.status||"Status unavailable")+'</span></article>';}).join(""):(records.length?'<div class="empty">No listed incidents match these filters. Clear a filter to review every record returned by this source.</div>':'<div class="empty">No active rows were returned in this Hamilton County public snapshot. This is not a regional all-clear: the source omits some incident types and does not cover Bradley, Polk, or the full 423 area. Claudia must check those separate feeds as well.</div>');
  }
  async function load(){
   $("refresh").disabled=true;$("state").innerHTML='<i class="dot"></i> CHECKING';$("updated").textContent="Checking official source…";
@@ -86,7 +86,7 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
    const data=await res.json();
    if(!res.ok||!data.source_available)throw new Error(data.message||"The official page did not provide a readable incident list.");
    records=Array.isArray(data.incidents)?data.incidents:[];
-   $("total").textContent=records.length;
+   $("total").textContent=records.length ? String(records.length) : "—";
    $("law").textContent=records.filter(x=>x.type==="Law").length;
    $("fire").textContent=records.filter(x=>x.type==="Fire").length;
    $("ems").textContent=records.filter(x=>x.type==="EMS").length;
@@ -95,8 +95,8 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
    const current=$("area").value;
    $("area").innerHTML='<option value="">All areas</option>'+areas.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
    $("area").value=areas.includes(current)?current:"";
-   $("state").innerHTML='<i class="dot"></i> SOURCE RESPONDING';
-   $("updated").textContent="Retrieved "+new Date(data.fetched_at).toLocaleString()+" · Auto-refresh every 60 seconds";
+   $("state").innerHTML='<i class="dot"></i> HAMILTON CAD RESPONDING · LIMITED SCOPE';
+   $("updated").textContent="Retrieved "+new Date(data.fetched_at).toLocaleString()+" · Hamilton County public snapshot only · Auto-refresh every 60 seconds";
    render();
   }catch(err){
    $("state").innerHTML='<i class="dot"></i> SOURCE UNAVAILABLE';
