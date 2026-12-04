@@ -298,8 +298,41 @@
     window.addEventListener('hashchange', function () { enhance(document, rows); });
   }
 
-  loadRecords().then(start).catch(function (error) {
+  /* Expose the complete checked-in library to Claudia's page-level tools.
+     Returned src values are session-scoped object URLs; use them for display in this page.
+     Publishing services should use the corresponding category/filename in Supabase Storage. */
+  window.ClaudiaImageLibraryReady = loadRecords().then(function (rows) {
+    start(rows);
+    var publicRows = rows.map(function (item) {
+      return Object.freeze({ category: item.category, filename: item.filename,
+        title: item.title, src: item.data, illustrative: true });
+    });
+    window.ClaudiaImageLibrary = Object.freeze({
+      count: publicRows.length,
+      categories: Object.freeze(Array.from(new Set(publicRows.map(function (x) { return x.category; }))).sort()),
+      getAll: function () { return publicRows.slice(); },
+      find: function (query, category) {
+        var terms = words(query || '');
+        var matches = publicRows.filter(function (item) {
+          return !category || item.category === String(category).toLowerCase();
+        }).map(function (item) {
+          var assetTerms = words(item.title + ' ' + item.filename + ' ' + item.category);
+          var score = terms.reduce(function (total, term) {
+            return total + (assetTerms.indexOf(term) >= 0 ? (term.length >= 7 ? 4 : 2) :
+              (assetTerms.some(function (word) { return word.indexOf(term) === 0; }) ? 1 : 0));
+          }, 0);
+          return { item: item, score: score };
+        }).sort(function (a, b) { return b.score - a.score || a.item.filename.localeCompare(b.item.filename); });
+        return matches.filter(function (x) { return !terms.length || x.score > 0; }).map(function (x) { return x.item; });
+      }
+    });
+    window.dispatchEvent(new CustomEvent('423:image-library-ready', {
+      detail: { count: publicRows.length, categories: window.ClaudiaImageLibrary.categories }
+    }));
+    return window.ClaudiaImageLibrary;
+  }).catch(function (error) {
     console.warn('[423.news] Image library unavailable after ZIP retry and embedded-catalog fallback; text and source links remain available.', error);
     window.dispatchEvent(new CustomEvent('423:image-library-unavailable'));
+    throw error;
   });
 })();
