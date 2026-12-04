@@ -389,8 +389,8 @@ def media_source_url(base,media):
 
 def _image_signature(data):
     """Accept common raster formats only; reject HTML, SVG, and arbitrary payloads."""
-    if data.startswith(b"\\xff\\xd8\\xff"): return True
-    if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"): return True
+    if data.startswith(b"\xff\xd8\xff"): return True
+    if data.startswith(b"\x89PNG\r\n\x1a\n"): return True
     if data.startswith((b"GIF87a", b"GIF89a")): return True
     if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP": return True
     if len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in (b"avif", b"avis"): return True
