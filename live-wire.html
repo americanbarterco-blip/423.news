@@ -3684,8 +3684,11 @@ function template() {
   <section class="cg-panel cg-map" id="cgMapPanel" aria-labelledby="cgMapH">
     <div class="cg-ph"><div class="cg-ph-l"><span class="cg-pill" data-s="live">MAP</span><h2 id="cgMapH">Live Incident Map</h2></div><span class="cg-stamp" id="cgMapped">0 reports mapped</span></div>
     <div class="cg-map-tools" role="group" aria-label="Map controls"><button class="cg-iconbtn" id="cgZin" type="button" aria-label="Zoom in" disabled>+</button><button class="cg-iconbtn" id="cgZout" type="button" aria-label="Zoom out" disabled>−</button><button class="cg-iconbtn" id="cgReset" type="button" disabled>Reset view</button><button class="cg-iconbtn" id="cgFull" type="button" hidden>Full screen</button></div>
-    <p class="cg-mapnote" id="cgMapNote" hidden>Reports without mapped coordinates are not plotted.</p>
-    <div id="cgLeaf" class="cg-leaf" role="application" aria-label="Map of geocoded incident reports"></div><div id="cgFb" class="cg-fb" hidden aria-label="Incident marker positions"></div>
+    <div class="cg-map-box" id="cgMapBox">
+      <p class="cg-mapnote" id="cgMapNote" hidden>Reports without mapped coordinates are not plotted.</p>
+      <div id="cgLeaf" class="cg-leaf" role="application" aria-label="Map of geocoded incident reports"></div>
+      <div id="cgFb" class="cg-fb" hidden aria-label="Incident marker positions"></div>
+    </div>
     <div class="cg-map-legend" aria-label="Map legend"><span><i style="--c:#ef4444"></i>Police</span><span><i style="--c:#f97316"></i>Fire</span><span><i style="--c:#38bdf8"></i>EMS</span><span><i style="--c:#eab308"></i>Traffic</span><span><i style="--c:#22c55e"></i>Weather / Community</span></div>
     <p class="cg-voice-note">Only reports with mapped coordinates appear. Map positions are approximate; this is not an emergency dispatch map.</p>
   </section>
