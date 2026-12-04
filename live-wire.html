@@ -4037,7 +4037,11 @@ function fitAll() {
 const FB = { la: [34.85, 35.75], ln: [-85.55, -84.35] };
 function renderFb(geo) {
   const box = $('#cgFb', S.root);
-  box.innerHTML = '<p class="cg-fb-msg">Map tiles could not load (offline or blocked). Showing marker positions only.</p>' + geo.map(i => {
+  const communities = COVERAGE_PLACES.map(([name, lat, lng]) => {
+    const x = (lng - FB.ln[0]) / (FB.ln[1] - FB.ln[0]) * 100, y = (FB.la[1] - lat) / (FB.la[1] - FB.la[0]) * 100;
+    return `<span title="${esc(name)}" aria-label="${esc(name)} community reference" style="position:absolute;left:${Math.min(97, Math.max(3, x))}%;top:${Math.min(95, Math.max(12, y))}%;transform:translate(-50%,-50%);width:9px;height:9px;border:2px solid #d9f4ff;border-radius:50%;background:#1479ff;box-shadow:0 0 0 3px rgba(20,121,255,.22)"></span>`;
+  }).join('');
+  box.innerHTML = '<p class="cg-fb-msg">Basemap unavailable. Community reference points are shown; incident pins require published coordinates.</p>' + communities + geo.map(i => {
     const x = (i.lng - FB.ln[0]) / (FB.ln[1] - FB.ln[0]) * 100, y = (FB.la[1] - i.lat) / (FB.la[1] - FB.la[0]) * 100;
     return `<button class="cg-fb-pin" style="left:${Math.min(97, Math.max(3, x))}%;top:${Math.min(95, Math.max(12, y))}%" data-fbpin="${esc(i.id)}" aria-label="${esc(i.category + ': ' + i.headline)}"><span class="cg-pinb" style="--c:${CAT[i.category].c}" data-sel="${S.sel === i.id}" data-res="${i.status === 'resolved'}">${ico(CAT[i.category].icon)}</span></button>`;
   }).join('') + '<div class="cg-fb-pop" id="cgFbPop"></div>';
