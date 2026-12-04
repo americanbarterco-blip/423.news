@@ -405,7 +405,7 @@ Deno.serve(async (req) => {
           section: category.section,
           topic: category.topic,
           title: String(report.headline).trim().slice(0, 200),
-          body: claudiaBody(report) + '\\n\\n*Illustrative image — representative artwork, not a photograph of this specific event.*',
+          body: claudiaBody(report) + '\n\n*Illustrative image — representative artwork, not a photograph of this specific event.*',
           author_name: 'Claudia Green',
           author_id: null,
           status: 'published',
