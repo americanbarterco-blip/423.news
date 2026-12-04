@@ -3678,15 +3678,23 @@ function template() {
       <select id="cgZone" aria-label="Coverage area"><option value="">All zones</option>${Object.keys(ZONE_CENTER).map(z => `<option>${esc(z)}</option>`).join('')}</select></div>
     <ul class="cg-list" id="cgList" aria-label="Wire reports"></ul>
   </section>
+  <section class="cg-panel cg-map" id="cgMapPanel" aria-labelledby="cgMapH">
+    <div class="cg-ph"><div class="cg-ph-l"><span class="cg-pill" data-s="live">MAP</span><h2 id="cgMapH">Live Incident Map</h2></div><span class="cg-stamp" id="cgMapped">0 reports mapped</span></div>
+    <div class="cg-map-tools" role="group" aria-label="Map controls"><button class="cg-iconbtn" id="cgZin" type="button" aria-label="Zoom in" disabled>+</button><button class="cg-iconbtn" id="cgZout" type="button" aria-label="Zoom out" disabled>−</button><button class="cg-iconbtn" id="cgReset" type="button" disabled>Reset view</button><button class="cg-iconbtn" id="cgFull" type="button" hidden>Full screen</button></div>
+    <p class="cg-mapnote" id="cgMapNote" hidden>Reports without mapped coordinates are not plotted.</p>
+    <div id="cgLeaf" class="cg-leaf" role="application" aria-label="Map of geocoded incident reports"></div><div id="cgFb" class="cg-fb" hidden aria-label="Incident marker positions"></div>
+    <div class="cg-map-legend" aria-label="Map legend"><span><i style="--c:#ef4444"></i>Police</span><span><i style="--c:#f97316"></i>Fire</span><span><i style="--c:#38bdf8"></i>EMS</span><span><i style="--c:#eab308"></i>Traffic</span><span><i style="--c:#22c55e"></i>Weather / Community</span></div>
+    <p class="cg-voice-note">Only reports with mapped coordinates appear. Map positions are approximate; this is not an emergency dispatch map.</p>
+  </section>
   <div class="cg-side">
     <section class="cg-panel" id="cgAudio" aria-labelledby="cgAudH">
       <div class="cg-ph" style="margin-bottom:8px"><h2 id="cgAudH">Voice &amp; Alerts</h2></div>
-      <div hidden><div class="cg-audio-st"><span class="cg-onair" id="cgOnAir" data-s="none">Not connected</span><span class="cg-dotg" id="cgAudMsg" data-s="none"></span></div>
+      <div class="cg-audio-live"><div class="cg-audio-st"><span class="cg-onair" id="cgOnAir" data-s="none">Not connected</span><span class="cg-dotg" id="cgAudMsg" data-s="none"></span></div>
       <a class="cg-btn sec" id="cgListen" target="_blank" rel="noopener noreferrer" hidden style="margin-bottom:10px;text-align:center"></a>
       <div class="cg-wave-wrap"><canvas class="cg-wave" id="cgWave" width="600" height="128" role="img" aria-label="Audio level display"></canvas><span class="cg-wave-msg" id="cgWaveMsg"></span></div>
       <div class="cg-player"><button class="cg-play" id="cgPlay" aria-label="Play audio" disabled>${ico('play')}</button>
         <button class="cg-iconbtn" id="cgMute" aria-label="Mute" aria-pressed="${P.muted}">${ico(P.muted ? 'mute' : 'vol')}</button>
-        <input id="cgVol" type="range" min="0" max="100" value="${Math.round(P.vol * 100)}" aria-label="Volume"></div></div>
+        <input id="cgVol" type="range" min="0" max="100" value="${Math.round(P.vol * 100)}" aria-label="Volume"></div>
       ${sw('alerts', 'Alerts', 'On-screen notice when a new report arrives')}
       ${sw('voice', 'Voice announcements', 'Synthesized voice on this device')}
       ${sw('music', 'Background music', 'No music source is configured', true)}
@@ -3824,6 +3832,25 @@ function applyClaudiaReportDesign() {
       html.scanner-embed .cg-more{gap:12px!important}
       html.scanner-embed .cg-foot{gap:8px!important;flex-wrap:wrap!important;font-size:11px!important}
     }
+
+    /* Final dashboard composition: feed | map | voice/actions */
+    html.scanner-embed .cg-dash, body.cg-page .cg-dash {display:grid!important;grid-template-columns:minmax(320px,1.12fr) minmax(340px,1.15fr) minmax(270px,.82fr)!important;grid-template-areas:"feed map side"!important;gap:16px!important;align-items:stretch!important;width:100%!important}
+    html.scanner-embed .cg-feed,body.cg-page .cg-feed{grid-area:feed!important;min-width:0!important;max-height:760px!important}
+    html.scanner-embed .cg-map,body.cg-page .cg-map{grid-area:map!important;display:flex!important;flex-direction:column!important;min-width:0!important;min-height:570px!important}
+    html.scanner-embed .cg-side,body.cg-page .cg-side{grid-area:side!important;display:flex!important;flex-direction:column!important;gap:14px!important;min-width:0!important}
+    html.scanner-embed .cg-leaf,body.cg-page .cg-leaf,html.scanner-embed .cg-fb,body.cg-page .cg-fb{position:relative!important;display:block!important;width:100%!important;height:450px!important;min-height:450px!important;overflow:hidden!important;border:1px solid #28517b!important;border-radius:12px!important;background:linear-gradient(145deg,#102c49,#071629)!important}
+    html.scanner-embed .cg-map-tools,body.cg-page .cg-map-tools{display:flex!important;gap:7px!important;justify-content:flex-end!important;margin:8px 0}
+    html.scanner-embed .cg-map-legend,body.cg-page .cg-map-legend{display:flex!important;flex-wrap:wrap!important;gap:9px 14px!important;margin-top:12px!important;font-size:11px!important;color:#b8cce4!important}
+    html.scanner-embed .cg-map-legend span,body.cg-page .cg-map-legend span{display:inline-flex!important;align-items:center!important;gap:5px!important}
+    html.scanner-embed .cg-map-legend i,body.cg-page .cg-map-legend i{display:inline-block!important;width:8px!important;height:8px!important;border-radius:50%!important;background:var(--c)!important}
+    html.scanner-embed .cg-audio-live,body.cg-page .cg-audio-live{display:block!important}
+    html.scanner-embed .cg-fb-pin,body.cg-page .cg-fb-pin{position:absolute!important;transform:translate(-50%,-50%)!important}
+    html.scanner-embed .cg-fb-pop,body.cg-page .cg-fb-pop{position:absolute!important;left:8px!important;right:8px!important;bottom:8px!important;z-index:5!important}
+    html.scanner-embed .cg-hero-room,body.cg-page .cg-hero-room{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
+    html.scanner-embed .cg-hero-room #radarMount{display:none!important}
+    html.scanner-embed .cg-hero-room:after,body.cg-page .cg-hero-room:after{content:"◉  LIVE SCANNER WIRE  •  REGIONAL INCIDENT MONITOR";display:flex;align-items:center;justify-content:center;width:100%;min-height:112px;padding:18px;border:1px solid rgba(94,185,255,.42);border-radius:14px;background:linear-gradient(135deg,rgba(9,34,63,.96),rgba(3,12,26,.98));color:#9eeaff;font-size:clamp(12px,1.3vw,17px);font-weight:900;letter-spacing:.12em;text-align:center;box-shadow:inset 0 0 28px rgba(0,161,255,.13)}
+    @media(max-width:1120px){html.scanner-embed .cg-dash,body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"feed map" "side side"!important}html.scanner-embed .cg-side,body.cg-page .cg-side{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}html.scanner-embed #cgSources,body.cg-page #cgSources{grid-column:1/-1!important}}
+    @media(max-width:760px){html.scanner-embed .cg-dash,body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side"!important}html.scanner-embed .cg-feed,body.cg-page .cg-feed{max-height:none!important}html.scanner-embed .cg-map,body.cg-page .cg-map{min-height:0!important}html.scanner-embed .cg-leaf,body.cg-page .cg-leaf,html.scanner-embed .cg-fb,body.cg-page .cg-fb{height:390px!important;min-height:390px!important}html.scanner-embed .cg-side,body.cg-page .cg-side{display:flex!important}html.scanner-embed .cg-hero,body.cg-page .cg-hero{grid-template-columns:112px minmax(0,1fr)!important}html.scanner-embed .cg-hero-portrait,body.cg-page .cg-hero-portrait{display:block!important;height:145px!important}html.scanner-embed .cg-hero-room,body.cg-page .cg-hero-room{grid-column:1/-1!important;min-height:110px!important}}
   `;
   document.head.appendChild(style);
 }
