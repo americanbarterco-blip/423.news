@@ -16,6 +16,7 @@ Claudia's scheduled newsroom workflow runs every 15 minutes. It discovers public
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
+- `SERPER_API_KEY` (optional; enables deep search for alternate publisher/official feature images)
 
 The workflow sets the 423.news Supabase URL and the configured Cloudflare Workers AI model. If required credentials are missing, publishing safely skips; no paid-provider fallback is attempted.
 
@@ -23,7 +24,16 @@ The workflow sets the 423.news Supabase URL and the configured Cloudflare Worker
 
 `.github/workflows/claudia-story-discovery.yml` runs discovery and publishing every 15 minutes and can also be started manually. It includes unit tests on relevant pull requests and pushes.
 
-The source registry also includes dedicated Google News RSS searches for FOX Chattanooga and NewsChannel 9 local crashes, rollovers, collisions, traffic, road closures, fires, and emergencies across Chattanooga, Hamilton, Cleveland, Bradley, and Polk coverage. RSS/Atom image enclosures and media thumbnails are carried into the lead. When a feed item has no image, discovery inspects up to 30 article pages across the entire discovery run for publisher-declared Open Graph or Twitter feature images. The publisher uses the original-source image URL when available and otherwise selects a category-matched image from Claudia's checked-in editorial image library. Third-party images are displayed from their original source URL with attribution; 423.news does not copy or claim ownership of publisher media. The workflow remains a single 15-minute discovery, intake, research, draft, and publish pipeline.
+The source registry also includes dedicated Google News RSS searches for FOX Chattanooga and NewsChannel 9 local crashes, rollovers, collisions, traffic, road closures, fires, and emergencies across Chattanooga, Hamilton, Cleveland, Bradley, and Polk coverage.
+
+**Universal story-image workflow (applies to every automatically published story, regardless of section or topic):**
+1. Use a valid image enclosure/thumbnail already supplied by RSS/Atom.
+2. If absent, fetch that story's own publisher page and inspect its Open Graph/Twitter feature-image metadata. This per-story lookup runs during publishing even when the discovery run's optional 30-page enrichment budget has been exhausted.
+3. If the original page has no declared image, use the configured Serper web search (`SERPER_API_KEY`) to deep-search the story headline and Tennessee/local context. Search results are only candidate pages: Claudia fetches each matching page and accepts only an image explicitly declared by that page, rather than treating a search thumbnail as proof.
+4. If no suitable publisher/official-page image is found, select a category-matched image from Claudia's complete checked-in editorial image library and attach it as `news_posts.image_url`.
+5. If neither source is available, publish without an image. Never fabricate an image URL or present library artwork as documentary photography.
+
+Third-party images remain hosted at their original source URL and receive source/credit attribution; 423.news does not copy or claim ownership of publisher media. Claudia's library artwork receives the explicit illustrative-image caption. The discovery workflow continues as one 15-minute discovery, intake, research, draft, and publish pipeline.
 
 
 ## Geographic ranking, deduplication and Live Wire integration
