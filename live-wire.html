@@ -1475,8 +1475,47 @@ body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page
    <p style="margin:6px 0"><a href="https://status.broadcastify.com/listen/stid/47" target="_blank" rel="noopener noreferrer" style="color:var(--signal)">Tennessee public-safety audio directory ↗</a></p>
   </article>
  </div>
+ <div style="padding:14px 18px;border-top:1px solid var(--line)">
+  <h3 style="margin:0 0 8px;font-size:15px">Provider feed checks</h3>
+  <p style="font-size:12px;color:var(--paper-dim);margin:0 0 10px">These checks read the provider’s public feed listing, not the audio itself. Listener counts are not incident counts.</p>
+  <div id="claudiaScannerProviderStatus" aria-live="polite" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px"><div style="font-size:12px;color:var(--paper-dim)">Checking public feed listings…</div></div>
+  <p id="claudiaScannerProviderStamp" style="font-size:11px;color:var(--paper-dim);margin:8px 0 0"></p>
+ </div>
  <div style="padding:12px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--paper-dim)">Important: Broadcastify’s player embeds require a licensed domain key or authorized provider access. Claudia’s automatic audio capture and transcription remain pending those credentials and a tested authorized stream connection. Audio may be delayed, incomplete, or disabled for responder safety. Do not publish scanner-only allegations as confirmed facts.</div>
 </section>
+<script>
+(function(){
+ var host=document.getElementById("claudiaScannerProviderStatus");
+ var stamp=document.getElementById("claudiaScannerProviderStamp");
+ if(!host)return;
+ function add(tag,cls,txt){var el=document.createElement(tag);if(cls)el.className=cls;el.textContent=txt;return el;}
+ function load(){
+  fetch("/api/claudia/scanner-status",{cache:"no-store",headers:{Accept:"application/json"}})
+   .then(function(r){if(!r.ok)throw Error("Status endpoint HTTP "+r.status);return r.json();})
+   .then(function(data){
+    if(!data||!Array.isArray(data.feeds))throw Error("Unexpected provider response");
+    host.textContent="";
+    data.feeds.forEach(function(feed){
+     var row=document.createElement("div");
+     row.style.cssText="border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--panel-2,#0d1a27);min-width:0";
+     var name=add("div","",feed.county+" · "+feed.name);
+     name.style.cssText="font-size:12px;font-weight:700;margin-bottom:4px";
+     var state=feed.status==="online"?"Provider listing: ONLINE":feed.status==="offline"?"Provider listing: OFFLINE":feed.status==="unavailable"?"Provider check unavailable":"Provider status unclear";
+     var detail=feed.listeners===null?"Listener count not reported":String(feed.listeners)+" listening on provider page";
+     var status=add("div","",state+" · "+detail);
+     status.style.cssText="font-size:11px;color:var(--paper-dim);margin-bottom:5px";
+     var scope=add("div","",feed.scope||"");
+     scope.style.cssText="font-size:11px;color:var(--paper-dim);margin-bottom:6px";
+     var link=document.createElement("a");link.href=feed.provider_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open provider feed ↗";link.style.cssText="font-size:11px;color:var(--signal)";
+     row.appendChild(name);row.appendChild(status);row.appendChild(scope);row.appendChild(link);host.appendChild(row);
+    });
+    stamp.textContent="Provider pages checked "+new Date(data.checked_at||Date.now()).toLocaleString()+" · This is feed-page health, not incident detection.";
+   })
+   .catch(function(error){host.textContent="Provider status check unavailable: "+String(error.message||error)+". Use the source links above to check feeds directly.";});
+ }
+ load();setInterval(load,120000);
+})();
+</script>
 <div id="modal"></div><div id="toast" role="status"></div></main>
 <footer class="footer">
   <div class="wrap row">
