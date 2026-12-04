@@ -8,7 +8,7 @@ from pathlib import Path
 
 SIGNS = ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"]
 BASE = "https://api.cosmyday.com"
-UA = "423.news-423-cosmic/1.0 (editorial horoscopes; contact: editor@423.news)"
+UA = "423.news-horoscopes/1.0 (editorial horoscopes; contact: editor@423.news)"
 
 def get_json(url: str):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
@@ -55,7 +55,7 @@ All 12 sign keys are required. Avoid deterministic predictions, medical claims, 
             if not isinstance(value,str) or not value.strip():
                 raise RuntimeError(f"Incomplete reading: {sign}.{field}")
     edition={"date":date,"date_label":now.strftime("%A, %B %-d, %Y"),"generated_at":datetime.now(ZoneInfo("UTC")).isoformat(),
-             "sky_summary":str(result.get("sky_summary","")),"signs":result["signs"],
+             "sky_summary":str(result.get("sky_summary","")),"host":"Seraphina","editorial_research_by":"Claudia Green","signs":result["signs"],
              "sources":[{"name":"CosmyDay Astrology API","url":"https://cosmyday.com/api-docs","role":"licensed daily horoscope and sky-event research; visible attribution required"},
                         {"name":"Astrodienst","url":"https://www.astro.com/","role":"editorial reference only; no automated extraction"},
                         {"name":"AstroStyle","url":"https://astrostyle.com/","role":"editorial reference only; no automated extraction"}]}
