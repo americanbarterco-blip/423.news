@@ -910,6 +910,7 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    // Claudia source rack: public provider-listing health only; scanner audio is not transcribed here.
     if (url.pathname === "/api/claudia/scanner-status") return claudiaScannerStatus(request);
     if (url.pathname === "/api/tennessee-lottery") return handleTennesseeLottery(request);
     // Utility Watch live routes: aggregated electric outages, NWS alerts and Tennessee water boundaries.
