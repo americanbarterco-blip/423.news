@@ -42,7 +42,7 @@
 .traffic-chip[aria-pressed=true]{background:#064d72;border-color:#11bce8;color:white}
 .traffic-map-wrap{background:#081827;border:1px solid #21405a;border-radius:18px;padding:10px}
 #traffic-map{height:clamp(300px,52vw,490px);width:100%;border-radius:12px;background:#0c1b2b;z-index:1}
-.traffic-flow-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 3px 2px}
+.traffic-speed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.traffic-speed-card{min-width:0;padding:14px;border:1px solid #29465e;border-radius:14px;background:linear-gradient(150deg,#102a40,#091827)}.traffic-speed-card h3{font-size:.98rem;margin:0 0 8px}.traffic-speed-number{font-size:1.8rem;font-weight:900;line-height:1.1}.traffic-speed-meta{font-size:.76rem;color:#a8bdcf;margin-top:6px;line-height:1.45}.traffic-speed-bar{height:7px;background:#24384a;border-radius:9px;overflow:hidden;margin-top:10px}.traffic-speed-bar i{display:block;height:100%;border-radius:9px}.traffic-speed-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.traffic-speed-actions button{background:#075985;border:1px solid #0ea5e9;border-radius:11px;color:#fff;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer}.traffic-speed-actions button:disabled{opacity:.6;cursor:wait}.traffic-speed-card.closed{border-color:#9b3e45}.traffic-speed-card.slow{border-color:#956c28}.traffic-speed-card.fast{border-color:#287354}@media(max-width:850px){.traffic-speed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.traffic-speed-grid{grid-template-columns:1fr}}\n.traffic-flow-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 3px 2px}
 .traffic-flow-controls button{background:#075985;border:1px solid #0ea5e9;border-radius:999px;color:#fff;padding:10px 15px;font:inherit;font-weight:700;cursor:pointer}
 .traffic-flow-controls button[aria-pressed=true]{background:#166534;border-color:#22c55e}
 .traffic-flow-controls .traffic-muted{font-size:.8rem;line-height:1.4}
@@ -132,7 +132,13 @@
 <div class="traffic-flow-controls"><button type="button" id="traffic-flow-toggle" class="traffic-refresh" aria-pressed="false">Show live road speeds</button><span id="traffic-flow-status" class="traffic-muted" role="status" aria-live="polite">Live speed overlay is off. Tap the map for a road-speed reading when configured.</span></div><div class="traffic-map-foot"><div class="traffic-legend"><span><i style="background:#f05252"></i>Accident / closure</span><span><i style="background:#f5c542"></i>Congestion</span><span><i style="background:#a78bfa"></i>Road works</span><span><i style="background:#24c982"></i>Other report</span></div><span>TomTom incident locations · OpenStreetMap</span></div></div></section>
 
 
-<section class="traffic-section" aria-labelledby="traffic-weather-title">
+<section class="traffic-section" aria-labelledby="traffic-speed-title">
+ <div class="traffic-section-head"><h2 id="traffic-speed-title">Live regional road speeds</h2><span class="traffic-muted">TomTom Flow · nearest road segment at each hub</span></div>
+ <div class="traffic-note">On-demand road-speed readings across the regional hubs. Each reading represents the road segment nearest the sample point, not every road in that county. Select a hub or tap a road on the map for a point-specific reading.</div>
+ <div class="traffic-speed-actions"><button type="button" id="traffic-speed-refresh">Load live regional speeds</button><span id="traffic-speed-status" class="traffic-muted" role="status" aria-live="polite">Not yet requested · avoids unnecessary API calls.</span></div>
+ <div id="traffic-speed-grid" class="traffic-speed-grid"><div class="traffic-empty">Live speed readings will appear here when requested.</div></div>
+</section>
+\n<section class="traffic-section" aria-labelledby="traffic-weather-title">
  <div class="traffic-section-head"><h2 id="traffic-weather-title">Weather alerts affecting travel</h2><span class="traffic-muted">National Weather Service · 10-county coverage</span></div>
  <div id="traffic-weather-status" class="traffic-note" role="status" aria-live="polite">Checking official weather alerts…</div>
  <div id="traffic-weather-feed" class="traffic-alerts" style="margin-top:10px"></div>
@@ -163,7 +169,7 @@
 </section>
 
 <section class="traffic-section"><div class="traffic-section-head"><h2>Incident feed</h2><span id="traffic-count" class="traffic-muted">Loading reports…</span></div><div id="traffic-filters" class="traffic-filters" aria-label="Incident type filter"></div><div id="traffic-feed" class="traffic-feed"><div class="traffic-empty">Loading the latest available TomTom snapshot…</div></div></section>
-<div class="traffic-disclaimer"><strong>Data freshness matters:</strong> TomTom incidents are served from the 423.news cached snapshot, which refreshes approximately hourly. The connected snapshot currently supplies incidents, not TomTom road-speed flow or turn-by-turn ETAs. A map with no reported incidents does not prove a road is clear. Use the official sources above for current camera views, closures and highway conditions. Do not use this page while driving.</div>
+<div class="traffic-disclaimer"><strong>Data freshness matters:</strong> TomTom incident reports are served from the 423.news cached snapshot, which refreshes approximately hourly. Road-speed readings are requested separately from TomTom Flow when selected. This page does not provide turn-by-turn navigation. A map with no reported incidents does not prove a road is clear. Use the official sources above for current camera views, closures and highway conditions. Do not use this page while driving.</div>
 </main>
 <footer><div class="wrap">© 423.news · TomTom incident snapshot · Official highway information via TDOT, Tennessee 511, NWS and USGS.</div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
