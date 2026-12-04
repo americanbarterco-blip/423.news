@@ -3661,7 +3661,7 @@ function template() {
 <div id="cgLive" class="cg-sr" role="status" aria-live="polite"></div>
 <section class="cg-hero" aria-label="Claudia's Report by Claudia Green">
   <div class="cg-hero-portrait"><img src="/claudia-app-icon.svg" alt="Claudia Green, 423.news newsroom assistant" width="258" height="194" fetchpriority="high"><video src="claudia-onair.mp4" poster="/claudia-app-icon.svg" autoplay muted loop playsinline preload="auto" aria-label="Claudia Green on camera, recorded video"></video><button type="button" class="cg-snd" aria-label="Enable Claudia Green voice">Enable voice</button><span class="cg-illus">AI · recorded</span></div>
-  <div class="cg-hero-copy"><div class="cg-hero-top"><span id="cgHeroPill">${pill()}</span><span class="cg-hero-wx" id="cgWx" hidden></span></div><h1>Claudia's Report <span>Claudia Green · 423.news</span></h1><p class="cg-hero-tag">LIVE REPORTING &bull; REGIONAL INTELLIGENCE &bull; SOURCE TRANSPARENCY</p>${N().personaNote ? `<p class="cg-persona">${esc(N().personaNote)}</p>` : ''}<p style="margin:4px 0 0"><a href="index.html#/tip" style="display:inline-block;background:#1479ff;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;text-decoration:none" >Send Claudia a tip</a> <a href="index.html#/claudia" style="display:inline-block;margin-left:7px;background:#0c345b;border:1px solid #4abef1;color:#e8f8ff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;text-decoration:none">Ask Claudia</a></p></div>
+  <div class="cg-hero-copy"><div class="cg-hero-top"><span id="cgHeroPill">${pill()}</span><span class="cg-hero-wx" id="cgWx" hidden></span></div><h1>Claudia's Report <span>Claudia Green · 423.news</span></h1><p class="cg-hero-tag">LIVE REPORTING &bull; REGIONAL INTELLIGENCE &bull; SOURCE TRANSPARENCY</p>${N().personaNote ? `<p class="cg-persona">${esc(N().personaNote)}</p>` : ''}<p style="margin:4px 0 0"><a href="index.html#/tip" style="display:inline-block;background:#1479ff;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;text-decoration:none" >Send Claudia a tip</a> <a href="claudia-app.html" style="display:inline-block;margin-left:7px;background:#0c345b;border:1px solid #4abef1;color:#e8f8ff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;text-decoration:none">Ask Claudia</a></p></div>
   <div class="cg-hero-room"><img src="/claudia-app-icon.svg" alt="" width="350" height="166" loading="lazy">
     <div class="cg-hero-brand"><p>First to the call.<br>First to you.</p><b>423<i>.</i>NEWS</b></div></div>
 </section>
@@ -4247,7 +4247,7 @@ async function mount(hash) {
   root.innerHTML = template(); document.body.classList.add('cg-page'); applyClaudiaReportDesign();
   const heroRadar = root.querySelector('.cg-hero-room'), liveRadar = root.querySelector('#radarMount');
   if (heroRadar && liveRadar) { heroRadar.innerHTML = '<div class="cg-radar-heading"><span class="cg-live-dot"></span> LIVE REGIONAL INTELLIGENCE <span class="cg-radar-updating">Updating…</span></div>'; heroRadar.appendChild(liveRadar); }
-  document.title = 'Claudia Green Live Wire \u2022 423.news';
+  document.title = 'Claudia\'s Report | 423.news';
   bind(); applyVolume(); drawIdle(); watchModal();
   if (n.noZones) $('#cgZone', root).hidden = true;
   S.pendingHash = hash || '';
