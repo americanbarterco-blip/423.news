@@ -169,6 +169,17 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("https://publisher.example/story",row["body"])
         self.assertFalse(any(call.args[2]=="rest/v1/claudia_story_drafts" for call in mocked_api.call_args_list))
 
+    def test_image_validator_rejects_google_news_article_tokens(self):
+        from scripts.claudia_draft_writer import validate_image_url
+        self.assertIsNone(validate_image_url("https://news.google.com/rss/articles/encoded-story-token?oc=5"))
+
+    def test_image_signature_accepts_raster_and_rejects_html(self):
+        from scripts.claudia_draft_writer import _image_signature
+        self.assertTrue(_image_signature(bytes.fromhex("ffd8ff") + b"jpeg"))
+        self.assertTrue(_image_signature(bytes.fromhex("89504e470d0a1a0a") + b"png"))
+        self.assertFalse(_image_signature(b"<!doctype html><html>"))
+        self.assertFalse(_image_signature(b"<svg xmlns='http://www.w3.org/2000/svg'>"))
+
     def test_staged_image_uses_original_source_url_without_manual_approval(self):
         from scripts.claudia_draft_writer import media_source_url
         source="https://publisher.example/photos/story.jpg"
@@ -194,7 +205,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
-        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
+        with patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value: value):
+            result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
         self.assertTrue(result)
         mocked_page.assert_called_once_with("https://publisher.example/story")
         mocked_deep.assert_called_once_with(lead)
@@ -211,7 +223,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-source-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
-        self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
+        with patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value: value):
+            self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
         mocked_page.assert_called_once_with("https://publisher.example/story")
         mocked_library.assert_not_called()
         published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
