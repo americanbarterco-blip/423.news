@@ -328,59 +328,49 @@ function parseHamiltonCad(html) {
 }
 async function hamiltonCad(request) {
   if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
-  const sourceUrl = "https://www.hamiltontn911.gov/active-incidents.php";
-  const apiUrl = "https://hc911server.com/api/calls";
+  const sourceUrl = "https://www.hamiltontn911.gov/active-incidents";
   try {
-    const upstream = await fetch(apiUrl, {
+    // Read the public CAD page itself. Do not depend on the undocumented hc911server
+    // endpoint or a placeholder frontend token: either can return an empty-looking
+    // response even while the official public page is populated.
+    const upstream = await fetch(sourceUrl, {
       method: "GET",
       redirect: "follow",
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(15000),
       headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "X-Frontend-Auth": "my-secure-token",
-        "Origin": "https://www.hamiltontn911.gov",
+        "Accept": "text/html,application/xhtml+xml",
         "User-Agent": "Mozilla/5.0 (compatible; 423NewsClaudia/1.0; +https://423.news)"
       }
     });
     if (!upstream.ok) return jsonResponse({
       source_available: false,
-      message: "Hamilton County's public CAD data endpoint returned HTTP " + upstream.status + ".",
-      source_url: sourceUrl, fetched_at: new Date().toISOString(), incidents: []
+      message: "Hamilton County's official active-incidents page returned HTTP " + upstream.status + ".",
+      source_url: sourceUrl, fetched_at: new Date().toISOString(),
+      incidents: [], source_scope: "Hamilton County only"
     }, 502);
-    const payload = await upstream.json();
-    if (!Array.isArray(payload)) return jsonResponse({
+    const html = await upstream.text();
+    const parsed = parseHamiltonCad(html);
+    if (!parsed.header_found) return jsonResponse({
       source_available: false,
-      message: "Hamilton County's CAD endpoint returned an unexpected response format.",
-      source_url: sourceUrl, fetched_at: new Date().toISOString(), incidents: []
+      message: "Hamilton County's page loaded, but its active-incident table was not present or was blocked by the source. No zero-incident result is being reported.",
+      source_url: sourceUrl, fetched_at: new Date().toISOString(),
+      incidents: [], source_scope: "Hamilton County only"
     }, 503);
-    const incidents = payload
-      .filter(item => item && typeof item === "object" && String(item.type || "").toUpperCase() !== "PERBURN")
-      .map(item => {
-        const agencyType = String(item.agency_type || "").trim();
-        const type = ({ Law: "Law", Fire: "Fire", EMS: "EMS", HC911: "Other" })[agencyType] || "Other";
-        const created = String(item.creation || "").slice(0, 40);
-        const status = String(item.status || "Status unavailable").slice(0, 40);
-        const agency = String(item.jurisdiction || "Agency not listed").slice(0, 100);
-        const event = String(item.type_description || item.type || "Incident details not listed").slice(0, 160);
-        // Do not expose street-level address, cross streets, incident IDs, or medical narratives.
-        const area = [item.city, item.state].filter(Boolean).join(", ").slice(0, 80);
-        return { type, status, agency, area, event, created };
-      })
-      .filter(item => item.agency && item.event)
-      .slice(0, 150);
     return jsonResponse({
       source_available: true,
       source_url: sourceUrl,
       fetched_at: new Date().toISOString(),
-      source_note: "Read-only snapshot of the public Hamilton County CAD feed. Not all incident types are displayed; EMS details may be restricted.",
-      incidents
+      source_scope: "Hamilton County public CAD only",
+      source_note: "Read-only snapshot parsed from Hamilton County 9-1-1's official active-incidents page. The agency says not all incident types are displayed. This is not a complete dispatch feed and does not cover Bradley, Polk, or the entire 423 region.",
+      incident_count: parsed.incidents.length,
+      incidents: parsed.incidents
     });
   } catch (error) {
     return jsonResponse({
       source_available: false,
-      message: "Could not retrieve Hamilton County public CAD data: " + String(error && error.message || error),
-      source_url: sourceUrl, fetched_at: new Date().toISOString(), incidents: []
+      message: "Could not retrieve Hamilton County's official public CAD page: " + String(error && error.message || error) + ". No zero-incident result is being reported.",
+      source_url: sourceUrl, fetched_at: new Date().toISOString(),
+      incidents: [], source_scope: "Hamilton County only"
     }, 502);
   }
 }
