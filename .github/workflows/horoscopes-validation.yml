@@ -7,6 +7,8 @@ on:
       - "_worker.js"
       - "horoscopes/**"
       - "scripts/generate_423_cosmic.py"
+      - "livekit-agent/**"
+      - "livekit-token/**"
       - ".github/workflows/horoscopes-validation.yml"
   push:
     branches:
@@ -31,6 +33,10 @@ jobs:
           node-version: "22"
       - name: Compile horoscope generator
         run: python -m py_compile scripts/generate_423_cosmic.py
+      - name: Compile LiveKit agent
+        run: python -m py_compile livekit-agent/agent.py
+      - name: Check LiveKit token Worker JavaScript syntax
+        run: node --check livekit-token/server.js
       - name: Validate daily edition JSON
         run: python -m json.tool horoscopes/daily.json > /dev/null
       - name: Check Worker JavaScript syntax
