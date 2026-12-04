@@ -375,6 +375,57 @@ async function hamiltonCad(request) {
   }
 }
 
+
+const CLAUDIA_PUBLIC_SCANNER_FEEDS = [
+  { id: "44571", name: "Hamilton County Public Safety", county: "Hamilton", scope: "Hamilton County law dispatch" },
+  { id: "21572", name: "Hamilton County Fire Departments", county: "Hamilton", scope: "Hamilton County fire dispatch, fireground and tone-outs" },
+  { id: "9119", name: "Bradley Sheriff, Cleveland Police, Fire Rescue and MAC", county: "Bradley", scope: "Bradley sheriff, Cleveland police, fire and EMS talkgroups" },
+  { id: "45120", name: "Bradley County and Cleveland Fire", county: "Bradley", scope: "Bradley/Cleveland fire dispatch, fireground and EMS dispatch" },
+  { id: "37220", name: "Polk County Public Safety", county: "Polk", scope: "East/West Polk Fire Rescue, Polk County Sheriff and CareMed EMS" },
+  { id: "44617", name: "Rhea County Public Safety", county: "Rhea", scope: "Rhea sheriff, EMS, fireground, Dayton/Graysville police and fire, mutual aid" },
+  { id: "18517", name: "Altamont Fire", county: "Grundy", scope: "Altamont Fire" },
+  { id: "33799", name: "Monteagle Fire and Rescue", county: "Grundy", scope: "Monteagle Fire and Rescue" }
+];
+
+async function claudiaScannerStatus(request) {
+  if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
+  const cacheKey = new Request("https://423.news/__cache/claudia-scanner-status");
+  const cache = caches.default;
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+  const checkedAt = new Date().toISOString();
+  const feeds = await Promise.all(CLAUDIA_PUBLIC_SCANNER_FEEDS.map(async feed => {
+    const pageUrl = "https://status.broadcastify.com/listen/feed/" + feed.id;
+    try {
+      const response = await fetch(pageUrl, {
+        headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; 423NewsClaudia/1.0; +https://423.news)" },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) return { ...feed, status: "unavailable", listeners: null, checked_at: checkedAt, provider_url: pageUrl, message: "Provider page returned HTTP " + response.status };
+      const html = await response.text();
+      const liveBlock = /Live Audio[\s\S]{0,500}?Online/i.test(html);
+      const offlineBlock = /Live Audio[\s\S]{0,500}?(?:Offline|Feed Offline)/i.test(html);
+      const listenerMatch = /Online\s*[·|]\s*([\d,]+)\s+listening/i.exec(html) || /([\d,]+)\s+listening/i.exec(html);
+      const listeners = listenerMatch ? Number(listenerMatch[1].replace(/,/g, "")) : null;
+      const status = offlineBlock ? "offline" : liveBlock ? "online" : "unknown";
+      return { ...feed, status, listeners, checked_at: checkedAt, provider_url: pageUrl,
+        message: status === "online" ? "Provider page reports live audio" : status === "offline" ? "Provider page reports offline" : "Provider page did not expose a clear live marker" };
+    } catch (error) {
+      return { ...feed, status: "unavailable", listeners: null, checked_at: checkedAt, provider_url: pageUrl,
+        message: String(error && error.message || "Provider check failed").slice(0, 180) };
+    }
+  }));
+  const body = { ok: true, source: "Broadcastify public feed status pages", checked_at: checkedAt,
+    note: "This checks provider listing availability only. It does not capture or transcribe audio and does not establish that an incident occurred.",
+    feeds };
+  const result = new Response(JSON.stringify(body), { status: 200, headers: {
+    "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=45, s-maxage=60",
+    "X-Content-Type-Options": "nosniff"
+  }});
+  await cache.put(cacheKey, result.clone());
+  return result;
+}
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -859,6 +910,7 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    if (url.pathname === "/api/claudia/scanner-status") return claudiaScannerStatus(request);
     if (url.pathname === "/api/tennessee-lottery") return handleTennesseeLottery(request);
     // Utility Watch live routes: aggregated electric outages, NWS alerts and Tennessee water boundaries.
     if (url.pathname === "/api/utility-watch/power") return handleUtilityPower(request);
