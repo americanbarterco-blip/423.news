@@ -18,7 +18,7 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
 .incident{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:13px;align-items:center;border:1px solid var(--line);background:linear-gradient(110deg,#10243a,#091725 58%);border-radius:12px;padding:12px;box-shadow:0 5px 18px #02081155;transition:border-color .18s,transform .18s}
 .incident:hover{border-color:#41617d;transform:translateY(-1px)}
 .incident-art{width:58px;height:58px;display:grid;place-items:center;border-radius:11px;border:1px solid currentColor;background:#0a1724}
-.incident-art svg{width:34px;height:34px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.incident-art svg{width:100%;height:100%;display:block;padding:4px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.incident-art svg .body{fill:currentColor;fill-opacity:.14}.incident-art svg .window{fill:currentColor;fill-opacity:.28}.incident-art svg .wheel{fill:#07111b;stroke:currentColor;stroke-width:3}
 .incident-art.fire{color:#ff9b55;background:linear-gradient(145deg,#382116,#101a27)}
 .incident-art.law{color:#78b9ff;background:linear-gradient(145deg,#102d4b,#101a27)}
 .incident-art.ems{color:#65dfbd;background:linear-gradient(145deg,#103b3a,#101a27)}
@@ -64,20 +64,20 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let records=[];
  const categoryArt = type => {
-  const k = /fire/i.test(type||"") ? "fire" : /law|police/i.test(type||"") ? "law" : /ems|medical/i.test(type||"") ? "ems" : /road|traffic|closure/i.test(type||"") ? "road" : "other";
-  const icons = {
-   fire:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21 4c2 7-4 8-2 14 1-3 4-4 5-8 6 6 9 11 7 18-2 7-8 9-13 8-7-1-11-7-9-14 1-4 4-7 8-10-1 5 0 7 2 8 2-5 0-10 2-16Z"/><path d="M20 24c3 3 4 5 3 8-1 3-5 4-7 1-2-3 0-6 4-9Z"/></svg>',
-   law:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 33 9v10c0 8-5 13-13 17C12 32 7 27 7 19V9l13-5Z"/><path d="m20 12 2.1 4.3 4.8.7-3.5 3.4.8 4.8-4.2-2.2-4.2 2.2.8-4.8-3.5-3.4 4.8-.7L20 12Z"/></svg>',
-   ems:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v32M4 20h32"/><path d="M15 4h10v11h11v10H25v11H15V25H4V15h11V4Z"/></svg>',
-   road:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m13 4-6 32M27 4l6 32M20 6v6m0 5v6m0 5v6"/><path d="M4 32h32"/></svg>',
-   other:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 16a21 21 0 0 1 30 0M10 21a14 14 0 0 1 20 0M15 26a7 7 0 0 1 10 0"/><circle cx="20" cy="32" r="1.5"/></svg>'
+  const k = /fire/i.test(type||"") ? "fire" : /law|police|sheriff/i.test(type||"") ? "law" : /ems|medical|ambulance/i.test(type||"") ? "ems" : /road|traffic|closure/i.test(type||"") ? "road" : "other";
+  const vehicles = {
+   fire:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of a fire engine"><path class="body" d="M13 27h88v43H13zM101 39h27l17 18v13h-44z"/><path d="M18 32h78v34H18zM105 44h20l12 14h-32zM109 48h14l8 9h-22z"/><path d="M22 22h64M29 16h52M38 16v6m34-6v6M12 70h137"/><path d="M18 40h80M18 51h80M18 60h80M113 31v8m-9-8h18"/><path class="wheel" d="M28 68a10 10 0 1 0 20 0m57 0a10 10 0 1 0 20 0"/></svg>',
+   law:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of a police patrol car"><path class="body" d="M17 52 29 35q4-7 14-7h57q10 0 16 8l14 16 10 5v14H13V57z"/><path d="m35 39 10-7h24v20H25zm42-7h22q8 0 13 7l10 13H77z"/><path class="window" d="m35 39 10-7h24v20H25zm42-7h22q8 0 13 7l10 13H77z"/><path d="M65 24h30M70 20h20M72 20v4m16-4v4M13 58h137M18 49h10m103 0h9"/><path class="wheel" d="M29 68a10 10 0 1 0 20 0m64 0a10 10 0 1 0 20 0"/></svg>',
+   ems:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of an ambulance"><path class="body" d="M16 22h91v48H16zM107 39h25l17 17v14h-42z"/><path d="M22 28h78v36H22zM112 44h17l12 13h-29z"/><path class="window" d="M112 44h17l12 13h-29z"/><path d="M63 33v25M50 45h26M72 20h18M76 16h10M12 70h139"/><path d="M115 31h16m-8-8v16"/><path class="wheel" d="M29 68a10 10 0 1 0 20 0m62 0a10 10 0 1 0 20 0"/></svg>',
+   road:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of a road service truck"><path class="body" d="M15 34h83v36H15zM98 45h28l20 14v11H98z"/><path d="M22 40h69v24H22zM104 50h18l13 10h-31z"/><path class="window" d="M104 50h18l13 10h-31z"/><path d="M13 70h137M42 28h30m-15-8v8M113 35v9m-8-9h16"/><path class="wheel" d="M28 68a10 10 0 1 0 20 0m59 0a10 10 0 1 0 20 0"/></svg>',
+   other:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of an emergency response vehicle"><path class="body" d="M17 31h92v39H17zM109 43h22l17 16v11h-39z"/><path d="M24 37h78v27H24zM115 48h13l12 12h-25z"/><path class="window" d="M115 48h13l12 12h-25z"/><path d="M62 23h30m-15-6v6M13 70h138"/><path class="wheel" d="M29 68a10 10 0 1 0 20 0m63 0a10 10 0 1 0 20 0"/></svg>'
   };
-  return '<div class="incident-art '+k+'" aria-hidden="true">'+icons[k]+'</div>';
+  return '<div class="incident-art '+k+'">'+vehicles[k]+'</div>';
  };
  function render(){
   const type=$("type").value,area=$("area").value,status=$("statusFilter").value;
   const list=records.filter(x=>(!type||x.type===type)&&(!area||x.area===area)&&(!status||x.status===status));
-  $("incidents").innerHTML=list.length?list.map(x=>{const k=/fire/i.test(x.type||"")?"fire":/law|police/i.test(x.type||"")?"law":/ems|medical/i.test(x.type||"")?"ems":/road|traffic|closure/i.test(x.type||"")?"road":"other";return '<article class="incident">'+categoryArt(x.type)+'<div><div class="kind '+k+'">'+esc(x.type)+'</div><div class="agency">'+esc(x.agency||"Agency not listed")+'</div><div class="area">'+esc(x.event||"Incident details not listed")+' · '+esc(x.area||"Area not listed")+' · '+esc(x.created||"Time not listed")+'</div></div><span class="status">'+esc(x.status||"Status unavailable")+'</span></article>';}).join(""):(records.length?'<div class="empty">No listed incidents match the selected filters.</div>':'<div class="empty">The source responded, but no incidents were parsed. Check source status above and retry.</div>');
+  $("incidents").innerHTML=list.length?list.map(x=>{const k=/fire/i.test(x.type||"")?"fire":/law|police/i.test(x.type||"")?"law":/ems|medical/i.test(x.type||"")?"ems":/road|traffic|closure/i.test(x.type||"")?"road":"other";return '<article class="incident">'+categoryArt(x.type)+'<div><div class="kind '+k+'">'+esc(x.type)+'</div><div class="agency">'+esc(x.agency||"Agency not listed")+'</div><div class="area">'+esc(x.event||"Incident details not listed")+' · '+esc(x.area||"Area not listed")+' · '+esc(x.created||"Time not listed")+'</div></div><span class="status">'+esc(x.status||"Status unavailable")+'</span></article>';}).join(""):(records.length?'<div class="empty">No listed incidents match these filters. Clear a filter to review every record returned by this source.</div>':'<div class="empty">Hamilton County’s public feed returned no readable incident rows in this snapshot. That is not a regional all-clear: this source omits some incident types and does not cover Bradley, Polk, or the full 423 area. Check the official source and retry.</div>');
  }
  async function load(){
   $("refresh").disabled=true;$("state").innerHTML='<i class="dot"></i> CHECKING';$("updated").textContent="Checking official source…";
