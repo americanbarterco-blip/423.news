@@ -4118,7 +4118,7 @@ function reportForm() {
 function openDesk() {
   const n = N(); if (n.deskUrl) { location.href = n.deskUrl; return; }
   if (needsAuth()) return;
-  if (n.canWire()) { location.hash = '#/wire'; } else n.toast('The publishing desk is limited to approved press and admin accounts.');
+  if (n.canWire()) { location.href = 'admin.html'; } else n.toast('The publishing desk is limited to approved press and admin accounts.');
 }
 
 /* ---------- weather chip (National Weather Service, same source the home page uses) ---------- */
