@@ -90,7 +90,7 @@ details.sources{max-width:1380px;margin:18px auto;padding:0 16px 24px}details.so
 <div class="actions"><a class="action" href="#liveReports"><span aria-hidden="true">♧</span><span>Live Wire<br><small style="font-size:.65em;font-weight:500">Scanner &amp; Reports</small></span></a><button class="action secondary" id="reloadSection" type="button"><span aria-hidden="true">↻</span> Reload section</button></div>
 
 <div class="tools"><label class="search"><span aria-hidden="true">⌕</span><input id="wireSearch" type="search" placeholder="Search the wire, or a location…" aria-label="Search Live Wire reports"><button id="voiceSearch" type="button" aria-label="Voice search">🎙</button></label><span class="desk">● AT HER DESK</span></div>
-<nav class="nav" aria-label="Main navigation"><a href="/welcome.html">Language</a><a href="/es/live-wire.html">Español</a><a href="/index.html">Home</a><a href="/index.html#/alerts">Alerts</a><a href="/index.html#/news">News</a><a href="/index.html#/claudia">Ask Claudia</a></nav>
+<nav class="nav" aria-label="Main navigation"><a href="/welcome.html">Language</a><a href="/es/live-wire.html">Español</a><a href="/index.html">Home</a><a href="/index.html#/alerts">Alerts</a><a href="/index.html#/news">News</a><a href="/claudia-app.html">Ask Claudia</a></nav>
 <main id="liveReports" class="feed-shell"><iframe id="liveWireFrame" class="feed-frame" title="Claudia’s Report — Live Wire scanner reports" src="/live-wire.html?scanner=embed"></iframe></main>
 <footer class="foot"><span>Claudia’s Report · Keeping You Informed — 423.news</span><span><strong>423<i>.</i>news</strong><br><small>LOCAL · TRUSTED · ALWAYS ON</small></span></footer>
 <details class="sources"><summary>Regional public-safety sources, Hamilton County CAD and coverage notes</summary><div class="source-content">
@@ -107,6 +107,25 @@ details.sources{max-width:1380px;margin:18px auto;padding:0 16px 24px}details.so
 <script>
 (function(){
  var frame=document.getElementById('liveWireFrame'),search=document.getElementById('wireSearch');
+ function resizeFrame(){
+  if(!frame)return;
+  try{
+   var doc=frame.contentDocument;if(!doc)return;
+   var body=doc.body,root=doc.documentElement;
+   var sync=function(){
+    var h=Math.max(body?body.scrollHeight:0,root?root.scrollHeight:0,body?body.offsetHeight:0,root?root.offsetHeight:0);
+    if(h>0)frame.style.setProperty('height',Math.min(h+8,9000)+'px','important');
+   };
+   sync();
+   if(window.ResizeObserver&&!frame.__claudiaResizeObserver){
+    frame.__claudiaResizeObserver=new ResizeObserver(sync);
+    if(root)frame.__claudiaResizeObserver.observe(root);
+    if(body)frame.__claudiaResizeObserver.observe(body);
+   }
+   if(doc.fonts&&doc.fonts.ready)doc.fonts.ready.then(sync).catch(function(){});
+  }catch(e){}
+ }
+ frame.addEventListener('load',resizeFrame);
  function reload(){if(frame)frame.src='/live-wire.html?scanner=embed&reload='+Date.now();}
  document.getElementById('reloadSection').addEventListener('click',reload);
  search.addEventListener('input',function(){try{var doc=frame.contentDocument,field=doc&&doc.getElementById('cgQ');if(field){field.value=search.value;field.dispatchEvent(new Event('input',{bubbles:true}));}}catch(e){}});
