@@ -47,11 +47,40 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .result,.placement{background:#111529;border-color:#806744}.foot{border-color:#59452e}
 @media(max-width:600px){.cosmic-stage{aspect-ratio:1/1;border-radius:18px;margin:8px auto 18px}.cosmic-caption{bottom:10px;left:12px;right:12px}.cosmic-caption span{font-size:.58rem}.hero{padding-top:14px}.seraphina-film{width:min(68%,230px)}}
 
+
+/* Seraphina video + live chat are one connected presence */
+.seraphina-presence{display:grid;grid-template-columns:minmax(240px,.78fr) minmax(0,1.22fr);gap:18px;align-items:stretch;max-width:920px;margin:12px auto 26px;padding:14px;border:1px solid #b58a5266;border-radius:22px;background:linear-gradient(135deg,#21172ceF,#0e1222f5);box-shadow:0 18px 55px #0008,inset 0 0 35px #e6bb6410}
+.seraphina-presence .seraphina-film{width:100%;height:100%;margin:0;display:flex;flex-direction:column;justify-content:center;border-radius:16px;border-color:#c49b5b88;background:#090b17}
+.seraphina-presence .seraphina-film video{width:100%;height:100%;max-height:490px;min-height:310px;aspect-ratio:4/5;object-fit:cover}
+.seraphina-chat-panel{min-width:0;display:flex;flex-direction:column;padding:18px;border:1px solid #81654288;border-radius:16px;background:radial-gradient(ellipse at 15% 0%,#493044 0,#1b1a30 48%,#111426 100%);text-align:left}
+.chat-heading{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #876a4555}
+.chat-orb{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;font-size:1.5rem;color:#211529;background:radial-gradient(circle at 35% 30%,#fff2bf,#d49b4e 72%);box-shadow:0 0 24px #e4b85c55}
+.chat-heading h2{margin:0;color:#ffe1a0;font:1.45rem Georgia,serif}
+.chat-heading p{margin:3px 0 0;color:#c7bfd3;font-size:.84rem}
+.chat-live{margin-left:auto;white-space:nowrap;color:#d7c99f;font-size:.62rem;letter-spacing:.1em}
+.chat-live i{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#9ad6a7;box-shadow:0 0 8px #9ad6a7}
+.chat-conversation{flex:1;min-height:170px;max-height:270px;overflow:auto;padding:18px 2px}
+.seraphina-message{display:flex;align-items:flex-start;gap:10px;color:#eee5dc}
+.message-sigil{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #c69a5d;border-radius:50%;color:#f5d28c;font: bold 1rem Georgia,serif}
+.seraphina-message strong{display:block;margin:0 0 5px;color:#f4d28d;font:1rem Georgia,serif}
+.seraphina-message p{margin:0;line-height:1.55;color:#eee7e4;font-size:.94rem;white-space:pre-wrap}
+.seraphina-chat-panel .askrow{display:flex;gap:8px;align-items:stretch}
+.seraphina-chat-panel .askrow input{flex:1;min-width:0;border:1px solid #8e714e;background:#0b1020;color:#fff4dc;border-radius:12px;padding:13px}
+.seraphina-chat-panel .askrow input::placeholder{color:#a9a1b6}
+.seraphina-chat-panel .askrow button{border-radius:12px;padding:11px 18px;white-space:nowrap}
+.chat-footnote{margin-top:10px;color:#aaa0b7;font-size:.7rem;text-align:center}
+@media(max-width:700px){.seraphina-presence{grid-template-columns:1fr;gap:12px;padding:10px}.seraphina-presence .seraphina-film{max-width:360px;margin:auto}.seraphina-presence .seraphina-film video{min-height:0;max-height:380px}.seraphina-chat-panel{padding:14px}.chat-conversation{min-height:120px;max-height:210px}.chat-live{font-size:.55rem}}
+
 </style>
 </head>
 <body><div class="wrap">
 <header class="top"><a class="brand" href="/">423.NEWS / HOROSCOPES</a><a class="back" href="/">← Back to 423.news</a></header>
-<section class="hero"><figure class="seraphina-film"><video controls autoplay muted loop playsinline preload="metadata" aria-label="Meet Seraphina"><source src="/seraphina.mp4" type="video/mp4">Your browser does not support the Seraphina video.</video><figcaption>MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC</figcaption></figure><div class="eyebrow">MEET SERAPHINA • 423.NEWS IN-HOUSE PSYCHIC</div><h1>Horoscopes</h1><p>Daily astrology, birth-chart discovery and zodiac compatibility. Claudia researches the sky; Seraphina brings the readings to life.</p><div class="date" id="edition-date">Loading today's edition…</div></section>
+<section class="hero"><div class="seraphina-presence" id="seraphina-presence"><figure class="seraphina-film"><video controls autoplay muted loop playsinline preload="metadata" aria-label="Meet Seraphina"><source src="/seraphina.mp4" type="video/mp4">Your browser does not support the Seraphina video.</video><figcaption>MEET SERAPHINA · YOUR 423.NEWS IN-HOUSE PSYCHIC</figcaption></figure><section id="tab-ask" class="seraphina-chat-panel" aria-labelledby="seraphina-chat-title">
+<div class="chat-heading"><span class="chat-orb" aria-hidden="true">✧</span><div><h2 id="seraphina-chat-title">Talk with Seraphina</h2><p>Ask your question. She is here with you.</p></div><span class="chat-live"><i></i> READY TO LISTEN</span></div>
+<div class="chat-conversation" id="seraphina-answer" aria-live="polite"><div class="seraphina-message"><span class="message-sigil">S</span><div><strong>Seraphina</strong><p id="seraphina-answer-text">Welcome, dear one. What would you like to explore today? Ask me about your horoscope, relationships, work, or the path ahead.</p></div></div></div>
+<div class="askrow"><input id="seraphina-question" type="text" maxlength="400" aria-label="Your question for Seraphina" placeholder="Ask Seraphina anything…"><button class="action primary" id="ask-seraphina" type="button">Send ✦</button></div>
+<div class="chat-footnote">Private AI-assisted reflections · Astrology is for insight and entertainment</div>
+</section></div><div class="eyebrow">MEET SERAPHINA • 423.NEWS IN-HOUSE PSYCHIC</div><h1>Horoscopes</h1><p>Daily astrology, birth-chart discovery and zodiac compatibility. Claudia researches the sky; Seraphina brings the readings to life.</p><div class="date" id="edition-date">Loading today's edition…</div></section>
 <section class="cosmic-stage" aria-label="Celestial zodiac instrument artwork">
 <svg class="cosmic-art" viewBox="0 0 900 600" role="img" aria-labelledby="cosmic-title cosmic-desc" xmlns="http://www.w3.org/2000/svg">
 <title id="cosmic-title">Seraphina's celestial zodiac wheel</title><desc id="cosmic-desc">A radiant golden sun surrounded by zodiac rings, astrological symbols, orbiting planets and stars.</desc>
@@ -110,13 +139,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <div class="actions"><button class="action primary" id="check-match" type="button">Explore this connection</button></div><div id="compat-result" class="compatout"></div>
 </div>
 </section>
-<section id="tab-ask" class="hidden">
-<div class="panel"><h2>Ask Seraphina</h2><p class="muted">Ask about relationships, purpose, work, change or today's horoscope. Seraphina responds with AI-assisted, original reflections informed by the daily reading you selected. Astrology is for reflection and entertainment, not professional advice.</p>
-<div class="askrow"><input id="seraphina-question" type="text" maxlength="400" placeholder="What should I pay attention to today?"><button class="action primary" id="ask-seraphina" type="button">Ask</button></div>
-<div class="result hidden" id="seraphina-answer" aria-live="polite"><h3>Seraphina's reflection</h3><div class="answer" id="seraphina-answer-text"></div></div>
-<div class="tiny" style="margin-top:12px">Your question and the selected daily horoscope context are sent securely to the 423.news Seraphina service. Your birth-chart details are not sent with chat questions.</div>
-</div>
-</section>
+
 <footer class="foot"><strong>About Horoscopes</strong><p>Seraphina is 423.news's in-house psychic and horoscope personality. Claudia researches daily astrology data and prepares original readings for Seraphina to present. Natal chart calculations are supplied by CosmyDay's Swiss Ephemeris-powered API. Astrology is for reflection and entertainment, not medical, legal, or financial advice.</p><div class="sources"><a href="https://cosmyday.com/" rel="noopener noreferrer">Astrology calculations and sky data by CosmyDay</a><a href="https://www.astro.com/" rel="noopener noreferrer">Astrodienst — editorial reference</a><a href="https://astrostyle.com/" rel="noopener noreferrer">AstroStyle — editorial reference</a></div><p>Astrodienst and AstroStyle are independent third-party publishers. 423.news is not affiliated with or endorsed by them. Their copyrighted readings and artwork are not reproduced here.</p><p>© <span id="year"></span> 423.news · Horoscopes</p></footer>
 </div>
 <script>
@@ -128,7 +151,11 @@ const signs=[
 const $=id=>document.getElementById(id),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let edition=null,activeSign=null,natalChart=null,profile=null;
 function signForDate(value){if(!value)return null;const [y,m,d]=value.split('-').map(Number);const md=m*100+d;const ranges=[[321,419,'aries'],[420,520,'taurus'],[521,620,'gemini'],[621,722,'cancer'],[723,822,'leo'],[823,922,'virgo'],[923,1022,'libra'],[1023,1121,'scorpio'],[1122,1221,'sagittarius'],[1222,119,'capricorn'],[120,218,'aquarius'],[219,320,'pisces']];return (ranges.find(([a,b])=>a<=b?(md>=a&&md<=b):(md>=a||md<=b))||[])[2]||null;}
-function switchTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));['daily','chart','match','ask'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==tab));}
+function switchTab(tab){
+if(tab==='ask'){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));$('seraphina-presence').scrollIntoView({behavior:'smooth',block:'center'});$('seraphina-question').focus({preventScroll:true});return;}
+document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+['daily','chart','match'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==tab));
+}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 function renderDaily(data){
 edition=data;$('edition-date').textContent=data.date_label||data.date||'Daily edition';$('sky-summary').textContent=data.sky_summary||'A fresh day brings a new perspective. Read your sign below.';$('year').textContent=new Date().getFullYear();
