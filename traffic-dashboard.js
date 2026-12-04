@@ -116,7 +116,7 @@ function load(){
 function setTrafficLocation(lat,lon,label,source){
  state.userLocation={lat:Number(lat),lon:Number(lon),label:label||'Selected area'};state.nearbyMode=true;state.hub='all';
  var statusNode=$('traffic-location-status');
- if(statusNode)statusNode.textContent=(source==='gps'?'GPS location enabled: ':'Selected area: ')+(label||'Location selected')+'. Showing mapped incidents within '+state.radiusKm+' km where the 423 traffic snapshot has coverage. Precise coordinates remain on this device.';
+ if(statusNode)statusNode.textContent=(source==='gps'?'GPS location enabled: ':'Selected area: ')+(label||'Location selected')+'. Showing mapped incidents within '+state.radiusKm+' km where the 423 traffic snapshot has coverage. GPS coordinates are used locally to filter the cached incident snapshot.';
  render();
 }
 function requestTrafficLocation(){
