@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>423 Cosmic | Daily Horoscopes for the 423 Region</title>
+<title>Horoscopes | Daily Horoscopes with Seraphina</title>
 <meta name="description" content="Original daily horoscopes for all 12 zodiac signs, created for 423.news with daily sky events and astrology research.">
 <link rel="canonical" href="https://423.news/horoscopes.html">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#111329">
-<meta property="og:title" content="423 Cosmic | Your Daily Horoscope">
-<meta property="og:description" content="Your daily guide to the stars. Original readings for all 12 zodiac signs.">
+<meta property="og:title" content="Horoscopes | Your Daily Horoscope">
+<meta property="og:description" content="Meet Seraphina, your in-house psychic at 423.news. Original readings for all 12 zodiac signs.">
 <meta property="og:url" content="https://423.news/horoscopes.html">
 <style>
 :root{color-scheme:dark;--bg:#0c1020;--panel:#171b31;--panel2:#202541;--gold:#f3d58a;--lav:#c9c2f1;--muted:#a9aec7;--line:#343a5c;--ink:#f7f5ff}
@@ -19,13 +19,13 @@ a{color:var(--gold)}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{p
 </style>
 </head>
 <body><div class="wrap">
-<header class="top"><a class="brand" href="/">423.news / COSMIC</a><a class="back" href="/">← Back to 423.news</a></header>
-<section class="hero"><div class="eyebrow">ASTROLOGY • DAILY INSIGHT • 423 NEWS</div><h1>Your day in the stars</h1><p>Fresh, original horoscope readings for every sign, shaped by the day's astrological weather.</p><div class="date" id="edition-date">Loading today's edition…</div></section>
-<section class="sky" aria-live="polite"><h2>Today's cosmic weather</h2><p id="sky-summary">Claudia is preparing today's sky report.</p></section>
+<header class="top"><a class="brand" href="/">423.news / HOROSCOPES</a><a class="back" href="/">← Back to 423.news</a></header>
+<section class="hero"><div class="eyebrow">MEET SERAPHINA • 423.NEWS IN-HOUSE PSYCHIC</div><h1>Horoscopes</h1><p>Seraphina brings you original daily readings for all 12 signs, with Claudia researching the day's astrology each morning.</p><div class="date" id="edition-date">Loading today's edition…</div></section>
+<section class="sky" aria-live="polite"><h2>Today's astrological outlook</h2><p id="sky-summary">Claudia is gathering today's astrology research for Seraphina.</p></section>
 <div class="selector" id="sign-selector" aria-label="Choose your zodiac sign"></div>
 <div id="status" class="status" role="status">Loading today's horoscopes…</div>
 <section class="grid" id="horoscope-grid" aria-label="Daily horoscopes"><div class="empty">Today's readings are being prepared.</div></section>
-<footer class="foot"><strong>About 423 Cosmic</strong><p>423 Cosmic is an original astrology feature from 423.news. Horoscopes are for reflection and entertainment, not medical, legal, or financial advice. Your Sun sign is a starting point; a full natal chart requires birth date, time, and place.</p><div class="sources"><a href="https://www.astro.com/" rel="noopener noreferrer">Astrodienst</a><a href="https://astrostyle.com/" rel="noopener noreferrer">AstroStyle</a><a href="https://cosmyday.com/api-docs" rel="noopener noreferrer">Sky-event and astrology data by CosmyDay</a></div><p>Astrodienst and AstroStyle are independent third-party publishers. 423.news is not affiliated with or endorsed by them. Their copyrighted readings and artwork are not reproduced here.</p><p>© <span id="year"></span> 423.news · 423 Cosmic</p></footer>
+<footer class="foot"><strong>About Horoscopes</strong><p>Seraphina is 423.news's in-house psychic and horoscope personality. Claudia researches the daily sky data and prepares original readings for Seraphina to present. Horoscopes are for reflection and entertainment, not medical, legal, or financial advice. Your Sun sign is a starting point; a full natal chart requires birth date, time, and place.</p><div class="sources"><a href="https://www.astro.com/" rel="noopener noreferrer">Astrodienst</a><a href="https://astrostyle.com/" rel="noopener noreferrer">AstroStyle</a><a href="https://cosmyday.com/api-docs" rel="noopener noreferrer">Sky-event and astrology data by CosmyDay</a></div><p>Astrodienst and AstroStyle are independent third-party publishers. 423.news is not affiliated with or endorsed by them. Their copyrighted readings and artwork are not reproduced here.</p><p>© <span id="year"></span> 423.news · Horoscopes</p></footer>
 </div>
 <script>
 (function(){
@@ -45,8 +45,8 @@ const sections=[['Love','love'],['Career & purpose','career'],['Money','money'],
 card.innerHTML='<div class="signhead"><div class="glyph">'+glyph+'</div><div><h2>'+name+'</h2><div class="dates">'+dates+'</div></div></div><div class="tagline">'+safe(item.headline||'A day to move with intention')+'</div>'+sections.map(([label,k])=>'<div class="reading"><h3>'+label+'</h3><p>'+safe(item[k]||'Stay curious, keep your priorities clear, and make room for a thoughtful choice.')+'</p></div>').join('')+'<div class="focus">Today's focus: '+safe(item.focus||'Balance')+'</div>';
 grid.appendChild(card);
 });
-$('status').textContent=data.generated_at?'Updated '+new Date(data.generated_at).toLocaleString():'Today's 423 Cosmic edition';
+$('status').textContent=data.generated_at?'Updated '+new Date(data.generated_at).toLocaleString():'Today's horoscope edition';
 }
-fetch('/horoscopes/daily.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Daily edition not published');return r.json()}).then(render).catch(()=>{$('status').textContent='The next daily edition is not available yet. Please check back soon.';$('horoscope-grid').innerHTML='<div class="empty">Claudia is preparing the next original edition. Previous editions will remain available when the archive is enabled.</div>';});
+fetch('/horoscopes/daily.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Daily edition not published');return r.json()}).then(render).catch(()=>{$('status').textContent='The next daily edition is not available yet. Please check back soon.';$('horoscope-grid').innerHTML='<div class="empty">Seraphina's next horoscope edition is being prepared by Claudia. Previous editions will remain available when the archive is enabled.</div>';});
 })();
 </script></body></html>
