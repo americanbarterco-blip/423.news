@@ -196,7 +196,7 @@
     all('.cg-item').forEach(function (el) { addCardImage(el, rows, 'wire'); });
     all('.incident').forEach(function (el) { addCardImage(el, rows, 'wire'); });
 
-    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card').forEach(function (el) {
+    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
       var txt = textOf(el);
       var category = categoryFor(txt);
