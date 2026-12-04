@@ -100,11 +100,28 @@
     return h >>> 0;
   }
 
+  var imageUseCount = Object.create(null);
+  var STOP_WORDS = /^(the|and|for|with|from|that|this|was|were|are|has|have|will|into|near|over|after|before|area|county|city|local|news|report|reports|update|updates|live|wire|claudia|green|423|newsroom|official|today|tonight|morning|evening|says|said|according|police|sheriff|department|tennessee)$/;
+  function words(value) {
+    return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
+  }
   function choose(rows, category, seed) {
-    /* Never substitute a generic/community image for a mismatched subject. */
+    /* Match descriptive asset filenames to report text, while keeping a strict category boundary. */
     var choices = rows.filter(function (x) { return x.category === category; });
     if (!choices.length) return null;
-    return choices[hash(seed) % choices.length];
+    var terms = words(seed), ranked = choices.map(function (item) {
+      var assetTerms = words(item.title + ' ' + item.filename), score = 0;
+      terms.forEach(function (term) {
+        if (assetTerms.indexOf(term) >= 0) score += term.length >= 7 ? 4 : 2;
+        else if (assetTerms.some(function (asset) { return asset.indexOf(term) === 0 || term.indexOf(asset) === 0; })) score += 1;
+      });
+      return { item: item, score: score, uses: imageUseCount[item.filename] || 0 };
+    });
+    ranked.sort(function (x, y) { return (y.score - x.score) || (x.uses - y.uses) || (hash(seed + ':' + x.item.filename) - hash(seed + ':' + y.item.filename)); });
+    /* When filenames cannot identify the exact subject, use the least-reused image from the same beat. */
+    var picked = ranked[0].item;
+    imageUseCount[picked.filename] = (imageUseCount[picked.filename] || 0) + 1;
+    return picked;
   }
 
   function figure(item, className) {
