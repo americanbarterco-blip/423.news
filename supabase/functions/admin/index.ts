@@ -399,16 +399,17 @@ Deno.serve(async (req) => {
       .map((report: any) => {
         const category = claudiaCategory(report);
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
+        const art = claudiaLibraryImage(report, category.section, category.topic);
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
           section: category.section,
           topic: category.topic,
           title: String(report.headline).trim().slice(0, 200),
-          body: claudiaBody(report),
+          body: claudiaBody(report) + '\\n\\n*Illustrative image — representative artwork, not a photograph of this specific event.*',
           author_name: 'Claudia Green',
           author_id: null,
           status: 'published',
-          image_url: null,
+          image_url: art.url,
           created_at: stamp,
           updated_at: new Date().toISOString()
         };
