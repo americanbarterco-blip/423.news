@@ -386,6 +386,53 @@ def media_source_url(base,media):
     return None
 
 
+
+def _image_signature(data):
+    """Accept common raster formats only; reject HTML, SVG, and arbitrary payloads."""
+    if data.startswith(b"\\xff\\xd8\\xff"): return True
+    if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"): return True
+    if data.startswith((b"GIF87a", b"GIF89a")): return True
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP": return True
+    if len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in (b"avif", b"avis"): return True
+    return False
+
+
+def validate_image_url(value):
+    """Return a directly loadable HTTPS raster-image URL, or None."""
+    value=str(value or "").strip()
+    if value.startswith("data:image/jpeg;base64,"):
+        try:
+            raw=__import__("base64").b64decode(value.split(",",1)[1],validate=True)
+            return value if _image_signature(raw[:32]) else None
+        except Exception:
+            return None
+    try:
+        parsed=urllib.parse.urlsplit(value)
+        if parsed.scheme not in ("http","https") or not parsed.netloc:
+            return None
+        if (parsed.hostname or "").lower()=="news.google.com" and "/rss/articles/" in parsed.path:
+            return None
+        request=urllib.request.Request(value,headers={
+            "User-Agent":"423.news-Claudia-ImageCheck/1.0",
+            "Accept":"image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9,*/*;q=0.1",
+            "Range":"bytes=0-4095"
+        })
+        with urllib.request.urlopen(request,timeout=12) as response:
+            final_url=response.geturl()
+            final=urllib.parse.urlsplit(final_url)
+            content_type=str(response.headers.get("Content-Type","")).split(";",1)[0].strip().lower()
+            if response.status not in (200,206) or final.scheme!="https" or not final.netloc:
+                return None
+            if content_type not in ("image/jpeg","image/png","image/webp","image/gif","image/avif"):
+                return None
+            if not _image_signature(response.read(4096)):
+                return None
+            return final_url
+    except Exception as exc:
+        print("Image validation rejected candidate: %s: %s"%(type(exc).__name__,str(exc)[:120]))
+        return None
+
+
 def deep_search_story_image(lead):
     """Search additional publisher/official pages for a story-specific declared image.
 
@@ -535,16 +582,29 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         except Exception as image_error:
             print("Deep story-image search failed: "+str(image_error)[:180])
     image_is_illustration=False
+    # Validate publisher/search candidates as real raster images before storing them.
+    if image_url:
+        validated=validate_image_url(image_url)
+        if validated:
+            image_url=validated
+        else:
+            print("Publisher/search image was not a directly loadable image; trying Claudia's library.")
+            image_url=None
+            image_credit=None
+            image_source=None
+    # Final fallback: select and validate a category-matched library asset.
     if not image_url:
-        # Final image fallback: categorized artwork from Claudia's checked-in library.
         try:
             library_image=select_library_image(lead,classification,base)
-            if library_image:
-                image_url=library_image
+            validated=validate_image_url(library_image) if library_image else None
+            if validated:
+                image_url=validated
                 image_is_illustration=True
                 image_credit=None
                 image_source=None
-                print("Selected categorized Claudia image-library fallback: "+image_category_for(lead,classification))
+                print("Selected validated Claudia image-library fallback: "+image_category_for(lead,classification))
+            else:
+                print("No valid library image could be resolved for this story.")
         except Exception as image_error:
             print("Image library unavailable; publishing without image: "+str(image_error)[:180])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
