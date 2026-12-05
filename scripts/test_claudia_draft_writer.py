@@ -169,6 +169,13 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("https://publisher.example/story",row["body"])
         self.assertFalse(any(call.args[2]=="rest/v1/claudia_story_drafts" for call in mocked_api.call_args_list))
 
+    def test_google_news_rss_feed_is_detected_as_non_publisher_image_source(self):
+        from scripts.claudia_draft_writer import is_google_news_rss_url
+        self.assertTrue(is_google_news_rss_url("https://news.google.com/rss/search?q=Chattanooga"))
+        self.assertTrue(is_google_news_rss_url("https://news.google.com/rss/articles/encoded-token"))
+        self.assertFalse(is_google_news_rss_url("https://www.local3news.com/rss/local.xml"))
+        self.assertFalse(is_google_news_rss_url("https://www.local3news.com/story"))
+
     def test_image_validator_rejects_google_news_article_tokens(self):
         from scripts.claudia_draft_writer import validate_image_url
         self.assertIsNone(validate_image_url("https://news.google.com/rss/articles/encoded-story-token?oc=5"))
