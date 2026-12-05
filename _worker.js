@@ -900,6 +900,21 @@ export default {
        custom domain claudia.423.news must point to this Worker in Cloudflare. */
     if (url.hostname === "claudia.423.news") {
       if (url.pathname === "/api/livekit-token") return livekitToken(request, env);
+
+      // Accept legacy/in-app paths and send visitors to Claudia's standalone
+      // origin root. Preserve tracking/query parameters during canonicalization.
+      if (url.pathname === "/claudia" ||
+          url.pathname === "/claudia/" ||
+          url.pathname === "/claudia/index.html") {
+        return new Response(null, {
+          status: 301,
+          headers: {
+            Location: "https://claudia.423.news/" + url.search,
+            "Cache-Control": "no-store"
+          }
+        });
+      }
+
       const claudiaRootFiles = {
         "/": "/claudia/index.html",
         "/index.html": "/claudia/index.html",
