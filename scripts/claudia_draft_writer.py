@@ -137,6 +137,16 @@ def section_guidance(section,topic):
     }
     return guidance.get(section,guidance["news"])
 
+def is_google_news_rss_url(value):
+    """Identify Google News RSS feeds, whose preview images are not publisher originals."""
+    try:
+        parsed=urllib.parse.urlsplit(str(value or "").strip())
+        host=(parsed.hostname or "").lower()
+        return host in ("news.google.com","google.com") and parsed.path.lower().startswith("/rss/")
+    except Exception:
+        return False
+
+
 def domain(url):
     try:
         return (urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
@@ -531,7 +541,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     image_url=None
     image_credit=None
     image_source=None
-    if intake:
+    # Google News RSS thumbnails can be generic Google News artwork rather than
+    # the publisher's story photograph. Ignore feed-supplied candidates and
+    # resolve the image from the actual publisher article below.
+    google_news_ingest=any(is_google_news_rss_url(lead.get(field)) for field in ("source_url","url"))
+    if intake and not google_news_ingest:
         # Factual verification is advisory metadata, never a publication gate.
         # Failed/unavailable checks publish as developing/source-attributed.
         # Image status/rights flags are metadata only. Publication never waits for them.
@@ -548,7 +562,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 print("Image source flag retained; no usable direct source URL. Publishing story without image.")
         except Exception as media_error:
             print("Image metadata lookup failed; publishing story without image: "+str(media_error)[:240])
-    if not image_url:
+    if not image_url and not google_news_ingest:
         # RSS/Atom publisher image metadata is preserved on the lead, not copied.
         match=re.search(r"CLAUDIA_SOURCE_IMAGE_URL:(https?://[^\s]+)",str(lead.get("notes") or ""))
         if match:
