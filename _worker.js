@@ -916,8 +916,8 @@ export default {
       }
 
       const claudiaRootFiles = {
-        "/": "/claudia/index.html",
-        "/index.html": "/claudia/index.html",
+        "/": "/claudia/",
+        "/index.html": "/claudia/",
         "/manifest.webmanifest": "/claudia/manifest.webmanifest",
         "/sw.js": "/claudia/sw.js",
         "/claudia-icon.svg": "/claudia/claudia-icon.svg",
