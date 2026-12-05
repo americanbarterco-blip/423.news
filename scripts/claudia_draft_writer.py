@@ -265,7 +265,7 @@ def gemini_json(messages, temperature=0.0):
     if not key:
         raise RuntimeError("Gemini fallback key is not configured")
     model=os.getenv("CLAUDIA_GEMINI_MODEL","gemini-3.5-flash-lite").strip()
-    system="\\n\\n".join(str(item.get("content","")) for item in messages if item.get("role")=="system")
+    system="\n\n".join(str(item.get("content","")) for item in messages if item.get("role")=="system")
     contents=[]
     for item in messages:
         role=item.get("role")
