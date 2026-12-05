@@ -48,13 +48,13 @@
         if (!node) throw new Error('Embedded image catalog missing');
         var records = JSON.parse(node.textContent || '[]');
         var rows = records.filter(function (item) {
-          return item && item.category && item.filename && /^data:image\\/(jpeg|png|webp);base64,/i.test(item.data || '');
+          return item && item.category && item.filename && /^data:image\/(jpeg|png|webp);base64,/i.test(item.data || '');
         }).map(function (item) {
-          var match = String(item.data).match(/^data:(image\\/(?:jpeg|png|webp));base64,(.+)$/i);
+          var match = String(item.data).match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i);
           var binary = atob(match[2]), bytes = new Uint8Array(binary.length);
           for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
           return { category: String(item.category).toLowerCase(), filename: item.filename,
-            title: String(item.filename).replace(/[_-]+/g, ' ').replace(/\\.[^.]+$/, ''),
+            title: String(item.filename).replace(/[_-]+/g, ' ').replace(/\.[^.]+$/, ''),
             data: URL.createObjectURL(new Blob([bytes], { type: match[1] })) };
         });
         if (!rows.length) throw new Error('Embedded image catalog contains no usable images');
@@ -78,7 +78,7 @@
           var local = view.getUint32(pos + 42, true);
           var name = new TextDecoder().decode(bytes.slice(pos + 46, pos + 46 + nameLen));
           pos += 46 + nameLen + extraLen + commentLen;
-          if (!/\\.(jpe?g|png|webp)$/i.test(name) || /contact_sheets/i.test(name)) continue;
+          if (!/\.(jpe?g|png|webp)$/i.test(name) || /contact_sheets/i.test(name)) continue;
           var slash = name.indexOf('claudia_editorial_image_library/');
           var rel = slash >= 0 ? name.slice(slash + 'claudia_editorial_image_library/'.length) : name.split('/').slice(-2).join('/');
           var parts = rel.split('/'), category = parts.length > 1 ? parts[0].toLowerCase() : 'community', filename = parts[parts.length - 1];
@@ -88,8 +88,8 @@
           else if (method === 8 && typeof DecompressionStream !== 'undefined') {
             data = new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
           } else continue;
-          var mime = /\\.png$/i.test(filename) ? 'image/png' : /\\.webp$/i.test(filename) ? 'image/webp' : 'image/jpeg';
-          rows.push({ category: category, filename: filename, title: filename.replace(/[_-]+/g, ' ').replace(/\\.[^.]+$/, ''), data: URL.createObjectURL(new Blob([data], { type: mime })) });
+          var mime = /\.png$/i.test(filename) ? 'image/png' : /\.webp$/i.test(filename) ? 'image/webp' : 'image/jpeg';
+          rows.push({ category: category, filename: filename, title: filename.replace(/[_-]+/g, ' ').replace(/\.[^.]+$/, ''), data: URL.createObjectURL(new Blob([data], { type: mime })) });
         }
         if (!rows.length) throw new Error('No editorial image assets were found in the ZIP');
         return rows;
