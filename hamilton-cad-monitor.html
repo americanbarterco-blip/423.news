@@ -67,20 +67,29 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
  let vehicleLibraryPromise=null;
  function loadVehicleLibrary(){
   if(vehicleLibraryPromise)return vehicleLibraryPromise;
-  vehicleLibraryPromise=fetch("/claudia-green-editorial-image-library.html",{cache:"force-cache"})
-   .then(r=>{if(!r.ok)throw new Error("GitHub image library HTTP "+r.status);return r.text();})
+  const readCatalog=cacheMode=>fetch("/claudia-green-editorial-image-library.html",{cache:cacheMode})
+   .then(r=>{if(!r.ok)throw new Error("Claudia image library HTTP "+r.status);return r.text();})
    .then(html=>{
     const doc=new DOMParser().parseFromString(html,"text/html");
     const node=doc.getElementById("claudia-image-data");
-    if(!node)throw new Error("Image library data block missing");
+    if(!node)throw new Error("Embedded image catalog missing");
     const assets=JSON.parse(node.textContent||"[]");
-    const wanted={law:"set_b_police_cruiser_response.jpg",fire:"set_b_fire_engine_response.jpg",ems:"set_b_ems_ambulance_response.jpg"};
+    if(!Array.isArray(assets)||!assets.length)throw new Error("Embedded image catalog is empty");
+    const wanted={
+     law:{exact:"set_b_police_cruiser_response.jpg",pattern:/police[_-]?cruiser|patrol[_-]?car/i},
+     fire:{exact:"set_b_fire_engine_response.jpg",pattern:/fire[_-]?(engine|truck)/i},
+     ems:{exact:"set_b_ems_ambulance_response.jpg",pattern:/ambulance|ems[_-]?ambulance/i}
+    };
     Object.keys(wanted).forEach(kind=>{
-     const exact=assets.find(x=>x.filename===wanted[kind]&&x.category===kind&&String(x.data||"").startsWith("data:image/"));
-     if(exact)vehicleImages[kind]=exact.data;
+     const valid=x=>x&&String(x.category||"").toLowerCase()===kind&&/^data:image\\/(?:jpeg|png|webp);base64,/i.test(String(x.data||""));
+     const exact=assets.find(x=>valid(x)&&x.filename===wanted[kind].exact);
+     const fallback=exact||assets.find(x=>valid(x)&&wanted[kind].pattern.test(String(x.filename||"")));
+     if(fallback)vehicleImages[kind]=fallback.data;
     });
     return vehicleImages;
-   }).catch(err=>{vehicleLibraryPromise=null;console.warn("Claudia CAD vehicle images unavailable:",err);return vehicleImages;});
+   });
+  vehicleLibraryPromise=readCatalog("no-store").catch(()=>readCatalog("reload"))
+   .catch(err=>{vehicleLibraryPromise=null;console.warn("Claudia CAD vehicle images unavailable:",err);return vehicleImages;});
   return vehicleLibraryPromise;
  }
  const categoryArt = type => {
