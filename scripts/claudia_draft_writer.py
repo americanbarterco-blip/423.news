@@ -574,7 +574,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 image_credit=str(lead.get("source_name") or "").strip()
     # Every story gets its own publisher-page image lookup, even if discovery's
     # run-wide metadata budget was exhausted. This keeps the image workflow universal.
-    if not image_url:
+    # Google News RSS article tokens resolve through Google's own thumbnail
+    # proxy (often a generic Google News logo). Do not accept that proxy as the
+    # publisher's original image; deep-search the actual publisher page instead,
+    # then use Claudia's local library if no valid publisher image is found.
+    if not image_url and not google_news_ingest:
         try:
             candidate=fetch_feature_image(str(lead.get("url") or ""))
             if candidate:
