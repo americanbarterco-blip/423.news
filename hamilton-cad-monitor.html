@@ -81,7 +81,7 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
      ems:{exact:"set_b_ems_ambulance_response.jpg",pattern:/ambulance|ems[_-]?ambulance/i}
     };
     Object.keys(wanted).forEach(kind=>{
-     const valid=x=>x&&String(x.category||"").toLowerCase()===kind&&/^data:image\\/(?:jpeg|png|webp);base64,/i.test(String(x.data||""));
+     const valid=x=>x&&String(x.category||"").toLowerCase()===kind&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(String(x.data||""));
      const exact=assets.find(x=>valid(x)&&x.filename===wanted[kind].exact);
      const fallback=exact||assets.find(x=>valid(x)&&wanted[kind].pattern.test(String(x.filename||"")));
      if(fallback)vehicleImages[kind]=fallback.data;
