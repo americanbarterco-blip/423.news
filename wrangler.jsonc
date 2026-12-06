@@ -17,12 +17,17 @@
       "zone_name": "423.news"
     }
   ],
-  "triggers": { "crons": ["*/30 * * * *"] },
+  "triggers": {
+    "crons": [
+      "*/30 * * * *"
+    ]
+  },
   "preview_urls": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": true
+    "run_worker_first": true,
+    "html_handling": "none"
   },
   "previews": {},
   "main": "_worker.js"
