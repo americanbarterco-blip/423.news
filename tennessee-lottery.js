@@ -16,10 +16,11 @@ var games=[
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function renderGame(g,html){
  var doc=new DOMParser().parseFromString(html,'text/html');
- var lines=(doc.body.innerText||doc.body.textContent||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+ var lines=(doc.body.innerText||doc.body.textContent||'').split(/\\n+/).map(function(x){return x.trim();}).filter(Boolean);
+ var lower=g.name.toLowerCase();
  var start=-1;
  for(var i=0;i<lines.length;i++){
-  if(lines[i].toLowerCase().replace(/\s+/g,' ').indexOf(g.name.toLowerCase())!==-1){start=i;break;}
+  if(lines[i].toLowerCase().indexOf(lower)!==-1){start=i;break;}
  }
  if(start<0)return null;
  var end=lines.length;
@@ -27,24 +28,38 @@ function renderGame(g,html){
   if(games.some(function(other){return other!==g && lines[j].toLowerCase().indexOf(other.name.toLowerCase())!==-1;})){end=j;break;}
  }
  var block=lines.slice(start,end);
+ var datePattern=/(?:Start Date|Draw Date)\\s*:?\\s*(\\d{1,2}\\/\\d{1,2}\\/\\d{4})|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\\s+([A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4})/i;
  var dateIndex=-1,date='';
  for(var k=0;k<block.length;k++){
-  var m=block[k].match(/(?:Start Date|Draw Date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
-  if(m){dateIndex=k;date=m[1];break;}
+  var dm=block[k].match(datePattern);
+  if(dm){dateIndex=k;date=dm[1]||dm[2];break;}
  }
  if(dateIndex<0)return null;
  var nums=[];
  for(var n=dateIndex+1;n<block.length && nums.length<g.count;n++){
-  if(/^(?:Start Date|Draw Date)\s*:?/i.test(block[n]))break;
-  if(/^\d{1,3}$/.test(block[n]))nums.push(block[n]);
+  if(/^(?:Start Date|Draw Date|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\\s+[A-Za-z]+\\s+\\d{1,2})/i.test(block[n]))break;
+  if(/Double Play Numbers/i.test(block[n]))break;
+  if(/Power Play|ALL STAR BONUS|Bulls-Eye|View Results/i.test(block[n]))break;
+  var found=block[n].match(/\\b\\d{1,2}\\b/g);
+  if(found) found.forEach(function(v){if(nums.length<g.count)nums.push(v);});
  }
  if(nums.length<g.count)return null;
+ var cards=[];
  var balls=nums.map(function(num,i){return '<span class="lottery-ball '+(g.special===i?'special':'')+'">'+esc(num)+'</span>';}).join('');
  var extra='';
- if(g.name==='Cash 3'||g.name==='Cash 4'){
-  var wild=block.slice(dateIndex+1).find(function(line){return /^\d$/.test(line);});
-  // The fourth/fifth digit is the Wild Ball; label separately for clarity.
-  extra='<div class="lottery-extra">Wild Ball is included in the final result digit shown above.</div>';
+ if(g.name==='Cash 3'||g.name==='Cash 4')extra='<div class="lottery-extra">Wild Ball is included in the final result digit shown above.</div>';
+ var power=block.find(function(line){return /Power Play\\s*:?\\s*X?\\d+/i.test(line);});
+ if(power)extra+='<div class="lottery-extra">'+esc(power)+'</div>';
+ var allstar=block.find(function(line){return /ALL STAR BONUS\\s*X?\\d+/i.test(line);});
+ if(allstar)extra+='<div class="lottery-extra">'+esc(allstar)+'</div>';
+ var doubleIndex=block.findIndex(function(line){return /Double Play Numbers/i.test(line);});
+ if(doubleIndex>=0){
+  var dp=[];
+  for(var d=doubleIndex+1;d<block.length && dp.length<6;d++){
+   var vals=block[d].match(/\\b\\d{1,2}\\b/g);
+   if(vals)vals.forEach(function(v){if(dp.length<6)dp.push(v);});
+  }
+  if(dp.length===6)extra+='<div class="lottery-extra"><strong>Double Play:</strong> '+dp.map(esc).join(' · ')+'</div>';
  }
  return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+source+'" target="_blank" rel="noopener noreferrer">Verify at Tennessee Lottery ↗</a></article>';
 }
