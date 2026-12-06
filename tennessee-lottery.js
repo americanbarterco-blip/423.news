@@ -50,7 +50,7 @@ function orderedLines(doc){
   if(block)out.push('\n');
  }
  walk(doc.body);
- return out.join(' ').split(/\s*\n+\s*/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
+ return out.join('').split(/\s*\n+\s*/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
 }
 function renderGame(g,lines){
  var lower=g.name.toLowerCase(),start=-1;
