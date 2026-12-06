@@ -130,7 +130,19 @@
     {
       "name": "Polk County News",
       "type": "web",
-      "url": "https://www.polkcountynews.net",
+      "url": "https://thepolkcountynews.com/",
+      "enabled": true
+    },
+    {
+      "name": "Polk County News — Public Meeting Video Archive",
+      "type": "web",
+      "url": "https://thepolkcountynews.com/video-archive/",
+      "enabled": true
+    },
+    {
+      "name": "Polk County News — Public Documents and Notices",
+      "type": "web",
+      "url": "https://thepolkcountynews.com/public-documents/",
       "enabled": true
     },
     {
