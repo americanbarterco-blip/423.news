@@ -20,6 +20,7 @@
     '/sports.html': '/es/deportes.html',
     '/community.html': '/es/comunidad.html',
     '/events.html': '/es/eventos.html',
+    '/outdoors.html': '/es/outdoors.html',
     '/live-wire.html': '/es/claudia.html',
     '/tennessee-lottery.html': '/es/loteria-tennessee.html',
     '/claudia-scanner.html': '/es/claudia.html'
@@ -32,6 +33,7 @@
     '/es/deportes.html': '/index.html?lang=en#/sports',
     '/es/comunidad.html': '/community.html?lang=en',
     '/es/eventos.html': '/events.html?lang=en',
+    '/es/outdoors.html': '/outdoors.html?lang=en',
     '/es/claudia.html': '/live-wire.html?lang=en',
     '/es/live-wire.html': '/live-wire.html?lang=en',
     '/es/loteria-tennessee.html': '/tennessee-lottery.html?lang=en',
