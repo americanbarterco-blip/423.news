@@ -128,6 +128,12 @@
       "enabled": true
     },
     {
+      "name": "Cleveland Daily Banner — Bradley and Corridor Discovery",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=site%3Aclevelandbanner.com+%28Cleveland+OR+Bradley+County+OR+Polk+County+OR+Ocoee+OR+Hiwassee+OR+Tellico+OR+Athens+Tennessee+OR+Etowah%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
+    },
+    {
       "name": "Polk County News",
       "type": "web",
       "url": "https://thepolkcountynews.com/",
