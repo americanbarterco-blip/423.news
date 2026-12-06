@@ -3,6 +3,7 @@
 var status=document.getElementById('lotteryStatus');
 var target=document.getElementById('lotteryResults');
 var source='https://tnlottery.com/winning-numbers/';
+var officialHome='https://tnlottery.com/';
 var games=[
  {name:'Powerball',count:6,special:5},
  {name:'Mega Millions',count:6,special:5},
@@ -28,7 +29,7 @@ function renderGame(g,html){
   if(games.some(function(other){return other!==g && lines[j].toLowerCase().indexOf(other.name.toLowerCase())!==-1;})){end=j;break;}
  }
  var block=lines.slice(start,end);
- var datePattern=/(?:Start Date|Draw Date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i;
+ var datePattern=/(?:Start Date|Draw Date|Last Draw)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i;
  var dateIndex=-1,date='';
  for(var k=0;k<block.length;k++){
   var dm=block[k].match(datePattern);
@@ -66,7 +67,7 @@ function renderGame(g,html){
 function load(){
  status.textContent='Loading current results directly from the Tennessee Lottery…';
  target.innerHTML='';
- fetch('/api/tennessee-lottery?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(18000)}).then(function(r){
+ fetch('/api/tennessee-lottery?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(25000)}).then(function(r){
   if(!r.ok)throw new Error('Official results feed unavailable ('+r.status+')');
   return r.text();
  }).then(function(html){
