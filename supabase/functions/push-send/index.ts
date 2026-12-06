@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
   if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//")) url = "index.html"; // same-site links only
   const topics: string[] = (Array.isArray(b.topics) ? b.topics : ["breaking", "claudia"]).filter((t: unknown): t is string =>
     typeof t === "string" &&
-    (t === "breaking" || t === "claudia" || /^utility:(all|bradley|polk|hamilton|mcminn|meigs|rhea|grundy|marion)$/.test(t))
+    (t === "breaking" || t === "claudia" || t === "weather" || t === "traffic" || /^wx:(all|Chattanooga|Cleveland|Athens|Knoxville|Morristown|Johnson City|Kingsport|Bristol)$/.test(t) || /^utility:(all|bradley|polk|hamilton|mcminn|meigs|rhea|grundy|marion)$/.test(t))
   );
 
   const { pub, priv } = await keys();
