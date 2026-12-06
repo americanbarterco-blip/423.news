@@ -30,7 +30,7 @@ function renderPowerballFromMusl(doc){
  var extra='<div class="lottery-extra"><strong>Power Play:</strong> '+esc(power)+'</div>';
  if(jackpot)extra+='<div class="lottery-extra"><strong>Estimated Jackpot:</strong> '+esc(jackpot)+'</div>';
  if(cash)extra+='<div class="lottery-extra"><strong>Cash Value:</strong> '+esc(cash)+'</div>';
- return '<article class="lottery-game"><h2>Powerball</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official results source ↗</a></article>';
+ return '<article class="lottery-game lottery-featured"><h2>Powerball</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official results source ↗</a></article>';
 }
 function renderGame(g,html){
  var doc=new DOMParser().parseFromString(html,'text/html');
@@ -90,7 +90,7 @@ function renderGame(g,html){
   }
   if(dp.length===6)extra+='<div class="lottery-extra"><strong>Double Play:</strong> '+dp.map(esc).join(' · ')+'</div>';
  }
- return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official results source ↗</a></article>';
+ return '<article class="lottery-game '+(g.name==='Powerball'?'lottery-featured':'')+'"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official results source ↗</a></article>';
 }
 function load(){
  status.textContent='Loading current results directly from the Tennessee Lottery…';
@@ -100,10 +100,12 @@ function load(){
   activeSource=r.headers.get('X-Lottery-Source')||source;
   return r.text();
  }).then(function(html){
-  var doc=new DOMParser().parseFromString(html,'text/html');\n  var powerballCard=activeSource.indexOf('powerball.com')!==-1?renderPowerballFromMusl(doc):null;\n  var cards=powerballCard?[powerballCard]:games.map(function(g){return renderGame(g,html);}).filter(Boolean);
+  var doc=new DOMParser().parseFromString(html,'text/html');;
+  var powerballCard=activeSource.indexOf('powerball.com')!==-1?renderPowerballFromMusl(doc):null;;
+  var cards=powerballCard?[powerballCard]:games.map(function(g){return renderGame(g,html);}).filter(Boolean);
   if(!cards.length)throw new Error('The official page format changed; results were not guessed.');
   target.innerHTML=cards.join('');
-  status.textContent=(activeSource.indexOf('powerball.com')!==-1?'Official Powerball source':'Official Tennessee Lottery source')+' · Updated '+new Date().toLocaleString();
+  status.textContent=(activeSource.indexOf('powerball.com')!==-1?'Official Powerball source':'Official Tennessee Lottery source')+' · '+cards.length+' game result'+(cards.length===1?'':'s')+' loaded · Updated '+new Date().toLocaleString();
  }).catch(function(error){
   status.textContent='Could not load verified results: '+error.message+'. Open the official results page below.';
   target.innerHTML='<article class="lottery-game"><h2>Official results</h2><p>We could not retrieve the live results just now. No numbers are displayed unless verified from the Lottery source.</p><a href="'+source+'" target="_blank" rel="noopener noreferrer">Open Tennessee Lottery winning numbers ↗</a><button id="retryLottery" type="button" style="display:block;margin-top:14px;padding:10px">Try again</button></article>';
