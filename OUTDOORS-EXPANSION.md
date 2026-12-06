@@ -129,3 +129,130 @@ The AI must never invent campsites, imply that remote land is public, recommend 
 3. Tennessee river / public-land map with official data layers.
 4. AI planner interface and safe, source-grounded plan generation.
 5. Public social-source intake, business update workflow, freshness monitoring and mobile alerts for material closures / hazards.
+
+## Cherokee National Forest + Western North Carolina border expansion
+
+This is a required core region, not an optional future phase. Cover the full Cherokee National Forest in Tennessee and continue across the state line into the adjoining western North Carolina mountain recreation region. Index both Cherokee National Forest geographic areas and their river valleys, roads, trailheads, campgrounds, horse camps, shelters, and designated dispersed-camping zones. Great Smoky Mountains National Park is a separate land manager and must have its own map layer, permits, and camping rules.
+
+### Cherokee National Forest campground inventory seed
+
+Use the live Recreation.gov Cherokee National Forest gateway as the initial inventory source. Its current gateway listing reports 35 campground / recreation facilities; ingest the live source rather than hard-coding prices or availability. Initial facility names to index and verify individually:
+
+- Backbone Rock Campground
+- Big Oak Cove Campground
+- Birch Branch Campground
+- Cardens Bluff Campground
+- Chilhowee Campground
+- Chilhowee Group Camp
+- Dennis Cove Campground
+- Davis Branch Campground
+- Houston Valley
+- Holder Cove Campground
+- Holly Flats Campground
+- Horse Creek Recreation Area
+- Indian Boundary
+- Jacobs Creek Campground
+- Jake Best Campground
+- Katy Branch
+- Little Oak Campground
+- Lost Corral Horse Camp
+- McNabb Creek Group
+- North River Campground
+- Old Forge Campground
+- Parksville Lake RV Campground
+- Paint Creek Campground
+- Rock Creek Recreation Area
+- Rough Ridge Campground
+- Round Mountain Campground
+- Spivey Cove Campground
+- State Line Campground
+- Thunder Rock Campground
+- Watauga Point Recreation Area
+
+The gateway also lists pavilions / day-use facilities, including Backbone Rock Recreation Area Pavilions, Horse Creek Pavilion, Quinn Springs Pavilion and The Laurels Picnic Area Pavilions. Keep day-use facilities out of overnight camping results unless overnight camping is expressly permitted.
+
+Important Cherokee subregions and water corridors:
+- Ocoee River / Parksville Lake / Chilhowee Recreation Area
+- Hiwassee River / Reliance / Appalachia Powerhouse area
+- Tellico River / North River / Bald River Falls vicinity
+- Citico Creek and Citico Creek Wilderness access
+- Watauga Lake / Watauga River / Dennis Cove
+- Nolichucky River / Erwin / Chestoa and adjoining forest access
+- Paint Creek / Greeneville / Horse Creek
+- Doe River / Roan Mountain / Backbone Rock
+- Big Frog Wilderness and Big Creek access
+- Unaka Mountain and adjoining high-country trail systems
+- Cherokee forest roads, horse trails and designated OHV routes where currently open
+
+### Western North Carolina adjoining forest inventory seed
+
+Include both Nantahala and Pisgah National Forests, with official ranger-district boundaries and local restrictions. Initial known managed camping inventory to verify:
+
+**Pisgah National Forest**
+- Davidson River Campground
+- North Mills River Campground
+- Lake Powhatan Campground
+- Sunburst Campground
+- Wolf Ford Horse Camp
+- Cove Creek Group Camp
+- Wash Creek Group Horse Camp
+- Kykundall Group Camp
+
+Also ingest official designated roadside camping datasets / maps for Pisgah Ranger District. These sites are not interchangeable with unrestricted dispersed camping: show only currently designated numbered sites and the applicable district rules. Forest Service map labels include Lickstone Ridge, Henderson Reservoir, Upper Cove Creek, Headwaters, Avery Creek, Yellow Gap and Wash Creek corridors; map official site geometry when available, not approximate pins inferred from label text.
+
+**Nantahala National Forest / western NC**
+- Fires Creek / Bristol Campground
+- Huskins Branch Hunters Camp
+- Standing Indian Campground
+- Appletree Campground
+- Kimsey Creek Camp
+- Hurricane Creek Camp
+- Bristol Fields Horse Camp
+- Cheoah Point Campground and other managed recreation sites as confirmed by current Forest Service / Recreation.gov records
+
+Include Tusquitee, Cheoah, Nantahala and other applicable ranger-district areas, plus Hiwassee, Nantahala, Little Tennessee, Cheoah, Fires Creek and adjoining river watersheds. Do not show a former or closed campground as open: for example, Hanging Dog on Hiwassee Lake is described by the local tourism source as day-use, not a reopened campground. Confirm current status with the Forest Service before recommending it as an overnight destination.
+
+### Adjacent protected areas: separate management layers
+
+- Great Smoky Mountains National Park (Tennessee and North Carolina): developed campgrounds, backcountry campsites and shelters; show the park's own reservation / permit system and bear-food rules.
+- Blue Ridge Parkway: show Parkway campgrounds and closures separately; do not imply that roadside pull-offs or overlooks allow overnight camping.
+- Appalachian Trail corridor: shelters, designated overnight sites, local camping restrictions and food-storage requirements. Rules differ between Cherokee NF, Pisgah NF and Great Smoky Mountains National Park.
+- State parks, state forests, wildlife management areas, TVA lands and USACE reservoirs: preserve each land manager's own rules and camping permissions.
+
+### Cherokee / North Carolina source directory
+
+Official or primary sources to ingest and refresh:
+- Recreation.gov Cherokee National Forest gateway: https://www.recreation.gov/gateways/1048
+- Recreation.gov Cherokee campground gateway: https://www.recreation.gov/camping/gateways/1048
+- US Forest Service Cherokee National Forest: https://www.fs.usda.gov/cherokee
+- US Forest Service National Forests in North Carolina: https://www.fs.usda.gov/nfsnc
+- Great Smoky Mountains National Park camping: https://www.nps.gov/grsm/planyourvisit/camping.htm
+- Appalachian Trail Conservancy camping regulations: https://appalachiantrail.org/experience/hike-the-trail/essential-skills/camping-shelters/camping-regulations/
+- Recreation.gov individual facility records and reservation links
+- Local tourism / visitor bureaus as discovery sources only; verify rules and current status with the land manager.
+
+### Regional operator / community sources
+
+Add verified local businesses and public community sources around:
+- Ocoee / Copperhill / Ducktown / Benton
+- Reliance / Hiwassee / Delano
+- Tellico Plains / Coker Creek
+- Erwin / Unicoi / Nolichucky
+- Johnson City / Watauga Lake / Roan Mountain
+- Hartford / Pigeon River
+- Murphy / Andrews / Hayesville / Nantahala
+- Bryson City / Nantahala Gorge
+- Cherokee / Maggie Valley / Waynesville / Pisgah
+- Asheville / Brevard / Pisgah Ranger District
+
+Business categories: river outfitters, rafting companies, kayak/canoe rentals, fishing guides, fly shops, bait-and-tackle stores, hunting/fishing supply shops, campgrounds, horse outfitters, bike shops, shuttle providers and outdoor guide services. Treat businesses as directory leads until official identity, address, service area and current status are verified. Public social pages and community groups can surface fishing reports, river conditions, trail changes and events, but cannot establish legal access or camping permission.
+
+### Data completeness and quality gates
+
+- Aim for a complete searchable inventory of all currently listed managed campgrounds and designated camping areas in Cherokee, Nantahala, Pisgah and Great Smoky Mountains National Park; do not claim completeness until each managing authority's current inventory has been reconciled.
+- Import official Recreation.gov / USFS / NPS facility IDs and source URLs where available. Keep stable source IDs to prevent duplicate records.
+- Distinguish developed campground, primitive campground, designated roadside site, dispersed camping zone, backcountry campsite, shelter, horse camp, group camp, day-use area and private campground.
+- For every site, store coordinates / geometry, land manager, official facility name and ID, overnight permission, booking method, fees, amenities, vehicle limits, road access, seasonal dates, fire restrictions, bear-food rules, water status, toilets, accessibility, pets, stay limits, closures, source URL, last checked and verification state.
+- Do not infer that an area permits camping because it is national forest, beside a river, shown on a user map, or mentioned in a social post. Some areas require designated sites or have corridor-specific restrictions.
+- Show “rules not verified — contact ranger district” rather than generating a free-camping claim when authoritative current rules are unavailable.
+- Refresh alerts and closures before generating any trip plan. Display source timestamps and allow visitors to report outdated information.
