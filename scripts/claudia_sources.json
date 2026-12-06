@@ -255,6 +255,18 @@
       "type": "feed",
       "url": "https://news.google.com/rss/search?q=site%3Adailypostathenian.com+%28Athens+OR+Etowah+OR+Englewood+OR+Riceville+OR+McMinn+County+OR+Meigs+County+OR+Decatur+Tennessee%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "WATE Monroe County News",
+      "type": "web",
+      "url": "https://www.wate.com/news/monroe-county-news/",
+      "enabled": true
+    },
+    {
+      "name": "WATE — Monroe County Local Discovery",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=site%3Awate.com%2Fnews%2Fmonroe-county-news+OR+site%3Awate.com+%28Monroe+County+OR+Madisonville+OR+Sweetwater+OR+Vonore+OR+Tellico+Plains%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }
