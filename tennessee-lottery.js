@@ -97,7 +97,7 @@ function renderGame(g,lines){
   return '<div class="lottery-draw"><div class="lottery-date">Drawing date: '+esc(rec.date)+(time?' · '+esc(time):'')+'</div><div class="lottery-balls">'+balls+'</div>'+extras.join('')+'</div>';
  }).filter(Boolean);
  if(!cards.length)return null;
- return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2>'+cards.join('')+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official Tennessee Lottery results ↗</a></article>';
+ return '<article class="lottery-game '+(g.name==='Powerball'?'lottery-featured':'')+'"><h2>'+esc(g.name)+'</h2>'+cards.join('')+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official Tennessee Lottery results ↗</a></article>';
 }
 function load(){
  status.classList.remove('is-error');
@@ -113,7 +113,7 @@ function load(){
   var lines=orderedLines(doc);
   var cards=powerballCard?[powerballCard]:games.map(function(g){return renderGame(g,lines);}).filter(Boolean);
   if(!cards.length)throw new Error('The official page format changed; results were not guessed.');
-  target.innerHTML=cards.join('');
+  target.innerHTML=cards.length>1?cards[0]+'<div class="lottery-section-label" style="grid-column:1/-1">OTHER TENNESSEE LOTTERY GAMES</div>'+cards.slice(1).join(''):cards.join('');
   status.textContent=(activeSource.indexOf('powerball.com')!==-1?'Official Powerball source':'Official Tennessee Lottery source')+' · '+cards.length+' game result'+(cards.length===1?'':'s')+' loaded · Updated '+new Date().toLocaleString();
  }).catch(function(error){
   status.classList.add('is-error');
