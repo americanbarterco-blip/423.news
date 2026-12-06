@@ -256,3 +256,10 @@ Business categories: river outfitters, rafting companies, kayak/canoe rentals, f
 - Do not infer that an area permits camping because it is national forest, beside a river, shown on a user map, or mentioned in a social post. Some areas require designated sites or have corridor-specific restrictions.
 - Show “rules not verified — contact ranger district” rather than generating a free-camping claim when authoritative current rules are unavailable.
 - Refresh alerts and closures before generating any trip plan. Display source timestamps and allow visitors to report outdated information.
+
+
+## Implementation update — 2026-12-06
+
+Phase 1 public-facing hub has been added as `outdoors.html` and the main 423.news Outdoors navigation now links to it. The page includes activity discovery, public hunting resource links, river/fishing corridors, Cherokee/Pisgah/Nantahala/Smokies camping entry points, hiking and scenic trip ideas, wildlife/birding locations, seasonal planning reminders, sample itineraries, and a date-based trip-draft builder with activity-specific verification checklists. A basic language toggle is included for the hero content; full-page English/Spanish translation remains a follow-up.
+
+This is a committed repository change, not a claim that production deployment has occurred. The trip builder currently creates a local planning draft and official verification links; it does not query live campsite availability, weather, river gauges, event calendars, licenses, hunting boundaries, or AI services. The searchable facility database, geospatial layers, source refresh jobs, local operator directory, event ingestion and server-backed AI planner remain future implementation phases. The live page could not be independently opened through the web preview during this update, so production rendering still needs deployment/browser verification.
