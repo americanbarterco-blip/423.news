@@ -249,6 +249,12 @@
       "type": "feed",
       "url": "https://news.google.com/rss/search?q=%28Chattanooga+OR+Cleveland+Tennessee+OR+Bradley+County+OR+Polk+County+OR+Athens+Tennessee%29+%28flooded+road+OR+ice+OR+snow+OR+fog+OR+washout+OR+fallen+tree+OR+road+hazard%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "Daily Post-Athenian — McMinn and Meigs Local Discovery",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=site%3Adailypostathenian.com+%28Athens+OR+Etowah+OR+Englewood+OR+Riceville+OR+McMinn+County+OR+Meigs+County+OR+Decatur+Tennessee%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }
