@@ -46,7 +46,7 @@
   function renderBody(body) {
     return paragraphs(body).map(function (paragraph) {
       var lines = paragraph.split('\n');
-      if (/^###\s+Sources\s*$/i.test((lines[0] || '').trim())) {
+      if (/^###\s+(?:Sources|Fuentes)\s*$/i.test((lines[0] || '').trim())) {
         var links = lines.slice(1).map(function (line) {
           var match = /^\s*[-*]\s+\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/.exec(line);
           if (!match) return '';
