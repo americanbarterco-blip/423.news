@@ -556,10 +556,10 @@ async function handleTennesseeLottery(request) {
   // The official homepage and results archive are both maintained by the Tennessee Education Lottery.
   // Try them concurrently: the old sequential 3 x 6-second loop routinely outlived the browser timeout.
   const sources = [
+    "https://tnlottery.com/winning-numbers/powerball/",
+    "https://www.tnlottery.com/winning-numbers/powerball/",
     "https://tnlottery.com/winning-numbers/",
-    "https://tnlottery.com/",
-    "https://www.tnlottery.com/winning-numbers/",
-    "https://www.tnlottery.com/"
+    "https://tnlottery.com/"
   ];
   const attempts = await Promise.allSettled(sources.map(async (sourceUrl) => {
     const upstream = await fetch(sourceUrl, {
