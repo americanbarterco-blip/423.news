@@ -80,7 +80,8 @@ Deno.serve(async (req) => {
   const { data: subs, error } = await admin.from("news_push_subs").select("endpoint,p256dh,auth").overlaps("topics", topics);
   if (error) return json({ error: error.message }, 500);
 
-  const payload = JSON.stringify({ title, body, url, tag: clean(b.tag, 80) || undefined });
+  const urgent = b.urgent === true;
+  const payload = JSON.stringify({ title, body, url, tag: clean(b.tag, 80) || undefined, urgent });
   let sent = 0, removed = 0, failed = 0;
   const list = subs ?? [];
   for (let i = 0; i < list.length; i += 25) {
