@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>423 Outdoors | Hunting, Fishing, Camping, Hiking & Wildlife</title>
+<title>423 Outdoors | Hunting, Fishing, Camping, Hiking & Wildlife | 423.news</title>
 <meta name="description" content="Plan outdoor adventures across Tennessee and western North Carolina: hunting, fishing, camping, hiking, birdwatching, wildlife viewing and scenic trips.">
 <link rel="canonical" href="https://423.news/outdoors.html">
 <meta name="theme-color" content="#07131c">
 <link rel="stylesheet" href="site.css">
 <style>
-:root{--out:#123b32;--out2:#1e5947;--sand:#f0c879}
+:root{--out:#123b32;--out2:#1e5947;--sand:#f0c879;--out-accent:#6fc49a}\n#nav a.on,#nav a:hover{border-bottom-color:#6fc49a;color:#fff}.outdoors-hero{box-shadow:0 18px 55px #0005}.outdoor-card,.outdoor-place{transition:transform .18s ease,border-color .18s ease}.outdoor-card:hover,.outdoor-place:hover{transform:translateY(-2px);border-color:#4b8d70}.outdoor-section{scroll-margin-top:120px}\n@media(max-width:720px){.bar{align-items:flex-start}.bar .acts{margin-left:auto}.outdoor-section{margin:24px 0}.outdoor-chips{gap:6px}.outdoor-chips a{font-size:13px}}
 .outdoors-hero{padding:30px 24px;border-radius:20px;background:linear-gradient(125deg,#0b201d,#174c3c 58%,#263e32);color:#fff;margin:18px 0 22px;position:relative;overflow:hidden}
 .outdoors-hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff24;border-radius:50%;right:-65px;top:-100px;box-shadow:0 0 0 32px #ffffff08,0 0 0 68px #ffffff05}
 .outdoors-hero h1{font-size:clamp(2rem,5vw,3.3rem);margin:8px 0}.outdoors-hero p{max-width:760px;color:#e0eee7;line-height:1.6}
@@ -40,8 +40,7 @@
 <script src="translate.js" defer></script>
 </head>
 <body>
-<header><div class="wrap"><div class="bar"><a href="/" class="logo" aria-label="423.news home"><span class="wm"><span><b>423</b>.news</span><small>LOCAL NEWS • LOCAL ADVENTURES</small></span></a><div class="acts"><a class="btn dark" href="/">423.news Home</a><button class="btn" id="langToggle" type="button">Español</button></div></div>
-<nav id="nav"><a href="/">Home</a><a href="/events">423 Events</a><a href="/traffic">Traffic</a><a href="/outdoors.html" class="on">Outdoors</a><a href="/es/">Español</a></nav></div></header>
+<header><div class="wrap"><div class="bar"><a href="/" class="logo" aria-label="423.news home"><span class="wm"><span><b>423</b>.news</span><small>LOCAL NEWS • LOCAL SPORTS • OUTDOOR ADVENTURES</small></span></a><div class="acts"><a class="btn dark" href="/">Home</a><a class="btn dark" href="/events">Events</a><a class="btn" href="/es/outdoors.html" lang="es">Español</a></div></div><nav id="nav" aria-label="Main navigation"><a href="/">Home</a><a href="/live-wire.html">Claudia's Report</a><a href="/traffic">Traffic</a><a href="/news">News</a><a href="/events">Events</a><a href="#discover" class="on">Outdoors</a><a href="/gamehub.html">Games</a><a href="/es/outdoors.html" lang="es">Español</a></nav></div></header>
 <main><div class="wrap">
 <section class="outdoors-hero"><div class="outdoor-kicker">423.news • Tennessee + Appalachian Mountains</div><h1 data-en="Get outside. Go farther." data-es="Sal afuera. Llega más lejos.">Get outside. Go farther.</h1><p data-en="Your outdoor headquarters for Tennessee and western North Carolina. Discover hunting grounds, fishing water, campgrounds, hikes, scenic places, wildlife, birds and events—and turn an idea into a practical trip plan." data-es="Tu centro de aventuras al aire libre en Tennessee y el oeste de Carolina del Norte. Descubre zonas de caza, pesca, campamentos, senderos, paisajes, fauna, aves y eventos; convierte una idea en un plan práctico.">Your outdoor headquarters for Tennessee and western North Carolina. Discover hunting grounds, fishing water, campgrounds, hikes, scenic places, wildlife, birds and events—and turn an idea into a practical trip plan.</p><div class="outdoor-chips"><a href="#planner">Build a trip plan ↓</a><a href="#discover">Explore activities ↓</a><a href="#seasons">Season calendar ↓</a></div></section>
 
@@ -152,8 +151,6 @@
 <footer><div class="wrap">© 423.news — Local reporting, local adventures and community voices.</div></footer>
 <script>
 (function(){
-var lang='en';var toggle=document.getElementById('langToggle');
-toggle.addEventListener('click',function(){lang=lang==='en'?'es':'en';document.documentElement.lang=lang;document.querySelectorAll('[data-en]').forEach(function(el){el.textContent=el.getAttribute('data-'+lang)});toggle.textContent=lang==='en'?'Español':'English';});
 var date=document.getElementById('tripDate');var now=new Date();date.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
 var form=document.getElementById('tripForm'),out=document.getElementById('planOutput');
 form.addEventListener('submit',function(e){e.preventDefault();var d=date.value;if(!d){date.focus();return;}var area=document.getElementById('tripArea').value,activity=document.getElementById('tripActivity').value,length=document.getElementById('tripLength').value,people=document.getElementById('tripPeople').value,budget=document.getElementById('tripBudget').value,notes=document.getElementById('tripNotes').value;
