@@ -556,13 +556,13 @@ async function handleTennesseeLottery(request) {
   // The official homepage and results archive are both maintained by the Tennessee Education Lottery.
   // Try them concurrently: the old sequential 3 x 6-second loop routinely outlived the browser timeout.
   const sources = [
-    // Powerball is operated by MUSL and publishes the same nationally verified draw.
-    // Tennessee's own site currently returns HTTP 403 to server-side requests.
-    "https://www.powerball.com/previous-results?gc=powerball",
+    // Prefer Tennessee's official all-games results page; use the MUSL Powerball
+    // archive only as a fallback if Tennessee's site blocks the Worker request.
+    "https://tnlottery.com/winning-numbers/",
+    "https://www.tnlottery.com/winning-numbers/",
     "https://tnlottery.com/winning-numbers/powerball/",
     "https://www.tnlottery.com/winning-numbers/powerball/",
-    "https://tnlottery.com/winning-numbers/",
-    "https://tnlottery.com/"
+    "https://www.powerball.com/previous-results?gc=powerball"
   ];
   const attempts = await Promise.allSettled(sources.map(async (sourceUrl) => {
     const upstream = await fetch(sourceUrl, {
