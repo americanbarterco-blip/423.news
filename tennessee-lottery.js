@@ -38,20 +38,31 @@ function renderGame(g,html){
  }
  if(dateIndex<0)return null;
  var nums=[];
- for(var n=dateIndex+1;n<block.length && nums.length<g.count;n++){
-  if(/^(?:Start Date|Draw Date|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+[A-Za-z]+\s+\d{1,2})/i.test(block[n]))break;
+ // MUSL repeats the draw date under "Winning Numbers"; skip that date and
+ // read only the six standalone number lines that follow the heading.
+ var winningHeading=block.findIndex(function(line){return /^Winning Numbers$/i.test(line);});
+ var numberStart=winningHeading>=0?winningHeading+1:dateIndex+1;
+ for(var n=numberStart;n<block.length && nums.length<g.count;n++){
+  if(winningHeading>=0 && /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+[A-Za-z]+\s+\d{1,2},?\s+\d{4}$/i.test(block[n]))continue;
   if(/Double Play Numbers/i.test(block[n]))break;
-  if(/Power Play|ALL STAR BONUS|Bulls-Eye|View Results/i.test(block[n]))break;
-  var found=block[n].match(/\b\d{1,2}\b/g);
-  if(found) found.forEach(function(v){if(nums.length<g.count)nums.push(v);});
+  if(/^(?:Power Play|Estimated Jackpot|Cash Value|Winners|Video|All)$/i.test(block[n]))break;
+  if(/^\d{1,2}$/.test(block[n]))nums.push(block[n]);
  }
  if(nums.length<g.count)return null;
  var cards=[];
  var balls=nums.map(function(num,i){return '<span class="lottery-ball '+(g.special===i?'special':'')+'">'+esc(num)+'</span>';}).join('');
  var extra='';
  if(g.name==='Cash 3'||g.name==='Cash 4')extra='<div class="lottery-extra">Wild Ball is included in the final result digit shown above.</div>';
- var power=block.find(function(line){return /Power Play\s*:?\s*X?\d+/i.test(line);});
- if(power)extra+='<div class="lottery-extra">'+esc(power)+'</div>';
+ var powerIndex=block.findIndex(function(line){return /^Power Play$/i.test(line)||/Power Play\s*:?\s*X?\d+/i.test(line);});
+ if(powerIndex>=0){
+  var power=block[powerIndex].match(/Power Play\s*:?\s*(X?\d+)/i);
+  var powerValue=power?power[1]:(block[powerIndex+1]||'');
+  if(powerValue)extra+='<div class="lottery-extra"><strong>Power Play:</strong> '+esc(powerValue)+'</div>';
+ }
+ var jackpotIndex=block.findIndex(function(line){return /^Estimated Jackpot:?$/i.test(line);});
+ if(jackpotIndex>=0 && block[jackpotIndex+1])extra+='<div class="lottery-extra"><strong>Estimated Jackpot:</strong> '+esc(block[jackpotIndex+1])+'</div>';
+ var cashIndex=block.findIndex(function(line){return /^Cash Value:?$/i.test(line);});
+ if(cashIndex>=0 && block[cashIndex+1])extra+='<div class="lottery-extra"><strong>Cash Value:</strong> '+esc(block[cashIndex+1])+'</div>';
  var allstar=block.find(function(line){return /ALL STAR BONUS\s*X?\d+/i.test(line);});
  if(allstar)extra+='<div class="lottery-extra">'+esc(allstar)+'</div>';
  var doubleIndex=block.findIndex(function(line){return /Double Play Numbers/i.test(line);});
