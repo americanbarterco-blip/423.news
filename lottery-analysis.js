@@ -100,8 +100,8 @@
   };
 
   var labels = {
-    en:{snapshot:'Analysis snapshot: December 5, 2026 · based on the five drawings shown for each game.',game:'Choose a game',frequency:'Number frequency',hot:'Most frequent',cold:'Least frequent in this sample',pairs:'Repeated pairs',bonus:'Special-ball frequency',noRepeat:'No repeated pairs in this sample.',disclaimer:'This is descriptive analysis of a small historical sample, not a prediction. Lottery drawings are random; past results do not improve the odds of future numbers.',draws:'drawings',appearances:'appearances',number:'Number',count:'Times drawn',sample:'Sample size',bonusLabel:'Special ball',doublePlay:'Double Play',allStar:'Multiplier / feature',wild:'Wild Ball',bull:'Bulls-Eye',doublePlayHot:'Double Play frequency',noData:'No occurrences in this sample.'},
-    es:{snapshot:'Corte del análisis: 5 de diciembre de 2026 · basado en los cinco sorteos mostrados para cada juego.',game:'Elige un juego',frequency:'Frecuencia de números',hot:'Más frecuentes',cold:'Menos frecuentes en esta muestra',pairs:'Pares repetidos',bonus:'Frecuencia de bola especial',noRepeat:'No hay pares repetidos en esta muestra.',disclaimer:'Este análisis describe una muestra histórica pequeña; no predice resultados. Los sorteos son aleatorios y los resultados anteriores no mejoran las probabilidades futuras.',draws:'sorteos',appearances:'apariciones',number:'Número',count:'Veces sorteado',sample:'Tamaño de muestra',bonusLabel:'Bola especial',doublePlay:'Doble oportunidad',allStar:'Multiplicador / función',wild:'Bola comodín',bull:'Bulls-Eye',doublePlayHot:'Frecuencia de Double Play',noData:'Sin apariciones en esta muestra.'}
+    en:{snapshot:'Analysis snapshot: December 5, 2026 · transcribed from the results supplied for this report.',game:'Choose a game',frequency:'Number frequency',hot:'Most frequent',cold:'Least frequent in this sample',pairs:'Repeated pairs',bonus:'Special-ball frequency',noRepeat:'No repeated pairs in this sample.',disclaimer:'This is descriptive analysis of a small historical sample, not a prediction. Lottery drawings are random; past results do not improve the odds of future numbers.',draws:'drawings',appearances:'appearances',number:'Number',count:'Times drawn',sample:'Sample size',bonusLabel:'Special ball',doublePlay:'Double Play',allStar:'Multiplier / feature',wild:'Wild Ball',bull:'Bulls-Eye',doublePlayHot:'Double Play frequency',noData:'No occurrences in this sample.'},
+    es:{snapshot:'Corte del análisis: 5 de diciembre de 2026 · transcrito de los resultados compartidos para este informe.',game:'Elige un juego',frequency:'Frecuencia de números',hot:'Más frecuentes',cold:'Menos frecuentes en esta muestra',pairs:'Pares repetidos',bonus:'Frecuencia de bola especial',noRepeat:'No hay pares repetidos en esta muestra.',disclaimer:'Este análisis describe una muestra histórica pequeña; no predice resultados. Los sorteos son aleatorios y los resultados anteriores no mejoran las probabilidades futuras.',draws:'sorteos',appearances:'apariciones',number:'Número',count:'Veces sorteado',sample:'Tamaño de muestra',bonusLabel:'Bola especial',doublePlay:'Doble oportunidad',allStar:'Multiplicador / función',wild:'Bola comodín',bull:'Bulls-Eye',doublePlayHot:'Frecuencia de Double Play',noData:'Sin apariciones en esta muestra.'}
   };
   var es = document.documentElement.lang.toLowerCase().indexOf('es') === 0 || location.pathname.indexOf('/es/') === 0;
   var t = es ? labels.es : labels.en;
@@ -155,9 +155,8 @@
     var ranked=sortedCounts(main,game.range);
     var max=ranked[0].count;
     var hot=ranked.filter(function(r){return r.count===max&&r.count>0;}).slice(0,8);
-    var positive=ranked.filter(function(r){return r.count>0;});
-    var min=positive.length?Math.min.apply(null,positive.map(function(r){return r.count;})):0;
-    var cold=ranked.filter(function(r){return r.count===min;}).slice(0,8);
+    var cold=ranked.filter(function(r){return r.count===0;}).slice(0,8);
+    if (!cold.length) { var min=ranked[ranked.length-1].count; cold=ranked.filter(function(r){return r.count===min;}).slice(0,8); }
     var summary=el('div','analysis-summary');
     summary.appendChild(el('div','analysis-stat',t.sample+': '+game.draws.length));
     summary.appendChild(el('div','analysis-stat',t.hot+': '+(hot.length?hot.map(function(r){return r.n;}).join(', '):'—')));
