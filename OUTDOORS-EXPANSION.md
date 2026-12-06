@@ -19,7 +19,20 @@ Scope: statewide Tennessee coverage, with an initial East Tennessee / Chattanoog
 
 ## Geographic coverage
 
-Build the map and discovery index by watershed / river corridor as well as county. Initial coverage list:
+Build the map and discovery index by watershed / river corridor, connected travel corridor, community and county. Coverage is not limited to destination pins or county-seat towns: include the smaller communities, tributaries, forest roads, trailheads, public lands, access points and recreation sites between named destinations.
+
+### Ocoee–Hiwassee–Tellico connected coverage corridor
+
+Treat the Ocoee, Hiwassee and Tellico areas—and everything between them—as one continuous priority coverage region. Include, at minimum, the surrounding communities and recreation areas around:
+
+- Copperhill, Ducktown, Ocoee, Benton and Parksville Lake
+- Hiwassee River, Reliance, Delano, Etowah, Englewood and Athens
+- Madisonville, Tellico Plains, Coker Creek, Tellico River and North River
+- Cherokee National Forest districts, connecting forest roads, tributaries, trailheads, waterfalls, campgrounds, public access points and wildlife areas throughout the corridor
+
+Index all relevant outdoor topics across this corridor: hunting and public-land notices, fishing reports and regulations, river flows/releases and paddling conditions, camping and campground status, trail conditions and closures, waterfalls and scenic routes, wildlife/bird reports, conservation, outdoor businesses, events, weather hazards and emergency/road alerts. News coverage and recreation discovery must use the same regional place tags so a story can appear on the relevant river, trail, campground, town or activity page.
+
+Initial coverage list:
 - Tennessee River and Tennessee River Gorge
 - Ocoee River
 - Hiwassee River
@@ -257,6 +270,12 @@ Business categories: river outfitters, rafting companies, kayak/canoe rentals, f
 - Show “rules not verified — contact ranger district” rather than generating a free-camping claim when authoritative current rules are unavailable.
 - Refresh alerts and closures before generating any trip plan. Display source timestamps and allow visitors to report outdated information.
 
+
+## Coverage expansion — Ocoee to Tellico corridor
+
+The Ocoee, Hiwassee and Tellico areas are a single connected priority coverage region, including all communities and outdoor recreation areas between them. The public Outdoors hub now has a dedicated corridor overview covering Copperhill, Ducktown, Ocoee, Benton, Parksville Lake, Reliance, Delano, Etowah, Englewood, Athens, Madisonville, Tellico Plains and Coker Creek, plus connecting Cherokee National Forest lands, tributaries, trails, campgrounds and access areas.
+
+Apply the same corridor tags to outdoor news, local reports, events, maps and recreation listings. Include trail/road/forest closures, campground status, river levels and releases, fishing updates, hunting notices, wildlife, conservation, hazards and community outdoor events. This is a geographic coverage commitment; it does not imply that live feeds, maps or alerts are already connected.
 
 ## Implementation update — 2026-12-06
 
