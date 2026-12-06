@@ -2,7 +2,7 @@
 'use strict';
 var status=document.getElementById('lotteryStatus');
 var target=document.getElementById('lotteryResults');
-var source='https://www.tnlottery.com/winning-numbers/';
+var source='https://tnlottery.com/winning-numbers/';
 var games=[
  {name:'Powerball',count:6,special:5},
  {name:'Mega Millions',count:6,special:5},
@@ -16,7 +16,7 @@ var games=[
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function renderGame(g,html){
  var doc=new DOMParser().parseFromString(html,'text/html');
- var lines=(doc.body.innerText||doc.body.textContent||'').split(/\\n+/).map(function(x){return x.trim();}).filter(Boolean);
+ var lines=(doc.body.innerText||doc.body.textContent||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
  var lower=g.name.toLowerCase();
  var start=-1;
  for(var i=0;i<lines.length;i++){
@@ -28,7 +28,7 @@ function renderGame(g,html){
   if(games.some(function(other){return other!==g && lines[j].toLowerCase().indexOf(other.name.toLowerCase())!==-1;})){end=j;break;}
  }
  var block=lines.slice(start,end);
- var datePattern=/(?:Start Date|Draw Date)\\s*:?\\s*(\\d{1,2}\\/\\d{1,2}\\/\\d{4})|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\\s+([A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4})/i;
+ var datePattern=/(?:Start Date|Draw Date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i;
  var dateIndex=-1,date='';
  for(var k=0;k<block.length;k++){
   var dm=block[k].match(datePattern);
@@ -37,10 +37,10 @@ function renderGame(g,html){
  if(dateIndex<0)return null;
  var nums=[];
  for(var n=dateIndex+1;n<block.length && nums.length<g.count;n++){
-  if(/^(?:Start Date|Draw Date|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\\s+[A-Za-z]+\\s+\\d{1,2})/i.test(block[n]))break;
+  if(/^(?:Start Date|Draw Date|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+[A-Za-z]+\s+\d{1,2})/i.test(block[n]))break;
   if(/Double Play Numbers/i.test(block[n]))break;
   if(/Power Play|ALL STAR BONUS|Bulls-Eye|View Results/i.test(block[n]))break;
-  var found=block[n].match(/\\b\\d{1,2}\\b/g);
+  var found=block[n].match(/\b\d{1,2}\b/g);
   if(found) found.forEach(function(v){if(nums.length<g.count)nums.push(v);});
  }
  if(nums.length<g.count)return null;
@@ -48,15 +48,15 @@ function renderGame(g,html){
  var balls=nums.map(function(num,i){return '<span class="lottery-ball '+(g.special===i?'special':'')+'">'+esc(num)+'</span>';}).join('');
  var extra='';
  if(g.name==='Cash 3'||g.name==='Cash 4')extra='<div class="lottery-extra">Wild Ball is included in the final result digit shown above.</div>';
- var power=block.find(function(line){return /Power Play\\s*:?\\s*X?\\d+/i.test(line);});
+ var power=block.find(function(line){return /Power Play\s*:?\s*X?\d+/i.test(line);});
  if(power)extra+='<div class="lottery-extra">'+esc(power)+'</div>';
- var allstar=block.find(function(line){return /ALL STAR BONUS\\s*X?\\d+/i.test(line);});
+ var allstar=block.find(function(line){return /ALL STAR BONUS\s*X?\d+/i.test(line);});
  if(allstar)extra+='<div class="lottery-extra">'+esc(allstar)+'</div>';
  var doubleIndex=block.findIndex(function(line){return /Double Play Numbers/i.test(line);});
  if(doubleIndex>=0){
   var dp=[];
   for(var d=doubleIndex+1;d<block.length && dp.length<6;d++){
-   var vals=block[d].match(/\\b\\d{1,2}\\b/g);
+   var vals=block[d].match(/\b\d{1,2}\b/g);
    if(vals)vals.forEach(function(v){if(dp.length<6)dp.push(v);});
   }
   if(dp.length===6)extra+='<div class="lottery-extra"><strong>Double Play:</strong> '+dp.map(esc).join(' · ')+'</div>';
@@ -66,7 +66,7 @@ function renderGame(g,html){
 function load(){
  status.textContent='Loading current results directly from the Tennessee Lottery…';
  target.innerHTML='';
- fetch('/api/tennessee-lottery?ts='+Date.now(),{cache:'no-store'}).then(function(r){
+ fetch('/api/tennessee-lottery?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(18000)}).then(function(r){
   if(!r.ok)throw new Error('Official results feed unavailable ('+r.status+')');
   return r.text();
  }).then(function(html){
