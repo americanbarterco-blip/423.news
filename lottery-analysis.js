@@ -130,9 +130,10 @@
     draws.forEach(function (d) { (d[key] || []).forEach(function (n) { counts[n] = (counts[n] || 0) + 1; }); });
     return counts;
   }
-  function sortedCounts(counts, max) {
+  function sortedCounts(counts, max, min) {
     var rows = [];
-    for (var n = 0; n < max; n++) rows.push({n:n,count:counts[n] || 0});
+    min = min === undefined ? 1 : min;
+    for (var n = min; n <= max; n++) rows.push({n:n,count:counts[n] || 0});
     rows.sort(function(a,b){ return b.count-a.count || a.n-b.n; });
     return rows;
   }
@@ -163,7 +164,7 @@
     out.appendChild(meta);
     var isTeams=game.draws.some(function(d){return d.teams;});
     var main=frequency(game.draws,isTeams?'teams':'main');
-    var ranked=isTeams?Object.keys(main).map(function(n){return {n:n,count:main[n]};}).sort(function(a,b){return b.count-a.count||a.n.localeCompare(b.n);}):sortedCounts(main,game.range);
+    var ranked=isTeams?Object.keys(main).map(function(n){return {n:n,count:main[n]};}).sort(function(a,b){return b.count-a.count||a.n.localeCompare(b.n);}):sortedCounts(main,game.range,game.range===10?0:1);
     var max=ranked[0].count;
     var hot=ranked.filter(function(r){return r.count===max&&r.count>0;}).slice(0,8);
     var cold=isTeams?ranked.slice().sort(function(a,b){return a.count-b.count||a.n.localeCompare(b.n);}).slice(0,8):ranked.filter(function(r){return r.count===0;}).slice(0,8);
