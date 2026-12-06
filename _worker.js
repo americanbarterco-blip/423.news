@@ -556,16 +556,14 @@ async function handleTennesseeLottery(request) {
   const sources = [
     "https://tnlottery.com/winning-numbers/",
     "https://www.tnlottery.com/winning-numbers/",
-    "https://tnlottery.com/winning-numbers/powerball/",
-    "https://www.tnlottery.com/",
-    "https://tnlottery.com/"
+    "https://tnlottery.com/winning-numbers/powerball/"
   ];
   const failures = [];
   for (const sourceUrl of sources) {
     try {
       const upstream = await fetch(sourceUrl, {
         redirect: "follow",
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(6000),
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
           "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
