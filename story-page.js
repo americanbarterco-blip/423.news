@@ -45,18 +45,35 @@
   }
   function renderBody(body) {
     return paragraphs(body).map(function (paragraph) {
+      var lines = paragraph.split('\n');
+      if (/^###\s+Sources\s*$/i.test((lines[0] || '').trim())) {
+        var links = lines.slice(1).map(function (line) {
+          var match = /^\s*[-*]\s+\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/.exec(line);
+          if (!match) return '';
+          try {
+            var sourceUrl = new URL(match[2]);
+            if (sourceUrl.protocol !== 'https:') return '';
+            return '<li><a href="' + esc(sourceUrl.href) + '" target="_blank" rel="noopener noreferrer">' + esc(match[1] || sourceUrl.hostname) + '</a></li>';
+          } catch (error) { return ''; }
+        }).filter(Boolean);
+        return links.length ? '<section class="story-sources"><h2>' + (isSpanish ? 'Fuentes' : 'Sources') + '</h2><ul>' + links.join('') + '</ul></section>' : '';
+      }
+      var imageSource = /^\*Original image source:\s*\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\*$/i.exec(paragraph);
+      if (imageSource) {
+        try {
+          var imageUrl = new URL(imageSource[2]);
+          if (imageUrl.protocol === 'https:') return '<p><strong>Original image source:</strong> <a href="' + esc(imageUrl.href) + '" target="_blank" rel="noopener noreferrer">' + esc(imageSource[1] || imageUrl.hostname) + '</a></p>';
+        } catch (error) {}
+      }
       var match = /^Source:\s*(.*?)\s+\|\s+(https:\/\/\S+)$/i.exec(paragraph);
       if (match) {
         try {
           var sourceUrl = new URL(match[2]);
-          if (sourceUrl.protocol === 'https:') {
-            return '<p><strong>Source:</strong> <a href="' + esc(sourceUrl.href) + '" target="_blank" rel="noopener noreferrer">' +
-              esc(match[1] || sourceUrl.hostname) + '</a></p>';
-          }
-        } catch (error) { /* render malformed source lines as plain text */ }
+          if (sourceUrl.protocol === 'https:') return '<p><strong>Source:</strong> <a href="' + esc(sourceUrl.href) + '" target="_blank" rel="noopener noreferrer">' + esc(match[1] || sourceUrl.hostname) + '</a></p>';
+        } catch (error) {}
       }
       return '<p>' + esc(paragraph) + '</p>';
-    }).join('');
+    }).filter(Boolean).join('');
   }
   function showError(title, message) {
     document.title = title + ' | 423.news';
