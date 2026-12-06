@@ -73,6 +73,7 @@
       var m = modal('<h2 style="margin:0 0 8px;font-size:18px">' + (sub ? 'Notification settings' : 'Get 423.news alerts') + '</h2><p style="color:#9eafc0;margin:0 0 10px">Choose what you want on this phone:</p>' +
         '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpW"' + (on('weather') ? ' checked' : '') + '><span><b>Severe weather alerts</b><br><span style="color:#9eafc0">Tornado, severe storm and flash flood warnings, sent right away</span></span></label>' +
         '<div id="tpWbox" style="margin:0 0 8px 26px"><select id="tpCity" style="width:100%;padding:8px;border-radius:8px;background:#0f2234;color:#e8eef5;border:1px solid #24384a;font:14px system-ui">' + cityOpts + '</select></div>' +
+        '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpT"' + (on('traffic') ? ' checked' : '') + '><span><b>Traffic &amp; road hazards</b><br><span style="color:#9eafc0">Major crashes, closures and dangerous road conditions</span></span></label>' +
         '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpB"' + (on('breaking') ? ' checked' : '') + '><span><b>Breaking news</b><br><span style="color:#9eafc0">Urgent items only</span></span></label>' +
         '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpU"' + (have.some(function(t){return t.indexOf('utility:')===0;}) ? ' checked' : '') + '><span><b>Utility outage reports</b><br><span style="color:#9eafc0">New county-level electric outage reports from MassOutage and ODIN; ODIN feed-clearance notices after two successful checks. Automatic water-outage feeds are not yet connected.</span></span></label>' +
         '<div style="margin:0 0 8px 26px"><select id="tpUtilityCounty" style="width:100%;padding:8px;border-radius:8px;background:#0f2234;color:#e8eef5;border:1px solid #24384a;font:14px system-ui">' + utilityCountyOpts + '</select></div>' +
@@ -85,6 +86,7 @@
       if (sub) m.querySelector('#pushOff').onclick = function () { savePrefs({}); disable().then(function () { if (window.Forecast423 && Forecast423.refreshNotify) Forecast423.refreshNotify(); }); };
       m.querySelector('#pushOn').onclick = function () {
         var t = [], msg = m.querySelector('#pushMsg'), cv = m.querySelector('#tpCity').value;
+        if (m.querySelector('#tpT').checked) t.push('traffic');
         if (m.querySelector('#tpB').checked) t.push('breaking');
         if (m.querySelector('#tpC').checked) t.push('claudia');
         var uc = m.querySelector('#tpUtilityCounty').value;
