@@ -267,6 +267,18 @@
       "type": "feed",
       "url": "https://news.google.com/rss/search?q=site%3Awate.com%2Fnews%2Fmonroe-county-news+OR+site%3Awate.com+%28Monroe+County+OR+Madisonville+OR+Sweetwater+OR+Vonore+OR+Tellico+Plains%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "The Herald-News — Rhea County",
+      "type": "web",
+      "url": "https://www.rheaheraldnews.com/",
+      "enabled": true
+    },
+    {
+      "name": "The Herald-News — Rhea County Local Discovery",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=site%3Arheaheraldnews.com+%28Rhea+County+OR+Dayton+Tennessee+OR+Spring+City+OR+Graysville+OR+Evensville+OR+Watts+Bar+Lake%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }
