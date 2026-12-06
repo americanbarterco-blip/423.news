@@ -39,18 +39,18 @@ function renderPowerballFromMusl(doc){
 function orderedLines(doc){
  var out=[];
  function walk(node){
-  if(node.nodeType===3){var t=node.nodeValue.replace(/\\u00a0/g,' ').trim();if(t)out.push(t);return;}
+  if(node.nodeType===3){var t=node.nodeValue.replace(/\u00a0/g,' ').trim();if(t)out.push(t);return;}
   if(node.nodeType!==1)return;
   var tag=node.tagName.toLowerCase();
   if(tag==='script'||tag==='style'||tag==='noscript')return;
-  if(tag==='img'){var alt=node.getAttribute('alt');if(alt)out.push(alt.replace(/^Image:\\s*/i,''));return;}
+  if(tag==='img'){var alt=node.getAttribute('alt');if(alt)out.push(alt.replace(/^Image:\s*/i,''));return;}
   var block=/^(address|article|aside|blockquote|br|div|footer|h1|h2|h3|h4|header|li|main|p|section|table|tr)$/i.test(tag);
-  if(block)out.push('\\n');
+  if(block)out.push('\n');
   Array.prototype.forEach.call(node.childNodes,walk);
-  if(block)out.push('\\n');
+  if(block)out.push('\n');
  }
  walk(doc.body);
- return out.join(' ').split(/\\s*\\n+\\s*/).map(function(x){return x.replace(/\\s+/g,' ').trim();}).filter(Boolean);
+ return out.join(' ').split(/\s*\n+\s*/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
 }
 function renderGame(g,lines){
  var lower=g.name.toLowerCase(),start=-1;
@@ -63,7 +63,7 @@ function renderGame(g,lines){
   if(games.some(function(other){return other!==g && other.aliases.some(function(a){return lines[j].toLowerCase().indexOf(a.toLowerCase())!==-1;});})){end=j;break;}
  }
  var block=lines.slice(start+1,end);
- var headingDate=/(?:Start Date|Draw Date)\\s*:?\\s*(\\d{1,2}\\/\\d{1,2}\\/\\d{4})/i;
+ var headingDate=/(?:Start Date|Draw Date)\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i;
  var records=[],current=null;
  block.forEach(function(line){
   var dm=line.match(headingDate);
@@ -81,14 +81,14 @@ function renderGame(g,lines){
  var cards=chosen.map(function(rec){
   var time='',nums=[],extras=[],kenoLine='';
   rec.lines.forEach(function(line){
-   var tm=line.match(/^Time\\s*:?\\s*(Morning|Midday|Evening)$/i);if(tm)time=tm[1];
+   var tm=line.match(/^Time\s*:?\s*(Morning|Midday|Evening)$/i);if(tm)time=tm[1];
    var keno=line.match(/^([0-9]+(?:-[0-9]+){10,})$/);if(keno)kenoLine=keno[1];
-   var bulls=line.match(/^Bulls-Eye\\s*:?\\s*(\\d+)/i);if(bulls)extras.push('<div class="lottery-extra"><strong>Bulls-Eye:</strong> '+esc(bulls[1])+'</div>');
-   var pp=line.match(/Power Play\\s*:?\\s*(X?\\d+)/i);if(pp)extras.push('<div class="lottery-extra"><strong>Power Play:</strong> '+esc(pp[1])+'</div>');
-   var asb=line.match(/ALL STAR BONUS\\s*X?(\\d+)/i);if(asb)extras.push('<div class="lottery-extra"><strong>All Star Bonus:</strong> X'+esc(asb[1])+'</div>');
-   var wild=line.match(/^Wild Ball\\s*:?\\s*(\\d+)/i);if(wild)extras.push('<div class="lottery-extra"><strong>Wild Ball:</strong> '+esc(wild[1])+'</div>');
-   var dp=line.match(/^Double Play Numbers:?\\s*(.*)$/i);if(dp)extras.push('<div class="lottery-extra"><strong>Double Play:</strong> '+esc(dp[1])+'</div>');
-   if(/^\\d{1,2}$/.test(line))nums.push(line);
+   var bulls=line.match(/^Bulls-Eye\s*:?\s*(\d+)/i);if(bulls)extras.push('<div class="lottery-extra"><strong>Bulls-Eye:</strong> '+esc(bulls[1])+'</div>');
+   var pp=line.match(/Power Play\s*:?\s*(X?\d+)/i);if(pp)extras.push('<div class="lottery-extra"><strong>Power Play:</strong> '+esc(pp[1])+'</div>');
+   var asb=line.match(/ALL STAR BONUS\s*X?(\d+)/i);if(asb)extras.push('<div class="lottery-extra"><strong>All Star Bonus:</strong> X'+esc(asb[1])+'</div>');
+   var wild=line.match(/^Wild Ball\s*:?\s*(\d+)/i);if(wild)extras.push('<div class="lottery-extra"><strong>Wild Ball:</strong> '+esc(wild[1])+'</div>');
+   var dp=line.match(/^Double Play Numbers:?\s*(.*)$/i);if(dp)extras.push('<div class="lottery-extra"><strong>Double Play:</strong> '+esc(dp[1])+'</div>');
+   if(/^\d{1,2}$/.test(line))nums.push(line);
   });
   if(g.name==='Keno to Go'&&kenoLine){nums=kenoLine.split('-');}
   if(nums.length<g.count)return '';
