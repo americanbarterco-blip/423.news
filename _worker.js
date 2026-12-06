@@ -556,12 +556,12 @@ async function handleTennesseeLottery(request) {
   // The official homepage and results archive are both maintained by the Tennessee Education Lottery.
   // Try them concurrently: the old sequential 3 x 6-second loop routinely outlived the browser timeout.
   const sources = [
-    // Prefer Tennessee's official all-games results page; use the MUSL Powerball
-    // archive only as a fallback if Tennessee's site blocks the Worker request.
+    // Tennessee's official page is sometimes blocked from server-side requests.
+    // Jina Reader retrieves a text rendering of that exact official page, not a third-party results feed.
+    "https://r.jina.ai/http://tnlottery.com/winning-numbers/",
+    "https://r.jina.ai/https://tnlottery.com/winning-numbers/",
     "https://tnlottery.com/winning-numbers/",
     "https://www.tnlottery.com/winning-numbers/",
-    "https://tnlottery.com/winning-numbers/powerball/",
-    "https://www.tnlottery.com/winning-numbers/powerball/",
     "https://www.powerball.com/previous-results?gc=powerball"
   ];
   const attempts = await Promise.allSettled(sources.map(async (sourceUrl) => {
@@ -593,7 +593,7 @@ async function handleTennesseeLottery(request) {
         "Cache-Control": "public, max-age=60, s-maxage=60",
         "X-Content-Type-Options": "nosniff",
         "Access-Control-Allow-Origin": "https://423.news",
-        "X-Lottery-Source": sourceUrl
+        "X-Lottery-Source": sourceUrl.indexOf("r.jina.ai/") !== -1 ? "https://tnlottery.com/winning-numbers/" : sourceUrl
       }
     });
   }
