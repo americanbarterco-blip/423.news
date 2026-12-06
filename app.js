@@ -70,7 +70,7 @@
     return blocks.map(function (block) {
       var value = block.trim();
       if (!value) return '';
-      if (/^###\s+Sources\s*$/i.test(value.split('\n')[0].trim())) {
+      if (/^###\s+(?:Sources|Fuentes)\s*$/i.test(value.split('\n')[0].trim())) {
         var links = value.split('\n').slice(1).map(function (line) {
           var match = /^\s*[-*]\s+\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/.exec(line);
           if (!match) return '';
