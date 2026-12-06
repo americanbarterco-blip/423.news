@@ -807,6 +807,31 @@ export default {
       });
     }
 
+    // Arcade game links are intentionally published with their .html filenames.
+    // Cloudflare's default asset HTML handling redirects *.html to extensionless URLs;
+    // on this Worker-first route that redirect can re-enter the Worker and miss the
+    // staged game asset. Resolve the known game URLs directly to their extensionless
+    // asset keys so the asset binding serves the corresponding .html file in one hop.
+    const arcadeGameFiles = new Set([
+      "/arcade/games/game-mr-green.html",
+      "/arcade/games/game-trumps-quarters.html",
+      "/arcade/games/game-quarter-shoveler.html",
+      "/arcade/games/game-atv-deer-dodge.html",
+      "/arcade/games/game-apex-society-hunt.html"
+    ]);
+    if (url.hostname.toLowerCase() === "423.news" &&
+        arcadeGameFiles.has(url.pathname) &&
+        (request.method === "GET" || request.method === "HEAD")) {
+      const assetUrl = new URL(url.toString());
+      assetUrl.pathname = assetUrl.pathname.slice(0, -5);
+      const assetRequest = new Request(assetUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        redirect: "manual"
+      });
+      return env.ASSETS.fetch(assetRequest);
+    }
+
     // Cloudflare Pages clean-URL handling maps /traffic directly to traffic.html.
     // Fetch the requested clean path through the Assets binding; do not request
     // /traffic.html here, because Pages may redirect that filename back to /traffic.
