@@ -558,7 +558,7 @@ async function handleTennesseeLottery(request) {
   const sources = [
     // Powerball is operated by MUSL and publishes the same nationally verified draw.
     // Tennessee's own site currently returns HTTP 403 to server-side requests.
-    "https://www.powerball.com/draw-result?gc=powerball",
+    "https://www.powerball.com/previous-results?gc=powerball",
     "https://tnlottery.com/winning-numbers/powerball/",
     "https://www.tnlottery.com/winning-numbers/powerball/",
     "https://tnlottery.com/winning-numbers/",
