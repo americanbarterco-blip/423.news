@@ -3,6 +3,7 @@
 var status=document.getElementById('lotteryStatus');
 var target=document.getElementById('lotteryResults');
 var source='https://tnlottery.com/winning-numbers/';
+var activeSource=source;
 var officialHome='https://tnlottery.com/';
 var games=[
  {name:'Powerball',count:6,special:5},
@@ -69,12 +70,13 @@ function load(){
  target.innerHTML='';
  fetch('/api/tennessee-lottery?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(25000)}).then(function(r){
   if(!r.ok)throw new Error('Official results feed unavailable ('+r.status+')');
+  activeSource=r.headers.get('X-Lottery-Source')||source;
   return r.text();
  }).then(function(html){
   var cards=games.map(function(g){return renderGame(g,html);}).filter(Boolean);
   if(!cards.length)throw new Error('The official page format changed; results were not guessed.');
   target.innerHTML=cards.join('');
-  status.textContent='Official Tennessee Lottery source · Updated '+new Date().toLocaleString();
+  status.textContent=(activeSource.indexOf('powerball.com')!==-1?'Official Powerball source':'Official Tennessee Lottery source')+' · Updated '+new Date().toLocaleString();
  }).catch(function(error){
   status.textContent='Could not load verified results: '+error.message+'. Open the official results page below.';
   target.innerHTML='<article class="lottery-game"><h2>Official results</h2><p>We could not retrieve the live results just now. No numbers are displayed unless verified from the Lottery source.</p><a href="'+source+'" target="_blank" rel="noopener noreferrer">Open Tennessee Lottery winning numbers ↗</a><button id="retryLottery" type="button" style="display:block;margin-top:14px;padding:10px">Try again</button></article>';
