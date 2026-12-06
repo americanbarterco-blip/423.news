@@ -820,10 +820,43 @@ export default {
     if (url.hostname.toLowerCase() === "423.news" &&
         arcadeGameFiles.has(url.pathname) &&
         (request.method === "GET" || request.method === "HEAD")) {
-      return env.ASSETS.fetch(new Request(url.toString(), {
+      const assetResponse = await env.ASSETS.fetch(new Request(url.toString(), {
         method: request.method,
-        headers: request.headers
+        headers: request.headers,
+        redirect: "manual"
       }));
+
+      // Prefer the copy packaged with this Worker deployment. If Cloudflare's
+      // asset manifest is missing a game (for example, during an asset sync),
+      // serve the same original game from the legacy host rather than exposing
+      // a broken 404 to Arcade visitors.
+      if (assetResponse.status !== 404) return assetResponse;
+
+      const filename = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+      const legacyUrl = "https://bigdfleamarket.online/" + encodeURIComponent(filename);
+      try {
+        const legacyResponse = await fetch(new Request(legacyUrl, {
+          method: request.method,
+          headers: request.headers,
+          redirect: "follow",
+          signal: AbortSignal.timeout(15000)
+        }));
+        if (legacyResponse.ok) {
+          const headers = new Headers(legacyResponse.headers);
+          headers.set("Cache-Control", "public, max-age=300, s-maxage=1800");
+          headers.set("X-Arcade-Asset-Source", "legacy-fallback");
+          headers.set("X-Content-Type-Options", "nosniff");
+          return new Response(legacyResponse.body, {
+            status: legacyResponse.status,
+            statusText: legacyResponse.statusText,
+            headers
+          });
+        }
+        console.error("Arcade asset missing in Worker assets and legacy host", filename, legacyResponse.status);
+      } catch (error) {
+        console.error("Arcade legacy asset fallback failed", filename, String(error));
+      }
+      return assetResponse;
     }
 
     // Cloudflare Pages clean-URL handling maps /traffic directly to traffic.html.
