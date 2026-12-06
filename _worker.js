@@ -99,9 +99,33 @@ function escapeStoryHtml(value) {
   })[char]);
 }
 function storyBodyHtml(body) {
-  return String(body || "").trim().split(/\n\s*\n/).map(paragraph => {
+  return String(body || "").trim().split(/\n\s*\n/).map((paragraph) => {
     const value = paragraph.trim();
     if (!value) return "";
+    const lines = value.split("\n");
+    if (/^###\s+Sources\s*$/i.test((lines[0] || "").trim())) {
+      const links = lines.slice(1).map((line) => {
+        const match = /^\s*[-*]\s+\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/.exec(line);
+        if (!match) return "";
+        try {
+          const sourceUrl = new URL(match[2]);
+          if (sourceUrl.protocol !== "https:") return "";
+          return "<li><a href=\"" + escapeStoryHtml(sourceUrl.href) + "\" target=\"_blank\" rel=\"noopener noreferrer\">" +
+            escapeStoryHtml(match[1] || sourceUrl.hostname) + "</a></li>";
+        } catch (_) { return ""; }
+      }).filter(Boolean);
+      return links.length ? '<section class="story-sources"><h2>' + (isSpanish ? "Fuentes" : "Sources") +
+        "</h2><ul>" + links.join("") + "</ul></section>" : "";
+    }
+    const imageSource = /^\*Original image source:\s*\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\*$/i.exec(value);
+    if (imageSource) {
+      try {
+        const imageUrl = new URL(imageSource[2]);
+        if (imageUrl.protocol === "https:") return "<p><strong>Original image source:</strong> <a href=\"" +
+          escapeStoryHtml(imageUrl.href) + "\" target=\"_blank\" rel=\"noopener noreferrer\">" +
+          escapeStoryHtml(imageSource[1] || imageUrl.hostname) + "</a></p>";
+      } catch (_) {}
+    }
     const source = /^Source:\s*(.*?)\s+\|\s+(https:\/\/\S+)$/i.exec(value);
     if (source) {
       try {
