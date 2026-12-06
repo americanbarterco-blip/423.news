@@ -16,6 +16,22 @@ var games=[
  {name:'Cash 4',count:5,special:4}
 ];
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function renderPowerballFromMusl(doc){
+ var raw=doc.body.innerText||doc.body.textContent||'';
+ var normalized=raw.replace(/\\r/g,' ').replace(/\\s+/g,' ').trim();
+ var match=normalized.match(/Game Name\\s*Powerball\\s*Draw Date\\s*(\\d{1,2}\\/\\d{1,2}\\/\\d{4})\\s*Winning Numbers\\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\\s+)?([A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+Power Play\\s*(X?\\d+|\\d+x)/i);
+ if(!match)return null;
+ var nums=match.slice(3,9);
+ var date=match[1];
+ var power=match[9];
+ var jackpot=(normalized.match(/Estimated Jackpot:?\\s*(\\$[\\d.,]+\\s*(?:Million|Billion)?)/i)||[])[1]||'';
+ var cash=(normalized.match(/Cash Value:?\\s*(\\$[\\d.,]+\\s*(?:Million|Billion)?)/i)||[])[1]||'';
+ var balls=nums.map(function(num,i){return '<span class="lottery-ball '+(i===5?'special':'')+'">'+esc(num)+'</span>';}).join('');
+ var extra='<div class="lottery-extra"><strong>Power Play:</strong> '+esc(power)+'</div>';
+ if(jackpot)extra+='<div class="lottery-extra"><strong>Estimated Jackpot:</strong> '+esc(jackpot)+'</div>';
+ if(cash)extra+='<div class="lottery-extra"><strong>Cash Value:</strong> '+esc(cash)+'</div>';
+ return '<article class="lottery-game"><h2>Powerball</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official results source ↗</a></article>';
+}
 function renderGame(g,html){
  var doc=new DOMParser().parseFromString(html,'text/html');
  var lines=(doc.body.innerText||doc.body.textContent||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
@@ -84,7 +100,7 @@ function load(){
   activeSource=r.headers.get('X-Lottery-Source')||source;
   return r.text();
  }).then(function(html){
-  var cards=games.map(function(g){return renderGame(g,html);}).filter(Boolean);
+  var doc=new DOMParser().parseFromString(html,'text/html');\n  var powerballCard=activeSource.indexOf('powerball.com')!==-1?renderPowerballFromMusl(doc):null;\n  var cards=powerballCard?[powerballCard]:games.map(function(g){return renderGame(g,html);}).filter(Boolean);
   if(!cards.length)throw new Error('The official page format changed; results were not guessed.');
   target.innerHTML=cards.join('');
   status.textContent=(activeSource.indexOf('powerball.com')!==-1?'Official Powerball source':'Official Tennessee Lottery source')+' · Updated '+new Date().toLocaleString();
