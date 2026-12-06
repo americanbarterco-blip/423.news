@@ -556,6 +556,9 @@ async function handleTennesseeLottery(request) {
   // The official homepage and results archive are both maintained by the Tennessee Education Lottery.
   // Try them concurrently: the old sequential 3 x 6-second loop routinely outlived the browser timeout.
   const sources = [
+    // Powerball is operated by MUSL and publishes the same nationally verified draw.
+    // Tennessee's own site currently returns HTTP 403 to server-side requests.
+    "https://www.powerball.com/draw-result?gc=powerball",
     "https://tnlottery.com/winning-numbers/powerball/",
     "https://www.tnlottery.com/winning-numbers/powerball/",
     "https://tnlottery.com/winning-numbers/",
