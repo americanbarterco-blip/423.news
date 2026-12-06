@@ -17,6 +17,16 @@
         {date:'11/23/2026',main:[7,9,27,40,58],bonus:19,doublePlay:[35,36,40,48,51],doubleBonus:3,powerPlay:'X2'}
       ]
     },
+    'Powerball Xs & Os': {
+      label:'Powerball Xs & Os · team selections',range:0,
+      draws:[
+        {date:'11/29/2026',teams:['CHI','CIN','CLE','LAC','LAR','PHI','SEA','TB']},
+        {date:'11/22/2026',teams:['CAR','CIN','DAL','GB','KC','MIA','MIN','PHI']},
+        {date:'11/15/2026',teams:['CAR','DEN','IND','LAR','PHI','PIT','TB','WAS']},
+        {date:'11/08/2026',teams:['ATL','CAR','DAL','DEN','DET','NE','PHI','SF']},
+        {date:'11/01/2026',teams:['ARI','ATL','BAL','DET','GB','LV','PIT','WAS']}
+      ]
+    },
     'Mega Millions': {
       label:'Mega Millions · main balls',range:70,
       draws:[
@@ -151,28 +161,29 @@
     out.innerHTML='';
     var meta=el('div','analysis-meta',game.draws.length+' '+t.draws+' · '+t.snapshot);
     out.appendChild(meta);
-    var main=frequency(game.draws,'main');
-    var ranked=sortedCounts(main,game.range);
+    var isTeams=game.draws.some(function(d){return d.teams;});
+    var main=frequency(game.draws,isTeams?'teams':'main');
+    var ranked=isTeams?Object.keys(main).map(function(n){return {n:n,count:main[n]};}).sort(function(a,b){return b.count-a.count||a.n.localeCompare(b.n);}):sortedCounts(main,game.range);
     var max=ranked[0].count;
     var hot=ranked.filter(function(r){return r.count===max&&r.count>0;}).slice(0,8);
-    var cold=ranked.filter(function(r){return r.count===0;}).slice(0,8);
-    if (!cold.length) { var min=ranked[ranked.length-1].count; cold=ranked.filter(function(r){return r.count===min;}).slice(0,8); }
+    var cold=isTeams?ranked.slice().sort(function(a,b){return a.count-b.count||a.n.localeCompare(b.n);}).slice(0,8):ranked.filter(function(r){return r.count===0;}).slice(0,8);
+    if (!cold.length && ranked.length) { var min=ranked[ranked.length-1].count; cold=ranked.filter(function(r){return r.count===min;}).slice(0,8); }
     var summary=el('div','analysis-summary');
     summary.appendChild(el('div','analysis-stat',t.sample+': '+game.draws.length));
-    summary.appendChild(el('div','analysis-stat',t.hot+': '+(hot.length?hot.map(function(r){return r.n;}).join(', '):'—')));
-    summary.appendChild(el('div','analysis-stat',t.cold+': '+(cold.length?cold.map(function(r){return r.n;}).join(', '):'—')));
+    summary.appendChild(el('div','analysis-stat',(isTeams?(es?'Equipos más seleccionados':'Most selected teams'):t.hot)+': '+(hot.length?hot.map(function(r){return r.n;}).join(', '):'—')));
+    summary.appendChild(el('div','analysis-stat',(isTeams?(es?'Equipos menos seleccionados':'Least selected teams'):t.cold)+': '+(cold.length?cold.map(function(r){return r.n;}).join(', '):'—')));
     out.appendChild(summary);
     var columns=el('div','analysis-columns');
-    addList(columns,ranked.filter(function(r){return r.count>0;}).slice(0,12),t.frequency,t.noData);
+    addList(columns,ranked.filter(function(r){return r.count>0;}).slice(0,12),isTeams?(es?'Frecuencia de equipos':'Team frequency'):t.frequency,t.noData);
     var pairs={};
-    game.draws.forEach(function(d){
+    if(!isTeams) game.draws.forEach(function(d){
       var nums=(d.main||[]).slice().sort(function(a,b){return a-b;});
       for(var i=0;i<nums.length;i++)for(var j=i+1;j<nums.length;j++){
         var key=nums[i]+'-'+nums[j];pairs[key]=(pairs[key]||0)+1;
       }
     });
     var pairRows=Object.keys(pairs).map(function(k){return {n:k,count:pairs[k]};}).filter(function(r){return r.count>1;}).sort(function(a,b){return b.count-a.count||a.n.localeCompare(b.n);}).slice(0,10);
-    addList(columns,pairRows,t.pairs,t.noRepeat);
+    if(!isTeams) addList(columns,pairRows,t.pairs,t.noRepeat);
     out.appendChild(columns);
     if (game.draws.some(function(d){return d.bonus!==undefined;})) {
       var bCounts={};game.draws.forEach(function(d){if(d.bonus!==undefined)bCounts[d.bonus]=(bCounts[d.bonus]||0)+1;});
