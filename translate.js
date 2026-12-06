@@ -21,6 +21,7 @@
     '/community.html': '/es/comunidad.html',
     '/events.html': '/es/eventos.html',
     '/live-wire.html': '/es/claudia.html',
+    '/tennessee-lottery.html': '/es/loteria-tennessee.html',
     '/claudia-scanner.html': '/es/claudia.html'
   };
   var toEnglish = {
@@ -33,6 +34,7 @@
     '/es/eventos.html': '/events.html?lang=en',
     '/es/claudia.html': '/live-wire.html?lang=en',
     '/es/live-wire.html': '/live-wire.html?lang=en',
+    '/es/loteria-tennessee.html': '/tennessee-lottery.html?lang=en',
     '/es/reportes.html': '/news.html?lang=en',
     '/es/reporte.html': '/report.html?lang=en'
   };
