@@ -554,8 +554,9 @@ const CLAUDIA_WIDGET_EXCLUDED_PATHS = new Set([
 async function handleTennesseeLottery(request) {
   if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
   const sources = [
-    "https://www.tnlottery.com/winning-numbers/",
     "https://tnlottery.com/winning-numbers/",
+    "https://www.tnlottery.com/winning-numbers/",
+    "https://tnlottery.com/winning-numbers/powerball/",
     "https://www.tnlottery.com/",
     "https://tnlottery.com/"
   ];
@@ -580,7 +581,7 @@ async function handleTennesseeLottery(request) {
       const html = await upstream.text();
       const recognizable = html.length > 5000 &&
         /Powerball/i.test(html) &&
-        (/Winning Numbers/i.test(html) || /Last Draw/i.test(html) || /Start Date/i.test(html));
+        (/Winning Numbers/i.test(html) || /Last Draw/i.test(html) || /Start Date/i.test(html) || /Powerball Numbers/i.test(html));
       if (!recognizable) {
         failures.push(new URL(sourceUrl).host + new URL(sourceUrl).pathname + ":unrecognized response");
         continue;
