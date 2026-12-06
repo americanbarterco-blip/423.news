@@ -63,7 +63,7 @@ function renderGame(g,html){
   }
   if(dp.length===6)extra+='<div class="lottery-extra"><strong>Double Play:</strong> '+dp.map(esc).join(' · ')+'</div>';
  }
- return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+source+'" target="_blank" rel="noopener noreferrer">Verify at Tennessee Lottery ↗</a></article>';
+ return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(date)+'</div><div class="lottery-balls">'+balls+'</div>'+extra+'<a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official results source ↗</a></article>';
 }
 function load(){
  status.textContent='Loading current results directly from the Tennessee Lottery…';
