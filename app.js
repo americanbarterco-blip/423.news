@@ -65,6 +65,40 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function renderStorySources(body) {
+    var blocks = String(body || '').trim().split(/\n\s*\n/);
+    return blocks.map(function (block) {
+      var value = block.trim();
+      if (!value) return '';
+      if (/^###\s+Sources\s*$/i.test(value.split('\n')[0].trim())) {
+        var links = value.split('\n').slice(1).map(function (line) {
+          var match = /^\s*[-*]\s+\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/.exec(line);
+          if (!match) return '';
+          try {
+            var url = new URL(match[2]);
+            if (url.protocol !== 'https:') return '';
+            return '<li><a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">' + esc(match[1] || url.hostname) + '</a></li>';
+          } catch (_) { return ''; }
+        }).filter(Boolean);
+        return links.length ? '<section class="story-sources"><h2>Sources</h2><ul>' + links.join('') + '</ul></section>' : '';
+      }
+      var imageSource = /^\*Original image source:\s*\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\*$/i.exec(value);
+      if (imageSource) {
+        try {
+          var imageUrl = new URL(imageSource[2]);
+          if (imageUrl.protocol === 'https:') return '<p><strong>Original image source:</strong> <a href="' + esc(imageUrl.href) + '" target="_blank" rel="noopener noreferrer">' + esc(imageSource[1] || imageUrl.hostname) + '</a></p>';
+        } catch (_) {}
+      }
+      var source = /^Source:\s*(.*?)\s+\|\s+(https:\/\/\S+)$/i.exec(value);
+      if (source) {
+        try {
+          var sourceUrl = new URL(source[2]);
+          if (sourceUrl.protocol === 'https:') return '<p><strong>Source:</strong> <a href="' + esc(sourceUrl.href) + '" target="_blank" rel="noopener noreferrer">' + esc(source[1] || sourceUrl.hostname) + '</a></p>';
+        } catch (_) {}
+      }
+      return '<p>' + esc(value) + '</p>';
+    }).filter(Boolean).join('');
+  }
   function isStaff() { return !!(state.profile && (state.profile.role === 'editor' || state.profile.role === 'admin')); }
   window.News423 = { sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
   function toast(msg) {
@@ -345,7 +379,7 @@
         '<div class="muted">' + esc(p.author_name) + ' · ' + esc(ago(p.created_at)) + '</div>' +
         (p.price != null ? '<div class="price" style="margin-top:8px">' + esc(money(p.price)) + '</div>' : '') +
         (safeImg(p.image_url) ? '<img class="hero-img" src="' + esc(safeImg(p.image_url)) + '" alt="">' : '') + vid(p) +
-        '<div class="body">' + esc(splitGps(p.body).text) + '</div>' + gpsLink(p.body) +
+        '<div class="body">' + renderStorySources(splitGps(p.body).text) + '</div>' + gpsLink(p.body) +
         '<div class="row-actions"><button class="btn dark sm" data-share="' + esc(p.slug) + '">↗ Share</button>' +
         (canEdit ? '<button class="btn danger sm" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
         (!(state.user && state.user.id === p.author_id) ? '<button class="btn dark sm" data-flagpost="' + esc(p.id) + '">🚩 Flag</button>' : '') + '</div>' +
