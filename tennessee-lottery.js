@@ -17,16 +17,15 @@ var games=[
 ];
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function renderPowerballFromMusl(doc){
- // Results are often split across nested spans/divs. Add whitespace at every
- // HTML boundary before reading text so numbers cannot run together.
+ // Results are split across nested spans/divs. Add whitespace at every HTML boundary.
  var html=doc.body.innerHTML||'';
- html=html.replace(/<(script|style)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi,' ');
+ html=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
  html=html.replace(/<[^>]*>/g,' ');
  var holder=doc.createElement('div');
  holder.innerHTML=html;
- var normalized=(holder.textContent||holder.innerText||'').replace(/\\u00a0/g,' ').replace(/\\s+/g,' ').trim();
+ var normalized=(holder.textContent||holder.innerText||'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
  // Powerball Previous Results row: Sat, Dec 5, 2026 3 8 36 38 44 7 Power Play 2x
- var match=normalized.match(/(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\\s+([A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+(\\d{1,2})\\s+Power\\s+Play\\s*(X?\\d+|\\d+x)/i);
+ var match=normalized.match(/(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+Power\s+Play\s*(X?\d+|\d+x)/i);
  if(!match)return null;
  var date=match[1];
  var nums=match.slice(2,8);
