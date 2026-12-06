@@ -73,7 +73,7 @@ function renderGame(g,lines){
  if(current)records.push(current);
  if(!records.length)return null;
  if(g.name==='Powerball Xs & Os'){
-  var xos=records[0].lines.filter(function(x){return /^[A-Z]{2,4}$/i.test(x);});
+  var xos=records[0].lines.map(function(x){var m=x.match(/^Image:\s*([A-Z]{2,4})\s+\1$/i);return m?m[1]:x;}).filter(function(x){return /^[A-Z]{2,4}$/i.test(x);});
   if(!xos.length)return null;
   return '<article class="lottery-game"><h2>'+esc(g.name)+'</h2><div class="lottery-date">Drawing date: '+esc(records[0].date)+'</div><p>Winning team symbols: '+xos.map(esc).join(' · ')+'</p><a href="'+activeSource+'" target="_blank" rel="noopener noreferrer">Verify at official Tennessee Lottery results ↗</a></article>';
  }
@@ -86,7 +86,7 @@ function renderGame(g,lines){
    var bulls=line.match(/^Bulls-Eye\s*:?\s*(\d+)/i);if(bulls)extras.push('<div class="lottery-extra"><strong>Bulls-Eye:</strong> '+esc(bulls[1])+'</div>');
    var pp=line.match(/Power Play\s*:?\s*(X?\d+)/i);if(pp)extras.push('<div class="lottery-extra"><strong>Power Play:</strong> '+esc(pp[1])+'</div>');
    var asb=line.match(/ALL STAR BONUS\s*X?(\d+)/i);if(asb)extras.push('<div class="lottery-extra"><strong>All Star Bonus:</strong> X'+esc(asb[1])+'</div>');
-   var wild=line.match(/^Wild Ball\s*:?\s*(\d+)/i);if(wild)extras.push('<div class="lottery-extra"><strong>Wild Ball:</strong> '+esc(wild[1])+'</div>');
+   var wild=line.match(/^Wild Ball\s*:?\s*(\d+)/i);if(wild){if(g.draws)nums.push(wild[1]);extras.push('<div class="lottery-extra"><strong>Wild Ball:</strong> '+esc(wild[1])+'</div>');}
    var dp=line.match(/^Double Play Numbers:?\s*(.*)$/i);if(dp)extras.push('<div class="lottery-extra"><strong>Double Play:</strong> '+esc(dp[1])+'</div>');
    if(/^\d{1,2}$/.test(line))nums.push(line);
   });
