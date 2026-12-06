@@ -103,7 +103,7 @@ function storyBodyHtml(body) {
     const value = paragraph.trim();
     if (!value) return "";
     const lines = value.split("\n");
-    if (/^###\s+Sources\s*$/i.test((lines[0] || "").trim())) {
+    if (/^###\s+(?:Sources|Fuentes)\s*$/i.test((lines[0] || "").trim())) {
       const links = lines.slice(1).map((line) => {
         const match = /^\s*[-*]\s+\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/.exec(line);
         if (!match) return "";
