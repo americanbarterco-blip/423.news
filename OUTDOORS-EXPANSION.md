@@ -271,6 +271,14 @@ Business categories: river outfitters, rafting companies, kayak/canoe rentals, f
 - Refresh alerts and closures before generating any trip plan. Display source timestamps and allow visitors to report outdated information.
 
 
+## Sitewide editorial priority — Ocoee–Hiwassee–Tellico corridor
+
+This corridor is a top-priority coverage zone across 423.news, not merely an Outdoors-page destination. Apply its geographic signals to the general news desk, Claudia Green's story discovery and draft ranking, public/local news feeds, alerts, search, topic pages, and relevant community coverage. A story about the corridor may belong in general News, Public Safety, Weather, Government, Business, Schools, Sports or Outdoors; classify by its actual subject and retain the corridor location tags rather than forcing every item into the Outdoors section.
+
+Prioritize verified, materially relevant reporting about Copperhill, Ducktown, Ocoee, Benton, Parksville Lake, Reliance, Delano, Etowah, Englewood, Athens, Madisonville, Tellico Plains, Coker Creek and communities, roads, rivers and public lands between them. Include variants and common spellings (including Telico/Oecoe) as discovery terms, but normalize published place names. Geographic priority must never override verification, urgency, public impact or editorial relevance. Do not label a story local solely because a publisher is nearby or a keyword appears incidentally; require a substantive connection to the people, place, services, institutions or events covered.
+
+Use consistent region metadata so one verified story can surface in the general news feed and also be discoverable on the matching town, river, trail, campground, event or activity page. Preserve its original source, publication date, article URL, and verification status.
+
 ## Coverage expansion — Ocoee to Tellico corridor
 
 The Ocoee, Hiwassee and Tellico areas are a single connected priority coverage region, including all communities and outdoor recreation areas between them. The public Outdoors hub now has a dedicated corridor overview covering Copperhill, Ducktown, Ocoee, Benton, Parksville Lake, Reliance, Delano, Etowah, Englewood, Athens, Madisonville, Tellico Plains and Coker Creek, plus connecting Cherokee National Forest lands, tributaries, trails, campgrounds and access areas.
