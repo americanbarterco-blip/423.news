@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<title>423 Chess — 423 Arcade</title>
+<meta name="description" content="Play chess at the 423 Arcade. Free two-player chess with legal moves, promotion, move history and game controls.">
+<link rel="canonical" href="https://423.news/arcade/games/chess.html">
+<style>
+:root{color-scheme:dark;--bg:#07110d;--panel:#102018;--panel2:#14291d;--line:#294433;--text:#f1f7f0;--muted:#a7b9aa;--green:#7be49a;--gold:#ffd26b;--light:#eadfc9;--dark:#789574}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#183a27 0,#07110d 54%,#050a07 100%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}.shell{width:min(1120px,calc(100% - 24px));margin:auto}header{border-bottom:1px solid var(--line);background:#06100be8;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}.brand{text-decoration:none;font-weight:900;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em}.back{border:1px solid var(--line);border-radius:10px;padding:8px 11px;text-decoration:none;background:#102018;font-weight:700;font-size:13px}
+main{padding:24px 0 48px}.intro{margin-bottom:18px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:.18em;font-weight:900}.intro h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:5px 0}.intro p{margin:0;color:var(--muted);line-height:1.55}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:16px;align-items:start}.board-card,.side-card{border:1px solid var(--line);background:linear-gradient(155deg,#14251a,#0b160f);border-radius:18px;padding:14px;box-shadow:0 18px 55px #0004}.playerbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 12px}.turn{font-weight:850}.turn small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px}.pill{border:1px solid #3b6545;background:#153421;color:#bdf6c8;border-radius:99px;padding:6px 10px;font-size:11px;font-weight:800}
+.board{width:100%;max-width:680px;margin:auto;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #243b2b;border-radius:8px;overflow:hidden;box-shadow:0 12px 32px #0007}.sq{border:0;border-radius:0;padding:0;position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;cursor:pointer}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.selected{box-shadow:inset 0 0 0 5px #f5d45d}.sq.last{background-image:linear-gradient(#f4dc6380,#f4dc6380)}.sq.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#174d2caa;position:absolute}.sq.capture:after{content:"";position:absolute;inset:5%;border:5px solid #174d2caa;border-radius:50%}.piece{font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(26px,6vw,64px);line-height:1;z-index:1;user-select:none;text-shadow:0 1px 2px #0003}.white-piece{color:#fffdf3;text-shadow:0 1px 2px #222,0 0 2px #222}.black-piece{color:#171d18;text-shadow:0 1px 1px #fff8}.coord{position:absolute;font-size:9px;font-weight:800;opacity:.72;z-index:2}.rank{left:4px;top:2px}.file{right:4px;bottom:1px}.light .coord{color:#42513e}.dark .coord{color:#f4eddb}
+.board-foot{display:flex;justify-content:space-between;gap:10px;max-width:680px;margin:10px auto 0;color:var(--muted);font-size:11px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{border:1px solid #3a5942;background:#172b1d;color:#e7f4e8;border-radius:10px;padding:10px 13px;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#9ef2b0,#47c77b);color:#06220e;border:0}.btn:disabled{opacity:.4;cursor:not-allowed}.side-card h2{font-size:17px;margin:0 0 12px}.status{padding:12px;border:1px solid #35543c;border-radius:12px;background:#0c1a11;line-height:1.45;margin-bottom:14px}.status strong{display:block;color:var(--green);margin-bottom:3px}.moves{min-height:170px;max-height:290px;overflow:auto;border:1px solid #253b2c;border-radius:12px;background:#09140d;padding:9px}.move-row{display:grid;grid-template-columns:30px 1fr 1fr;gap:8px;padding:6px 5px;border-bottom:1px solid #1d3023;font-variant-numeric:tabular-nums}.move-row:last-child{border:0}.move-no{color:#819785}.move{padding:2px 5px;border-radius:5px}.move.latest{background:#23452c;color:#d8ffe0;font-weight:800}.captured{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.capturebox{background:#0a170f;border:1px solid #263c2d;border-radius:10px;padding:9px}.capturebox small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.captured-pieces{font-size:20px;letter-spacing:1px;min-height:24px}.help{color:var(--muted);font-size:12px;line-height:1.5;margin:12px 0 0}.promotion{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:20;padding:16px}.promotion.show{display:grid}.promobox{width:min(360px,100%);background:#102018;border:1px solid #52745a;border-radius:16px;padding:18px;box-shadow:0 20px 80px #000b}.promobox h3{margin:0 0 12px}.promopieces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.promopieces button{font-size:36px;background:#1b3323;border:1px solid #3b5d43;border-radius:10px;padding:8px;cursor:pointer;color:var(--text)}.error{color:#ffc4a8;font-size:12px;min-height:16px;margin-top:8px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.side-card{order:2}.board-card{padding:10px}.board{border-width:4px}.moves{max-height:190px}.shell{width:min(100% - 16px,1120px)}}
+</style>
+</head>
+<body>
+<header><div class="shell top"><a class="brand" href="/gamehub.html">423 ARCADE<small>CHESS • FREE TO PLAY</small></a><a class="back" href="/gamehub.html">← Game Hub</a></div></header>
+<main class="shell">
+<section class="intro"><div class="eyebrow">423 ARCADE • STRATEGY</div><h1>Chess</h1><p>A classic battle of strategy. Play locally with a friend, take turns on the same device, and use the move list to review the game.</p></section>
+<div class="layout">
+<section class="board-card">
+<div class="playerbar"><div class="turn" id="turnLabel">White to move<small>White pieces at the bottom</small></div><span class="pill" id="gameBadge">YOUR MOVE</span></div>
+<div class="board" id="board" role="group" aria-label="Chess board"></div>
+<div class="board-foot"><span>Tap a piece, then tap a highlighted square.</span><span id="checkLabel"></span></div>
+<div class="controls"><button class="btn" id="undoBtn" type="button" disabled>↶ Undo</button><button class="btn" id="flipBtn" type="button">⇅ Flip board</button><button class="btn primary" id="newBtn" type="button">＋ New game</button><button class="btn" id="pgnBtn" type="button">Copy PGN</button></div>
+<div class="error" id="error" role="status" aria-live="polite"></div>
+</section>
+<aside class="side-card">
+<h2>Game status</h2><div class="status" id="status"><strong>Ready to play</strong>White moves first. Make your opening move.</div>
+<h2>Move history</h2><div class="moves" id="moves" aria-live="polite"><span class="help">Moves will appear here as you play.</span></div>
+<div class="captured"><div class="capturebox"><small>Captured by White</small><div class="captured-pieces" id="whiteCaptured">—</div></div><div class="capturebox"><small>Captured by Black</small><div class="captured-pieces" id="blackCaptured">—</div></div></div>
+<p class="help">This is a two-player pass-and-play game. All legal moves, check, castling, en passant, and pawn promotion are handled by the chess rules engine.</p>
+</aside>
+</div>
+</main>
+<div class="promotion" id="promotion" role="dialog" aria-modal="true" aria-labelledby="promotionTitle"><div class="promobox"><h3 id="promotionTitle">Choose your promotion</h3><div class="promopieces" id="promotionChoices"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+"use strict";
+const boardEl=document.getElementById("board"),turnEl=document.getElementById("turnLabel"),badgeEl=document.getElementById("gameBadge"),statusEl=document.getElementById("status"),movesEl=document.getElementById("moves"),errorEl=document.getElementById("error"),checkEl=document.getElementById("checkLabel");
+const glyph={wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"};
+const files="abcdefgh",ranks="87654321";let game=null,selected=null,legalTargets=[],flipped=false,lastMove=null,pendingPromotion=null;
+function init(){if(typeof window.Chess!=="function"){statusEl.innerHTML="<strong>Chess engine unavailable</strong>Reload this page when your connection is available.";document.getElementById("newBtn").disabled=true;return;}game=new Chess();render();}
+function squareName(r,c){return files[c]+ranks[r];}
+function pieceAt(square){const p=game.get(square);return p?p.color+p.type:null;}
+function legalFor(square){return game.moves({square:square,verbose:true});}
+function chooseSquare(square){
+ errorEl.textContent="";if(!game||game.game_over())return;
+ const piece=game.get(square);
+ if(selected){const candidates=legalTargets.filter(m=>m.to===square);if(candidates.length){const promotion=candidates.find(m=>m.flags.indexOf("p")!==-1);if(promotion){showPromotion(promotion);return;}makeMove({from:selected,to:square});return;}}
+ if(piece&&piece.color===game.turn()){selected=square;legalTargets=legalFor(square);render();return;}
+ selected=null;legalTargets=[];render();
+}
+function showPromotion(move){pendingPromotion=move;const wrap=document.getElementById("promotion"),choices=document.getElementById("promotionChoices"),color=game.turn();choices.innerHTML="";["q","r","b","n"].forEach(type=>{const b=document.createElement("button");b.type="button";b.textContent=glyph[color+type];b.setAttribute("aria-label",{q:"Queen",r:"Rook",b:"Bishop",n:"Knight"}[type]);b.addEventListener("click",()=>{wrap.classList.remove("show");makeMove({from:move.from,to:move.to,promotion:type});pendingPromotion=null;});choices.appendChild(b);});wrap.classList.add("show");}
+function makeMove(move){try{const result=game.move(move);if(!result){errorEl.textContent="That move is not legal.";return;}lastMove={from:result.from,to:result.to};selected=null;legalTargets=[];render();}catch(e){errorEl.textContent="Unable to make that move. Please choose another square.";}}
+function render(){
+ if(!game)return;boardEl.innerHTML="";const board=game.board(),rows=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],cols=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+ rows.forEach((r,ri)=>cols.forEach((c,ci)=>{const sq=squareName(r,c),p=board[r][c],btn=document.createElement("button");btn.type="button";btn.className="sq "+((r+c)%2===0?"light":"dark");btn.setAttribute("aria-label",sq+(p?", "+(p.color==="w"?"white ":"black ")+({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"}[p.type]):" empty"));if(selected===sq)btn.classList.add("selected");if(lastMove&&(lastMove.from===sq||lastMove.to===sq))btn.classList.add("last");const target=legalTargets.find(m=>m.to===sq);if(target)btn.classList.add(p?"capture":"target");if(p){const span=document.createElement("span");span.className="piece "+(p.color==="w"?"white-piece":"black-piece");span.textContent=glyph[p.color+p.type];btn.appendChild(span);}if(ci===0){const label=document.createElement("span");label.className="coord rank";label.textContent=String(8-r);btn.appendChild(label);}if(ri===7){const label=document.createElement("span");label.className="coord file";label.textContent=files[c];btn.appendChild(label);}btn.addEventListener("click",()=>chooseSquare(sq));boardEl.appendChild(btn);}));
+ const turn=game.turn()==="w"?"White":"Black",check=game.in_check(),over=game.game_over();turnEl.innerHTML=turn+" to move<small>"+(check?"Your king is in check": "White pieces at the bottom")+"</small>";badgeEl.textContent=over?"GAME OVER":check?"CHECK":turn.toUpperCase()+" TO MOVE";checkEl.textContent=check?"⚠ Check":"";
+ if(game.in_checkmate())statusEl.innerHTML="<strong>Checkmate</strong>"+(turn==="White"?"Black":"White")+" wins. Start a new game to play again.";
+ else if(game.in_stalemate())statusEl.innerHTML="<strong>Draw — stalemate</strong>No legal moves remain, but the king is not in check.";
+ else if(game.in_draw())statusEl.innerHTML="<strong>Draw</strong>The game ended under a draw rule.";
+ else statusEl.innerHTML="<strong>"+(check?"Check — "+turn+" to move":turn+" to move")+"</strong>"+(selected?"Choose a highlighted destination.":"Select one of your pieces to see its legal moves.");
+ document.getElementById("undoBtn").disabled=game.history().length===0;
+ renderMoves();renderCaptured();
+}
+function renderMoves(){const hist=game.history();if(!hist.length){movesEl.innerHTML='<span class="help">Moves will appear here as you play.</span>';return;}movesEl.innerHTML="";for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";const no=document.createElement("span");no.className="move-no";no.textContent=(Math.floor(i/2)+1)+".";const white=document.createElement("span");white.className="move";white.textContent=hist[i];const black=document.createElement("span");black.className="move";black.textContent=hist[i+1]||"…";if(i+2>=hist.length) (hist.length%2?white:black).classList.add("latest");row.append(no,white,black);movesEl.appendChild(row);}movesEl.scrollTop=movesEl.scrollHeight;}
+function renderCaptured(){const initial={p:8,n:2,b:2,r:2,q:1},left={w:{},b:{}};["p","n","b","r","q"].forEach(t=>{left.w[t]=initial[t];left.b[t]=initial[t];});game.board().flat().forEach(p=>{if(p&&p.type!=="k")left[p.color][p.type]--;});function display(color){let out="";["q","r","b","n","p"].forEach(t=>{for(let i=0;i<Math.max(0,left[color][t]);i++)out+=glyph[(color==="w"?"b":"w")+t];});return out||"—";}document.getElementById("whiteCaptured").textContent=display("w");document.getElementById("blackCaptured").textContent=display("b");}
+document.getElementById("undoBtn").addEventListener("click",()=>{game.undo();selected=null;legalTargets=[];lastMove=null;render();});
+document.getElementById("newBtn").addEventListener("click",()=>{if(game.history().length&&!window.confirm("Start a new game? The current game will be cleared."))return;game.reset();selected=null;legalTargets=[];lastMove=null;errorEl.textContent="";render();});
+document.getElementById("flipBtn").addEventListener("click",()=>{flipped=!flipped;render();});
+document.getElementById("pgnBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(game.pgn()||"");errorEl.textContent="PGN copied to clipboard.";}catch(e){errorEl.textContent="Clipboard access is unavailable in this browser."; }});
+init();
+})();
+</script>
+</body>
+</html>
