@@ -39,27 +39,33 @@ def _signal_hits(text, signals):
     return sum(1 for term in signals if term in text)
 
 COUNTY_SIGNALS = {
-    # Bradley and Polk share the top coverage tier; Hamilton is the strong second priority.
-    "Polk": ("polk county", "copper basin", "benton tn", "ducktown", "turtletown", "ocoee", "oecoe", "coker creek", "delano tn"),
+    # The Ocoee–Hiwassee–Tellico corridor is the highest-priority geographic news zone.
+    "Polk": ("polk county", "copper basin", "benton tn", "ducktown", "turtletown", "ocoee", "oecoe", "coker creek", "delano tn", "copperhill"),
     "Bradley": ("bradley county", "cleveland tn", "charleston tn", "hopewell tn", "walker valley", "south cleveland"),
+    "McMinn": ("mcminn county", "athens tn", "etowah tn", "englewood tn", "hiwassee", "reliance tn", "delano tn"),
+    "Monroe": ("monroe county", "madisonville tn", "tellico", "telico", "tellico plains", "coker creek", "north river", "bald river falls"),
     "Hamilton": ("hamilton county", "chattanooga", "ooltewah", "collegedale", "east ridge", "red bank tn", "signal mountain", "soddy-daisy", "hixson", "lookout mountain"),
     "Rhea": ("rhea county", "dayton tn", "spring city tn", "graysville tn"),
     "Grundy": ("grundy county", "altamont tn", "tracy city", "monteagle", "coalmont tn", "pelham tn"),
 }
-COUNTY_PRIORITY = {"Polk": 36, "Bradley": 36, "Hamilton": 32, "Rhea": 27, "Grundy": 25, "Regional": 10, "Outside": 0}
+COUNTY_PRIORITY = {"Polk": 44, "McMinn": 44, "Monroe": 44, "Bradley": 40, "Hamilton": 32, "Rhea": 27, "Grundy": 25, "Regional": 10, "Outside": 0}
+CORRIDOR_SIGNALS = ("ocoee", "oecoe", "ocoee river", "copperhill", "copper basin", "ducktown", "hiwassee", "hiwassee river", "reliance", "delano", "etowah", "englewood", "tellico", "telico", "tellico plains", "coker creek", "north river", "bald river falls", "parksville lake", "cherokee national forest")
 
 def region_profile(lead):
-    text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))).lower()
+    text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))+" "+str(lead.get("location",""))+" "+str(lead.get("area",""))+" "+str(lead.get("county",""))).lower()
     matches=[]
     for county,signals in COUNTY_SIGNALS.items():
         if any(signal in text for signal in signals):
             matches.append(county)
+    if any(signal in text for signal in CORRIDOR_SIGNALS):
+        county=max(matches,key=lambda name:COUNTY_PRIORITY[name]) if matches else None
+        return {"county":county,"coverage_tier":"ocoee_hiwassee_tellico_priority","region":"Ocoee–Hiwassee–Tellico corridor","location_priority":44}
     county=max(matches,key=lambda name:COUNTY_PRIORITY[name]) if matches else None
     if county:
-        return {"county":county,"coverage_tier":"priority_county","location_priority":COUNTY_PRIORITY[county]}
+        return {"county":county,"coverage_tier":"priority_county","region":county+" County","location_priority":COUNTY_PRIORITY[county]}
     if any(term in text for term in ("423 region","423 area","southeast tennessee","southeastern tennessee","east tennessee","tennessee valley")):
-        return {"county":None,"coverage_tier":"regional","location_priority":COUNTY_PRIORITY["Regional"]}
-    return {"county":None,"coverage_tier":"outside_area","location_priority":COUNTY_PRIORITY["Outside"]}
+        return {"county":None,"coverage_tier":"regional","region":"423 regional coverage","location_priority":COUNTY_PRIORITY["Regional"]}
+    return {"county":None,"coverage_tier":"outside_area","region":None,"location_priority":COUNTY_PRIORITY["Outside"]}
 
 SENSITIVE_SIGNALS = (
     "shooting", "homicide", "murder", "fatal", "killed", "death", "missing person",
@@ -123,8 +129,8 @@ def classify_content(lead):
     if topic=="business" and section=="news":
         score+=2; reasons.append("business/economic story")
     score=min(100,score)
-    reasons.insert(0, region["county"] + " County coverage priority" if region["county"] else ("Wider 423 regional relevance" if region["coverage_tier"]=="regional" else "Outside core coverage; lower priority"))
-    return {"section":section,"topic":topic,"county":region["county"],"coverage_tier":region["coverage_tier"],"location_priority":region["location_priority"],"priority_score":score,
+    reasons.insert(0, "Ocoee–Hiwassee–Tellico corridor priority" if region["coverage_tier"]=="ocoee_hiwassee_tellico_priority" else (region["county"] + " County coverage priority" if region["county"] else ("Wider 423 regional relevance" if region["coverage_tier"]=="regional" else "Outside core coverage; lower priority")) )
+    return {"section":section,"topic":topic,"county":region["county"],"region":region.get("region"),"coverage_tier":region["coverage_tier"],"location_priority":region["location_priority"],"priority_score":score,
             "priority_reason":"; ".join(reasons)}
 
 def section_guidance(section,topic):
@@ -163,10 +169,10 @@ def build_prompt(lead, evidence, classification, lessons=None):
             n, item.get("source_name", "Unknown"), item.get("url", ""),
             item.get("excerpt", "")[:MAX_EXCERPT], item.get("reliability_notes", "")))
     section=classification["section"];topic=classification["topic"]
-    geographic_match=classification.get("county") or ("wider 423 region" if classification.get("coverage_tier")=="regional" else "not established")
+    geographic_match=classification.get("region") or classification.get("county") or ("wider 423 region" if classification.get("coverage_tier")=="regional" else "not established")
     lessons_text = "\n".join("- " + str(item)[:1800] for item in (lessons or [])) or "No flag-feedback lessons stored."
     local_context = (
-        "Coverage priority: Bradley and Polk Counties are tied for first, Hamilton County is a strong second, followed by Rhea and Grundy; other 423-area stories remain eligible at lower priority. "
+        "Coverage priority: the Ocoee–Hiwassee–Tellico corridor (including Polk, McMinn and Monroe County communities) is the highest-priority geographic news zone. Bradley County is also top-tier; Hamilton is a strong second priority, followed by Rhea and Grundy. Other 423-area stories remain eligible at lower priority. "
         "Do not manufacture a county connection from a publisher location or a vague regional dateline. "
         "Local relevance means a verified connection to the 423 coverage area, its residents, "
         "institutions, roads, services, or decisions. If evidence does not establish a local connection, "
