@@ -1033,6 +1033,22 @@ export default {
     if (url.pathname === "/claudia-review.html") {
       return new Response("Not Found", { status: 404 });
     }
+    // With assets.html_handling set to "none", resolve the site root explicitly.
+    // The installed PWA starts at /?source=pwa; forwarding / to /index.html
+    // keeps that query string while ensuring the homepage asset is served.
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/" &&
+        (request.method === "GET" || request.method === "HEAD")) {
+      const homepageUrl = new URL("/index.html", url.origin);
+      homepageUrl.search = url.search;
+      const homepageRequest = new Request(homepageUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        redirect: "manual"
+      });
+      const response = await env.ASSETS.fetch(homepageRequest);
+      return injectClaudiaWidgets(injectSiteLayout(response, url), url);
+    }
+
     if (url.pathname !== "/sitemap.xml" || request.method !== "GET") {
       const response = await env.ASSETS.fetch(request);
       return injectClaudiaWidgets(injectSiteLayout(response, url), url);
