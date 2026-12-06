@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="322" viewBox="0 0 1000 322" role="img" aria-labelledby="title desc">
+<title id="title">Tennessee Powerball</title><desc id="desc">Tennessee Powerball logo with five white number balls, a red Powerball, and Double Play and Power Play marks.</desc>
+<rect width="1000" height="322" fill="#fff"/>
+<text x="30" y="48" font-family="Arial,sans-serif" font-size="58" font-weight="900" letter-spacing="3" fill="#101010">TENNESSEE</text>
+<g font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">
+<g fill="#f3f4f5" stroke="#d4d6d8" stroke-width="3">
+<circle cx="102" cy="164" r="72"/><circle cx="244" cy="164" r="72"/><circle cx="386" cy="164" r="72"/><circle cx="528" cy="164" r="72"/><circle cx="670" cy="164" r="72"/>
+</g>
+<g fill="#101820" font-size="112"><text x="102" y="202">P</text><text x="244" y="202">O</text><text x="386" y="202">W</text><text x="528" y="202">E</text><text x="670" y="202">R</text></g>
+<circle cx="816" cy="164" r="72" fill="#d7193f"/><text x="816" y="184" fill="#fff" font-size="50">BALL</text>
+</g>
+<text x="963" y="245" font-family="Arial,sans-serif" font-size="26" fill="#111">®</text>
+<rect x="40" y="260" width="382" height="54" fill="#111820"/><text x="231" y="300" font-family="Arial,sans-serif" font-size="38" font-weight="900" letter-spacing="7" text-anchor="middle" fill="#fff">DOUBLE PLAY®</text>
+<path d="M450 314l70-54h26l-70 54zm70 0l70-54h26l-70 54z" fill="#222"/>
+<rect x="590" y="260" width="365" height="54" fill="#111820"/><text x="772" y="300" font-family="Arial,sans-serif" font-size="39" font-weight="900" text-anchor="middle" fill="#fff">POWER</text><rect x="812" y="268" width="130" height="37" fill="#fff"/><text x="877" y="297" font-family="Arial,sans-serif" font-size="30" font-weight="900" text-anchor="middle" fill="#111820">PLAY</text>
+</svg>
