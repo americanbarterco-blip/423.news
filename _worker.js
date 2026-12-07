@@ -251,6 +251,36 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   return new Response(rewritten.body, { status: 200, headers });
 }
 
+function sitemapTextWordCount(value) {
+  const text = String(value || "")
+    .replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, " ")
+    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
+    .replace(/https?:\\/\\/\\S+/g, " ")
+    .replace(/<!--[^]*?-->/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+  return text ? text.split(" ").filter(Boolean).length : 0;
+}
+
+function isIndexableSitemapStory(post) {
+  if (!post || !post.id || !post.slug ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(post.slug) ||
+      !INDEXABLE_SECTIONS.has(post.section) ||
+      !String(post.title || "").trim() ||
+      !String(post.body || "").trim()) return false;
+
+  const body = String(post.body || "");
+  // Automated source digests are useful as live newsroom updates, but short
+  // templated excerpts are not substantial standalone search landing pages.
+  // Keep them published and accessible; omit only the thin auto-digests from sitemap.
+  if (/CLAUDIA_AUTO_PUBLISHED/i.test(body) &&
+      sitemapTextWordCount(body) < 120) return false;
+  return true;
+}
+
 async function buildSitemap(staticXml, env) {
   const stories = await getPublishedStories(env);
   const spanishIds = await getApprovedSpanishSourceIds(env);
@@ -258,15 +288,17 @@ async function buildSitemap(staticXml, env) {
 
   const seenEnglish = new Set();
   const seenSpanish = new Set();
+  const seenAutoTitles = new Set();
   for (const post of stories) {
-    // Only list stories the server renderer can actually serve as indexable articles.
-    // This prevents published-but-empty database rows and duplicate slugs becoming
-    // sitemap URLs that resolve to 404 pages or duplicate canonical destinations.
-    if (!post || !post.id || !post.slug ||
-        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(post.slug) ||
-        !INDEXABLE_SECTIONS.has(post.section) ||
-        !String(post.title || "").trim() ||
-        !String(post.body || "").trim()) continue;
+    if (!isIndexableSitemapStory(post)) continue;
+
+    // Repeated auto-imports often receive unique UUID slugs despite identical
+    // headlines. Keep the newest sitemap entry without deleting or unpublishing
+    // any underlying record. Editorially authored stories are not title-deduped.
+    const isAutoImport = /^claudia-auto-/i.test(post.slug);
+    const titleKey = String(post.title || "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (isAutoImport && titleKey && seenAutoTitles.has(titleKey)) continue;
+    if (isAutoImport && titleKey) seenAutoTitles.add(titleKey);
 
     const english = storyUrl("/story.html", post.slug);
     if (seenEnglish.has(english)) continue;
@@ -288,9 +320,9 @@ async function buildSitemap(staticXml, env) {
     }
   }
 
-  const closingTag = /<\/urlset>\s*$/i;
+  const closingTag = /<\\/urlset>\\s*$/i;
   if (!closingTag.test(staticXml)) throw new Error("Static sitemap is not a valid urlset");
-  return { xml: staticXml.replace(closingTag, entries.length ? entries.join("\n") + "\n</urlset>" : "</urlset>"), storyCount: entries.length };
+  return { xml: staticXml.replace(closingTag, entries.length ? entries.join("\\n") + "\\n</urlset>" : "</urlset>"), storyCount: entries.length };
 }
 
 
