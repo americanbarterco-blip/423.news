@@ -81,4 +81,5 @@ const answers={0:0,1:1,2:0},explain={0:"Correct. The advanced pawn becomes a pro
 document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>{const q=Number(b.dataset.q),a=Number(b.dataset.a),ok=answers[q]===a;document.querySelectorAll('.answer[data-q="'+q+'"]').forEach(x=>{x.classList.remove("correct","wrong");if(Number(x.dataset.a)===answers[q])x.classList.add("correct");});if(!ok)b.classList.add("wrong");document.getElementById("feedback"+q).textContent=ok?explain[q]:"Not quite. The highlighted answer is correct — review the replay at the relevant key moment.";});
 render();
 })();
-</script></body></html>
+</script><script src="/arcade-pocket-bridge.js"></script>
+</body></html>
