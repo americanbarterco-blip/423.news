@@ -1399,7 +1399,7 @@ body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="index.html">
-      <span class="brand-mark">423<em>.</em>news</span>
+      <span class="brand-mark">808<em>.</em>news</span>
       <span class="brand-sub">Claudia Green</span>
     </a>
     <div class="search-slot" data-search-host></div>
@@ -1408,7 +1408,7 @@ body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page
       <a href="index.html#/news">News</a>
       <a href="/live-wire.html" class="on" aria-current="page">⚡ Claudia’s Report</a>
       <a href="index.html#/forecast">Forecast</a>
-      <a href="events.html">423 Events</a>
+      <a href="events.html">Hawaii Events</a>
       <a href="hotspots.html">Hot Spots</a>
       <a href="checkpoints.html">Checkpoints</a>
       <a href="index.html#/sports">Local Sports</a>
@@ -1532,7 +1532,7 @@ body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page
 window.CLAUDIA_CONFIG = {
 
   /* Where the desk looks when it opens. Any place name or "lat,lon". */
-  defaultArea: 'Johnson City, Hawaii',
+  defaultArea: 'Lihue, Hawaii',
 
   /* 'imperial' (°F, mph, in) or 'metric' (°C, km/h, mm) */
   units: 'imperial',
@@ -1578,8 +1578,8 @@ window.CLAUDIA_CONFIG = {
      replaces the 20-second poll entirely. Only the anon key goes here.
      ------------------------------------------------------------ */
   supabase: {
-    url: 'https://kdiwehqtezlhecxsoysj.supabase.co',        // live 808.news backend
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE'     // the PUBLIC anon key, never the service key
+    url: '',        // live 808.news backend
+    anonKey: ''     // the PUBLIC anon key, never the service key
   },
 
   /* ---- on air audio (LiveKit) ----
@@ -1594,12 +1594,12 @@ window.CLAUDIA_CONFIG = {
 
   /* saved "surrounding areas" shown as quick chips (edit freely) */
   surrounding: [
-    'Knoxville, Hawaii',
-    'Johnson City, Hawaii',
-    'Kingsport, Hawaii',
-    'Bristol, Hawaii',
+    'Kahului, Hawaii',
+    'Lihue, Hawaii',
+    'Kona, Hawaii',
+    'Kaunakakai, Hawaii',
     'Hilo, Hawaii',
-    'Morristown, Hawaii'
+    'Lanai City, Hawaii'
   ],
 
   /* seconds before a cached area lookup is refreshed */
@@ -1824,7 +1824,7 @@ window.CLAUDIA_CONFIG = {
       },
       {
         id: 'seed-5', minutesAgo: 240, kind: 'VERIFIED',
-        dateline: '423.NEWS DESK',
+        dateline: '808.NEWS DESK',
         headline: 'City council agenda adds late item on warehouse rezoning',
         summary: 'Agenda published 14 hours before the meeting with a single added item. Documents are consistent across the clerk\'s portal and the public calendar. Hearing is open to comment.',
         confidence: 'confirmed',
@@ -2940,7 +2940,7 @@ window.CLAUDIA_CONFIG = {
             '<path d="M12.8 12.8 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
           '</svg>' +
           '<input id="cmdInput" class="cmd-input" type="text" autocomplete="off" spellcheck="false" ' +
-            'placeholder="Search the wire, or ask: weather chattanooga · traffic knoxville · radar kingsport" ' +
+            'placeholder="Search the wire, or ask: weather Honolulu · traffic Kahului · radar Hilo" ' +
             'aria-label="Search or command">' +
           '<button class="mic" id="cmdMic" type="button" title="Speak a command" aria-label="Speak a command">' +
             '<svg viewBox="0 0 20 20" aria-hidden="true">' +
@@ -3643,7 +3643,7 @@ const TILES = {
 };
 const SOURCES = [
   { name: 'TDOT SmartWay', sub: 'Hawaii traffic and road conditions', url: 'https://smartway.tn.gov' },
-  { name: 'National Weather Service', sub: 'Morristown forecast office', url: 'https://www.weather.gov/mrx/' },
+  { name: 'National Weather Service', sub: 'Lanai City forecast office', url: 'https://www.weather.gov/mrx/' },
   { name: 'Ready.gov', sub: 'Emergency preparedness', url: 'https://www.ready.gov' },
   { name: 'OpenMHz', sub: 'Third-party radio archive', url: 'https://openmhz.com' }
 ];
@@ -3764,7 +3764,7 @@ function template() {
   <div class="cg-hero-portrait"><img src="/claudia-app-icon.svg" alt="Claudia Green, 808.news newsroom assistant" width="258" height="194" fetchpriority="high"><video src="claudia-onair.mp4" poster="/claudia-app-icon.svg" autoplay muted loop playsinline preload="auto" aria-label="Claudia Green on camera, recorded video"></video><button type="button" class="cg-snd" aria-label="Enable Claudia Green voice">Enable voice</button><span class="cg-illus">AI · recorded</span></div>
   <div class="cg-hero-copy"><div class="cg-hero-top"><span id="cgHeroPill">${pill()}</span><span class="cg-hero-wx" id="cgWx" hidden></span></div><h1>Claudia's Report <span>Claudia Green · 808.news</span></h1><p class="cg-hero-tag">LIVE REPORTING &bull; REGIONAL INTELLIGENCE &bull; SOURCE TRANSPARENCY</p>${N().personaNote ? `<p class="cg-persona">${esc(N().personaNote)}</p>` : ''}<p style="margin:4px 0 0"><a href="index.html#/tip" style="display:inline-block;background:#1479ff;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;text-decoration:none" >Send Claudia a tip</a> <a href="claudia-app.html" style="display:inline-block;margin-left:7px;background:#0c345b;border:1px solid #4abef1;color:#e8f8ff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;text-decoration:none">Ask Claudia</a></p></div>
   <div class="cg-hero-room"><img src="/claudia-app-icon.svg" alt="" width="350" height="166" loading="lazy">
-    <div class="cg-hero-brand"><p>First to the call.<br>First to you.</p><b>423<i>.</i>NEWS</b></div></div>
+    <div class="cg-hero-brand"><p>First to the call.<br>First to you.</p><b>808<i>.</i>NEWS</b></div></div>
 </section>
 <div class="cg-warn" id="cgDemo" hidden></div>
 <section class="cg-panel" aria-labelledby="cgLiveWireHeading" style="margin:0 0 16px;padding:14px 16px;border:1px solid rgba(74,190,241,.48);border-radius:16px;background:linear-gradient(120deg,#071a30,#0b2b49);box-shadow:0 8px 26px rgba(0,0,0,.18)">
@@ -3853,7 +3853,7 @@ function template() {
     <p class="cg-voice-note">Weather and alerts come from Open-Meteo and the National Weather Service. Traffic incidents come from TomTom. The radar plots geocoded incidents from city open data. Unverified signals are always labeled unconfirmed.</p>
   </section>
 </div>
-<footer class="cg-foot"><b>423<i>.</i>NEWS</b><span>Local News. Real Time.</span><span>Claudia Green Live Wire</span><a href="#/home">808.news</a><a href="#/reporting">All her reporting</a><span class="r">Stay Informed. Stay Safe.</span></footer>
+<footer class="cg-foot"><b>808<i>.</i>NEWS</b><span>Local News. Real Time.</span><span>Claudia Green Live Wire</span><a href="#/home">808.news</a><a href="#/reporting">All her reporting</a><span class="r">Stay Informed. Stay Safe.</span></footer>
 </div>`;
 }
 function applyClaudiaReportDesign() {
@@ -4368,13 +4368,13 @@ function initCond() {
   });
   let start = new URLSearchParams(location.search).get('area');
   if (!start) { try { start = localStorage.getItem('claudia.area'); } catch { /* ignore */ } }
-  whenVisible(radar, () => load(start || CFG.defaultArea || 'Johnson City, Hawaii'));
+  whenVisible(radar, () => load(start || CFG.defaultArea || 'Lihue, Hawaii'));
 }
 async function initStudio() {
   const root = S.root, v = $('#cgCamVideo', root), snd = $('#cgCamSound', root);
   if (v && 'IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.35 }).observe(v);
   if (v && snd) snd.addEventListener('click', () => { v.muted = !v.muted; snd.textContent = v.muted ? 'Sound on' : 'Sound off'; if (!v.muted) v.play().catch(() => {}); });
-  const SB = 'https://kdiwehqtezlhecxsoysj.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE', FRESH_H = 24, cutoff = Date.now() - FRESH_H * 3600e3;
+  const SB = '', KEY = '', FRESH_H = 24, cutoff = Date.now() - FRESH_H * 3600e3;
   const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80);
   const live = fetch(SB + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }, cache: 'no-store' })
     .then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
