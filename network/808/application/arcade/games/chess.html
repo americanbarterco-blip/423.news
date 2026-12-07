@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-423-arcade-access="shared" data-423-game="chess">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<title>Apex Society Chess — 423 Arcade</title>
+<meta name="description" content="Play chess at the 423 Arcade. Apex Society classic chess with 2D and 3D-style pieces, computer difficulty levels and full legal chess rules.">
+<link rel="canonical" href="https://423.news/arcade/games/chess">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="423.news"><meta property="og:type" content="website">
+<meta property="og:title" content="Apex Society Chess | 423 Arcade">
+<meta property="og:description" content="Play classic chess with 2D and 3D-style pieces, multiple computer difficulty levels and full legal chess rules.">
+<meta property="og:url" content="https://423.news/arcade/games/chess"><meta property="og:image" content="https://423.news/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"Apex Society Chess","url":"https://423.news/arcade/games/chess","description":"Classic chess with 2D and 3D-style pieces, multiple computer difficulty levels and full legal chess rules.","genre":["Chess","Strategy"],"gamePlatform":["Web browser"],"applicationCategory":"Game","inLanguage":"en-US","publisher":{"@type":"Organization","name":"423.news","url":"https://423.news/"}}
+</script>
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#171512;--panel2:#211d16;--line:#66502b;--text:#f7f0df;--muted:#b8ad98;--green:#e0bd70;--gold:#f3d58b;--light:#eee5d2;--dark:#88734e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#342817 0,#0b0a08 54%,#050505 100%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}.shell{width:min(1120px,calc(100% - 24px));margin:auto}header{border-bottom:1px solid var(--line);background:#090806ed;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}.brand{text-decoration:none;font-weight:900;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em}.back{border:1px solid var(--line);border-radius:10px;padding:8px 11px;text-decoration:none;background:#102018;font-weight:700;font-size:13px}
+main{padding:24px 0 48px}.intro{margin-bottom:18px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.18em;font-weight:900}.intro h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:5px 0}.intro p{margin:0;color:var(--muted);line-height:1.55}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:16px;align-items:start}.board-card,.side-card{border:1px solid var(--line);background:linear-gradient(155deg,#211d16,#0d0c0a);border-radius:18px;padding:14px;box-shadow:0 18px 55px #0004}.playerbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 12px}.turn{font-weight:850}.turn small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px}.pill{border:1px solid #3b6545;background:#3a2b13;color:#f5d995;border-radius:99px;padding:6px 10px;font-size:11px;font-weight:800}
+.settings{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 14px}.settings label{display:grid;gap:5px;color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.04em}.settings select{min-width:130px;border:1px solid #70572d;background:#100e0a;color:#f6ebd2;border-radius:9px;padding:9px;font:inherit;font-size:13px}.board{width:100%;max-width:680px;margin:auto;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #243b2b;border-radius:8px;overflow:hidden;box-shadow:0 12px 32px #0007}.sq{border:0;border-radius:0;padding:0;position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;cursor:pointer}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.selected{box-shadow:inset 0 0 0 5px #f5d45d}.sq.last{background-image:linear-gradient(#f4dc6380,#f4dc6380)}.sq.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#174d2caa;position:absolute}.sq.capture:after{content:"";position:absolute;inset:5%;border:5px solid #174d2caa;border-radius:50%}.piece{display:grid;place-items:center;width:84%;height:88%;z-index:1;user-select:none;filter:drop-shadow(0 2px 2px #0005)}.piece-svg{display:block;width:100%;height:100%;overflow:visible}.board.view-3d .piece{transform:translateY(-3px) scale(1.04);filter:drop-shadow(0 4px 1px #0009) drop-shadow(0 8px 5px #0008)}.board.view-3d .piece-svg{filter:drop-shadow(0 2px 1px #fff3)}.coord{position:absolute;font-size:9px;font-weight:800;opacity:.72;z-index:2}.rank{left:4px;top:2px}.file{right:4px;bottom:1px}.light .coord{color:#42513e}.dark .coord{color:#f4eddb}
+.board-foot{display:flex;justify-content:space-between;gap:10px;max-width:680px;margin:10px auto 0;color:var(--muted);font-size:11px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{border:1px solid #3a5942;background:#2b2418;color:#e7f4e8;border-radius:10px;padding:10px 13px;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#f7e3a8,#b88b3c);color:#211606;border:0}.btn:disabled{opacity:.4;cursor:not-allowed}.side-card h2{font-size:17px;margin:0 0 12px}.status{padding:12px;border:1px solid #35543c;border-radius:12px;background:#17130d;line-height:1.45;margin-bottom:14px}.status strong{display:block;color:var(--green);margin-bottom:3px}.moves{min-height:170px;max-height:290px;overflow:auto;border:1px solid #253b2c;border-radius:12px;background:#0c0a08;padding:9px}.move-row{display:grid;grid-template-columns:30px 1fr 1fr;gap:8px;padding:6px 5px;border-bottom:1px solid #1d3023;font-variant-numeric:tabular-nums}.move-row:last-child{border:0}.move-no{color:#819785}.move{padding:2px 5px;border-radius:5px}.move.latest{background:#23452c;color:#d8ffe0;font-weight:800}.captured{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.capturebox{background:#0a170f;border:1px solid #263c2d;border-radius:10px;padding:9px}.capturebox small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.captured-pieces{display:flex;flex-wrap:wrap;gap:2px;min-height:28px}.captured-pieces svg{width:22px;height:25px}.help{color:var(--muted);font-size:12px;line-height:1.5;margin:12px 0 0}.promotion{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:20;padding:16px}.promotion.show{display:grid}.promobox{width:min(360px,100%);background:#102018;border:1px solid #52745a;border-radius:16px;padding:18px;box-shadow:0 20px 80px #000b}.promobox h3{margin:0 0 12px}.promopieces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.promopieces button{display:grid;place-items:center;min-height:72px;background:#1b3323;border:1px solid #3b5d43;border-radius:10px;padding:8px;cursor:pointer;color:var(--text)}.promopieces svg{width:48px;height:54px}.error{color:#ffc4a8;font-size:12px;min-height:16px;margin-top:8px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.side-card{order:2}.board-card{padding:10px}.board{border-width:4px}.moves{max-height:190px}.shell{width:min(100% - 16px,1120px)}}
+</style>
+</head>
+<body>
+<header><div class="shell top"><a class="brand" href="/gamehub.html">APEX SOCIETY<small>CHESS CLUB • 423 ARCADE</small></a><a class="back" href="/gamehub.html">← Game Hub</a></div></header>
+<main class="shell">
+<section class="intro"><div class="eyebrow">APEX SOCIETY • STRATEGY & PRESTIGE</div><h1>Apex Society Chess</h1><p>The timeless game of strategy, presented with a refined black-and-gold finish. Challenge the computer or play across the board with a friend.</p><p style="margin-top:12px"><a href="/arcade/games/chess-masterclass.html" style="display:inline-block;border:1px solid #b9924c;border-radius:10px;padding:10px 13px;background:linear-gradient(135deg,#f5e3ac,#bd9145);color:#211606;text-decoration:none;font-weight:900">♛ Play the 55-Move Masterclass →</a></p></section>
+<div class="layout">
+<section class="board-card">\n<div class="settings" aria-label="Game settings"><label>Game mode <select id="modeSelect"><option value="ai">Play the computer</option><option value="local">Two players</option></select></label><label>Difficulty <select id="difficultySelect"><option value="1">Beginner</option><option value="2" selected>Intermediate</option><option value="3">Advanced</option><option value="4">Expert</option></select></label><label>Piece style <select id="pieceStyle"><option value="2d">Classic 2D</option><option value="3d">Sculpted 3D</option></select></label></div>
+<div class="playerbar"><div class="turn" id="turnLabel">White to move<small>White pieces at the bottom</small></div><span class="pill" id="gameBadge">YOUR MOVE</span></div>
+<div class="board view-2d" id="board" role="group" aria-label="Chess board"></div>
+<div class="board-foot"><span>Tap a piece, then tap a highlighted square.</span><span id="checkLabel"></span></div>
+<div class="controls"><button class="btn" id="undoBtn" type="button" disabled>↶ Undo</button><button class="btn" id="flipBtn" type="button">⇅ Flip board</button><button class="btn primary" id="newBtn" type="button">＋ New game</button><button class="btn" id="pgnBtn" type="button">Copy PGN</button></div>
+<div class="error" id="error" role="status" aria-live="polite"></div>
+</section>
+<aside class="side-card">
+<h2>Game status</h2><div class="status" id="status"><strong>Ready to play</strong>White moves first. Make your opening move.</div>
+<h2>Move history</h2><div class="moves" id="moves" aria-live="polite"><span class="help">Moves will appear here as you play.</span></div>
+<div class="captured"><div class="capturebox"><small>Captured by White</small><div class="captured-pieces" id="whiteCaptured">—</div></div><div class="capturebox"><small>Captured by Black</small><div class="captured-pieces" id="blackCaptured">—</div></div></div>
+<p class="help">Classic chess rules are enforced. In computer mode, you play White and the Apex Society opponent plays Black. Difficulty changes the search depth of the computer player.</p>
+</aside>
+</div>
+</main>
+<div class="promotion" id="promotion" role="dialog" aria-modal="true" aria-labelledby="promotionTitle"><div class="promobox"><h3 id="promotionTitle">Choose your promotion</h3><div class="promopieces" id="promotionChoices"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+"use strict";
+const boardEl=document.getElementById("board"),turnEl=document.getElementById("turnLabel"),badgeEl=document.getElementById("gameBadge"),statusEl=document.getElementById("status"),movesEl=document.getElementById("moves"),errorEl=document.getElementById("error"),checkEl=document.getElementById("checkLabel");
+const pieceShapes={
+ k:'<path d="M46 8h8v12h12v8H54v9h-8v-9H34v-8h12z"/><path d="M29 47Q50 34 71 47L78 88H22z"/><path d="M18 91h64v10H18z"/>',
+ q:'<path d="M50 8l8 13 15-8-2 18 16 5-13 12 6 37H20l6-37-13-12 16-5-2-18 15 8z"/><circle cx="50" cy="8" r="5"/>',
+ r:'<path d="M23 18h12v12h10V18h10v12h10V18h12v28H23z"/><path d="M29 48h42l6 40H23z"/><path d="M18 92h64v9H18z"/>',
+ b:'<path d="M50 10Q79 34 61 54L73 87H27l12-33Q21 34 50 10z"/><path d="M18 92h64v9H18z"/><path d="M40 37l20 20M60 37L40 57" fill="none" stroke="currentColor" stroke-width="3"/>',
+ n:'<path d="M23 88Q15 67 31 50L29 32 44 16 49 34Q67 27 77 45L69 57 77 88z"/><path d="M18 92h64v9H18z"/><circle cx="57" cy="43" r="3" fill="#d9b66c" stroke="none"/>',
+ p:'<circle cx="50" cy="27" r="15"/><path d="M37 47Q50 39 63 47L71 88H29z"/><path d="M18 92h64v9H18z"/>'
+};
+const files="abcdefgh",ranks="87654321";let game=null,selected=null,legalTargets=[],flipped=false,lastMove=null,pendingPromotion=null,mode="ai",aiColor="b",aiBusy=false;
+function pieceArt(color,type){const light=color==="w",fill=light?"#f3ead5":"#242321",stroke=light?"#9d7839":"#c5a45e",shine=light?"#fff9e9":"#5d5545";return '<svg class="piece-svg" viewBox="0 0 100 110" role="img" aria-hidden="true"><defs><linearGradient id="metal-'+color+'-'+type+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shine+'"/><stop offset=".48" stop-color="'+fill+'"/><stop offset="1" stop-color="'+(light?"#c5b58e":"#090909")+'"/></linearGradient></defs><g fill="url(#metal-'+color+'-'+type+')" stroke="'+stroke+'" stroke-width="2.8" stroke-linejoin="round">'+pieceShapes[type]+'</g><path d="M27 96h46" stroke="'+stroke+'" stroke-width="1.5" opacity=".9"/><path d="M50 66l3 5-3 5-3-5z" fill="'+stroke+'"/></svg>';}
+
+
+function init(){if(typeof window.Chess!=="function"){statusEl.innerHTML="<strong>Chess engine unavailable</strong>Reload this page when your connection is available.";document.getElementById("newBtn").disabled=true;return;}game=new Chess();render();}
+function squareName(r,c){return files[c]+ranks[r];}
+function pieceAt(square){const p=game.get(square);return p?p.color+p.type:null;}
+function legalFor(square){return game.moves({square:square,verbose:true});}
+function chooseSquare(square){
+ errorEl.textContent="";if(!game||game.game_over())return;
+ const piece=game.get(square);
+ if(selected){const candidates=legalTargets.filter(m=>m.to===square);if(candidates.length){const promotion=candidates.find(m=>m.flags.indexOf("p")!==-1);if(promotion){showPromotion(promotion);return;}makeMove({from:selected,to:square});return;}}
+ if(piece&&piece.color===game.turn()){selected=square;legalTargets=legalFor(square);render();return;}
+ selected=null;legalTargets=[];render();
+}
+function showPromotion(move){pendingPromotion=move;const wrap=document.getElementById("promotion"),choices=document.getElementById("promotionChoices"),color=game.turn();choices.innerHTML="";["q","r","b","n"].forEach(type=>{const b=document.createElement("button");b.type="button";b.innerHTML=pieceArt(color,type);b.setAttribute("aria-label",{q:"Queen",r:"Rook",b:"Bishop",n:"Knight"}[type]);b.addEventListener("click",()=>{wrap.classList.remove("show");makeMove({from:move.from,to:move.to,promotion:type});pendingPromotion=null;});choices.appendChild(b);});wrap.classList.add("show");}
+function makeMove(move){try{const result=game.move(move);if(!result){errorEl.textContent="That move is not legal.";return;}lastMove={from:result.from,to:result.to};selected=null;legalTargets=[];render();if(mode==="ai"&&!game.game_over()&&game.turn()===aiColor){aiBusy=true;render();window.setTimeout(computerMove,80);}}catch(e){errorEl.textContent="Unable to make that move. Please choose another square.";}}
+function render(){
+ if(!game)return;boardEl.innerHTML="";const board=game.board(),rows=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],cols=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+ rows.forEach((r,ri)=>cols.forEach((c,ci)=>{const sq=squareName(r,c),p=board[r][c],btn=document.createElement("button");btn.type="button";btn.className="sq "+((r+c)%2===0?"light":"dark");btn.setAttribute("aria-label",sq+(p?", "+(p.color==="w"?"white ":"black ")+({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"}[p.type]):" empty"));if(selected===sq)btn.classList.add("selected");if(lastMove&&(lastMove.from===sq||lastMove.to===sq))btn.classList.add("last");const target=legalTargets.find(m=>m.to===sq);if(target)btn.classList.add(p?"capture":"target");if(p){const span=document.createElement("span");span.className="piece "+(p.color==="w"?"white-piece":"black-piece");span.innerHTML=pieceArt(p.color,p.type);btn.appendChild(span);}if(ci===0){const label=document.createElement("span");label.className="coord rank";label.textContent=String(8-r);btn.appendChild(label);}if(ri===7){const label=document.createElement("span");label.className="coord file";label.textContent=files[c];btn.appendChild(label);}btn.addEventListener("click",()=>chooseSquare(sq));boardEl.appendChild(btn);}));
+ const turn=game.turn()==="w"?"White":"Black",check=game.in_check(),over=game.game_over(),thinking=aiBusy;turnEl.innerHTML=(thinking?"Apex Society is thinking…":turn+" to move")+"<small>"+(check?"Your king is in check":mode==="ai"?(turn==="w"?"You are White · Computer is Black":"Apex Society opponent"):"Two-player match")+"</small>";badgeEl.textContent=over?"GAME OVER":thinking?"THINKING":check?"CHECK":turn.toUpperCase()+" TO MOVE";checkEl.textContent=check?"⚠ Check":"";
+ if(game.in_checkmate())statusEl.innerHTML="<strong>Checkmate</strong>"+(turn==="White"?"Black":"White")+" wins. Start a new game to play again.";
+ else if(game.in_stalemate())statusEl.innerHTML="<strong>Draw — stalemate</strong>No legal moves remain, but the king is not in check.";
+ else if(game.in_draw())statusEl.innerHTML="<strong>Draw</strong>The game ended under a draw rule.";
+ else statusEl.innerHTML="<strong>"+(thinking?"Apex Society is calculating its move":check?"Check — "+turn+" to move":turn+" to move")+"</strong>"+(thinking?"The computer opponent is considering the position.":selected?"Choose a highlighted destination.":mode==="ai"&&turn==="b"?"Apex Society opponent to move.":"Select one of your pieces to see its legal moves.");
+ document.getElementById("undoBtn").disabled=game.history().length===0||aiBusy;
+ renderMoves();renderCaptured();
+}
+function renderMoves(){const hist=game.history();if(!hist.length){movesEl.innerHTML='<span class="help">Moves will appear here as you play.</span>';return;}movesEl.innerHTML="";for(let i=0;i<hist.length;i+=2){const row=document.createElement("div");row.className="move-row";const no=document.createElement("span");no.className="move-no";no.textContent=(Math.floor(i/2)+1)+".";const white=document.createElement("span");white.className="move";white.textContent=hist[i];const black=document.createElement("span");black.className="move";black.textContent=hist[i+1]||"…";if(i+2>=hist.length) (hist.length%2?white:black).classList.add("latest");row.append(no,white,black);movesEl.appendChild(row);}movesEl.scrollTop=movesEl.scrollHeight;}
+function renderCaptured(){const initial={p:8,n:2,b:2,r:2,q:1},left={w:{},b:{}};["p","n","b","r","q"].forEach(t=>{left.w[t]=initial[t];left.b[t]=initial[t];});game.board().flat().forEach(p=>{if(p&&p.type!=="k")left[p.color][p.type]--;});function display(color){let out="";["q","r","b","n","p"].forEach(t=>{for(let i=0;i<Math.max(0,left[color][t]);i++)out+=pieceArt(color==="w"?"b":"w",t);});return out||"—";}document.getElementById("whiteCaptured").innerHTML=display("w");document.getElementById("blackCaptured").innerHTML=display("b");}
+document.getElementById("undoBtn").addEventListener("click",()=>{if(mode==="ai"&&game.history().length>=2){game.undo();game.undo();}else game.undo();selected=null;legalTargets=[];lastMove=null;aiBusy=false;render();});
+document.getElementById("newBtn").addEventListener("click",()=>{if(game.history().length&&!window.confirm("Start a new game? The current game will be cleared."))return;game.reset();selected=null;legalTargets=[];lastMove=null;aiBusy=false;errorEl.textContent="";render();});
+document.getElementById("flipBtn").addEventListener("click",()=>{flipped=!flipped;render();});
+document.getElementById("pgnBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(game.pgn()||"");errorEl.textContent="PGN copied to clipboard.";}catch(e){errorEl.textContent="Clipboard access is unavailable in this browser."; }});
+
+function evaluate(){if(game.in_checkmate())return game.turn()===aiColor?-100000:100000;if(game.in_draw())return 0;const values={p:100,n:320,b:335,r:500,q:900,k:20000};let score=0;game.board().forEach((row,r)=>row.forEach((p,c)=>{if(!p)return;let v=values[p.type];const advance=p.color==="w"?6-r:r-1;if(p.type==="p")v+=advance*7;if(p.type==="n"||p.type==="b")v+=(3.5-Math.abs(3.5-c)+3.5-Math.abs(3.5-r))*5;score+=(p.color===aiColor?1:-1)*v;}));return score;}
+function search(depth,alpha,beta){if(depth===0||game.game_over())return evaluate();const maximizing=game.turn()===aiColor,moves=game.moves({verbose:true});moves.sort((a,b)=>((b.captured?1:0)+(b.promotion?2:0))-((a.captured?1:0)+(a.promotion?2:0)));let best=maximizing?-Infinity:Infinity;for(const m of moves){game.move({from:m.from,to:m.to,promotion:m.promotion});const score=search(depth-1,alpha,beta);game.undo();if(maximizing){best=Math.max(best,score);alpha=Math.max(alpha,best);}else{best=Math.min(best,score);beta=Math.min(beta,best);}if(beta<=alpha)break;}return best;}
+function computerMove(){if(!game||game.game_over()||mode!=="ai"||game.turn()!==aiColor){aiBusy=false;render();return;}const depth=Math.min(4,Math.max(1,Number(document.getElementById("difficultySelect").value)||2)),moves=game.moves({verbose:true});let best=-Infinity,choices=[];for(const m of moves){game.move({from:m.from,to:m.to,promotion:m.promotion});const score=search(depth-1,-Infinity,Infinity);game.undo();if(score>best){best=score;choices=[m];}else if(score===best)choices.push(m);}const pick=choices[Math.floor(Math.random()*choices.length)];if(pick){const result=game.move({from:pick.from,to:pick.to,promotion:pick.promotion});lastMove={from:result.from,to:result.to};}aiBusy=false;selected=null;legalTargets=[];render();}
+document.getElementById("modeSelect").addEventListener("change",e=>{mode=e.target.value;game.reset();selected=null;legalTargets=[];lastMove=null;aiBusy=false;render();});
+document.getElementById("pieceStyle").addEventListener("change",e=>{boardEl.classList.toggle("view-3d",e.target.value==="3d");boardEl.classList.toggle("view-2d",e.target.value!=="3d");});
+init();
+})();
+</script>
+<script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"423:arcade-pause",resumeEvents:"423:arcade-resume"});</script>
+<script src="/arcade-session-bridge.js"></script>
+</body>
+</html>

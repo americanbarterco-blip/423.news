@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hamilton County 911 CAD Monitor | Claudia Green</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:dark;--bg:#07111b;--panel:#101e2c;--line:#293b4d;--muted:#9cb1c5;--text:#edf4fb;--cyan:#54d7f3;--amber:#ffbd59;--green:#58d6a2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10243a,var(--bg) 55%);color:var(--text);font:14px/1.5 system-ui,Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 9px;color:var(--amber);font-size:11px;font-weight:700}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.panel{background:linear-gradient(150deg,#14263a,#0e1a28);border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:12px}
+.stats{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.stat{background:#081521;border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-width:100px}.stat b{display:block;font-size:21px}.stat span{font-size:11px;color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}select,button{border:1px solid #34516a;background:#10283b;color:var(--text);border-radius:8px;padding:9px 11px;font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.rows{display:grid;gap:10px}
+.incident{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:13px;align-items:center;border:1px solid var(--line);background:linear-gradient(110deg,#10243a,#091725 58%);border-radius:12px;padding:12px;box-shadow:0 5px 18px #02081155;transition:border-color .18s,transform .18s}
+.incident:hover{border-color:#41617d;transform:translateY(-1px)}
+.incident-art{width:58px;height:58px;display:grid;place-items:center;border-radius:11px;border:1px solid currentColor;background:#0a1724}
+.incident-art svg{width:100%;height:100%;display:block;padding:4px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.incident-art img{width:100%;height:100%;display:block;object-fit:cover;border-radius:10px}.incident-art .image-note{position:absolute;left:4px;right:4px;bottom:4px;padding:2px 4px;border-radius:5px;background:#06111dcc;color:#fff;font-size:8px;text-align:center;line-height:1.2}.incident-art{position:relative;overflow:hidden}.incident-art svg .body{fill:currentColor;fill-opacity:.14}.incident-art svg .window{fill:currentColor;fill-opacity:.28}.incident-art svg .wheel{fill:#07111b;stroke:currentColor;stroke-width:3}
+.incident-art.fire{color:#ff9b55;background:linear-gradient(145deg,#382116,#101a27)}
+.incident-art.law{color:#78b9ff;background:linear-gradient(145deg,#102d4b,#101a27)}
+.incident-art.ems{color:#65dfbd;background:linear-gradient(145deg,#103b3a,#101a27)}
+.incident-art.road{color:#ffd16e;background:linear-gradient(145deg,#3a321d,#101a27)}
+.incident-art.other{color:#75d9ef;background:linear-gradient(145deg,#153849,#101a27)}
+.kind{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}.kind.fire{color:#ffad70}.kind.law{color:#83c2ff}.kind.ems{color:#70e5c4}.kind.road{color:#ffd16e}
+.agency{font-weight:700;font-size:14px}.area{color:var(--muted);font-size:12px;line-height:1.5;margin-top:3px}.status{font-size:11px;border:1px solid #47627a;border-radius:20px;padding:4px 9px;white-space:nowrap}
+@media(max-width:650px){.incident{grid-template-columns:48px minmax(0,1fr) auto;gap:9px;padding:10px}.incident-art{width:48px;height:48px}.incident-art svg{width:29px;height:29px}.agency{font-size:13px}.area{font-size:11px}.status{font-size:10px;padding:3px 7px}}
+.empty{padding:20px;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);line-height:1.55}.source{color:var(--cyan);text-decoration:none}.source:hover{text-decoration:underline}
+@media(max-width:650px){main{padding:10px}.incident{grid-template-columns:1fr auto;gap:5px}.incident .kind{grid-column:1/-1}.incident .area{grid-column:1}.status{grid-column:2;grid-row:2}}
+</style>
+</head>
+<body>
+<main>
+ <div class="head"><div><h1>Hamilton County 9-1-1 · CAD Monitor</h1><div class="sub">Public active-incident listing · Supplemental scanner context</div></div><span class="badge" id="state"><i class="dot"></i> CONNECTING</span></div>
+ <section class="panel">
+  <div class="sub">CAD incident snapshot</div>
+  <div class="stats">
+   <div class="stat"><b id="total">—</b><span>Listed active incidents</span></div>
+   <div class="stat"><b id="law">—</b><span>Law</span></div>
+   <div class="stat"><b id="fire">—</b><span>Fire</span></div>
+   <div class="stat"><b id="ems">—</b><span>EMS</span></div>
+   <div class="stat"><b id="other">—</b><span>Other</span></div>
+  </div>
+  <div class="controls">
+   <select id="type"><option value="">All types</option><option>Law</option><option>Fire</option><option>EMS</option><option>Road Closure</option><option>Other</option></select>
+   <select id="area"><option value="">All areas</option></select>
+   <select id="statusFilter"><option value="">All statuses</option><option>Queued</option><option>Stacked</option><option>Reported</option><option>Enroute</option><option>On Scene</option><option>Transporting</option><option>At Hospital</option></select>
+   <button id="refresh">↻ Refresh</button>
+  </div>
+  <div class="sub" id="updated" style="margin-top:10px">Waiting for source response…</div>
+ </section>
+ <section class="panel"><div class="rows" id="incidents"><div class="empty">Connecting to Hamilton County 9-1-1…</div></div></section>
+ <section class="panel note">
+  <b>Source and limitations:</b> This is a read-only view of the Hamilton County 9-1-1 public active-incidents page. The agency says its page is updated regularly from CAD and that not all incident types are displayed. This is not a complete dispatch feed, not radio audio, and not an emergency service. It does not show street addresses, event narratives, incident numbers, caller details, or personal identifiers. CAD status is not proof of cause, injury, fault, or final outcome. Verify important claims with the responsible agency before reporting.
+  <p><a class="source" href="https://www.hamiltontn911.gov/active-incidents.php" target="_blank" rel="noopener">Open official Hamilton County 9-1-1 incident page ↗</a></p>
+ </section>
+</main>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let records=[];
+ let vehicleImages={};
+ let vehicleLibraryPromise=null;
+ function loadVehicleLibrary(){
+  if(vehicleLibraryPromise)return vehicleLibraryPromise;
+  const readCatalog=cacheMode=>fetch("/claudia-green-editorial-image-library.html",{cache:cacheMode})
+   .then(r=>{if(!r.ok)throw new Error("Claudia image library HTTP "+r.status);return r.text();})
+   .then(html=>{
+    const doc=new DOMParser().parseFromString(html,"text/html");
+    const node=doc.getElementById("claudia-image-data");
+    if(!node)throw new Error("Embedded image catalog missing");
+    const assets=JSON.parse(node.textContent||"[]");
+    if(!Array.isArray(assets)||!assets.length)throw new Error("Embedded image catalog is empty");
+    const wanted={
+     law:{exact:"set_b_police_cruiser_response.jpg",pattern:/police[_-]?cruiser|patrol[_-]?car/i},
+     fire:{exact:"set_b_fire_engine_response.jpg",pattern:/fire[_-]?(engine|truck)/i},
+     ems:{exact:"set_b_ems_ambulance_response.jpg",pattern:/ambulance|ems[_-]?ambulance/i}
+    };
+    Object.keys(wanted).forEach(kind=>{
+     const valid=x=>x&&String(x.category||"").toLowerCase()===kind&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(String(x.data||""));
+     const exact=assets.find(x=>valid(x)&&x.filename===wanted[kind].exact);
+     const fallback=exact||assets.find(x=>valid(x)&&wanted[kind].pattern.test(String(x.filename||"")));
+     if(fallback)vehicleImages[kind]=fallback.data;
+    });
+    return vehicleImages;
+   });
+  vehicleLibraryPromise=readCatalog("no-store").catch(()=>readCatalog("reload"))
+   .catch(err=>{vehicleLibraryPromise=null;console.warn("Claudia CAD vehicle images unavailable:",err);return vehicleImages;});
+  return vehicleLibraryPromise;
+ }
+ const categoryArt = type => {
+  const k = /fire/i.test(type||"") ? "fire" : /law|police|sheriff/i.test(type||"") ? "law" : /ems|medical|ambulance/i.test(type||"") ? "ems" : /road|traffic|closure/i.test(type||"") ? "road" : "other";
+  const vehicles = {
+   fire:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of a fire engine"><path class="body" d="M13 27h88v43H13zM101 39h27l17 18v13h-44z"/><path d="M18 32h78v34H18zM105 44h20l12 14h-32zM109 48h14l8 9h-22z"/><path d="M22 22h64M29 16h52M38 16v6m34-6v6M12 70h137"/><path d="M18 40h80M18 51h80M18 60h80M113 31v8m-9-8h18"/><path class="wheel" d="M28 68a10 10 0 1 0 20 0m57 0a10 10 0 1 0 20 0"/></svg>',
+   law:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of a police patrol car"><path class="body" d="M17 52 29 35q4-7 14-7h57q10 0 16 8l14 16 10 5v14H13V57z"/><path d="m35 39 10-7h24v20H25zm42-7h22q8 0 13 7l10 13H77z"/><path class="window" d="m35 39 10-7h24v20H25zm42-7h22q8 0 13 7l10 13H77z"/><path d="M65 24h30M70 20h20M72 20v4m16-4v4M13 58h137M18 49h10m103 0h9"/><path class="wheel" d="M29 68a10 10 0 1 0 20 0m64 0a10 10 0 1 0 20 0"/></svg>',
+   ems:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of an ambulance"><path class="body" d="M16 22h91v48H16zM107 39h25l17 17v14h-42z"/><path d="M22 28h78v36H22zM112 44h17l12 13h-29z"/><path class="window" d="M112 44h17l12 13h-29z"/><path d="M63 33v25M50 45h26M72 20h18M76 16h10M12 70h139"/><path d="M115 31h16m-8-8v16"/><path class="wheel" d="M29 68a10 10 0 1 0 20 0m62 0a10 10 0 1 0 20 0"/></svg>',
+   road:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of a road service truck"><path class="body" d="M15 34h83v36H15zM98 45h28l20 14v11H98z"/><path d="M22 40h69v24H22zM104 50h18l13 10h-31z"/><path class="window" d="M104 50h18l13 10h-31z"/><path d="M13 70h137M42 28h30m-15-8v8M113 35v9m-8-9h16"/><path class="wheel" d="M28 68a10 10 0 1 0 20 0m59 0a10 10 0 1 0 20 0"/></svg>',
+   other:'<svg viewBox="0 0 160 90" role="img" aria-label="Illustration of an emergency response vehicle"><path class="body" d="M17 31h92v39H17zM109 43h22l17 16v11h-39z"/><path d="M24 37h78v27H24zM115 48h13l12 12h-25z"/><path class="window" d="M115 48h13l12 12h-25z"/><path d="M62 23h30m-15-6v6M13 70h138"/><path class="wheel" d="M29 68a10 10 0 1 0 20 0m63 0a10 10 0 1 0 20 0"/></svg>'
+  };
+  const image=vehicleImages[k];
+  if(image){
+   const label=k==="law"?"Police cruiser illustration":k==="fire"?"Fire engine illustration":"Ambulance illustration";
+   return '<div class="incident-art '+k+'"><img src="'+image+'" alt="'+label+'" loading="lazy"><span class="image-note">Illustrative image</span></div>';
+  }
+  return '<div class="incident-art '+k+'">'+vehicles[k]+'</div>';
+ };
+ function render(){
+  const type=$("type").value,area=$("area").value,status=$("statusFilter").value;
+  const list=records.filter(x=>(!type||x.type===type)&&(!area||x.area===area)&&(!status||x.status===status));
+  $("incidents").innerHTML=list.length?list.map(x=>{const k=/fire/i.test(x.type||"")?"fire":/law|police/i.test(x.type||"")?"law":/ems|medical/i.test(x.type||"")?"ems":/road|traffic|closure/i.test(x.type||"")?"road":"other";return '<article class="incident" data-editorial-title="Hamilton County CAD '+esc(x.type)+' '+esc(x.agency||'')+'">'+categoryArt(x.type)+'<div><div class="kind '+k+'">'+esc(x.type)+'</div><div class="agency">'+esc(x.agency||"Agency not listed")+'</div><div class="area">'+esc(x.event||"Incident details not listed")+' · '+esc(x.area||"Area not listed")+' · '+esc(x.created||"Time not listed")+'</div></div><span class="status">'+esc(x.status||"Status unavailable")+'</span></article>';}).join(""):(records.length?'<div class="empty">No listed incidents match these filters. Clear a filter to review every record returned by this source.</div>':'<div class="empty">No active rows were returned in this Hamilton County public snapshot. This is not a regional all-clear: the source omits some incident types and does not cover Bradley, Polk, or the full 423 area. Claudia must check those separate feeds as well.</div>');
+ }
+ async function load(){
+  $("refresh").disabled=true;$("state").innerHTML='<i class="dot"></i> CHECKING';$("updated").textContent="Checking official source…";
+  try{
+   const res=await fetch("/api/hamilton-cad",{cache:"no-store",headers:{Accept:"application/json"}});
+   const data=await res.json();
+   if(!res.ok||!data.source_available)throw new Error(data.message||"The official page did not provide a readable incident list.");
+   records=Array.isArray(data.incidents)?data.incidents:[];
+   await loadVehicleLibrary();
+   $("total").textContent=records.length ? String(records.length) : "—";
+   $("law").textContent=records.filter(x=>x.type==="Law").length;
+   $("fire").textContent=records.filter(x=>x.type==="Fire").length;
+   $("ems").textContent=records.filter(x=>x.type==="EMS").length;
+   $("other").textContent=records.filter(x=>x.type==="Other").length;
+   const areas=[...new Set(records.map(x=>x.area).filter(Boolean))].sort();
+   const current=$("area").value;
+   $("area").innerHTML='<option value="">All areas</option>'+areas.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+   $("area").value=areas.includes(current)?current:"";
+   $("state").innerHTML='<i class="dot"></i> HAMILTON CAD RESPONDING · LIMITED SCOPE';
+   $("updated").textContent="Retrieved "+new Date(data.fetched_at).toLocaleString()+" · Hamilton County public snapshot only · Auto-refresh every 60 seconds";
+   render();
+  }catch(err){
+   $("state").innerHTML='<i class="dot"></i> SOURCE UNAVAILABLE';
+   $("updated").textContent=String(err.message||err);
+   $("incidents").innerHTML='<div class="empty">Could not retrieve a readable incident list. The official page may be temporarily unavailable or restricting automated access. No incidents are being inferred.</div>';
+   $("total").textContent="—";$("law").textContent="—";$("fire").textContent="—";$("ems").textContent="—";$("other").textContent="—";
+  }finally{$("refresh").disabled=false}
+ }
+ ["type","area","statusFilter"].forEach(id=>$(id).addEventListener("change",render));
+ $("refresh").addEventListener("click",load);
+ load();setInterval(load,60000);
+})();
+</script>
+<script src="/claudia-editorial-visuals.js"></script>
+</body></html>

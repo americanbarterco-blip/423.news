@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Claudia Green public-source lead discovery. RSS/Atom + public HTML, dedupe, no auto-publishing."""
+from __future__ import annotations
+import hashlib, json, os, re, sys, time
+import urllib.parse, urllib.request, urllib.error
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+CONFIG = Path(__file__).resolve().parent / "claudia_sources.json"
+UA = "423.news-Claudia-Discovery/1.0 (+https://423.news/)"
+MAX_BYTES = 2_000_000
+TIMEOUT = 15
+
+def stamp(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def fingerprint(url):
+    return hashlib.sha256(url.strip().encode("utf-8")).hexdigest()
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/rss+xml,application/atom+xml,application/xml;q=0.9,*/*;q=0.5"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
+        ctype = res.headers.get("Content-Type","")
+        data = res.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES: raise ValueError("response exceeds 2 MB limit")
+        return data.decode("utf-8", "replace"), ctype
+
+class FeatureImageMeta(HTMLParser):
+    """Extract publisher image candidates, preferring canonical/high-resolution originals."""
+    def __init__(self):
+        super().__init__(); self.images=[]; self.jsonld=[]; self._in_jsonld=False
+    def handle_starttag(self, tag, attrs):
+        values={str(k).lower():str(v) for k,v in attrs if k and v}
+        if tag.lower()=="meta":
+            key=(values.get("property") or values.get("name") or "").lower()
+            if key in ("og:image","og:image:url","og:image:secure_url","twitter:image","twitter:image:src"):
+                value=values.get("content","").strip()
+                if value: self.images.append((1,value))
+        elif tag.lower()=="link":
+            rel=values.get("rel","").lower()
+            if "image_src" in rel:
+                value=values.get("href","").strip()
+                if value: self.images.append((2,value))
+        elif tag.lower()=="img":
+            src=values.get("data-src") or values.get("data-lazy-src") or values.get("src") or ""
+            src=src.strip()
+            if src: self.images.append((3,src))
+            srcset=values.get("data-srcset") or values.get("srcset") or ""
+            for part in srcset.split(","):
+                candidate=part.strip().split()
+                if candidate:
+                    # Prefer the largest declared width/density candidate.
+                    score=0
+                    if len(candidate)>1:
+                        descriptor=candidate[1].lower()
+                        try: score=int(descriptor[:-1]) if descriptor.endswith("w") else int(float(descriptor[:-1])*1000)
+                        except Exception: score=0
+                    self.images.append((-1-score/100000 if score >= 1000 else 1.5-score/100000,candidate[0]))
+        elif tag.lower()=="script" and values.get("type","").lower().split(";")[0]=="application/ld+json":
+            self._in_jsonld=True
+    def handle_endtag(self,tag):
+        if tag.lower()=="script": self._in_jsonld=False
+    def handle_data(self,data):
+        if self._in_jsonld and data.strip(): self.jsonld.append(data)
+
+def _jsonld_images(value):
+    found=[]
+    if isinstance(value,str):
+        if value.startswith(("http://","https://","/")): found.append(value)
+    elif isinstance(value,list):
+        for item in value: found.extend(_jsonld_images(item))
+    elif isinstance(value,dict):
+        for key,item in value.items():
+            if key.lower()=="image": found.extend(_jsonld_images(item))
+            elif isinstance(item,(dict,list)): found.extend(_jsonld_images(item))
+    return found
+
+def parse_feature_image(html, article_url):
+    parser=FeatureImageMeta(); parser.feed(html)
+    candidates=list(parser.images)
+    for block in parser.jsonld:
+        try:
+            candidates.extend((1.25,value) for value in _jsonld_images(json.loads(block)))
+        except Exception:
+            continue
+    for _,candidate in sorted(candidates,key=lambda item:item[0]):
+        resolved=urllib.parse.urljoin(article_url,candidate)
+        parsed=urllib.parse.urlsplit(resolved)
+        if parsed.scheme in ("http","https") and parsed.netloc:
+            if (parsed.hostname or "").lower() not in ("news.google.com","google.com") or "/rss/articles/" not in parsed.path:
+                return resolved
+    return None
+
+def fetch_feature_image(article_url):
+    """Extract the publisher's actual declared image URL; writer validates the binary before use."""
+    try:
+        html,_=fetch(article_url)
+        return parse_feature_image(html,article_url)
+    except Exception as exc:
+        print(f"Feature-image lookup skipped for {article_url}: {type(exc).__name__}: {str(exc)[:120]}",file=sys.stderr)
+        return None
+
+def local_name(tag): return tag.rsplit("}",1)[-1].lower()
+def parse_feed(xml, source):
+    root = ET.fromstring(xml)
+    rows=[]
+    for node in root.iter():
+        if local_name(node.tag) not in {"item","entry"}: continue
+        vals={}; image_candidates=[]
+        for child in node:
+            name=local_name(child.tag)
+            attrs=child.attrib or {}
+            if name in {"enclosure","content","thumbnail"}:
+                candidate=attrs.get("url") or attrs.get("href") or ""
+                mime=(attrs.get("type") or "").lower()
+                medium=(attrs.get("medium") or "").lower()
+                if candidate and (medium=="image" or mime.startswith("image/") or name=="thumbnail"):
+                    image_candidates.append(candidate)
+            if name=="link":
+                rel=(attrs.get("rel") or "").lower()
+                mime=(attrs.get("type") or "").lower()
+                href=attrs.get("href") or ""
+                if href and rel=="enclosure" and mime.startswith("image/"):
+                    image_candidates.append(href)
+                elif href and rel not in ("enclosure","self"):
+                    vals.setdefault("link",href)
+                elif href and not rel:
+                    vals.setdefault("link",href)
+                elif not href and child.text and child.text.strip():
+                    vals.setdefault("link",child.text.strip())
+            if name in {"title","description","summary","content","pubdate","published","updated","guid","id"} and child.text:
+                vals.setdefault(name,child.text.strip())
+        title=vals.get("title","").strip()
+        link=vals.get("link") or vals.get("guid") or vals.get("id")
+        if link and link.startswith("http") and title:
+            raw_summary=vals.get("summary") or vals.get("description") or vals.get("content") or ""
+            if not image_candidates:
+                match=re.search(r"<img[^>]+(?:src|data-src)=[\"']([^\"']+)",raw_summary,re.I)
+                if match:image_candidates.append(match.group(1))
+            image_url=""
+            for candidate in image_candidates:
+                resolved=urllib.parse.urljoin(link,candidate.strip())
+                parsed=urllib.parse.urlsplit(resolved)
+                if parsed.scheme in ("http","https") and parsed.netloc:
+                    image_url=resolved;break
+            summary=re.sub(r"<[^>]+>"," ",raw_summary)
+            lead={"title":title[:300],"url":link,"summary":" ".join(summary.split())[:1600],"published":vals.get("published") or vals.get("updated") or vals.get("pubdate"),"source_name":source["name"],"source_url":source["url"],"source_type":source.get("type","feed")}
+            if image_url: lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image_url+"\nCLAUDIA_SOURCE_IMAGE_KIND:feed-preview"
+            rows.append(lead)
+    return rows
+
+class Links(HTMLParser):
+    def __init__(self): super().__init__(); self.items=[]; self.href=None; self.text=[]
+    def handle_starttag(self,tag,attrs):
+        if tag.lower()=="a":
+            self.href=dict(attrs).get("href"); self.text=[]
+    def handle_data(self,data):
+        if self.href is not None: self.text.append(data)
+    def handle_endtag(self,tag):
+        if tag.lower()=="a" and self.href is not None:
+            title=" ".join("".join(self.text).split())
+            self.items.append((self.href,title)); self.href=None; self.text=[]
+
+def parse_html(html, source):
+    p=Links(); p.feed(html); base=source["url"]; rows=[]
+    for href,title in p.items:
+        url=urllib.parse.urljoin(base,href)
+        parsed=urllib.parse.urlparse(url)
+        if parsed.scheme not in {"http","https"} or not title or len(title)<12: continue
+        if url.split("#")[0].rstrip("/") == base.split("#")[0].rstrip("/"): continue
+        rows.append({"title":title[:300],"url":url,"summary":"","published":None,"source_name":source["name"],"source_url":base,"source_type":source.get("type","web")})
+    return rows[:60]
+
+def discover(config):
+    leads=[]; errors=[]
+    # Bound HTML enrichment across the entire run so discovery cannot stall on slow publishers.
+    feature_image_budget=30
+    for source in config.get("sources",[]):
+        if not source.get("enabled",True): continue
+        try:
+            body,ctype=fetch(source["url"])
+            if source.get("type")=="feed" or "xml" in ctype or body.lstrip().startswith("<?xml") or "<rss" in body[:1000].lower() or "<feed" in body[:1000].lower():
+                found=parse_feed(body,source)
+            else: found=parse_html(body,source)
+            # RSS thumbnails take priority. If absent, inspect a bounded number of article pages.
+            # Keep editions separate: Memphis is routed to its own private lead table.
+            for lead in found:
+                lead["edition"] = str(source.get("edition") or "423").lower()
+            if source.get("type")=="feed" and feature_image_budget>0:
+                for lead in found:
+                    if feature_image_budget<=0: break
+                    if "CLAUDIA_SOURCE_IMAGE_URL:" in str(lead.get("notes") or ""): continue
+                    feature_image_budget-=1
+                    image=fetch_feature_image(lead["url"])
+                    if image:
+                        lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image+"\nCLAUDIA_SOURCE_IMAGE_KIND:article-feature"
+            leads.extend(found)
+        except Exception as e:
+            errors.append({"source":source.get("name","unknown"),"error":type(e).__name__+": "+str(e)[:180]})
+        time.sleep(float(config.get("delay_seconds",0.5)))
+    dedup={}
+    for lead in leads:
+        lead["fingerprint"]=fingerprint(lead["url"])
+        dedup.setdefault(lead["fingerprint"],lead)
+    return {"generated_at":stamp(),"sources_checked":sum(bool(s.get("enabled",True)) for s in config.get("sources",[])),"lead_count":len(dedup),"leads":list(dedup.values()),"errors":errors}
+
+def table_for_edition(edition):
+    slug=str(edition or "423").lower()
+    if slug=="423": return "claudia_story_leads"
+    if not re.fullmatch(r"[a-z0-9_]{2,32}",slug):
+        raise ValueError("invalid discovery edition")
+    return "claudia_"+slug+"_story_leads"
+
+def ingest(payload):
+    url=os.environ.get("SUPABASE_URL","").rstrip("/")
+    key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
+    if not url or not key: raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for database ingestion")
+    headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=minimal"}
+    accepted=0
+    failed=0
+    for lead in payload["leads"]:
+        table=table_for_edition(lead.get("edition"))
+        record={k:v for k,v in lead.items() if k!="edition"}
+        endpoint=url+"/rest/v1/"+table+"?on_conflict=fingerprint"
+        req=urllib.request.Request(endpoint,data=json.dumps(record).encode(),headers=headers,method="POST")
+        try:
+            with urllib.request.urlopen(req,timeout=20) as res:
+                if res.status in (200,201,204): accepted+=1
+        except urllib.error.HTTPError as exc:
+            failed+=1
+            try: detail=exc.read().decode("utf-8","replace")[:500]
+            except Exception: detail="(error body unavailable)"
+            print(f"Supabase ingest failed for {lead.get('url','unknown URL')}: HTTP {exc.code}: {detail}",file=sys.stderr)
+    print(f"Database ingestion: {accepted} accepted/processed, {failed} failed records.")
+    return accepted
+
+def main():
+    cfg=json.loads(CONFIG.read_text())
+    payload=discover(cfg)
+    out=Path(os.environ.get("CLAUDIA_DISCOVERY_OUT","claudia-discovery.json"))
+    out.write_text(json.dumps(payload,indent=2,ensure_ascii=False)+"\n")
+    print(f"Discovered {payload['lead_count']} unique public leads from {payload['sources_checked']} sources. Errors: {len(payload['errors'])}.")
+    if os.environ.get("CLAUDIA_DISCOVERY_INGEST","false").lower()=="true":
+        count=ingest(payload); print(f"Database ingest completed: {count} accepted response(s).")
+    if payload["errors"]: print(json.dumps(payload["errors"],indent=2))
+if __name__=="__main__": main()

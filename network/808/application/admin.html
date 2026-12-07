@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>423.news Admin</title>
+<style>
+:root{--bg:#07111c;--p:#0f1d2c;--l:#24384a;--t:#e8eef5;--m:#9eafc0;--a:#ff5a0a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif;padding:12px}
+h1{font-size:18px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:12px;margin-bottom:10px;overflow:hidden}
+input,textarea{width:100%;background:#000;color:var(--t);border:1px solid var(--l);border-radius:8px;padding:10px;font:inherit;margin:4px 0 8px}
+textarea{min-height:200px;font:12px monospace}button{background:var(--a);color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;margin:4px 6px 0 0}
+button.g{background:var(--l)}button.d{background:#b91c1c}.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.tabs button{flex:0 0 auto;background:var(--l)}.tabs button.on{background:var(--a)}
+img,video{max-width:100%;max-height:200px;display:block;margin:6px 0;border-radius:8px}small{color:var(--m);word-break:break-word}#msg{color:#ffb020;min-height:20px;margin-bottom:6px}
+</style><script src="/translate.js" defer></script>
+</head><body>
+<div id="app"></div>
+<script>
+var FN = 'https://kdiwehqtezlhecxsoysj.supabase.co/functions/v1/admin'; /* your project URL + /functions/v1/admin */
+/* starting rows for "+ Add new". Only tables that people may add to by hand are listed. */
+var TPL = {
+  news_reports:{id:'booking-YYYYMMDD-01',ts:'2026-11-04T12:00:00Z',kind:'FIELD',dateline:'Bradley County, TN',confidence:'confirmed',headline:'Booked: FULL NAME, charge as listed',summary:'Per the Bradley County Sheriff\'s Office booking log for DATE, FULL NAME was booked on a charge of CHARGE AS LISTED. A booking is an accusation, not a finding of guilt.',tags:['booking','public-record'],scanner:[],sources:[{label:'Bradley County Sheriff\'s Office booking log',url:'https://www.bradleysheriff.com/booking-reports'}],safety:[],uncertain:['An arrest is not a conviction. This item will be updated if charges change.'],heard_on:null,paraphrase:null,published:false},
+  news_posts:{slug:'my-story-slug',section:'news',topic:null,title:'Title',body:'Story text',image_url:null,price:null,author_id:null,author_name:'423.news',status:'published'},
+  news_comments:{post_id:'PASTE-POST-ID-HERE',author_id:null,author_name:'423.news',body:'Comment text'},
+  news_streams:{title:'Title',league:'general',kind:'video',ref:'YOUTUBE-VIDEO-ID',active:true,sort:0},
+  events:{title:'Event name',starts_at:'2026-11-01T18:00:00-04:00',location:'',city:'Cleveland',description:'',image_url:null,link_url:null},
+  hotspots:{name:'Place name',kind:'eat',city:'Cleveland',address:'',lat:35.1595,lon:-84.8766,description:'',image_url:null,link_url:null}
+};
+/* tables where a hand-added row can never work, because another job or sign-up creates them */
+var NOADD = {
+  news_profiles:'Accounts are created when people sign up. Edit an existing row instead.',
+  news_scores:'Scores come from the sports sync. Edit an existing row instead.',
+  news_headlines:'Headlines come from the sports sync. Edit an existing row instead.'
+};
+var tok = sessionStorage.getItem('t423') || '', tables = [], cur = '', rows = [], q = '', app = document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function say(m){var e=document.getElementById('msg');if(e)e.textContent=m||''}
+function call(a,d){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:a,token:tok},d||{}))})
+  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(r.status===401&&j.error==='auth'){out();}return{s:r.status,j:j}})})
+  .catch(function(){return{s:0,j:{}}})}
+function out(){tok='';sessionStorage.removeItem('t423');drawLogin()}
+function drawLogin(){
+  app.innerHTML='<div class="card"><h1>423.news Admin</h1><p><small>Staff only.</small></p><div id="msg"></div><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><button id="go">Log in</button></div>';
+  var go=function(){var v=document.getElementById('pw').value;if(!v)return;call('login',{password:v}).then(function(r){document.getElementById('pw').value='';
+    if(r.s===200){tok=r.j.token;sessionStorage.setItem('t423',tok);init()}else if(r.s===429)say('Too many attempts. Wait 15 minutes.');else if(r.s===0)say('Cannot reach the server.');else say('Incorrect password.')})};
+  document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')go()}}
+function init(){call('tables').then(function(r){if(r.s!==200)return;tables=(r.j.tables||[]).slice();var ai=tables.indexOf('news_ads');if(ai>0){tables.splice(ai,1);tables.unshift('news_ads')}cur='scanner';draw()})}
+function draw(){
+  var tabs=['scanner','claudiaStories','gamehubTools'].concat(tables,['pw']).map(function(t){return'<button class="'+(t===cur?'on':'')+'" data-t="'+esc(t)+'">'+(t==='pw'?'Password':t==='scanner'?'Scanner Wire':t==='claudiaStories'?'Claudia Stories':t==='gamehubTools'?'Game Hub Tools':t==='news_ads'?'Ads':esc(t))+'</button>'}).join('');
+  app.innerHTML='<div class="top"><h1>423.news Admin</h1><div><a href="/claudia-workspace.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Claudia Workspace</a><a href="/ad-network-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Ad Network</a><a href="/translation-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Spanish translations</a><button class="g" id="lo">Log out</button></div></div><div class="tabs">'+tabs+'</div><div id="msg"></div><div id="body"></div>';
+  document.getElementById('lo').onclick=function(){call('noop');out()};
+  document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b){cur=b.getAttribute('data-t');draw()}};
+  if(cur==='scanner')drawScanner();else if(cur==='claudiaStories')drawClaudiaStories();else if(cur==='gamehubTools')drawGamehubTools();else if(cur==='pw')drawPw();else if(cur==='news_ads')drawAds();else if(!tables.length)document.getElementById('body').innerHTML='<div class="card">No tables set yet. Add ADMIN_TABLES in the function secrets.</div>';else load()}
+function drawGamehubTools(){
+ var b=$('body');b.innerHTML='<div class="card"><b>423 Arcade — Code Generator</b><small>Generate snippets for reusable game embeds, advertising placeholders, and tracked download buttons. Preview and copy generated code.</small><label><small>Game/file slug</small></label><input id="ghslug" value="mr-green" placeholder="game-slug"><label><small>Display title</small></label><input id="ghtitle" value="Mr. Green"><label><small>Generator type</small></label><select id="ghtype" style="width:100%;padding:10px;background:#000;color:var(--t);border:1px solid var(--l);border-radius:8px"><option value="embed">Game iframe embed</option><option value="ad">Your Ad Here countdown</option><option value="download">Tracked download button</option><option value="card">Game library card</option></select><label><small>Placeholder countdown (seconds)</small></label><input id="ghcount" type="number" min="30" max="86400" value="3600"><button id="ghgen">Generate code</button><button class="g" id="ghcopy">Copy code</button><textarea id="ghcode" spellcheck="false" placeholder="Generated code will appear here"></textarea><div id="ghpreview" class="card"><small>Preview</small></div></div><div class="card"><b>Game Hub Analytics</b><small>Live totals from the analytics database. Metrics are zero until the SQL migration and tracker endpoint are deployed.</small><div id="ghstats">Loading analytics…</div><button class="g" id="ghrefresh">Refresh counters</button></div>';
+ function gen(){
+  var slug=$('ghslug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-'),title=$('ghtitle').value.trim()||slug,type=$('ghtype').value,count=Math.max(30,Math.min(86400,+$('ghcount').value||3600));
+  var code='';
+  if(type==='embed')code='<iframe src="https://423.news/games/game-'+slug+'.html" title="'+title.replace(/"/g,'&quot;')+'" loading="lazy" allow="fullscreen" style="width:100%;height:640px;border:0;border-radius:12px"></iframe>';
+  if(type==='ad')code='<div class="423-ad-placeholder" data-countdown="'+count+'" style="border:1px dashed #8795a5;padding:24px;text-align:center;border-radius:12px"><strong>YOUR AD HERE</strong><div class="ad-countdown"></div><small>Advertising space available</small></div><script>(function(){var box=document.currentScript.previousElementSibling,seconds=Number(box.dataset.countdown)||3600;function tick(){box.querySelector(".ad-countdown").textContent="Available in "+Math.floor(seconds/3600)+"h "+Math.floor(seconds%3600/60)+"m "+seconds%60+"s";if(seconds>0)seconds--;else seconds=Number(box.dataset.countdown)||3600;}tick();setInterval(tick,1000)})();<\\/script>';
+  if(type==='download')code='<a href="/downloads/'+slug+'" download data-423-download="'+slug+'" onclick="window.ArcadeAnalytics&&window.ArcadeAnalytics.track({event_type:\'download\',game_slug:'+JSON.stringify(slug)+',item_name:'+JSON.stringify(title)+'});">Download '+title+'</a>';
+  if(type==='card')code='<article class="gamecard"><h3>'+title+'</h3><p>Play free on the 423 Arcade</p><a href="/games/game-'+slug+'.html" class="playbtn" onclick="window.ArcadeAnalytics&&window.ArcadeAnalytics.track({event_type:\'game_launch\',game_slug:'+JSON.stringify(slug)+'});">Play now</a></article>';
+  $('ghcode').value=code;$('ghpreview').innerHTML=code;
+ }
+ $('ghgen').onclick=gen;$('ghcopy').onclick=function(){var t=$('ghcode');t.select();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(function(){say('Code copied.');}).catch(function(){say('Select the code and copy manually.');});else{document.execCommand('copy');say('Code copied or selected.')}};
+ function stats(){ $('ghstats').textContent='Loading…';call('gamehubStats').then(function(r){if(r.s!==200){$('ghstats').innerHTML='<small>Stats unavailable. Apply the migration and deploy the admin function first.</small>';return;}var x=r.j||{},metrics=[['Unique visitors',x.visitors],['Active sessions (15m)',x.active_sessions_15m],['Page views',x.page_views],['Game launches',x.game_launches],['Downloads',x.downloads],['Registered users',x.registered_users]],html='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">'+metrics.map(function(m){return'<div class="card"><small>'+m[0]+'</small><b style="font-size:22px">'+(m[1]==null?'—':Number(m[1]).toLocaleString())+'</b></div>'}).join('')+'</div><div class="card"><b>By game</b>';var games=x.per_game||[];html+=games.length?games.map(function(g){return'<p><small>'+esc(g.game)+' · '+Number(g.launches||0)+' launches · '+Number(g.downloads||0)+' downloads</small></p>'}).join(''):'<small>No game activity yet.</small>';html+='</div>';$('ghstats').innerHTML=html;}).catch(function(){ $('ghstats').innerHTML='<small>Analytics request failed. Deploy the SQL migration and admin function, then refresh.</small>';});}
+ $('ghrefresh').onclick=stats;stats();gen();
+}
+function drawClaudiaStories(){
+  var b=document.getElementById('body');
+  b.innerHTML='<div class="card"><b>Claudia Green — Permanent News Archive</b><p><small>Claudia reports across the 423 newsroom: news, weather, traffic, sports, schools, outdoors and government. The archive action converts all published, editorially reviewed Live Wire records into permanent articles in safe batches. Original dates, source links, locations and confidence labels are preserved; source articles are linked, not copied.</small></p><button id="cgArchive">Archive all reviewed Live Wire reports</button><p id="cgArchiveStatus"><small>Already archived stories are skipped, so it is safe to resume if a batch is interrupted.</small></p></div><div id="cgStoryRows" class="card">Loading Claudia\'s latest reports…</div>';
+  var archiveButton=document.getElementById('cgArchive');
+  archiveButton.onclick=function(){
+    if(!confirm('Convert every existing published Live Wire report into a permanent Claudia Green article? Existing articles will be skipped. This will create public articles and add them to the sitemap on its next refresh.'))return;
+    archiveButton.disabled=true;var offset=0,created=0,skipped=0,scanned=0;
+    function next(){
+      document.getElementById('cgArchiveStatus').textContent='Archiving reviewed reports… '+scanned+' scanned, '+created+' new articles created.';
+      call('archiveClaudiaBatch',{offset:offset,limit:40}).then(function(r){
+        if(r.s!==200||!r.j.ok){document.getElementById('cgArchiveStatus').textContent='Stopped at offset '+offset+'. '+(r.j.error||'Request failed')+'. Press the button again to safely resume.';archiveButton.disabled=false;return}
+        scanned+=Number(r.j.scanned||0);created+=Number(r.j.created||0);skipped+=Number(r.j.skipped||0);
+        if(r.j.done){document.getElementById('cgArchiveStatus').textContent='Complete: '+scanned+' reports checked; '+created+' new permanent articles created; '+skipped+' already archived or skipped. The sitemap refresh will pick up the published articles.';archiveButton.disabled=false;archiveButton.textContent='Archive complete — run again to verify';return}
+        offset=Number(r.j.next_offset||offset+40);next();
+      });
+    }
+    next();
+  };
+  call('claudiaStoryQueue').then(function(r){
+    if(r.s!==200){document.getElementById('cgStoryRows').textContent='Could not load Claudia\'s reports. Check the admin function deployment.';return}
+    var reports=r.j.reports||[];
+    var target=document.getElementById('cgStoryRows');
+    if(!reports.length){target.textContent='No published Live Wire reports are available.';return}
+    target.innerHTML='<b>Latest reports awaiting permanent article filing ('+reports.length+' shown)</b>'+reports.map(function(row){
+      var id=String(row.id||''),section=String(row.suggested_section||'news'),topic=String(row.suggested_topic||'');
+      var sources=Array.isArray(row.sources)?row.sources.slice(0,4).map(function(x){return esc(x.label||x.name||'Source')}).join(' · '):'';
+      var state=row.story_slug?'<p><b>Permanent story already filed.</b> <a href="/story.html?slug='+encodeURIComponent(row.story_slug)+'" target="_blank" rel="noopener">Open article →</a></p>':'<button data-cg-edit="1">Prepare permanent story</button>';
+      return '<div class="card" data-cg-id="'+esc(id)+'"><b>'+esc(row.headline||'Untitled wire report')+'</b><p><small>'+esc(row.kind||'WIRE')+' · '+esc(row.dateline||'Area not specified')+' · '+esc(String(row.confidence||'unrated').toUpperCase())+' · '+esc(row.ts||'')+' · Suggested: '+esc(topic==='weather'?'Weather':topic==='traffic'?'Traffic':section)+'</small></p><p>'+esc(row.summary||'No summary supplied.')+'</p>'+(sources?'<p><small>Sources: '+sources+'</small></p>':'')+state+'</div>';
+    }).join('');
+    target.onclick=function(e){
+      var card=e.target.closest('[data-cg-id]');if(!card)return;
+      var report=reports.filter(function(x){return String(x.id)===card.getAttribute('data-cg-id')})[0];if(!report)return;
+      if(e.target.getAttribute('data-cg-edit')){
+        var section=String(report.suggested_section||'news'),topic=String(report.suggested_topic||'');
+        card.insertAdjacentHTML('beforeend',
+          '<div class="card" id="cgEditor"><b>Editorial article editor</b><p><small>Preserve the original confidence label and uncertainty notes. Use the source link for original reporting; do not copy another outlet\'s full article.</small></p>'+
+          '<label><small>Headline</small></label><input id="cgTitle" maxlength="200" value="'+esc(report.headline||'')+'">'+
+          '<label><small>Category</small></label><select id="cgSection"><option value="news" '+(section==='news'?'selected':'')+'>News</option><option value="sports" '+(section==='sports'?'selected':'')+'>Sports</option><option value="schools" '+(section==='schools'?'selected':'')+'>Schools</option><option value="outdoors" '+(section==='outdoors'?'selected':'')+'>Outdoors</option><option value="government" '+(section==='government'?'selected':'')+'>Government</option></select>'+
+          '<label><small>News topic (optional)</small></label><select id="cgTopic"><option value="" '+(!topic?'selected':'')+'>General</option><option value="weather" '+(topic==='weather'?'selected':'')+'>Weather</option><option value="traffic" '+(topic==='traffic'?'selected':'')+'>Traffic</option></select>'+
+          '<label><small>Article text</small></label><textarea id="cgBody" rows="8" maxlength="12000" placeholder="Write a short original report based on the verified details.">'+esc(String(report.summary||'')+'\n\nClaudia Green’s Live Wire desk is preserving this report for 423.news readers.')+'</textarea>'+
+          '<label style="display:block;margin:10px 0"><input id="cgConfirm" type="checkbox" style="width:auto"> I confirm this report has been reviewed and approve it for permanent publication.</label>'+
+          '<button data-cg-publish="1">Publish permanent story</button> <button class="g" data-cg-cancel="1">Cancel</button></div>');
+        return;
+      }
+      if(e.target.getAttribute('data-cg-cancel')){var ed=card.querySelector('#cgEditor');if(ed)ed.remove();return}
+      if(e.target.getAttribute('data-cg-publish')){
+        var title=card.querySelector('#cgTitle').value.trim(),body=card.querySelector('#cgBody').value.trim(),section=card.querySelector('#cgSection').value,topic=card.querySelector('#cgTopic').value;
+        if(!card.querySelector('#cgConfirm').checked){say('Please confirm the editorial review before publishing.');return}
+        if(title.length<3||body.length<80){say('Add a clear headline and at least 80 characters of story text.');return}
+        if(topic&&section!=='news'){say('Weather and Traffic topics must be filed under News.');return}
+        if(!confirm('Publish this permanent 423.news article under Claudia Green?'))return;
+        e.target.disabled=true;e.target.textContent='Publishing…';
+        call('publishClaudiaStory',{report_id:report.id,title:title,body:body,section:section,topic:topic}).then(function(x){
+          if(x.s===200&&x.j.ok){say(x.j.alreadyPublished?'This report already has a permanent article.':'Claudia\'s permanent story is published.');drawClaudiaStories()}
+          else{say('Could not publish this story ('+(x.j.error||x.s)+').');e.target.disabled=false;e.target.textContent='Publish permanent story'}
+        });
+      }
+    };
+  });
+}
+function drawScanner(){
+  var b=document.getElementById('body');
+  b.innerHTML='<div class="card"><b>Claudia Green — Private Scanner Wire</b><p><small>Bradley County pilot. Internal research leads only; not a public scanner or verified news feed. Nothing publishes automatically.</small></p><p><small>Bradley County CTID reference: <b>2433</b>. Directory candidate talkgroups: 5508 Bradley EMS, 5511 Bradley Fire, 5521 Bradley Sheriff, 5526 Cleveland Fire, 5528 Cleveland Police. These talkgroup IDs are NOT yet confirmed by a successful Calls API lookup. Use Find talkgroups first and rely on IDs returned by Broadcastify.</small></p><div id="scmsg"></div><button id="shealth">Check connection</button><hr><label><small>Broadcastify Calls county ID (CTID)</small></label><input id="sctid" inputmode="numeric" value="2433" placeholder="Enter verified county ID"><button id="sgroups">Find talkgroups</button><hr><label><small>Talkgroup IDs (up to five, comma-separated)</small></label><input id="sgids" inputmode="numeric" placeholder="Example: 6355-5511,6355-5526"><button id="slive">Fetch calls once</button><pre id="scout" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#050b12;padding:10px;border-radius:8px;max-height:420px;overflow:auto">No request yet.</pre></div>';
+  function show(x){document.getElementById('scout').textContent=JSON.stringify(x,null,2)}
+  function req(action,extra){
+    document.getElementById('scmsg').textContent='Checking…';
+    return fetch('https://kdiwehqtezlhecxsoysj.supabase.co/functions/v1/bcfy-proxy',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.assign({action:action,token:tok},extra||{}))
+    }).then(function(r){return r.json().then(function(j){if(!r.ok){var detail=j.message||j.error||('HTTP '+r.status);if(j.receivedOrigin)detail+=' (received origin: '+j.receivedOrigin+')';throw new Error(detail)}return j})});
+  }
+  document.getElementById('shealth').onclick=function(){req('health').then(function(x){document.getElementById('scmsg').textContent='Admin session accepted. '+(x.broadcastifyConfiguration==='ready'?'Broadcastify credentials configured.':'Broadcastify credentials incomplete.');show(x)}).catch(function(e){document.getElementById('scmsg').textContent=e.message})};
+  document.getElementById('sgroups').onclick=function(){var id=document.getElementById('sctid').value.trim();if(!/^\d+$/.test(id))return document.getElementById('scmsg').textContent='Enter the confirmed numeric county ID first.';req('groups',{ctid:id}).then(function(x){document.getElementById('scmsg').textContent='Talkgroup lookup completed. Review the returned group IDs.';show(x)}).catch(function(e){document.getElementById('scmsg').textContent=e.message})};
+  document.getElementById('slive').onclick=function(){var ids=document.getElementById('sgids').value.trim();var parts=ids.split(',').map(function(x){return x.trim()}).filter(Boolean);if(!ids)return document.getElementById('scmsg').textContent='Enter talkgroup IDs returned by Find talkgroups.';if(parts.length>5||parts.some(function(x){return !/^(?:\d{1,12}-\d{1,12}|c-\d{1,12}|\d{1,12})$/.test(x)}))return document.getElementById('scmsg').textContent='Enter 1–5 group IDs like 6355-5511 (from Find talkgroups).';req('live',{groups:parts.join(','),init:'1'}).then(function(x){document.getElementById('scmsg').textContent='One-time lookup complete. Review manually; nothing publishes automatically.';show(x)}).catch(function(e){document.getElementById('scmsg').textContent=e.message})};
+}
+function drawPw(){
+  document.getElementById('body').innerHTML='<div class="card"><b>Change admin password</b><input id="c0" type="password" placeholder="Current password"><input id="c1" type="password" placeholder="New password (10+ characters)"><input id="c2" type="password" placeholder="New password again"><button id="sv">Change</button></div>';
+  document.getElementById('sv').onclick=function(){var c0=c0v('c0'),c1=c0v('c1'),c2=c0v('c2');
+    if(c1!==c2)return say('New passwords do not match.');if(c1.length<10)return say('Use at least 10 characters.');
+    call('change',{current:c0,next:c1}).then(function(r){say(r.s===200?'Password changed.':r.s===429?'Too many attempts. Wait 15 minutes.':r.s===401?'Current password is incorrect.':'Could not change password.');if(r.s===200)['c0','c1','c2'].forEach(function(i){document.getElementById(i).value=''})})};
+  function c0v(i){return document.getElementById(i).value}}
+
+/* ---------- Ads manager: upload, place, size, timing, edit ---------- */
+var adEdit=null;
+var AD_PAGES=[['home','Home'],['news','News'],['claudia-scanner','Claudia Green'],['forecast','Forecast'],['events','423 Events'],['hotspots','Hot Spots'],['checkpoints','Checkpoints'],['sports','Local Sports'],['scores','Scores & Live'],['outdoors','Outdoors'],['classifieds','Classifieds'],['community','citizen423report'],['government','Government'],['review','Review'],['desk','Claudia live desk'],['conditions','Conditions'],['category','Category pages'],['report','Report a problem']];
+function pagesVal(){var all=$('adall').checked;if(all)return'all';var v=AD_PAGES.filter(function(p){return $('adp-'+p[0]).checked}).map(function(p){return p[0]});return v.length?v.join(','):'all'}
+function pagesUi(){var all=$('adall').checked;AD_PAGES.forEach(function(p){$('adp-'+p[0]).disabled=all})}
+function $(i){return document.getElementById(i)}
+function adState(r){var n=Date.now();if(!r.active)return'Paused';if(r.starts_at&&new Date(r.starts_at).getTime()>n)return'Scheduled';if(r.ends_at&&new Date(r.ends_at).getTime()<=n)return'Expired';return'Live'}
+function toLocal(iso){if(!iso)return'';var d=new Date(iso);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function fromLocal(v){return v?new Date(v).toISOString():null}
+function b64(blob){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(String(f.result).split(',')[1])};f.onerror=no;f.readAsDataURL(blob)})}
+function prepImage(file){ /* returns {type,data}; shrinks big photos so they upload from a phone */
+  var MAX=3*1024*1024-60000;
+  if(file.type==='image/gif'){return file.size>MAX?Promise.reject('GIF is over 3 MB. Use a smaller one.'):b64(file).then(function(d){return{type:'image/gif',data:d}})}
+  return new Promise(function(ok,no){var img=new Image(),u=URL.createObjectURL(file);
+    img.onload=function(){var w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,1600/w),c=document.createElement('canvas');
+      c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      var type=file.type==='image/png'?'image/png':'image/jpeg';
+      c.toBlob(function(bl){if(!bl)return no('Could not read that image.');
+        if(bl.size>MAX&&type==='image/png'){type='image/jpeg';return c.toBlob(function(b2){b2&&b2.size<=MAX?b64(b2).then(function(d){ok({type:type,data:d})}):no('Image is too large.')},type,.85)}
+        if(bl.size>MAX)return no('Image is too large.');
+        b64(bl).then(function(d){ok({type:type,data:d})})},type,.88)};
+    img.onerror=function(){URL.revokeObjectURL(u);no('That file is not an image I can read.')};img.src=u})}
+function preview(){var p=$('adprev'),u=$('adimg').value,w=+$('adw').value||0,h=+$('adh').value||0;
+  if(!u){p.innerHTML='<small>Choose a file to see a preview.</small>';return}
+  var st=(w?'width:'+w+'px;max-width:100%;':'max-width:100%;')+(h?'height:'+h+'px;object-fit:'+$('adfit').value+';':'height:auto;')+'margin:0 auto;display:block';
+  p.innerHTML=$('adkind').value==='video'?'<video src="'+esc(u)+'" autoplay muted loop playsinline controls style="'+st+'"></video>':'<img src="'+esc(u)+'" alt="" style="'+st+'">'}
+function kindUi(){var v=$('adkind').value==='video',f=$('adfile');
+  f.accept=v?'video/mp4,video/webm':'image/jpeg,image/png,image/webp,image/gif';
+  $('adfilehint').textContent=v?'Ad video (MP4 or WebM, up to 25 MB; short clips of 5 to 15 seconds work best)':'Ad image (JPG, PNG, WebP or GIF; big photos are shrunk for you)'}
+function putFile(file){ /* big files go straight to storage through a one-time URL */
+  return call('adUploadUrl',{type:file.type,size:file.size}).then(function(r){
+    if(r.s!==200||!r.j.uploadUrl)throw (r.j.error==='size'?'That video is over 25 MB.':r.j.error==='type'?'Use an MP4 or WebM file.':'Could not start the upload.');
+    var fd=new FormData();fd.append('cacheControl','3600');fd.append('',file);
+    return fetch(r.j.uploadUrl,{method:'PUT',headers:{'x-upsert':'false'},body:fd}).then(function(u){if(!u.ok)throw 'Upload failed. Try a smaller or different file.';return r.j.url})})}
+function adForm(r){r=r||{};return'<div class="card"><b id="adhead">'+(r.id?'Edit ad':'New ad')+'</b><div id="msg"></div>'+
+ '<label for="adtitle"><small>Name (for you only)</small></label><input id="adtitle" maxlength="80" value="'+esc(r.title||'')+'">'+
+ '<label for="adslot"><small>Where it shows</small></label><select id="adslot" style="width:100%;padding:10px;margin:4px 0 8px;background:#000;color:var(--t);border:1px solid var(--l);border-radius:8px">'+
+ [['top','Top banner (under the header)'],['mid','In the page content'],['bottom','Bottom banner (above the footer)'],['live','Commercial break in the homepage live video']].map(function(o){return'<option value="'+o[0]+'"'+((r.slot||'top')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
+ '<label for="adkind"><small>Ad type</small></label><select id="adkind" style="width:100%;padding:10px;margin:4px 0 8px;background:#000;color:var(--t);border:1px solid var(--l);border-radius:8px"><option value="image"'+((r.kind||'image')==='image'?' selected':'')+'>Image</option><option value="video"'+(r.kind==='video'?' selected':'')+'>Video (plays silently, loops)</option></select>'+
+ '<label for="adfile"><small id="adfilehint"></small></label><input id="adfile" type="file">'+
+ '<input id="adimg" type="hidden" value="'+esc(r.image_url||'')+'"><div id="adprev" style="min-height:40px;overflow:hidden"></div>'+
+ '<div style="margin:6px 0 8px"><small>Which pages show it</small><label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input id="adall" type="checkbox" style="width:auto;margin:0"'+((r.pages||'all')==='all'?' checked':'')+'> All pages</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px">'+AD_PAGES.map(function(p){var on=(r.pages||'all')!=='all'&&String(r.pages).split(',').indexOf(p[0])>-1;return'<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input id="adp-'+p[0]+'" type="checkbox" style="width:auto;margin:0"'+(on?' checked':'')+'> '+p[1]+'</label>'}).join('')+'</div></div>'+
+ '<label for="adhref"><small>Where it links (https://…)</small></label><input id="adhref" inputmode="url" placeholder="https://advertiser.com" value="'+esc(r.href||'')+'">'+
+ '<label for="adalt"><small>Short description for screen readers</small></label><input id="adalt" maxlength="120" value="'+esc(r.alt||'')+'">'+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="adw"><small>Max width in px (0 = full width)</small></label><input id="adw" type="number" min="0" max="2000" value="'+(r.max_width||0)+'"></div>'+
+ '<div><label for="adh"><small>Height in px (0 = automatic)</small></label><input id="adh" type="number" min="0" max="1000" value="'+(r.height||0)+'"></div></div>'+
+ '<label for="adfit"><small>When a height is set, the image should</small></label><select id="adfit" style="width:100%;padding:10px;margin:4px 0 8px;background:#000;color:var(--t);border:1px solid var(--l);border-radius:8px"><option value="contain"'+((r.fit||'contain')==='contain'?' selected':'')+'>Fit inside (nothing cut off)</option><option value="cover"'+(r.fit==='cover'?' selected':'')+'>Fill the box (edges may be cropped)</option></select>'+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="adsecs"><small>Seconds on screen (3–600)</small></label><input id="adsecs" type="number" min="3" max="600" value="'+(r.seconds||20)+'"></div>'+
+ '<div><label for="adsort"><small>Order (lower shows first)</small></label><input id="adsort" type="number" value="'+(r.sort||0)+'"></div></div>'+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="adstart"><small>Starts (optional)</small></label><input id="adstart" type="datetime-local" value="'+toLocal(r.starts_at)+'"></div>'+
+ '<div><label for="adend"><small>Ends (optional)</small></label><input id="adend" type="datetime-local" value="'+toLocal(r.ends_at)+'"></div></div>'+
+ '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input id="adactive" type="checkbox" style="width:auto;margin:0"'+(r.active===false?'':' checked')+'> Active</label>'+
+ '<button id="adsave">'+(r.id?'Save changes':'Add ad')+'</button>'+(r.id?'<button class="g" id="adcancel">Cancel</button>':'')+'</div>'}
+function brkCard(s){return'<div class="card"><b>Live video commercial breaks</b><div id="bmsg"></div><small>The homepage live video plays for a while, then a break shows the ads you add with the slot "Commercial break in the homepage live video". Changes reach the site within a minute.</small>'+
+ '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="bon" type="checkbox" style="width:auto;margin:0"'+(s.breaks_on===false?'':' checked')+'> Breaks on</label>'+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="blive"><small>Minutes of live video (1–120)</small></label><input id="blive" type="number" min="1" max="120" value="'+(s.live_minutes||9)+'"></div>'+
+ '<div><label for="bad"><small>Minutes of ads (0–30)</small></label><input id="bad" type="number" min="0" max="30" value="'+(s.ad_minutes==null?1:s.ad_minutes)+'"></div></div><button id="bsave">Save break settings</button></div>'}
+function drawAds(){
+  var b=$('body');b.innerHTML='<div id="brk"></div>'+adForm(adEdit)+'<div id="adlist">Loading…</div>';
+  call('list',{table:'news_ad_settings'}).then(function(r){var s=(r.s===200&&(r.j.rows||[])[0])||{};$('brk').innerHTML=brkCard(s);
+    $('bsave').onclick=function(){var p={live_minutes:Math.min(120,Math.max(1,+$('blive').value||9)),ad_minutes:Math.min(30,Math.max(0,+$('bad').value||0)),breaks_on:$('bon').checked,updated_at:new Date().toISOString()};
+      call('update',{table:'news_ad_settings',id:1,patch:p}).then(function(x){$('bmsg').innerHTML='<small>'+(x.s===200?'Saved.':'Could not save. Has ads-setup-2.sql been run?')+'</small>'})}});
+  ['adw','adh','adfit'].forEach(function(i){$(i).addEventListener('input',preview)});
+  $('adkind').onchange=function(){$('adimg').value='';kindUi();preview()};
+  $('adall').onchange=pagesUi;pagesUi();
+  kindUi();preview();
+  $('adfile').onchange=function(){var f=this.files[0];if(!f)return;
+    if($('adkind').value==='video'){say('Uploading video… this can take a minute.');
+      return putFile(f).then(function(u){$('adimg').value=u;preview();say('Video uploaded. Fill in the rest and tap save.')}).catch(function(m){say(String(m))})}
+    say('Preparing image…');
+    prepImage(f).then(function(p){say('Uploading…');return call('uploadAd',{type:p.type,data:p.data})}).then(function(r){
+      if(r.s===200&&r.j.url){$('adimg').value=r.j.url;preview();say('Image uploaded. Fill in the rest and tap save.')}else say('Upload failed ('+(r.j.error||r.s)+').')}).catch(function(m){say(String(m))})};
+  $('adsave').onclick=function(){
+    var href=$('adhref').value.trim(),img=$('adimg').value;
+    if(!img)return say('Upload a file first.');if(!/^https:\/\//i.test(href))return say('The link must start with https://');
+    var row={title:$('adtitle').value.trim(),slot:$('adslot').value,kind:$('adkind').value,pages:pagesVal(),image_url:img,href:href,alt:$('adalt').value.trim()||'Advertisement',
+      max_width:Math.max(0,+$('adw').value||0),height:Math.max(0,+$('adh').value||0),fit:$('adfit').value,
+      seconds:Math.min(600,Math.max(3,+$('adsecs').value||20)),sort:+$('adsort').value||0,starts_at:fromLocal($('adstart').value),ends_at:fromLocal($('adend').value),active:$('adactive').checked};
+    if(row.starts_at&&row.ends_at&&row.ends_at<=row.starts_at)return say('The end time must be after the start time.');
+    var p=adEdit&&adEdit.id?call('update',{table:'news_ads',id:adEdit.id,patch:row}):call('insert',{table:'news_ads',row:row});
+    p.then(function(r){if(r.s===200){say('Saved. Ads update on the site within 5 minutes.');adEdit=null;drawAds()}else say('Could not save. Check the fields.')})};
+  if($('adcancel'))$('adcancel').onclick=function(){adEdit=null;drawAds()};
+  call('list',{table:'news_ads'}).then(function(r){var L=$('adlist');if(r.s!==200){L.innerHTML='<div class="card">Could not load ads. Has the ads setup been run?</div>';return}
+    var rows=(r.j.rows||[]).sort(function(a,c){return a.slot<c.slot?-1:a.slot>c.slot?1:(a.sort-c.sort)});adRows=rows;
+    L.innerHTML=rows.length?rows.map(function(a,i){var st=adState(a);
+      return'<div class="card" data-i="'+i+'"><b>'+esc(a.title||a.alt||'Ad')+'</b> <small>'+esc(a.slot)+' · '+(a.kind==='video'?'video':'image')+' · '+st+'</small><br>'+
+      (a.kind==='video'?'<video src="'+esc(a.image_url)+'" muted playsinline preload="metadata" style="max-height:80px"></video>':'<img src="'+esc(a.image_url)+'" alt="" style="max-height:80px">')+
+      '<small>'+((a.pages||'all')==='all'?'all pages':'pages: '+esc(a.pages))+' · '+(a.max_width?a.max_width+'px wide':'full width')+' · '+(a.height?a.height+'px tall':'auto height')+' · '+a.seconds+'s'+(a.starts_at?' · from '+esc(new Date(a.starts_at).toLocaleString()):'')+(a.ends_at?' · until '+esc(new Date(a.ends_at).toLocaleString()):'')+'</small>'+
+      '<div class="act"><button data-ae="1">Edit</button><button class="g" data-ap="1">'+(a.active?'Pause':'Resume')+'</button><button class="d" data-ad="1">Delete</button></div></div>'}).join(''):'<div class="card"><small>No ads yet. Add one above. Until then each slot shows "Your ad here".</small></div>';
+    L.onclick=function(e){var c=e.target.closest('.card');if(!c||c.getAttribute('data-i')==null)return;var a=adRows[+c.getAttribute('data-i')];
+      if(e.target.getAttribute('data-ae')){adEdit=a;drawAds();window.scrollTo(0,0)}
+      else if(e.target.getAttribute('data-ap')){call('update',{table:'news_ads',id:a.id,patch:{active:!a.active}}).then(function(){drawAds()})}
+      else if(e.target.getAttribute('data-ad')){if(confirm('Delete this ad and its file permanently?'))call('delete',{table:'news_ads',id:a.id}).then(function(r){if(r.s===200)call('deleteFile',{url:a.image_url});say(r.s===200?'Deleted.':'Could not delete.');drawAds()})}}})}
+var adRows=[];
+function load(){
+  document.getElementById('body').innerHTML='<input id="q" placeholder="Search '+esc(cur)+'" value="'+esc(q)+'"><button id="add">+ Add new</button><div id="addbox"></div><div id="rows">Loading…</div>';
+  document.getElementById('q').oninput=function(e){q=e.target.value;paint()};
+  document.getElementById('add').onclick=function(){if(NOADD[cur]){say(NOADD[cur]);return}var t=Object.assign({},TPL[cur]||(rows[0]?rows[0]:{}));delete t.id;delete t.created_at;
+    var bx=document.getElementById('addbox');bx.innerHTML='<div class="card"><textarea>'+esc(JSON.stringify(t,null,2))+'</textarea><button id="adds">Add</button><button class="g" id="addc">Cancel</button></div>';
+    document.getElementById('addc').onclick=function(){bx.innerHTML=''};
+    document.getElementById('adds').onclick=function(){var p;try{p=JSON.parse(bx.querySelector('textarea').value)}catch(x){return say('That is not valid JSON.')}
+      call('insert',{table:cur,row:p}).then(function(r){say(r.s===200?'Added.':'Could not add. Check the fields.');if(r.s===200)load()})}};
+  call('list',{table:cur}).then(function(r){if(r.s!==200){document.getElementById('rows').textContent='Could not load this table.';return}rows=r.j.rows||[];paint()})}
+function media(row){var h='';Object.keys(row).forEach(function(k){var v=row[k];if(typeof v!=='string')return;
+  var im=/^https:\/\/\S+\.(jpe?g|png|gif|webp)(\?\S*)?$/i.test(v),vd=/^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(v);if(!im&&!vd)return;
+  h+=im?'<img src="'+esc(v)+'" alt="" loading="lazy">':'<video src="'+esc(v)+'" controls preload="none"></video>';
+  if(v.indexOf('/storage/v1/object/public/')>-1)h+='<button class="d" data-df="'+esc(k)+'">Delete '+(im?'photo':'video')+' file</button>'});return h}
+function paint(){
+  var list=rows.filter(function(r){return!q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1}).slice(0,100);
+  document.getElementById('rows').innerHTML=list.map(function(r){var title=r.title||r.name||r.username||r.display_name||r.email||r.id;
+    return'<div class="card" data-id="'+esc(r.id)+'"><b>'+esc(title)+'</b><br><small>'+esc(JSON.stringify(r).slice(0,180))+'</small>'+media(r)+'<div class="act"><button data-e="1">Edit</button><button class="d" data-x="1">Delete</button>'+(cur==='news_profiles'?'<button class="d" data-du="1">Remove account</button>':'')+'</div></div>'}).join('')||'<div class="card">Nothing found.</div>';
+  document.getElementById('rows').onclick=function(e){var c=e.target.closest('.card');if(!c)return;var id=c.getAttribute('data-id'),row=rows.filter(function(r){return String(r.id)===id})[0];
+    if(e.target.getAttribute('data-x')){if(confirm('Delete this permanently?'))call('delete',{table:cur,id:id}).then(function(r){say(r.s===200?'Deleted.':'Could not delete.');load()})}
+    else if(e.target.getAttribute('data-e')){var d=Object.assign({},row);delete d.id;c.querySelector('.act').innerHTML='<textarea>'+esc(JSON.stringify(d,null,2))+'</textarea><button data-s="1">Save</button><button class="g" data-c="1">Cancel</button>'}
+    else if(e.target.getAttribute('data-df')){var f=e.target.getAttribute('data-df');if(confirm('Delete this file from storage and clear it from the row?')){var pt={};pt[f]=null;
+      call('deleteFile',{url:row[f]}).then(function(r){if(r.s!==200)return say('Could not delete the file.');call('update',{table:cur,id:id,patch:pt}).then(function(){say('File deleted.');load()})})}}
+    else if(e.target.getAttribute('data-du')){if(confirm('Remove this account permanently? Their login will stop working.'))call('deleteUser',{id:id}).then(function(r){say(r.s===200?'Account removed.':'Could not remove the account.');load()})}
+    else if(e.target.getAttribute('data-c'))paint();
+    else if(e.target.getAttribute('data-s')){var p;try{p=JSON.parse(c.querySelector('textarea').value)}catch(x){return say('That is not valid JSON.')}
+      call('update',{table:cur,id:id,patch:p}).then(function(r){say(r.s===200?'Saved.':'Could not save.');load()})}}}
+if(tok)init();else drawLogin();
+</script></body></html>

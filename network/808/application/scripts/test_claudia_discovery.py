@@ -1,0 +1,56 @@
+import unittest
+from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, fingerprint, table_for_edition
+
+class DiscoveryTests(unittest.TestCase):
+    def test_feed_rss_item(self):
+        xml='<rss><channel><item><title>County opens new public park</title><link>https://example.org/park</link><description>Park information</description><pubDate>Sat, 21 Nov 2026 12:00:00 GMT</pubDate></item></channel></rss>'
+        source={"name":"Example","url":"https://example.org/feed","type":"feed"}
+        rows=parse_feed(xml,source)
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["title"],"County opens new public park")
+        self.assertEqual(rows[0]["url"],"https://example.org/park")
+    def test_rss_media_content_image(self):
+        xml='<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>Fire department update</title><link>https://example.org/story</link><media:content url="/images/fire.jpg" medium="image" type="image/jpeg"/></item></channel></rss>'
+        rows=parse_feed(xml,{"name":"Example","url":"https://example.org/feed","type":"feed"})
+        self.assertTrue(rows[0]["notes"].startswith("CLAUDIA_SOURCE_IMAGE_URL:https://example.org/images/fire.jpg"))
+
+    def test_publisher_feature_image_metadata(self):
+        html='<html><head><meta property="og:image" content="/images/feature.jpg"></head></html>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/news/story"),"https://publisher.example/images/feature.jpg")
+
+    def test_feature_image_prefers_open_graph_and_ignores_non_http(self):
+        html='<meta name="twitter:image" content="data:image/png;base64,abc"><meta property="og:image" content="https://cdn.example/photo.jpg">'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.example/photo.jpg")
+
+    def test_feature_image_finds_high_resolution_srcset_candidate(self):
+        html='<article><img src="/thumb.jpg" srcset="/small.jpg 400w, /original.jpg 1600w"></article>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://publisher.example/original.jpg")
+
+    def test_feature_image_finds_lazy_loaded_original(self):
+        html='<article><img data-src="https://cdn.publisher.example/photos/full-size.jpg"></article>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.publisher.example/photos/full-size.jpg")
+
+    def test_feature_image_finds_jsonld_original(self):
+        html='<script type="application/ld+json">{"@type":"NewsArticle","image":["https://cdn.publisher.example/photos/original.jpg"]}</script>'
+        self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.publisher.example/photos/original.jpg")
+
+    def test_memphis_edition_routes_to_separate_table(self):
+        self.assertEqual(table_for_edition("memphis"),"claudia_memphis_story_leads")
+        self.assertEqual(table_for_edition("knoxville"),"claudia_knoxville_story_leads")
+        self.assertEqual(table_for_edition("nashville"),"claudia_nashville_story_leads")
+        self.assertEqual(table_for_edition("423"),"claudia_story_leads")
+        self.assertEqual(table_for_edition(None),"claudia_story_leads")
+
+    def test_atom_link(self):
+        xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>School announces winter concert</title><link href="https://example.org/event"/><updated>2026-11-20</updated></entry></feed>'
+        rows=parse_feed(xml,{"name":"Atom","url":"https://example.org","type":"feed"})
+        self.assertEqual(rows[0]["url"],"https://example.org/event")
+    def test_html_links_filter_and_resolve(self):
+        html='<a href="/news/1">Local community event announcement has long title</a><a href="javascript:bad">ignore this link</a><a href="/x">tiny</a>'
+        rows=parse_html(html,{"name":"Web","url":"https://example.org/news","type":"web"})
+        self.assertEqual(rows[0]["url"],"https://example.org/news/1")
+        self.assertEqual(len(rows),1)
+    def test_url_fingerprint_stable(self):
+        self.assertEqual(fingerprint("https://example.org/a"),fingerprint("https://example.org/a"))
+        self.assertNotEqual(fingerprint("https://example.org/a"),fingerprint("https://example.org/b"))
+if __name__=="__main__": unittest.main()

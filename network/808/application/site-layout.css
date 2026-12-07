@@ -1,0 +1,781 @@
+/* 423.news site-wide layout system
+   Vertical section flow + horizontal, touch-swipeable content rails.
+   Applied by the site Worker to every 423.news HTML page, including Spanish pages.
+*/
+:root {
+  --site-rail-gap: 14px;
+  --site-card-radius: 16px;
+  --site-card-width: clamp(270px, 31vw, 370px);
+}
+html { scroll-behavior: smooth; overflow-x: clip; }
+body { min-width: 0; max-width: 100%; overflow-x: clip; }
+main, main.wrap, .page-pad, .page-content, .content-wrap, .site-main {
+  width: 100%;
+  min-width: 0;
+}
+.wrap, .container, .page-wrap, .content-wrap, .site-shell {
+  width: min(100%, 1440px);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(12px, 2.2vw, 30px);
+}
+/* A single, predictable vertical page rhythm. */
+main > section, main > article, .page-section, .home-section, .content-section,
+.site-section, .wire, .section-block {
+  min-width: 0;
+  max-width: 100%;
+}
+main > section + section, main > article + section,
+.page-section + .page-section, .home-section + .home-section,
+.content-section + .content-section, .site-section + .site-section {
+  margin-top: clamp(20px, 3vw, 34px);
+}
+/* Multi-column page scaffolds become stacked sections, not narrow sidebars. */
+.hero, .lower, .cols, .cond-grid, .cg-dash, .dashboard-grid,
+.page-columns, .content-columns, .main-sidebar-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: none !important;
+  align-items: stretch;
+  gap: clamp(16px, 2vw, 24px);
+  width: 100%;
+  min-width: 0;
+}
+.hero > *, .lower > *, .cols > *, .cond-grid > *,
+.dashboard-grid > *, .page-columns > *, .content-columns > *,
+.main-sidebar-layout > * { min-width: 0; width: 100%; }
+.lead { width: 100%; min-width: 0; }
+.rail { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  width: 100%; min-width: 0; overflow-x: auto !important; overflow-y: hidden !important;
+  gap: var(--site-rail-gap); padding: 4px 2px 14px; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; }
+.rail > *, .rail .mini { flex: 0 0 min(82vw, 340px); min-width: 0; scroll-snap-align: start; }
+/* Reusable horizontal rails for story, event, community, sports and category cards. */
+.grid, .g4, .g3, .ugcs, .news-grid, .cards, .story-grid, .post-grid,
+.feed-grid, .latest-grid, .event-grid, .sports-grid, .alerts-grid,
+.story-feed, .news-feed, .event-feed, .sports-feed, .community-feed,
+.alerts-feed, .article-feed, .results-feed, .cards-row, .stories-row,
+.quick, .fx-cards, .cg-list, .cg-cardl {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--site-rail-gap) !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(91, 151, 216, .55) transparent;
+  padding: 6px 2px 16px !important;
+}
+.grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+.story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+.event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+.news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+.alerts-feed > *, .article-feed > *, .results-feed > *, .cards-row > *,
+.stories-row > *, .cg-list > *, .cg-cardl > * {
+  flex: 0 0 var(--site-card-width) !important;
+  width: var(--site-card-width) !important;
+  max-width: 84vw !important;
+  min-width: 0 !important;
+  scroll-snap-align: start;
+}
+.quick { gap: 8px !important; }
+.quick > a, .quick > button {
+  flex: 0 0 108px !important;
+  width: 108px !important;
+  min-width: 108px !important;
+  scroll-snap-align: start;
+}
+.fx-cards > .fx-card { flex: 0 0 170px !important; min-width: 170px; scroll-snap-align: start; }
+.rail::-webkit-scrollbar, .grid::-webkit-scrollbar, .g4::-webkit-scrollbar,
+.g3::-webkit-scrollbar, .ugcs::-webkit-scrollbar, .news-grid::-webkit-scrollbar,
+.cards::-webkit-scrollbar, .cg-list::-webkit-scrollbar, .cg-cardl::-webkit-scrollbar {
+  height: 5px;
+}
+.grid > .card, .g4 > .tile, .g3 > .tile, .news-grid > .ncard,
+.cards > .ecard, .ugcs > .ugc, .story-grid > *, .post-grid > *,
+.feed-grid > *, .latest-grid > *, .event-grid > *, .sports-grid > *,
+.alerts-grid > *, .story-feed > *, .news-feed > *, .event-feed > *,
+.sports-feed > *, .community-feed > *, .alerts-feed > *,
+.article-feed > *, .results-feed > * {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 100%;
+  overflow: hidden;
+  border-radius: var(--site-card-radius);
+}
+.grid > .card > img, .g4 > .tile > img, .g3 > .tile > img,
+.news-grid > .ncard > img, .cards > .ecard > img, .ugcs > .ugc > img,
+.story-grid img, .post-grid img, .feed-grid img, .latest-grid img,
+.event-grid img, .sports-grid img, .alerts-grid img, .story-feed img,
+.news-feed img, .event-feed img, .sports-feed img, .community-feed img,
+.alerts-feed img, .article-feed img, .results-feed img {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  max-height: 210px;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.mini img { max-width: 100%; object-fit: cover; }
+.days { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  overflow-x: auto !important; gap: 10px; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; padding: 4px 2px 12px; }
+.days > * { flex: 0 0 112px; scroll-snap-align: start; }
+/* Claudia Live Wire: full-width feed first, then map and utility panels. */
+.cg-dash { grid-template-areas: none !important; }
+.cg-feed { grid-area: auto !important; width: 100% !important; min-width: 0 !important; }
+.cg-list { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  width: 100% !important; max-height: none !important; min-height: 0 !important;
+  overflow-x: auto !important; overflow-y: hidden !important; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; }
+.cg-list > .cg-item { flex: 0 0 min(82vw, 350px) !important; width: min(82vw, 350px) !important;
+  max-width: 84vw !important; min-width: 0 !important; min-height: 320px; scroll-snap-align: start; }
+.cg-cardl { flex: 0 0 auto; }
+.cg-item .cg-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
+.cg-item .cg-row-main { width: 100%; min-width: 0; }
+.cg-editorial-figure.cg-editorial-live-row-image { display: block; width: 100% !important;
+  max-width: none !important; height: 155px !important; margin: 0 0 10px !important;
+  border-radius: 11px; overflow: hidden; }
+.cg-editorial-live-row-image img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+/* Keep data tables, maps, forms, controls and long-form article text usable. */
+.table-wrap, .tbl-wrap, .table-responsive, .table-scroll, .map-wrap {
+  max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+table { max-width: 100%; }
+form, fieldset, .form-grid, .form-row { min-width: 0; }
+input, select, textarea { max-width: 100%; }
+img, video, iframe, canvas, svg { max-width: 100%; }
+@media (max-width: 720px) {
+  :root { --site-rail-gap: 12px; --site-card-width: 82vw; }
+  main { padding-top: 18px !important; }
+  .wrap, .container, .page-wrap, .content-wrap, .site-shell {
+    width: 100%; max-width: 100%; padding-inline: 12px;
+  }
+  .lead { min-height: 300px; }
+  .quick { margin-inline: 0; border-radius: 12px; }
+  .grid, .g4, .g3, .ugcs, .news-grid, .cards, .story-grid, .post-grid,
+  .feed-grid, .latest-grid, .event-grid, .sports-grid, .alerts-grid,
+  .story-feed, .news-feed, .event-feed, .sports-feed, .community-feed,
+  .alerts-feed, .article-feed, .results-feed, .cards-row, .stories-row,
+  .cg-list, .cg-cardl { padding-inline: 2px !important; }
+  .grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+  .story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+  .event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+  .news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+  .alerts-feed > *, .article-feed > *, .results-feed > *,
+  .cards-row > *, .stories-row > * { flex-basis: 82vw !important; width: 82vw !important; max-width: 340px !important; }
+  .quick > a, .quick > button { flex-basis: 96px !important; width: 96px !important; min-width: 96px !important; }
+  .fx-cards > .fx-card { flex-basis: 150px !important; min-width: 150px; }
+  .cg-list > .cg-item { flex-basis: 82vw !important; width: 82vw !important; max-width: 340px !important; }
+  .sech, .wireh, .chead { align-items: flex-start; gap: 10px; }
+  .tbl { min-width: 620px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+
+/* Final cascade: named page rails and Claudia embed specificity. */
+.site-feed, .scroll-feed, .horizontal-scroll, .horizontal-rail, .card-rail,
+.story-rail, .carousel-track, .feed-list, .news-list, .story-list,
+.post-list, .event-list, .sports-list, .alert-list, .community-list,
+.latest-list, .section-cards, .content-cards {
+  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
+  align-items:stretch; gap:var(--site-rail-gap); width:100%; min-width:0; max-width:100%;
+  overflow-x:auto!important; overflow-y:hidden!important; overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory;
+  scrollbar-width:thin; padding:6px 2px 16px!important;
+}
+.site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+.card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+.news-list > *, .story-list > *, .post-list > *, .event-list > *,
+.sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+.section-cards > *, .content-cards > * {
+  flex:0 0 var(--site-card-width)!important; width:var(--site-card-width)!important;
+  max-width:84vw!important; min-width:0!important; scroll-snap-align:start;
+}
+html.scanner-embed .cg-dash, body.cg-page .cg-dash {
+  display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto!important;
+  grid-template-areas:"feed" "map" "side" "latest"!important;
+  gap:16px!important; align-items:stretch!important; width:100%!important;
+}
+html.scanner-embed .cg-feed, body.cg-page .cg-feed,
+html.scanner-embed .cg-map, body.cg-page .cg-map,
+html.scanner-embed .cg-side, body.cg-page .cg-side {
+  grid-area:auto!important; width:100%!important; min-width:0!important;
+}
+html.scanner-embed .cg-list, body.cg-page .cg-list {
+  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
+  align-items:stretch!important; width:100%!important; max-height:none!important;
+  min-height:0!important; overflow-x:auto!important; overflow-y:hidden!important;
+  scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+}
+html.scanner-embed .cg-list > .cg-item, body.cg-page .cg-list > .cg-item {
+  display:flex!important; flex:0 0 min(82vw,350px)!important;
+  flex-direction:column!important; width:min(82vw,350px)!important;
+  max-width:84vw!important; min-width:0!important; min-height:320px!important;
+  height:auto!important; scroll-snap-align:start;
+}
+html.scanner-embed .cg-item .cg-row, body.cg-page .cg-item .cg-row {
+  display:flex!important; flex-direction:column!important; align-items:stretch!important;
+  width:100%!important; min-width:0!important;
+}
+html.scanner-embed .cg-item .cg-row-main, body.cg-page .cg-item .cg-row-main {
+  display:flex!important; flex-direction:column!important; width:100%!important; min-width:0!important;
+}
+@media(max-width:720px) {
+  .site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+  .card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+  .news-list > *, .story-list > *, .post-list > *, .event-list > *,
+  .sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+  .section-cards > *, .content-cards > * {
+    flex-basis:82vw!important; width:82vw!important; max-width:340px!important;
+  }
+}
+
+
+/* FLOW REFINEMENT — consistent reading order, clear section rhythm and usable swipe cues. */
+:root {
+  --site-section-space: clamp(24px, 4vw, 42px);
+  --site-content-gutter: clamp(14px, 2.5vw, 32px);
+}
+main { padding-top: clamp(18px, 3vw, 34px) !important; }
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--site-section-space);
+  min-width: 0;
+}
+#app > * { min-width: 0; }
+#app > section, #app > .panel, #app > .banner {
+  width: 100%;
+  max-width: 100%;
+  margin-block: 0 !important;
+}
+.sech, .wireh, .chead, .hl-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px !important;
+}
+.sech h2, .wireh h2, .chead h2, .hl-h h2 {
+  min-width: 0;
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+.sech a, .wireh a, .chead a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.grid, .g4, .g3, .ugcs, .news-grid, .cards, .story-grid, .post-grid,
+.feed-grid, .latest-grid, .event-grid, .sports-grid, .alerts-grid,
+.story-feed, .news-feed, .event-feed, .sports-feed, .community-feed,
+.alerts-feed, .article-feed, .results-feed, .cards-row, .stories-row,
+.site-feed, .scroll-feed, .horizontal-scroll, .horizontal-rail, .card-rail,
+.story-rail, .carousel-track, .feed-list, .news-list, .story-list,
+.post-list, .event-list, .sports-list, .alert-list, .community-list,
+.latest-list, .section-cards, .content-cards, .rail {
+  scroll-padding-inline: 12px;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  overscroll-behavior-inline: contain;
+}
+.grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+.story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+.event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+.news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+.alerts-feed > *, .article-feed > *, .results-feed > *,
+.site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+.card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+.news-list > *, .story-list > *, .post-list > *, .event-list > *,
+.sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+.section-cards > *, .content-cards > *, .rail > * {
+  scroll-snap-stop: normal;
+}
+.grid > .card, .g4 > .tile, .g3 > .tile, .news-grid > .ncard,
+.cards > .ecard, .ugcs > .ugc {
+  background: var(--panel, #081522);
+  border: 1px solid var(--line, #24384a);
+  border-radius: var(--site-card-radius);
+  box-shadow: 0 8px 22px rgba(0,0,0,.16);
+}
+.grid > .card > img, .g4 > .tile > img, .g3 > .tile > img,
+.news-grid > .ncard > img, .cards > .ecard > img, .ugcs > .ugc > img {
+  aspect-ratio: 16 / 9;
+  height: auto !important;
+  max-height: 205px;
+  object-fit: cover;
+}
+.card h2, .card h3, .tile h2, .tile h3, .ncard h2, .ncard h3 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.card p, .tile p, .ncard p { line-height: 1.45; }
+.article {
+  width: min(100%, 780px);
+  padding-inline: clamp(0px, 2vw, 12px);
+}
+.article .body { line-height: 1.78; }
+#homeLive {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 18px !important;
+  margin-bottom: 0 !important;
+}
+#homeLive > * { min-width: 0; width: 100%; }
+header .wrap { min-width: 0; }
+#nav {
+  padding: 0 2px 4px;
+  scroll-padding-inline: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(91,151,216,.45) transparent;
+}
+#nav a { min-height: 40px; display: inline-flex; align-items: center; }
+#bnav { padding-top: 7px; }
+#bnav a, #bnav button { min-height: 48px; cursor: pointer; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible {
+  outline: 2px solid #62b7ff;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  :root { --site-section-space: 26px; }
+  header .bar {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "brand actions" "search search";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 9px 0 7px;
+  }
+  header .logo { grid-area: brand; min-width: 0; }
+  header .acts {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+  }
+  header .acts .btn {
+    padding: 7px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  header .acts #getAppTop { display: none; }
+  header .srch {
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  header .srch input { margin: 0; min-height: 42px; }
+  #nav { gap: 16px; padding-block: 2px 6px; }
+  main { padding-bottom: 34px !important; }
+  #app { gap: var(--site-section-space); }
+  .panel.pad { padding: 14px; }
+  .sech h2, .wireh h2, .chead h2 { font-size: 19px; }
+  .grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+  .story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+  .event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+  .news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+  .alerts-feed > *, .article-feed > *, .results-feed > *,
+  .site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+  .card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+  .news-list > *, .story-list > *, .post-list > *, .event-list > *,
+  .sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+  .section-cards > *, .content-cards > *, .rail > * {
+    flex-basis: 82vw !important;
+    width: 82vw !important;
+    max-width: 340px !important;
+  }
+}
+@media (min-width: 721px) {
+  #app { gap: clamp(28px, 3vw, 42px); }
+  .grid > *, .g4 > *, .g3 > *, .ugcs > *, .news-grid > *, .cards > *,
+  .story-grid > *, .post-grid > *, .feed-grid > *, .latest-grid > *,
+  .event-grid > *, .sports-grid > *, .alerts-grid > *, .story-feed > *,
+  .news-feed > *, .event-feed > *, .sports-feed > *, .community-feed > *,
+  .alerts-feed > *, .article-feed > *, .results-feed > *,
+  .site-feed > *, .scroll-feed > *, .horizontal-scroll > *, .horizontal-rail > *,
+  .card-rail > *, .story-rail > *, .carousel-track > *, .feed-list > *,
+  .news-list > *, .story-list > *, .post-list > *, .event-list > *,
+  .sports-list > *, .alert-list > *, .community-list > *, .latest-list > *,
+  .section-cards > *, .content-cards > *, .rail > * {
+    flex-basis: clamp(280px, 31vw, 370px) !important;
+    width: clamp(280px, 31vw, 370px) !important;
+  }
+}
+
+
+/* Site-wide flow correction: all page sections stack; every content feed is a swipe rail. */
+#app {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:clamp(22px,3vw,34px)!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#app > * { width:100%; min-width:0; max-width:100%; }
+main > .wrap { width:100%; max-width:1440px; }
+.hero, .lower, .cols, .cond-grid, .dashboard-grid, .page-columns, .content-columns {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:none!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  gap:16px!important;
+}
+.hero > .lead { width:100%!important; min-width:0!important; }
+.hero > .rail {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  gap:12px!important;
+  padding:4px 2px 14px!important;
+  scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;
+}
+.hero > .rail > .mini {
+  display:flex!important;
+  flex:0 0 clamp(270px,31vw,350px)!important;
+  flex-direction:row!important;
+  width:clamp(270px,31vw,350px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  scroll-snap-align:start;
+}
+/* Scores and live coverage were still CSS grids; make them match the other feeds. */
+.games, .hl-list {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  max-height:none!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x mandatory;
+  scrollbar-width:thin;
+  padding:8px 2px 14px!important;
+}
+.games > .game {
+  flex:0 0 clamp(270px,31vw,340px)!important;
+  width:clamp(270px,31vw,340px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  scroll-snap-align:start;
+}
+.hl-list > .hl-row {
+  display:flex!important;
+  flex:0 0 clamp(270px,31vw,340px)!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  width:clamp(270px,31vw,340px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  min-height:110px;
+  padding:12px!important;
+  border:1px solid var(--line,#24384a)!important;
+  border-radius:13px!important;
+  background:var(--s2,#0c1b2b)!important;
+  scroll-snap-align:start;
+}
+.site-mini-feed {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:4px 2px 14px!important;
+  scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+.site-mini-feed > .mini {
+  display:flex!important;
+  flex:0 0 clamp(260px,30vw,330px)!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:clamp(260px,30vw,330px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  padding:10px!important;
+  border:1px solid var(--line,#24384a)!important;
+  border-radius:14px!important;
+  background:var(--panel,#081522)!important;
+  scroll-snap-align:start;
+}
+.site-mini-feed > .mini > img,
+.site-mini-feed > .mini > .ph,
+.site-mini-feed > .mini > .cg-library-figure {
+  display:block!important;
+  width:100%!important;
+  height:150px!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  border-radius:9px!important;
+  overflow:hidden;
+}
+.site-mini-feed > .mini > .cg-library-figure img {
+  display:block;width:100%;height:100%;object-fit:cover;
+}
+.site-mini-feed > .mini > div { min-width:0; }
+.site-mini-feed > .mini h3 { line-height:1.25; }
+.grid, .g4, .g3, .ugcs, .quick, .fx-cards, .cg-list, .cg-cardl,
+.site-feed, .scroll-feed, .horizontal-scroll, .horizontal-rail, .card-rail,
+.story-rail, .carousel-track, .feed-list, .news-list, .story-list,
+.post-list, .event-list, .sports-list, .alert-list, .community-list,
+.latest-list, .section-cards, .content-cards {
+  scroll-behavior:smooth;
+  overscroll-behavior-inline:contain;
+  scroll-padding-inline:12px;
+}
+.grid > .card, .g4 > .tile, .g3 > .tile, .ugcs > .ugc,
+.site-feed > .card, .site-feed > .tile, .site-feed > .mini {
+  scroll-snap-align:start;
+}
+.grid > .card > .cg-library-figure,
+.g4 > .tile > .cg-library-figure,
+.g3 > .tile > .cg-library-figure,
+.ugcs > .ugc > .cg-library-figure {
+  display:block;width:100%;height:170px;overflow:hidden;margin:0;
+}
+.grid > .card > .cg-library-figure img,
+.g4 > .tile > .cg-library-figure img,
+.g3 > .tile > .cg-library-figure img,
+.ugcs > .ugc > .cg-library-figure img {
+  display:block;width:100%;height:100%;object-fit:cover;
+}
+@media(max-width:720px) {
+  #app { gap:24px!important; }
+  .hero > .rail > .mini,
+  .games > .game,
+  .hl-list > .hl-row,
+  .site-mini-feed > .mini {
+    flex-basis:82vw!important;
+    width:82vw!important;
+    max-width:340px!important;
+  }
+  .hero > .lead { min-height:320px!important; }
+  .site-mini-feed > .mini > img,
+  .site-mini-feed > .mini > .ph,
+  .site-mini-feed > .mini > .cg-library-figure { height:145px!important; }
+}
+
+
+/* SITE-WIDE RESPONSIVE LAYOUT REPAIR — 2026-12-01
+   Generic layout primitives stay layouts. Only semantic feed/card collections
+   become horizontal swipe rails. This prevents maps, dashboards and side panels
+   from being accidentally squeezed into a one-card-wide strip.
+*/
+html, body {
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+body { overflow-x:clip!important; }
+main, main > *, #app, #app > *, .wrap, .container, .page-wrap,
+.page-content, .content-wrap, .site-shell, .shell, .panel {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+img, video, iframe, canvas, svg { max-width:100%; }
+
+/* Generic grids are structural grids, not automatically horizontal feeds. */
+.grid, .g4, .g3 {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  gap:var(--site-rail-gap,14px)!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+  padding:0!important;
+}
+.grid > *, .g4 > *, .g3 > * {
+  flex:initial!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+
+/* Keep semantic story/event/news collections as touch-swipeable horizontal feeds. */
+.news-grid, .cards, .story-grid, .post-grid, .feed-grid, .latest-grid,
+.event-grid, .sports-grid, .alerts-grid, .story-feed, .news-feed,
+.event-feed, .sports-feed, .community-feed, .alerts-feed, .article-feed,
+.results-feed, .cards-row, .stories-row, .site-feed, .scroll-feed,
+.horizontal-scroll, .horizontal-rail, .card-rail, .story-rail,
+.carousel-track, .feed-list, .news-list, .story-list, .post-list,
+.event-list, .sports-list, .alert-list, .community-list, .latest-list,
+.section-cards, .content-cards, .rail {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+
+/* A generic .rail is a vertical utility/sidebar stack. Explicit content rails
+   above remain horizontal; the homepage hero's featured rail is horizontal too. */
+.rail {
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  width:100%!important;
+  overflow:visible!important;
+  gap:var(--site-rail-gap,14px)!important;
+  padding:0!important;
+}
+.hero > .rail {
+  flex-direction:row!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:4px 2px 14px!important;
+}
+.hero > .rail > * {
+  flex:0 0 min(82vw,340px)!important;
+  width:min(82vw,340px)!important;
+  max-width:84vw!important;
+}
+
+/* Live Wire and embedded scanner: full-width map, feed and source panels. */
+.cg-page, .cg-page body, html.scanner-embed, html.scanner-embed body {
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-x:clip!important;
+}
+.cg-page .layout, html.scanner-embed .layout {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:20px!important;
+}
+.cg-page .cg-dash, html.scanner-embed .cg-dash {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"feed" "map" "side" "latest"!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:18px!important;
+}
+.cg-page .cg-feed, .cg-page .cg-map, .cg-page .cg-side,
+html.scanner-embed .cg-feed, html.scanner-embed .cg-map,
+html.scanner-embed .cg-side {
+  grid-area:auto!important;
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+.cg-page .cg-side .rail, html.scanner-embed .cg-side .rail {
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  overflow:visible!important;
+}
+.cg-page #cgMapPanel, html.scanner-embed #cgMapPanel,
+.cg-page .cg-map-panel, html.scanner-embed .cg-map-panel,
+.cg-page .map-wrap, html.scanner-embed .map-wrap {
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow:hidden!important;
+}
+.cg-page #cgMap, html.scanner-embed #cgMap,
+.cg-page .leaflet-container, html.scanner-embed .leaflet-container {
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:340px;
+}
+.cg-page .cg-list, html.scanner-embed .cg-list {
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  gap:12px!important;
+  padding:6px 2px 16px!important;
+  -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x mandatory;
+}
+.cg-page .cg-list > .cg-item, html.scanner-embed .cg-list > .cg-item {
+  display:flex!important;
+  flex:0 0 min(82vw,350px)!important;
+  flex-direction:column!important;
+  width:min(82vw,350px)!important;
+  max-width:84vw!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  scroll-snap-align:start;
+}
+.cg-page .cg-item .cg-row, html.scanner-embed .cg-item .cg-row,
+.cg-page .cg-item .cg-row-main, html.scanner-embed .cg-item .cg-row-main {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+}
+
+/* Iframes and embedded pages must occupy the full available width. */
+iframe, .frame {
+  display:block;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+@media(max-width:720px) {
+  main { width:100%!important; max-width:100%!important; }
+  .shell { width:100%!important; max-width:100%!important; padding-inline:8px!important; }
+  .panel { width:100%!important; max-width:100%!important; }
+  .frame { height:calc(100dvh - 220px)!important; min-height:520px!important; }
+  .cg-page .cg-dash, html.scanner-embed .cg-dash { gap:14px!important; }
+  .cg-page #cgMap, html.scanner-embed #cgMap,
+  .cg-page .leaflet-container, html.scanner-embed .leaflet-container {
+    min-height:320px;
+  }
+  .hero > .rail > * { flex-basis:82vw!important; width:82vw!important; max-width:340px!important; }
+}

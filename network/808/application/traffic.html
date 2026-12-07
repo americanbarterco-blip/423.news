@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-traffic-language="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b12">
+<title>423 Traffic Center | TomTom Road Incidents &amp; TDOT</title>
+<meta name="description" content="TomTom traffic incidents, crashes, congestion, road closures and construction for Chattanooga, Cleveland, Athens and the 423 region.">
+<link rel="canonical" href="https://423.news/traffic">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="423.news"><meta property="og:type" content="website">
+<meta property="og:title" content="423 Traffic Center | 423.news">
+<meta property="og:description" content="Regional traffic incidents and official Tennessee road information.">
+<meta property="og:url" content="https://423.news/traffic"><meta property="og:image" content="https://423.news/icon-512.png">
+<link rel="alternate" hreflang="en" href="https://423.news/traffic"><link rel="alternate" hreflang="es" href="https://423.news/es/trafico.html"><link rel="alternate" hreflang="x-default" href="https://423.news/traffic">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="site.css">
+<style>
+:root{--traffic-green:#24c982;--traffic-yellow:#f5c542;--traffic-orange:#fb923c;--traffic-red:#f05252}
+.traffic-page{max-width:1180px;margin:0 auto;padding:24px 16px 56px}
+.traffic-hero{position:relative;overflow:hidden;border:1px solid #1d405b;border-radius:22px;padding:26px;background:radial-gradient(ellipse at 85% 15%,#123c5b 0,transparent 42%),linear-gradient(135deg,#0b1b2b,#07111d 70%);margin-bottom:18px}
+.traffic-eyebrow{font-size:.76rem;letter-spacing:.17em;text-transform:uppercase;font-weight:800;color:#45c5f2}
+.traffic-hero h1{font-size:clamp(2rem,5vw,3.35rem);line-height:1.05;margin:8px 0 10px}
+.traffic-hero p{max-width:760px;color:#b7c8d8;font-size:1.02rem;margin:0}
+.traffic-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.traffic-actions a,.traffic-actions button{border:1px solid #29465f;border-radius:12px;padding:11px 15px;font:700 .92rem inherit;background:#10263a;color:#f7fafc;cursor:pointer}
+.traffic-actions .primary{background:#087eb5;border-color:#10b9e9}
+.traffic-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 15px;border:1px solid #23425a;background:#081827;border-radius:14px;margin:14px 0}
+.traffic-dot{width:10px;height:10px;border-radius:50%;background:#9aa9b7;box-shadow:0 0 0 4px #253747;flex:0 0 auto}
+.traffic-dot.ok{background:var(--traffic-green);box-shadow:0 0 0 4px #164332}
+.traffic-dot.bad{background:var(--traffic-red);box-shadow:0 0 0 4px #4a2027}
+.traffic-muted{color:#9eb1c3;font-size:.88rem}
+.traffic-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.traffic-stat{background:#0a1a29;border:1px solid #203a50;border-radius:15px;padding:14px;min-width:0}
+.traffic-stat b{display:block;font-size:clamp(1.4rem,4vw,2rem);line-height:1.2}
+.traffic-stat span{font-size:.78rem;color:#a7b9ca}
+.traffic-section{margin:22px 0}
+.traffic-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.traffic-section-head h2{margin:0;font-size:1.35rem}
+.traffic-hubs,.traffic-filters{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 10px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.traffic-chip{flex:0 0 auto;border:1px solid #29465e;background:#0b1d2d;color:#d7e4ef;border-radius:999px;padding:9px 14px;font-weight:750;white-space:nowrap;cursor:pointer;scroll-snap-align:start}
+.traffic-chip[aria-pressed=true]{background:#064d72;border-color:#11bce8;color:white}
+.traffic-map-wrap{background:#081827;border:1px solid #21405a;border-radius:18px;padding:10px}
+#traffic-map{height:clamp(300px,52vw,490px);width:100%;border-radius:12px;background:#0c1b2b;z-index:1}
+.traffic-speed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.traffic-speed-card{min-width:0;padding:14px;border:1px solid #29465e;border-radius:14px;background:linear-gradient(150deg,#102a40,#091827)}.traffic-speed-card h3{font-size:.98rem;margin:0 0 8px}.traffic-speed-number{font-size:1.8rem;font-weight:900;line-height:1.1}.traffic-speed-meta{font-size:.76rem;color:#a8bdcf;margin-top:6px;line-height:1.45}.traffic-speed-bar{height:7px;background:#24384a;border-radius:9px;overflow:hidden;margin-top:10px}.traffic-speed-bar i{display:block;height:100%;border-radius:9px}.traffic-speed-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.traffic-speed-actions button{background:#075985;border:1px solid #0ea5e9;border-radius:11px;color:#fff;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer}.traffic-speed-actions button:disabled{opacity:.6;cursor:wait}.traffic-speed-card.closed{border-color:#9b3e45}.traffic-speed-card.slow{border-color:#956c28}.traffic-speed-card.fast{border-color:#287354}@media(max-width:850px){.traffic-speed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.traffic-speed-grid{grid-template-columns:1fr}}
+.traffic-flow-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 3px 2px}
+.traffic-flow-controls button{background:#075985;border:1px solid #0ea5e9;border-radius:999px;color:#fff;padding:10px 15px;font:inherit;font-weight:700;cursor:pointer}
+.traffic-flow-controls button[aria-pressed=true]{background:#166534;border-color:#22c55e}
+.traffic-flow-controls .traffic-muted{font-size:.8rem;line-height:1.4}
+.traffic-map-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 4px 2px;color:#9eb1c3;font-size:.78rem}
+.traffic-legend{display:flex;gap:14px;flex-wrap:wrap}
+.traffic-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.traffic-feed{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:3px 2px 14px;scrollbar-width:thin}
+.traffic-card{flex:0 0 min(340px,86vw);scroll-snap-align:start;background:linear-gradient(155deg,#10283c,#091827 70%);border:1px solid #25455e;border-radius:16px;padding:16px;min-height:190px;display:flex;flex-direction:column;gap:8px}
+.traffic-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.traffic-tag{display:inline-flex;align-items:center;border-radius:7px;padding:4px 8px;font-size:.7rem;font-weight:850;letter-spacing:.04em;text-transform:uppercase;background:#263d51;color:#dbe8f2}
+.traffic-tag.accident,.traffic-tag.closed{background:#55252b;color:#ffb7b7}
+.traffic-tag.congestion{background:#5a3b12;color:#ffdc8a}
+.traffic-tag.works{background:#43275f;color:#e3c5ff}
+.traffic-card h3{font-size:1.05rem;line-height:1.35;margin:2px 0}
+.traffic-card p{margin:0;color:#b4c5d5;font-size:.88rem}
+.traffic-card .traffic-card-meta{margin-top:auto;padding-top:8px;border-top:1px solid #233b50;color:#91a8bc;font-size:.78rem}
+.traffic-empty{padding:26px 18px;border:1px dashed #35516a;border-radius:15px;color:#b6c7d7;text-align:center;background:#081827}
+.traffic-disclaimer{border-left:3px solid #e6a93b;background:#151e28;padding:13px 15px;border-radius:0 12px 12px 0;color:#c4d0da;font-size:.84rem;margin:20px 0}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0b1d2c;color:#f7fafc}.leaflet-popup-content{margin:12px}
+@media(max-width:650px){.traffic-page{padding:16px 12px 40px}.traffic-hero{padding:20px 17px;border-radius:17px}.traffic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic-stat{padding:12px}.traffic-section{margin:18px 0}.traffic-section-head h2{font-size:1.2rem}}
+
+/* 2027 traffic center refinement */
+.traffic-dot.stale{background:#f5c542;box-shadow:0 0 0 4px #514018}
+.traffic-tools{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;scrollbar-width:thin}
+.traffic-tool{flex:0 0 min(300px,84vw);scroll-snap-align:start;display:flex;flex-direction:column;gap:9px;min-height:178px;padding:17px;border:1px solid #29465e;border-radius:17px;background:linear-gradient(150deg,#102a40,#091827)}
+.traffic-tool .tool-kicker{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:850;color:#54c7ef}
+.traffic-tool h3{font-size:1.08rem;line-height:1.25;margin:0;color:#f5f9ff}
+.traffic-tool p{font-size:.86rem;line-height:1.5;color:#adc1d2;margin:0}
+.traffic-tool a{margin-top:auto;align-self:flex-start;display:inline-flex;padding:9px 12px;border-radius:10px;border:1px solid #26729a;background:#0b3a57;color:#fff;text-decoration:none;font-weight:800;font-size:.84rem}
+.traffic-note{padding:14px 16px;border:1px solid #38516a;background:#0b1a28;border-radius:14px;color:#b8c9d8;font-size:.86rem;line-height:1.55}
+.traffic-note strong{color:#f5f8fc}
+.traffic-page, .traffic-page *{box-sizing:border-box}
+.traffic-page{min-width:0;overflow:hidden}
+.traffic-section{min-width:0}
+.traffic-hubs,.traffic-filters,.traffic-feed,.traffic-tools{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.traffic-chip{min-height:42px}
+.traffic-card{min-width:0;overflow-wrap:anywhere}
+.traffic-card h3,.traffic-card p{overflow-wrap:anywhere}
+#traffic-search{box-sizing:border-box;min-width:0;max-width:100%}
+@media(max-width:650px){
+ .traffic-page{padding:14px 10px 36px}
+ .traffic-hero{padding:19px 16px}
+ .traffic-hero h1{font-size:2rem}
+ .traffic-actions a,.traffic-actions button{flex:1 1 100%;text-align:center;justify-content:center}
+ .traffic-status{align-items:flex-start}
+ .traffic-status strong{flex:1 1 calc(100% - 28px)}
+ .traffic-status .traffic-muted{padding-left:20px}
+ .traffic-stats{gap:8px}
+ .traffic-stat{border-radius:13px}
+ #traffic-map{height:360px}
+ .traffic-map-wrap{padding:7px;border-radius:15px}
+ .traffic-map-foot{font-size:.72rem}
+ .traffic-card{flex-basis:min(310px,88vw);min-height:205px}
+ .traffic-tool{flex-basis:min(285px,86vw)}
+}
+
+
+.traffic-alerts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.traffic-alert{min-width:0;border:1px solid #59472a;border-left:4px solid #f5c542;border-radius:14px;background:linear-gradient(145deg,#292313,#111a24);padding:14px}
+.traffic-alert[data-severity="Extreme"],.traffic-alert[data-severity="Severe"]{border-color:#71353a;border-left-color:#f05252;background:linear-gradient(145deg,#351b24,#111a24)}
+.traffic-alert h3{font-size:1rem;line-height:1.35;margin:0 0 7px}
+.traffic-alert p{font-size:.84rem;color:#bdcbd7;line-height:1.5;margin:7px 0}
+.traffic-alert-meta{font-size:.74rem;color:#9fb1c2}
+.traffic-alert a{display:inline-block;margin-top:8px;color:#82d7ff;font-weight:800;font-size:.82rem}
+@media(max-width:650px){.traffic-alerts{grid-template-columns:1fr}}
+
+
+.traffic-cad-item{min-width:0;border:1px solid #29465e;border-left:4px solid #54c7ef;border-radius:14px;background:linear-gradient(145deg,#102a40,#091827);padding:13px}
+.traffic-cad-item h3{font-size:.96rem;line-height:1.35;margin:0 0 6px}
+.traffic-cad-item p{font-size:.82rem;color:#b6c8d8;line-height:1.45;margin:4px 0}
+.traffic-cad-meta{font-size:.72rem;color:#8fa8bd;margin-top:8px}
+.traffic-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:650px){.traffic-cad-item{padding:12px}}
+
+
+/* GPS-first nearby traffic controls */
+.traffic-location-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:15px;border:1px solid #24506b;border-radius:16px;background:linear-gradient(145deg,#102b40,#081827);margin:14px 0}
+.traffic-location-copy{min-width:0}.traffic-location-copy strong{display:block;color:#f4f8fc;font-size:1rem}.traffic-location-copy p{margin:5px 0 0;color:#a9bdce;font-size:.82rem;line-height:1.45}
+.traffic-location-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.traffic-location-controls button,.traffic-location-controls select,.traffic-location-controls input{min-height:42px;border:1px solid #31536d;border-radius:10px;background:#0b1d2d;color:#f5f8fc;padding:9px 12px;font:inherit}
+.traffic-location-controls button{background:#087eb5;border-color:#10b9e9;font-weight:800;cursor:pointer}
+.traffic-location-controls button:disabled{opacity:.6;cursor:wait}
+.traffic-location-search{display:flex;gap:7px;flex:1 1 260px}.traffic-location-search input{width:100%;min-width:0}
+#traffic-location-status{grid-column:1/-1;color:#9eb6c9;font-size:.8rem;line-height:1.45}
+.traffic-location-pin{background:#0787d1;border:3px solid white;border-radius:50%;box-shadow:0 0 0 7px #0787d144;width:18px;height:18px}
+@media(max-width:650px){.traffic-location-panel{grid-template-columns:1fr;padding:13px}.traffic-location-controls>*{flex:1 1 100%}.traffic-location-search{flex-basis:100%}.traffic-location-search button{flex:0 0 auto}}
+
+</style>
+<script src="translate.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><div class="bar"><a href="index.html" class="logo"><span class="wm"><span><b>423</b>.news</span><small>TRAFFIC CENTER</small></span></a><div class="acts"><a href="/es/trafico.html" lang="es">Español</a></div></div>
+<nav id="nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="news.html">News</a><a href="live-wire.html">Claudia Green</a><a href="/traffic" class="on">Traffic</a><a href="checkpoints.html">Checkpoints</a><a href="index.html#/sports">Local Sports</a><a href="events.html">Events</a><a href="hotspots.html">Hot Spots</a><a href="community.html">Citizen Reports</a></nav></div></header>
+<main class="traffic-page">
+<section class="traffic-hero"><div class="traffic-eyebrow">423.news · Regional road intelligence</div><h1>Traffic Center</h1><p>Traffic incidents and road conditions across Chattanooga, Cleveland, Athens and the wider 423 region. One place to check before you travel.</p><div class="traffic-actions"><a class="primary" href="https://smartway.tn.gov/" target="_blank" rel="noopener">TDOT SmartWay cameras &amp; conditions ↗</a><a href="https://www.tn.gov/tdot/traffic-operations-division/traffic-operations.html" target="_blank" rel="noopener">TDOT traffic operations ↗</a><a href="https://www.google.com/maps/@?api=1&amp;map_action=map" target="_blank" rel="noopener">Google Maps speed-trap alerts ↗</a><button id="traffic-refresh" type="button">↻ Refresh snapshot</button></div><p class="traffic-muted">Google Maps may show in-app speed-camera and police-presence reports during navigation, depending on local availability. These Google reports are not imported into the 423.news incident feed.</p></section>
+<div class="traffic-status" role="status" aria-live="polite"><span id="traffic-dot" class="traffic-dot"></span><strong id="traffic-status-title">Connecting to TomTom…</strong><span id="traffic-updated" class="traffic-muted">Checking snapshot timestamp</span></div>
+<section class="traffic-stats" aria-label="Traffic incident totals"><div class="traffic-stat"><b id="stat-total">—</b><span>Mapped incidents</span></div><div class="traffic-stat"><b id="stat-accidents">—</b><span>Accidents</span></div><div class="traffic-stat"><b id="stat-congestion">—</b><span>Congestion / jams</span></div><div class="traffic-stat"><b id="stat-closures">—</b><span>Closures / works</span></div></section>
+
+<section class="traffic-section" aria-labelledby="traffic-location-title">
+ <div class="traffic-section-head"><h2 id="traffic-location-title">Traffic around you</h2><span class="traffic-muted">GPS · optional · private to this device</span></div>
+ <div class="traffic-location-panel">
+  <div class="traffic-location-copy"><strong>Find nearby traffic automatically</strong><p>Allow location access to center the map and filter incidents around your current position. GPS is used locally to center the map and filter the cached incident snapshot; enabling location does not send your coordinates to 423.news.</p></div>
+  <div class="traffic-location-controls"><button type="button" id="traffic-use-location">◎ Use my location</button><select id="traffic-radius" aria-label="Nearby traffic radius"><option value="10">Within 10 km</option><option value="25" selected>Within 25 km</option><option value="50">Within 50 km</option></select></div>
+  <div class="traffic-location-controls traffic-location-search"><input id="traffic-location-search" type="search" placeholder="Search city, ZIP code or address" aria-label="Search city, ZIP code or address" autocomplete="street-address"><button type="button" id="traffic-location-search-button">Search</button></div>
+  <div id="traffic-location-status" role="status" aria-live="polite">Location is off. Choose Use my location or search for an area. Traffic data remains available without GPS.</div>
+ </div>
+</section>
+
+<section class="traffic-section"><div class="traffic-section-head"><h2>Choose your area</h2><span class="traffic-muted">Swipe to see all hubs</span></div><div id="traffic-hubs" class="traffic-hubs" aria-label="Traffic area filter"></div></section>
+<section class="traffic-section"><div class="traffic-section-head"><h2>Regional traffic map</h2><span id="traffic-map-label" class="traffic-muted">All coverage hubs</span></div><div class="traffic-map-wrap"><div id="traffic-map" role="img" aria-label="Map of TomTom traffic incidents across the 423 region"></div>
+<div class="traffic-flow-controls"><button type="button" id="traffic-flow-toggle" class="traffic-refresh" aria-pressed="false">Show live road speeds</button><span id="traffic-flow-status" class="traffic-muted" role="status" aria-live="polite">Live speed overlay is off. Tap the map for a road-speed reading when configured.</span></div><div class="traffic-map-foot"><div class="traffic-legend"><span><i style="background:#f05252"></i>Accident / closure</span><span><i style="background:#f5c542"></i>Congestion</span><span><i style="background:#a78bfa"></i>Road works</span><span><i style="background:#24c982"></i>Other report</span></div><span>TomTom incident locations · OpenStreetMap</span></div></div></section>
+
+
+<section class="traffic-section" aria-labelledby="traffic-speed-title">
+ <div class="traffic-section-head"><h2 id="traffic-speed-title">Live regional road speeds</h2><span class="traffic-muted">TomTom Flow · nearest road segment at each hub</span></div>
+ <div class="traffic-note">On-demand road-speed readings across the regional hubs. Each reading represents the road segment nearest the sample point, not every road in that county. Select a hub or tap a road on the map for a point-specific reading.</div>
+ <div class="traffic-speed-actions"><button type="button" id="traffic-speed-refresh">Load live regional speeds</button><span id="traffic-speed-status" class="traffic-muted" role="status" aria-live="polite">Not yet requested · avoids unnecessary API calls.</span></div>
+ <div id="traffic-speed-grid" class="traffic-speed-grid"><div class="traffic-empty">Live speed readings will appear here when requested.</div></div>
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-weather-title">
+ <div class="traffic-section-head"><h2 id="traffic-weather-title">Weather alerts affecting travel</h2><span class="traffic-muted">National Weather Service · 10-county coverage</span></div>
+ <div id="traffic-weather-status" class="traffic-note" role="status" aria-live="polite">Checking official weather alerts…</div>
+ <div id="traffic-weather-feed" class="traffic-alerts" style="margin-top:10px"></div>
+
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-cad-title">
+ <div class="traffic-section-head"><h2 id="traffic-cad-title">Active public-safety dispatch</h2><span class="traffic-muted">Hamilton County · Read-only CAD snapshot</span></div>
+ <div id="traffic-cad-status" class="traffic-note" role="status" aria-live="polite">Checking the public Hamilton County CAD source…</div>
+ <div id="traffic-cad-feed" class="traffic-alerts" style="margin-top:10px"></div>
+ <p class="traffic-muted">This is a limited public dispatch snapshot, not a complete 911 feed. No caller details, street addresses, medical narratives, or incident identifiers are displayed.</p>
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-report-title">
+ <div class="traffic-section-head"><h2 id="traffic-report-title">See something on the road?</h2><span class="traffic-muted">Help Claudia investigate</span></div>
+ <div class="traffic-note"><strong>Report a crash, hazard, debris, disabled vehicle, or unexpected closure.</strong><p>Submit a community report with the road or nearest intersection, direction of travel, approximate time, and what you observed. Do not include injured people's names, plates, or private information. Reports are leads, not verified incidents.</p><div class="traffic-actions"><a class="primary" href="/index.html#/community">Submit a traffic report ↗</a><a href="/live-wire.html">Open Claudia's Live Wire ↗</a></div></div>
+</section>
+
+<section class="traffic-section" aria-labelledby="traffic-tools-title">
+ <div class="traffic-section-head"><h2 id="traffic-tools-title">Official road information</h2><span class="traffic-muted">Open verified agency sources</span></div>
+ <div class="traffic-tools">
+  <article class="traffic-tool"><span class="tool-kicker">TDOT · Official</span><h3>SmartWay cameras &amp; highway conditions</h3><p>Open Tennessee's official camera viewer, highway incidents, construction notices, message signs and road-condition information. Camera availability varies by location.</p><a href="https://smartway.tn.gov/" target="_blank" rel="noopener">Open SmartWay ↗</a></article>
+  <article class="traffic-tool"><span class="tool-kicker">Tennessee 511 · Official</span><h3>Check a route before leaving</h3><p>Use Tennessee 511 for route, highway, county and city travel conditions. Dial 511 in Tennessee or use the official online service.</p><a href="https://www.tn.gov/tdot/welcome-to-tennessee-511.html" target="_blank" rel="noopener">Open Tennessee 511 ↗</a></article>
+  <article class="traffic-tool"><span class="tool-kicker">Weather · Official</span><h3>Weather that can affect roads</h3><p>Check official watches, warnings and advisories that may affect visibility, flooding, ice and safe travel across East Tennessee.</p><a href="https://www.weather.gov/mrx/" target="_blank" rel="noopener">National Weather Service ↗</a></article>
+  <article class="traffic-tool"><span class="tool-kicker">Water levels · USGS</span><h3>River and stream conditions</h3><p>Review official stream-gauge observations when heavy rain or rising water may affect low-water crossings and nearby roads.</p><a href="https://dashboard.waterdata.usgs.gov/" target="_blank" rel="noopener">USGS Water Data ↗</a></article>
+ </div>
+ <div class="traffic-note"><strong>What is live on this page:</strong> TomTom incident reports are loaded from the 423.news traffic snapshot. These agency links open their official services; they are not represented as feeds already integrated into this dashboard.</div>
+</section>
+
+<section class="traffic-section"><div class="traffic-section-head"><h2>Incident feed</h2><span id="traffic-count" class="traffic-muted">Loading reports…</span></div><div id="traffic-filters" class="traffic-filters" aria-label="Incident type filter"></div><div id="traffic-feed" class="traffic-feed"><div class="traffic-empty">Loading the latest available TomTom snapshot…</div></div></section>
+<div class="traffic-disclaimer"><strong>Data freshness matters:</strong> TomTom incident reports are served from the 423.news cached snapshot, which refreshes approximately hourly. Road-speed readings are requested separately from TomTom Flow when selected. This page does not provide turn-by-turn navigation. A map with no reported incidents does not prove a road is clear. Use the official sources above for current camera views, closures and highway conditions. Do not use this page while driving.</div>
+</main>
+<footer><div class="wrap">© 423.news · TomTom incident snapshot · Official highway information via TDOT, Tennessee 511, NWS and USGS.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="tomtom.js"></script>
+<script src="traffic-dashboard.js"></script>
+</body></html>

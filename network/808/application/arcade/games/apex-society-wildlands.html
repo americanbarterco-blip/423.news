@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-423-arcade-access="shared" data-423-game="apex-society-wildlands">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08130d">
+<title>Apex Society: Wildlands — 423 Arcade</title>
+<meta name="description" content="Apex Society: Wildlands is a 2.5D wilderness tracking and precision hunting arcade game at 423 Arcade.">
+<link rel="canonical" href="https://423.news/arcade/games/apex-society-wildlands.html">
+<style>
+:root{color-scheme:dark;--bg:#07110b;--panel:#102017;--line:#34513a;--lime:#b4ed79;--gold:#e8c77b;--muted:#a9b8a7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#203c27,#07110b 65%);color:#eef4e9;font:15px system-ui,Segoe UI,sans-serif;min-height:100vh}button{font:inherit;cursor:pointer}.shell{width:min(1160px,calc(100% - 22px));margin:auto}header{border-bottom:1px solid #2a4230;background:#08120de8;position:sticky;top:0;z-index:5;backdrop-filter:blur(10px)}.top{display:flex;align-items:center;justify-content:space-between;padding:12px 0;gap:12px}.brand{font-weight:950;letter-spacing:.12em;text-decoration:none}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.22em}.back{border:1px solid var(--line);background:#14271a;border-radius:10px;padding:8px 11px;text-decoration:none;font-size:12px;font-weight:800}main{padding:20px 0 45px}.intro{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:14px}.eyebrow{font-size:10px;color:var(--lime);letter-spacing:.2em;font-weight:900}.intro h1{font-size:clamp(27px,5vw,45px);letter-spacing:-.04em;margin:4px 0}.intro p{color:var(--muted);margin:0;max-width:650px;line-height:1.5}.edition{border:1px solid #536846;color:#d7e9bc;background:#17291a;padding:8px 12px;border-radius:99px;font-size:10px;font-weight:900;letter-spacing:.12em}
+.gameframe{border:1px solid #3b573b;border-radius:18px;overflow:hidden;background:#08110c;box-shadow:0 22px 60px #0008}.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#334a35;border-bottom:1px solid #334a35}.metric{background:#0d1a11;padding:10px 13px}.metric span{display:block;color:#9db09c;font-size:9px;letter-spacing:.14em;font-weight:900}.metric strong{display:block;font-size:21px;margin-top:2px;font-variant-numeric:tabular-nums}.metric strong em{font-size:11px;color:var(--muted);font-style:normal;font-weight:500}.scene-wrap{position:relative;background:#132a1b}.scene{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:manipulation;cursor:crosshair}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#030a06b8;padding:16px}.overlay.hidden{display:none}.modal{width:min(490px,100%);border:1px solid #5c774c;border-radius:16px;background:linear-gradient(145deg,#1b3020,#0b170f);padding:clamp(17px,4vw,27px);text-align:center;box-shadow:0 20px 60px #0009}.crest{font-size:38px;color:var(--lime);line-height:1}.modal h2{font-size:clamp(23px,4vw,34px);margin:7px 0}.modal p{color:#bdcbbb;line-height:1.55;font-size:13px}.primary{border:0;border-radius:10px;background:linear-gradient(135deg,#d9ef9a,#8cbe54);color:#14220e;font-weight:950;padding:12px 20px}.secondary{border:1px solid #496149;border-radius:10px;background:#182b1c;color:#e7f0e3;font-weight:800;padding:10px 14px}.controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 13px;background:#0b170f;border-top:1px solid #263c2b}.controls-left,.controls-right{display:flex;gap:8px;flex-wrap:wrap}.help{font-size:11px;color:#a9b8a7}.controlbtn{border:1px solid #3d5940;border-radius:9px;background:#15271a;color:#e9f1e5;padding:8px 11px;font-size:12px;font-weight:800}.lower{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}.info{border:1px solid #2d4632;border-radius:13px;background:#0e1b12;padding:13px}.info h3{margin:0 0 6px;font-size:14px}.info p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}.legend{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.tag{font-size:10px;padding:5px 8px;border:1px solid #344c36;border-radius:7px;color:#c8d7c4;background:#14251a}.message{min-height:20px;color:var(--gold);font-size:12px;padding:0 13px 10px;background:#0b170f}
+@media(max-width:650px){.hud{grid-template-columns:repeat(2,1fr)}.metric strong{font-size:18px}.lower{grid-template-columns:1fr}.scene{aspect-ratio:4/3}.help{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="shell top"><a class="brand" href="/gamehub.html">APEX SOCIETY<small>WILDLANDS DIVISION • 423 ARCADE</small></a><a class="back" href="/gamehub.html">← GAME HUB</a></div></header>
+<main class="shell">
+<div class="intro"><div><div class="eyebrow">FIELD OPERATIONS • SIMULATION 01</div><h1>Apex Society: Wildlands</h1><p>Track the clearing, read the distance, and make every shot count. A cinematic 2.5D wilderness challenge built for desktop and mobile.</p></div><span class="edition">FIELD TEST EDITION</span></div>
+<section class="gameframe" aria-label="Apex Society Wildlands game">
+<div class="hud">
+<div class="metric"><span>FIELD SCORE</span><strong id="score">0000</strong></div>
+<div class="metric"><span>TIME REMAINING</span><strong id="time">90 <em>SEC</em></strong></div>
+<div class="metric"><span>PRECISION</span><strong id="accuracy">—</strong></div>
+<div class="metric"><span>FIELD RANK</span><strong id="rank">ROOKIE</strong></div>
+</div>
+<div class="scene-wrap"><canvas class="scene" id="scene" width="1280" height="720" aria-label="Interactive 2.5D forest clearing. Tap or click the deer target to score."></canvas>
+<div class="overlay" id="startOverlay"><div class="modal"><div class="crest">♜</div><div class="eyebrow">APEX SOCIETY • WILDLANDS</div><h2>Enter the Field</h2><p>Scan the forest clearing for deer silhouettes. Tap or click a target to tag it. Targets move at different distances and speeds. Protected wildlife is not a target—identify before you act.</p><button class="primary" id="startBtn">START FIELD RUN</button></div></div>
+<div class="overlay hidden" id="endOverlay"><div class="modal"><div class="crest">✦</div><div class="eyebrow">FIELD REPORT COMPLETE</div><h2 id="endTitle">Run complete</h2><p id="endCopy">Your field report is ready.</p><button class="primary" id="againBtn">RUN IT AGAIN</button></div></div>
+</div>
+<div class="controls"><div class="controls-left"><button class="controlbtn" id="pauseBtn">Ⅱ PAUSE</button><button class="controlbtn" id="soundBtn">♪ SOUND: ON</button></div><div class="help">Tap / click a deer • Aim with pointer • Keyboard: Space to pause</div><div class="controls-right"><button class="controlbtn" id="restartBtn">↻ RESTART</button></div></div>
+<div class="message" id="message" aria-live="polite">Welcome to the field. Start a run when you're ready.</div>
+</section>
+<div class="lower">
+<section class="info"><h3>Field protocol</h3><p>Deer are the scoring targets. Wait for a clear view and tap the animal silhouette. A clean center hit earns a precision bonus; a miss costs valuable time.</p><div class="legend"><span class="tag">CLEAN HIT +100</span><span class="tag">PRECISION BONUS +50</span><span class="tag">MISS −2 SEC</span></div></section>
+<section class="info"><h3>2D meets 3D</h3><p>Layered forest depth, atmospheric perspective, scaling wildlife, parallax movement and a live aiming reticle create a lightweight 2.5D scene that runs directly in your browser.</p></section>
+</div>
+</main>
+<script>
+(function(){
+"use strict";
+const canvas=document.getElementById("scene"),ctx=canvas.getContext("2d"),W=1280,H=720;
+const $=id=>document.getElementById(id);
+let running=false,paused=false,ended=false,score=0,shots=0,hits=0,remaining=90,last=0,spawn=0,targets=[],aim={x:W/2,y:H/2},sound=true,audio=null,raf=0;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function beep(freq,duration){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type="sine";g.gain.value=.035;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.stop(audio.currentTime+duration);}catch(e){}}
+function tree(x,y,s,shade){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#182b1b";ctx.fillRect(-7,-110,14,120);ctx.fillStyle=shade;ctx.beginPath();ctx.moveTo(0,-260);ctx.lineTo(-75,-90);ctx.lineTo(75,-90);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(0,-205);ctx.lineTo(-90,-35);ctx.lineTo(90,-35);ctx.closePath();ctx.fill();ctx.restore();}
+function background(t){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#78927a");sky.addColorStop(.42,"#a6aa79");sky.addColorStop(1,"#243b25");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+const sun=ctx.createRadialGradient(820,180,5,820,180,330);sun.addColorStop(0,"#f4dda0aa");sun.addColorStop(1,"#f4dda000");ctx.fillStyle=sun;ctx.fillRect(450,0,650,480);
+ctx.fillStyle="#4c6844";ctx.beginPath();ctx.moveTo(0,400);for(let x=0;x<=W;x+=80)ctx.lineTo(x,310+Math.sin(x*.009)*35+Math.sin(x*.021)*14);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+for(let i=0;i<20;i++){let x=(i*157+Math.sin(t*.0002+i)*18)%W;tree(x,390+(i%4)*17,.45+(i%5)*.12,i%2?"#304b2d":"#263f29");}
+const ground=ctx.createLinearGradient(0,390,0,H);ground.addColorStop(0,"#56663a");ground.addColorStop(1,"#182c1b");ctx.fillStyle=ground;ctx.fillRect(0,400,W,320);
+ctx.strokeStyle="#9aa36a33";ctx.lineWidth=2;for(let i=0;i<14;i++){const y=430+i*i*1.45;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+for(let i=0;i<34;i++){let x=(i*91+(t*.012*(i%2?1:-1)))%W;ctx.strokeStyle=i%2?"#a2a56a":"#344d2d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,690);ctx.lineTo(x-8,660+Math.sin(i)*12);ctx.stroke();}
+}
+function deer(x,y,s,phase){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#392d20";ctx.strokeStyle="#392d20";ctx.lineCap="round";ctx.lineJoin="round";
+const bob=Math.sin(phase)*3;ctx.translate(0,bob);
+ctx.beginPath();ctx.ellipse(0,-37,42,19,-.06,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.ellipse(37,-52,15,10,-.4,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.moveTo(43,-55);ctx.lineTo(52,-76);ctx.lineTo(61,-79);ctx.lineTo(57,-53);ctx.fill();
+ctx.beginPath();ctx.moveTo(55,-75);ctx.lineTo(47,-94);ctx.lineTo(43,-97);ctx.moveTo(55,-75);ctx.lineTo(65,-94);ctx.lineTo(70,-96);ctx.lineWidth=3;ctx.stroke();
+ctx.lineWidth=5;[-25,-12,22,34].forEach((lx,i)=>{ctx.beginPath();ctx.moveTo(lx,-27);ctx.lineTo(lx+(i%2?2:-3),-2);ctx.stroke();});
+ctx.beginPath();ctx.moveTo(-40,-42);ctx.lineTo(-53,-54);ctx.lineTo(-56,-49);ctx.stroke();
+ctx.restore();}
+function spawnTarget(){const depth=rand(.48,1.18),y=rand(445,600);targets.push({x:Math.random()<.5?-80:W+80,y,s:depth,dir:Math.random()<.5?1:-1,speed:rand(34,75)*depth,phase:rand(0,6),alive:true});}
+function drawTarget(a,t){deer(a.x,a.y,a.s,a.phase+t*.004);ctx.save();ctx.globalAlpha=.2;ctx.fillStyle="#0a140b";ctx.beginPath();ctx.ellipse(a.x,a.y+4,42*a.s,6*a.s,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+function reticle(){ctx.save();ctx.strokeStyle="#f0e8c9";ctx.lineWidth=2;ctx.shadowColor="#101810";ctx.shadowBlur=5;ctx.beginPath();ctx.arc(aim.x,aim.y,22,0,Math.PI*2);ctx.moveTo(aim.x-34,aim.y);ctx.lineTo(aim.x-9,aim.y);ctx.moveTo(aim.x+9,aim.y);ctx.lineTo(aim.x+34,aim.y);ctx.moveTo(aim.x,aim.y-34);ctx.lineTo(aim.x,aim.y-9);ctx.moveTo(aim.x,aim.y+9);ctx.lineTo(aim.x,aim.y+34);ctx.stroke();ctx.restore();}
+function render(t){ctx.clearRect(0,0,W,H);background(t);targets.forEach(a=>drawTarget(a,t));reticle();ctx.fillStyle="#08130caa";ctx.fillRect(20,20,260,48);ctx.fillStyle="#f0f0d8";ctx.font="bold 17px system-ui";ctx.fillText("APEX SOCIETY  /  FIELD 01",34,50);ctx.fillStyle="#f1e6c6";ctx.font="12px system-ui";ctx.fillText("WILDLANDS • CLEARING",W-210,42);ctx.fillStyle="#07120bb0";ctx.fillRect(0,H-34,W,34);ctx.fillStyle="#d4dfc9";ctx.font="12px system-ui";ctx.fillText("IDENTIFY • TRACK • TAKE THE CLEAN SHOT",24,H-12);}
+function updateHud(){$("score").textContent=String(score).padStart(4,"0");$("time").innerHTML=Math.ceil(remaining)+' <em>SEC</em>';$("accuracy").textContent=shots?Math.round(hits/shots*100)+"%":"—";$("rank").textContent=score>=1600?"APEX":score>=900?"RANGER":score>=400?"TRACKER":"ROOKIE";}
+function end(){running=false;ended=true;cancelAnimationFrame(raf);$("pauseBtn").textContent="Ⅱ PAUSE";$("endTitle").textContent=score>=1600?"Apex field rank achieved":score>=700?"Strong field report":"Field run complete";$("endCopy").textContent="Final score: "+score+". Accuracy: "+(shots?Math.round(hits/shots*100):0)+"%. You tagged "+hits+" of "+shots+" shots. Ready for another run?";$("endOverlay").classList.remove("hidden");beep(440,.2);updateHud();}
+function frame(t){if(!running)return;const dt=Math.min((t-last)/1000||0,.05);last=t;remaining-=dt;spawn-=dt;if(spawn<=0){spawnTarget();spawn=rand(1.3,2.4);}targets.forEach(a=>{a.x+=a.dir*a.speed*dt;a.phase+=dt*5;});targets=targets.filter(a=>a.x>-150&&a.x<W+150&&a.alive);if(remaining<=0){remaining=0;render(t);updateHud();end();return;}render(t);updateHud();raf=requestAnimationFrame(frame);}
+function start(){cancelAnimationFrame(raf);score=0;shots=0;hits=0;remaining=90;spawn=.4;targets=[];paused=false;ended=false;running=true;last=performance.now();$("startOverlay").classList.add("hidden");$("endOverlay").classList.add("hidden");$("pauseBtn").textContent="Ⅱ PAUSE";$("message").textContent="Field run live. Track the deer and take your shot.";updateHud();raf=requestAnimationFrame(frame);}
+function pause(){if(!running)return;running=false;paused=true;cancelAnimationFrame(raf);$("pauseBtn").textContent="▶ RESUME";$("message").textContent="Field run paused. Resume when ready.";render(performance.now());}
+function resume(){if(!paused)return;paused=false;running=true;last=performance.now();$("pauseBtn").textContent="Ⅱ PAUSE";$("message").textContent="Back in the field.";raf=requestAnimationFrame(frame);}
+function shoot(x,y){if(!running)return;shots++;let best=null,dist=Infinity;targets.forEach(a=>{const dx=(x-a.x),dy=(y-(a.y-42*a.s)),d=Math.sqrt(dx*dx+dy*dy);if(d<dist&&d<56*a.s){best=a;dist=d;}});if(best){best.alive=false;hits++;const clean=dist<17*best.s;const points=100+(clean?50:0)+Math.round(best.s*30);score+=points;$("message").textContent=(clean?"Precision tag! ":"Target tagged. ")+"+"+points+" points";beep(clean?760:560,.09);}else{remaining=Math.max(0,remaining-2);$("message").textContent="Miss — two seconds deducted. Reacquire the target.";beep(180,.12);}updateHud();}
+function pointer(e){const r=canvas.getBoundingClientRect();aim.x=(e.clientX-r.left)*W/r.width;aim.y=(e.clientY-r.top)*H/r.height;}
+canvas.addEventListener("pointermove",pointer);canvas.addEventListener("pointerdown",e=>{pointer(e);shoot(aim.x,aim.y);});
+$("startBtn").addEventListener("click",start);$("againBtn").addEventListener("click",start);$("restartBtn").addEventListener("click",()=>{if(running||paused){if(!window.confirm("Restart this field run?"))return;}start();});
+$("pauseBtn").addEventListener("click",()=>{if(running)pause();else if(paused)resume();});
+window.addEventListener("423:arcade-pause",pause);window.addEventListener("423:arcade-resume",resume);
+$("soundBtn").addEventListener("click",()=>{sound=!sound;$("soundBtn").textContent="♪ SOUND: "+(sound?"ON":"OFF");});
+document.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();if(running)pause();else resume();}});
+render(0);updateHud();
+})();
+</script>
+<script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"423:arcade-pause",resumeEvents:"423:arcade-resume"});</script>
+<script src="/arcade-session-bridge.js"></script>
+</body></html>
