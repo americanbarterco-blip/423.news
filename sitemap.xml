@@ -194,6 +194,30 @@
     <changefreq>monthly</changefreq>
     <priority>0.70</priority>
   </url>
+  <url>
+    <loc>https://423.news/perks</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/perks"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/perks"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/perks"/>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://423.news/es/perks</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/perks"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/perks"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/perks"/>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://423.news/utility-watch</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>0.90</priority>
+  </url>
   <!-- DYNAMIC-STORIES:START -->
   <!-- DYNAMIC-STORIES:END -->
   <url>
