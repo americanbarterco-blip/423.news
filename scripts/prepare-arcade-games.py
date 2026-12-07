@@ -28,8 +28,10 @@ for relative in GAMES:
         raise SystemExit(f"Malformed HTML body closing tag in {relative}")
 
 hub = (ROOT / "arcade/index.html").read_text(encoding="utf-8")
-if "SEQUENCE=[5,10]" not in hub.replace(" ", ""):
-    raise SystemExit("Shared 5/10-minute session schedule missing from Arcade hub")
+if "PLAY_SECONDS=20,AD_SECONDS=20" not in hub.replace(" ", ""):
+    raise SystemExit("Shared 20-second play and placeholder-ad schedule missing from Arcade hub")
+if "YOUR AD HERE" not in hub or "beginPlaceholderAd" not in hub:
+    raise SystemExit("Temporary video-ad placeholder and automatic resume are missing from Arcade hub")
 if not (ROOT / "arcade-session-bridge.js").is_file():
     raise SystemExit("Timed-session bridge is missing")
 
