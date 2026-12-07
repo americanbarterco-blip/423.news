@@ -96,6 +96,7 @@
     if (host && host.children.length && !host.querySelector('[data-slot="mid"]')) host.appendChild(make('mid'));
   }
   function load() {
+    if (!SB_URL || !SB_KEY) return;
     fetch(SB_URL + '/rest/v1/news_ads?select=*&order=sort.asc,created_at.asc', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
