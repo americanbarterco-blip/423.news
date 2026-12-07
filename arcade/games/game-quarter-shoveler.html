@@ -33,6 +33,6 @@ window.ArcadeMachine={addCoins:function(amount,redeemId){const n=Math.floor(Numb
 
 window.addEventListener("423:arcade-pause",()=>{paused=true;canvas.classList.add("paused");});
 window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");if(active)tick();});
-render();
+render();requestAnimationFrame(tick);
 })();
 </script></body></html>
