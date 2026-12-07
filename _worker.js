@@ -277,7 +277,7 @@ function isIndexableSitemapStory(post) {
   // templated excerpts are not substantial standalone search landing pages.
   // Keep them published and accessible; omit only the thin auto-digests from sitemap.
   if (/CLAUDIA_AUTO_PUBLISHED/i.test(body) &&
-      sitemapTextWordCount(body) < 120) return false;
+      sitemapTextWordCount(body) < 121) return false;
   return true;
 }
 
