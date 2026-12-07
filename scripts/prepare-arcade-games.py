@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply 423 Arcade's free-to-play / rewarded-ad-only policy to staged originals."""
+"""Prepare restored coin machines for the shared ad and Pocket Wallet system."""
 from pathlib import Path
 import re
 
@@ -21,6 +21,14 @@ def read(name):
 
 
 def write(name, source):
+    if 'arcade-pocket-bridge.js' not in source:
+        source = re.sub(
+            r'</body>',
+            '<script src="/arcade-pocket-bridge.js"></script>\\n</body>',
+            source,
+            count=1,
+            flags=re.I,
+        )
     (ROOT / name).write_text(source, encoding="utf-8")
 
 
@@ -50,7 +58,7 @@ def patch_coin_pusher(name):
     s = remove_purchase_buttons(s)
     s = s.replace(
         "when they run out, buy more or watch an ad.",
-        "when they run out, watch a rewarded ad to receive more free coins.",
+        "when they run out, watch a rewarded ad to add bonus coins to Pocket.",
     )
     s = s.replace('aria-label="Add funds"', 'aria-label="Use winnings"')
     s = s.replace('<h2>Add funds</h2>', '<h2>Use winnings</h2>')
@@ -72,7 +80,7 @@ def patch_shooting_game(name):
     old = "['p1|Buy $1 \\u00B7 200 coins','p5|Buy $5 \\u00B7 600 coins','ad|Watch ad \\u00B7 +50 coins']"
     if old not in s:
         raise SystemExit(f"Could not locate coin offer list in {name}")
-    s = s.replace(old, "['ad|Watch ad \\u00B7 +50 coins']", 1)
+    s = s.replace(old, "['ad|Watch ad \\u00B7 +50 Pocket coins']", 1)
     s = re.sub(r"const BDFM_PACKS = \{ p1: 200, p5: 600 \};\s*", "", s)
     pattern = r"function bdfmRequest\(kind\) \{\s*if \(BDFM_TEST\) \{ bdfmGrant\(kind === 'ad' \? AD_COINS : BDFM_PACKS\[kind\]\); return; \}\s*try \{ parent\.postMessage\(\{ bdfm: kind \}, '\*'\); \} catch \(e\) \{\}\s*\}"
     replacement = "function bdfmRequest(kind) {\n    if (kind !== 'ad') return; // purchases are disabled\n    if (BDFM_TEST) { bdfmGrant(AD_COINS); return; }\n    try { parent.postMessage({ bdfm: 'ad' }, '*'); } catch (e) {}\n  }"
@@ -103,7 +111,7 @@ def patch_mr_green():
     )
     s = s.replace(
         "// Coins bought with a card or redeemed with a promo code reach the game here, handed over by the Big D hub as quarters in play.",
-        "// Rewarded-ad coin grants are handed over by the 423 Arcade hub as quarters in play.",
+        "// Rewarded-ad bonuses are deposited into the shared Pocket balance, never directly into machine play.",
     )
     write(name, s)
 
@@ -121,4 +129,4 @@ for filename in FILES:
         raise SystemExit(f"Purchase UI remains in {filename}")
     if filename != "game-mr-green.html" and "Watch ad" not in s and "WATCH AD" not in s:
         raise SystemExit(f"Rewarded-ad option missing from {filename}")
-print("Prepared five Arcade games: purchases removed; rewarded-ad-only refill controls retained.")
+print("Prepared five Arcade games: purchases removed; ad bonuses route to shared Pocket.")
