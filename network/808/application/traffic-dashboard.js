@@ -10,7 +10,7 @@ var T=es?{
  error:'No se pudo cargar el informe de tráfico. Inténtalo de nuevo más tarde.', refresh:'↻ Actualizar datos', hub:'Zona',
  noLocation:'Sin ubicación en el mapa', source:'Fuente: TomTom', other:'Incidente', accident:'Accidente', jam:'Congestión', closed:'Cierre de carretera', works:'Obras viales', breakdown:'Vehículo averiado', weather:'Condición peligrosa', delay:'Demora estimada', length:'Longitud del atasco', at:'Actualizado en el dispositivo', count:'incidentes', allMapped:'Incidentes ubicados', disclaimer:'Un mapa sin incidentes no demuestra que la carretera esté despejada.'
 }:{
- all:'All region',areas:['Cleveland','Benton','Chattanooga','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
+ all:'All region',areas:['Honolulu','Kahului','Hilo','Kona','Lihue','Kaunakakai','Lanai City'],
  filters:[['all','All'],['accident','Accidents'],['congestion','Congestion'],['closed','Closures'],['works','Construction'],['hazard','Hazards']],
  connecting:'Connecting to TomTom…',ok:'Recent TomTom snapshot',stale:'TomTom snapshot is stale',bad:'TomTom service could not be verified',
  updated:'Snapshot updated',notUpdated:'No snapshot timestamp available',mapAll:'All coverage hubs',reports:'mapped incidents',
