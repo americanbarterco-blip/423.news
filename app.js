@@ -168,21 +168,33 @@
     return '<div class="err">Something went wrong loading this page. <button class="linkbtn" data-retry>Try again</button>' +
       (e && e.message ? '<div class="muted" style="margin-top:6px">' + esc(e.message) + '</div>' : '') + '</div>';
   }
+  function retryRead(read, attempts) {
+    var attempt = 0;
+    function run() {
+      return Promise.resolve().then(read).catch(function (error) {
+        if (++attempt >= attempts) throw error;
+        return new Promise(function (resolve) { setTimeout(resolve, attempt * 300); }).then(run);
+      });
+    }
+    return run();
+  }
 
   /* ---------- data ---------- */
   function listPosts(opts) {
     opts = opts || {};
-    var q = sb.from('news_posts').select(POST_COLS).eq('status', 'published').order('created_at', { ascending: false }).limit(opts.limit || 40);
-    if (opts.section) q = q.eq('section', opts.section);
-    else if (!opts.sections) q = q.neq('section', 'community');   /* community posts show only inside citizen423report */
-    if (opts.sections) q = q.in('section', opts.sections);
-    if (opts.topic && opts.topic !== 'all') q = q.eq('topic', opts.topic);
-    if (opts.photos) q = q.not('image_url', 'is', null);
-    if (opts.search) {
-      var t = opts.search.replace(/[%_,()\\]/g, ' ').trim().slice(0, 60);
-      if (t) q = q.or('title.ilike.%' + t + '%,body.ilike.%' + t + '%');
-    }
-    return q.then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    return retryRead(function () {
+      var q = sb.from('news_posts').select(POST_COLS).eq('status', 'published').order('created_at', { ascending: false }).limit(opts.limit || 40);
+      if (opts.section) q = q.eq('section', opts.section);
+      else if (!opts.sections) q = q.neq('section', 'community');   /* community posts show only inside citizen423report */
+      if (opts.sections) q = q.in('section', opts.sections);
+      if (opts.topic && opts.topic !== 'all') q = q.eq('topic', opts.topic);
+      if (opts.photos) q = q.not('image_url', 'is', null);
+      if (opts.search) {
+        var t = opts.search.replace(/[%_,()\\]/g, ' ').trim().slice(0, 60);
+        if (t) q = q.or('title.ilike.%' + t + '%,body.ilike.%' + t + '%');
+      }
+      return q.then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    }, 3);
   }
 
   /* ---------- views ---------- */
@@ -368,7 +380,8 @@
   };
 
   views.story = function (slug) {
-    return sb.from('news_posts').select(POST_COLS).eq('slug', slug).maybeSingle().then(function (r) {
+    return retryRead(function () {
+      return sb.from('news_posts').select(POST_COLS).eq('slug', slug).maybeSingle().then(function (r) {
       if (r.error) throw r.error;
       var p = r.data;
       if (!p) return empty('Story not found', 'It may have been removed or is still awaiting review.', '<a class="btn" href="#/home">Back to home</a>');
@@ -389,7 +402,8 @@
         '<div id="cform"></div></article>';
       state.currentPost = p.id;
       return html;
-    });
+      });
+    }, 3);
   };
 
   function loadComments() {
