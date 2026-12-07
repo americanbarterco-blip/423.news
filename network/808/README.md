@@ -15,6 +15,10 @@ Create an independent Hawaii regional publication, 808.news, using the proven 42
 - Keep all 423.news URLs, redirects, sitemap behavior, and existing SEO metadata unchanged.
 - Do not deploy until 808.news domain ownership, Cloudflare zone, secrets, database, source registry, and smoke tests are verified.
 
+## Current migration progress
+
+The isolated migration branch now includes a Hawaii-branded English homepage, Spanish homepage metadata, 808-only robots and sitemap hostnames, and adapted about, events, sports, article-fallback and island coverage pages. This is still a migration workspace inside the 423.news repository, not the separate 808.news production repository. Remaining copied pages and runtime modules require a complete carryover and link audit before staging.
+
 ## What the repository audit found
 
 - The repository is a static HTML/CSS/JavaScript site with a Cloudflare Worker in `_worker.js`.
