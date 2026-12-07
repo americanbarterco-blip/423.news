@@ -12,7 +12,7 @@ button,.card{border:1px solid var(--line);background:var(--panel);color:inherit;
 .card h3{margin:0 0 6px}.card p{margin:0;color:#a9bad0;font-size:.9rem}.launch-link{display:inline-block;margin-top:12px;width:100%;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:12px;padding:14px;cursor:pointer}.launch-link:hover{border-color:var(--accent);transform:translateY(-1px)}
 #playerWrap{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05080d}#playerHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#111b2a}#gameTitle{font-weight:700;color:var(--gold)}#player{width:100%;height:min(75vh,850px);border:0;background:#000}#empty{padding:48px 20px;text-align:center;color:#a9bad0}
 @media(max-width:600px){main{padding:12px}#player{height:72vh}header{padding:18px 10px}#playerHead{align-items:flex-start;flex-direction:column}}
-</style></head>
+#accessPanel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.accessCard{border:1px solid #35506a;background:#101b2a;border-radius:14px;padding:15px}.accessCard h2{font-size:17px;margin:0 0 8px;color:var(--accent)}.accessCard p{font-size:13px;color:#a9bad0;line-height:1.5;margin:6px 0}.sequence{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.sequence span{background:#0a1420;border:1px solid #2a4058;border-radius:9px;padding:8px 10px;font-weight:900;color:#e9f2ff}.walletline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.walletline strong{font-size:22px;color:#ffcf72}.accessCard button{background:#18344a;border:1px solid #3a6686;color:#e9f2ff;border-radius:9px;padding:9px 12px;font-weight:800}.accessCard button:disabled{opacity:.5}.timerOverlay{position:fixed;inset:0;z-index:1000;background:#02070def;display:none;place-items:center;padding:20px}.timerBox{max-width:420px;width:100%;background:#111d2c;border:1px solid #42617d;border-radius:18px;padding:22px;text-align:center}.timerBox h2{color:var(--accent);margin:0 0 8px}.timerBox p{color:#a9bad0;line-height:1.5}.timerBox button{background:var(--accent);color:#06121a;border:0;border-radius:10px;padding:11px 16px;font-weight:900}@media(max-width:650px){#accessPanel{grid-template-columns:1fr}}</style></head>
 <body>
 <header><h1>423 ARCADE</h1><p>Original games • Play free • Hosted on 423.news</p></header>
 <main><nav><button id="homeBtn" class="active" type="button" data-action="home">Game Library</button><a class="launch-link" href="/arcade/games/game-mr-green.html" data-game="mrgreen">Play Mr. Green</a></nav>
@@ -26,7 +26,11 @@ button,.card{border:1px solid var(--line);background:var(--panel);color:inherit;
 <div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking and precision field challenge</p><a class="launch-link" href="/arcade/games/apex-society-wildlands.html">Enter the Field</a></div>
 </section>
 <div id="playerWrap" hidden><div id="playerHead"><span id="gameTitle">Game</span><div><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="home">Back to Library</button></div></div><iframe id="player" title="423 Arcade game" allow="fullscreen; autoplay; gamepad" allowfullscreen loading="eager"></iframe></div>
-<div id="empty">Choose a game above to launch it.</div>
+<div id="empty">Choose a game above to launch it.</div><section id="accessPanel">
+<div class="accessCard"><h2>⏱ Shared Play Sessions</h2><p>One timer follows you across every game. Each session ends with a verified ad break, then the next timer begins.</p><div class="sequence"><span>05:00</span><span>10:00</span><span>05:00</span><span>10:00</span><span>15:00</span></div><p id="playTimerStatus">Start a game to begin the shared timer.</p></div>
+<div class="accessCard"><h2>🪙 Pocket Wallet</h2><p>All ad bonuses and game bonuses are routed to Pocket first. Pocket is separate from the coins currently in a machine.</p><div class="walletline"><span>POCKET BALANCE</span><strong id="pocketBalance">0 coins</strong></div><button id="redeemPocketBtn" type="button">Redeem Pocket · Watch 1 ad</button><p id="pocketStatus">One verified ad unlocks a Pocket transfer at any supported coin machine.</p></div>
+</section>
+<div class="timerOverlay" id="timedAdOverlay" role="dialog" aria-modal="true" aria-labelledby="timedAdTitle"><div class="timerBox"><h2 id="timedAdTitle">Ad break</h2><p>Your game is paused. Complete one advertisement to continue to the next timed session.</p><button id="timedAdButton" type="button">Watch ad to continue</button><p id="timedAdStatus">Your progress stays saved while the ad plays.</p></div></div>
 </main>
 <script>
 const games={
@@ -40,6 +44,7 @@ function launch(key){
   const g=games[key];if(!g)return;
   const player=document.getElementById('player');
   player.src=g.url;
+  startPlayTimer();
   document.getElementById('gameTitle').textContent=g.title;
   document.getElementById('playerWrap').hidden=false;
   document.getElementById('empty').hidden=true;
@@ -48,6 +53,7 @@ function launch(key){
   document.getElementById('playerWrap').scrollIntoView({behavior:'smooth'});
 }
 function showHome(){
+  stopPlayTimer();
   document.getElementById('player').src='about:blank';
   document.getElementById('playerWrap').hidden=true;
   document.getElementById('empty').hidden=false;
@@ -78,10 +84,26 @@ const REWARDED_AD_COINS = 50;
 let activeRewardSlot = null;
 let rewardGranted = false;
 let rewardReadyTimer = 0;
+let activeRewardPurpose = "coin-bonus";
+let pocketBalance = Number(localStorage.getItem("423.arcade.pocket") || 0);
+let pendingPocketRedeem = null;
+const PLAY_SEQUENCE = [5,10,5,10,15];
+let playStep = 0, playSeconds = 300, playActive = false, playClock = null;
+try { const saved=JSON.parse(localStorage.getItem("423.arcade.playtime")||"null"); if(saved&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<PLAY_SEQUENCE.length&&Number.isFinite(saved.seconds)){playStep=saved.step;playSeconds=Math.max(0,saved.seconds);} } catch(_) {}
 function adNotice(message){ window.alert(message); }
-function requestRewardedAd(){
+function paintPocket(){document.getElementById("pocketBalance").textContent=Math.max(0,pocketBalance).toLocaleString()+" coins";localStorage.setItem("423.arcade.pocket",String(Math.max(0,pocketBalance)));}
+function depositPocket(amount){amount=Math.floor(Number(amount));if(!Number.isFinite(amount)||amount<=0||amount>100000)return false;pocketBalance+=amount;paintPocket();document.getElementById("pocketStatus").textContent="+"+amount+" bonus coins added to Pocket. They are not placed directly into machine play.";return true;}
+function savePlaytime(){localStorage.setItem("423.arcade.playtime",JSON.stringify({step:playStep,seconds:playSeconds}));}
+function paintTimer(){const el=document.getElementById("playTimerStatus");if(!el)return;const m=Math.floor(playSeconds/60),s=playSeconds%60;el.textContent=playActive?("Session "+(playStep+1)+" · "+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+" remaining"):"Timer pauses while you are in the game library.";}
+function startPlayTimer(){playActive=true;if(playClock)clearInterval(playClock);paintTimer();playClock=setInterval(function(){if(!playActive||document.hidden)return;playSeconds=Math.max(0,playSeconds-1);savePlaytime();paintTimer();if(playSeconds===0){playActive=false;clearInterval(playClock);document.getElementById("timedAdOverlay").style.display="grid";const frame=document.getElementById("player");if(frame&&frame.contentWindow)frame.contentWindow.postMessage({bdfmPause:true},location.origin);frame.style.pointerEvents="none";}},1000);}
+function stopPlayTimer(){playActive=false;if(playClock)clearInterval(playClock);paintTimer();}
+function completeTimedSession(){playStep=(playStep+1)%PLAY_SEQUENCE.length;playSeconds=PLAY_SEQUENCE[playStep]*60;savePlaytime();document.getElementById("timedAdOverlay").style.display="none";const frame=document.getElementById("player");if(frame){frame.style.pointerEvents="auto";if(frame.contentWindow)frame.contentWindow.postMessage({bdfmResume:true},location.origin);}startPlayTimer();}
+function requestRewardedAd(purpose){
+  activeRewardPurpose=purpose||"coin-bonus";
   if(!REWARDED_AD_UNIT){
-    adNotice('Rewarded ads are not connected yet. No coins were charged. Please try again later.');
+    if(activeRewardPurpose==="timed-session")document.getElementById("timedAdStatus").textContent="Rewarded ads are not connected yet. The game remains paused.";
+    else if(activeRewardPurpose==="pocket-redemption")document.getElementById("pocketStatus").textContent="Rewarded ads are not connected yet. Pocket has not been deducted.";
+    else adNotice('Rewarded ads are not connected yet. No coins were charged. Please try again later.');
     return;
   }
   if(activeRewardSlot){ adNotice('A rewarded ad is already in progress.'); return; }
@@ -111,7 +133,12 @@ function requestRewardedAd(){
         if(event.slot!==activeRewardSlot || rewardGranted)return;
         rewardGranted=true;
         const frame=document.getElementById('player');
-        if(frame && frame.contentWindow)frame.contentWindow.postMessage({bdfmGrant:REWARDED_AD_COINS},location.origin);
+        if(activeRewardPurpose==='timed-session'){completeTimedSession();}
+        else if(activeRewardPurpose==='pocket-redemption'){
+          if(!frame || !frame.contentWindow || !pendingPocketRedeem){document.getElementById("pocketStatus").textContent="No active coin machine is ready to receive Pocket.";return;}
+          frame.contentWindow.postMessage({bdfmPocketRedeem:pendingPocketRedeem.amount,redeemId:pendingPocketRedeem.id},location.origin);
+          document.getElementById("pocketStatus").textContent="Ad completed. Waiting for the machine to confirm the Pocket transfer…";
+        } else {depositPocket(REWARDED_AD_COINS);}
       });
       g.pubads().addEventListener('rewardedSlotClosed',event=>{
         if(event.slot!==activeRewardSlot)return;
@@ -140,7 +167,22 @@ function requestRewardedAd(){
 }
 window.addEventListener('message',event=>{
   const frame=document.getElementById('player');
-  if(event.source!==frame.contentWindow || !event.data || event.data.bdfm!=='ad')return;
-  requestRewardedAd();
+  if(!frame || event.source!==frame.contentWindow || event.origin!==location.origin || !event.data)return;
+  if(event.data.bdfm==='ad'){requestRewardedAd('coin-bonus');return;}
+  if(event.data.bdfmBonus!==undefined){depositPocket(event.data.bdfmBonus);return;}
+  if(event.data.bdfmPocketRedeemAccepted && pendingPocketRedeem && event.data.redeemId===pendingPocketRedeem.id && Number(event.data.bdfmPocketRedeemAccepted)===pendingPocketRedeem.amount){
+    pocketBalance=Math.max(0,pocketBalance-pendingPocketRedeem.amount);pendingPocketRedeem=null;paintPocket();document.getElementById("pocketStatus").textContent="Pocket transferred into the active machine balance.";return;
+  }
 });
+document.getElementById("timedAdButton").addEventListener("click",function(){document.getElementById("timedAdStatus").textContent="Loading verified advertisement…";requestRewardedAd("timed-session");});
+document.getElementById("redeemPocketBtn").addEventListener("click",function(){
+  if(pendingPocketRedeem){document.getElementById("pocketStatus").textContent="A Pocket transfer is already waiting for machine confirmation.";return;}
+  if(pocketBalance<=0){document.getElementById("pocketStatus").textContent="Your Pocket is empty.";return;}
+  const frame=document.getElementById("player");
+  if(!frame || !frame.contentWindow || document.getElementById("playerWrap").hidden){document.getElementById("pocketStatus").textContent="Open a supported coin machine first.";return;}
+  pendingPocketRedeem={amount:pocketBalance,id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))};
+  document.getElementById("pocketStatus").textContent="Watch one ad to transfer your entire Pocket balance into this machine.";
+  requestRewardedAd("pocket-redemption");
+});
+paintPocket();paintTimer();
 </script></body></html>
