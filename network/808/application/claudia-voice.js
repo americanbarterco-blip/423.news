@@ -1,4 +1,4 @@
-/* 423.news — Claudia Green voiceover.
+/* 808.news — Claudia Green voiceover.
    Tap "Enable voice": she reads the latest reports, newest to oldest, over her video, then reads
    each new report as it is filed. Uses her rendered audio (voice/<id>.mp3, see VOICE.md) when a
    report has it, otherwise the browser's own text-to-speech. The video never stops or gets sound.
@@ -173,13 +173,13 @@
     enabled = true; token++; busy = false; queue = []; cancelAudio(); setBtn(); playVideo();
     try { synth.cancel(); } catch (e) {}
     /* spoken straight from the tap so the browser allows sound; then the briefing follows */
-    queue.push({ audio: '', text: 'Claudia Green, 423 dot news. Here are the latest reports, newest first.', es: 'Claudia Green, cuatro dos tres punto news. Estos son los reportes m\u00e1s recientes, del m\u00e1s nuevo al m\u00e1s antiguo.' });
+    queue.push({ audio: '', text: 'Claudia Green, 423 dot news. Here are the latest reports, newest first.', es: 'Claudia Green, ocho cero ocho punto news. Estos son los reportes m\u00e1s recientes, del m\u00e1s nuevo al m\u00e1s antiguo.' });
     next();
     loadFeed().then(function (d) {
       var list = items(d);
       seen = {}; list.forEach(function (r) { seen[r.id] = 1; });
       list.slice(0, C.briefing).forEach(function (r) { queue.push(toItem(r)); });
-      queue.push({ audio: '', text: "That's the latest from 423 dot news.", es: 'Eso es lo \u00faltimo de cuatro dos tres punto news.' });
+      queue.push({ audio: '', text: "That's the latest from 423 dot news.", es: 'Eso es lo \u00faltimo de ocho cero ocho punto news.' });
       next();
     }).catch(function () {
       queue.push({ audio: '', text: 'I could not load the reports right now.', es: 'No pude cargar los reportes en este momento.' }); next();
