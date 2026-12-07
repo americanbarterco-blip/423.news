@@ -228,7 +228,7 @@ def article_word_count(markdown):
     text=re.sub(r"<!--[\s\S]*?-->"," ",text)
     text=re.sub(r"<[^>]+>"," ",text)
     text=re.sub(r"!\[[^]]*\]\([^)]*\)"," ",text)
-    text=re.sub(r"\[([^]]+)\]\([^)]*\)","\1",text)
+    text=re.sub(r"\[([^]]+)\]\([^)]*\)",r"\1",text)
     text=re.sub(r"https?://\S+"," ",text)
     return len(re.findall(r"\b[\w’'-]+\b",text,flags=re.UNICODE))
 
