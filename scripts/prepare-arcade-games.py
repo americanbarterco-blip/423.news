@@ -24,7 +24,7 @@ for relative in GAMES:
         raise SystemExit(f"Shared timed-session bridge missing from {relative}")
     if "423:arcade-pause" not in source or "423:arcade-resume" not in source:
         raise SystemExit(f"Pause/resume integration missing from {relative}")
-    if not re.search(r"</body\\s*>", source, re.I):
+    if not re.search(r"</body\s*>", source, re.I):
         raise SystemExit(f"Malformed HTML body closing tag in {relative}")
 
 hub = (ROOT / "arcade/index.html").read_text(encoding="utf-8")
