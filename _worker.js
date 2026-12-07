@@ -204,7 +204,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
     '<p class="story-meta"><time datetime="' + escapeStoryHtml(published) + '">' + escapeStoryHtml(dateText) +
     "</time> · " + escapeStoryHtml(isSpanish ? "Por " + author : "By " + author) + "</p>" + figure +
     (isSpanish && translated.summary ? '<p class="story-summary">' + escapeStoryHtml(translated.summary) + "</p>" : "") +
-    '<div class="story-body">' + storyBodyHtml(body) + "</div>" + actions;
+    '<div class="story-body">' + storyBodyHtml(body, isSpanish) + "</div>" + actions;
   const schema = {
     "@context": "https://schema.org", "@type": "NewsArticle",
     mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
