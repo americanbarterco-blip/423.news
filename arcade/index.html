@@ -15,15 +15,17 @@ button,.card{border:1px solid var(--line);background:var(--panel);color:inherit;
 #accessPanel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.accessCard{border:1px solid #35506a;background:#101b2a;border-radius:14px;padding:15px}.accessCard h2{font-size:17px;margin:0 0 8px;color:var(--accent)}.accessCard p{font-size:13px;color:#a9bad0;line-height:1.5;margin:6px 0}.sequence{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.sequence span{background:#0a1420;border:1px solid #2a4058;border-radius:9px;padding:8px 10px;font-weight:900;color:#e9f2ff}.walletline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.walletline strong{font-size:22px;color:#ffcf72}.accessCard button{background:#18344a;border:1px solid #3a6686;color:#e9f2ff;border-radius:9px;padding:9px 12px;font-weight:800}.accessCard button:disabled{opacity:.5}.timerOverlay{position:fixed;inset:0;z-index:1000;background:#02070def;display:none;place-items:center;padding:20px}.timerBox{max-width:420px;width:100%;background:#111d2c;border:1px solid #42617d;border-radius:18px;padding:22px;text-align:center}.timerBox h2{color:var(--accent);margin:0 0 8px}.timerBox p{color:#a9bad0;line-height:1.5}.timerBox button{background:var(--accent);color:#06121a;border:0;border-radius:10px;padding:11px 16px;font-weight:900}@media(max-width:650px){#accessPanel{grid-template-columns:1fr}}</style></head>
 <body>
 <header><h1>423 ARCADE</h1><p>Original games • Play free • Hosted on 423.news</p></header>
-<main><nav><button id="homeBtn" class="active" type="button" data-action="home">Game Library</button><a class="launch-link" href="/arcade/games/game-mr-green.html" data-game="mrgreen">Play Mr. Green</a></nav>
+<main><nav><button id="homeBtn" class="active" type="button" data-action="home">Game Library</button></nav>
 <section class="games" id="library">
-<div class="card"><h3>Mr. Green</h3><p>Coin-pusher arcade action</p><a class="launch-link" href="/arcade/games/game-mr-green.html" data-game="mrgreen">Play Game</a></div>
-<div class="card"><h3>Trump's Quarters</h3><p>Quarter-themed arcade game</p><a class="launch-link" href="/arcade/games/game-trumps-quarters.html" data-game="trumps">Play Game</a></div>
-<div class="card"><h3>Quarter Shoveler</h3><p>Shovel and collect quarters</p><a class="launch-link" href="/arcade/games/game-quarter-shoveler.html" data-game="shoveler">Play Game</a></div>
-<div class="card"><h3>ATV Deer Dodge</h3><p>Ride and dodge through the outdoors</p><a class="launch-link" href="/arcade/games/game-atv-deer-dodge.html" data-game="atv">Play Game</a></div>
-<div class="card"><h3>Apex Society Deer Hunt</h3><p>Hunting game adventure</p><a class="launch-link" href="/arcade/games/game-apex-society-hunt.html" data-game="apex">Play Game</a></div>
+<div class="card"><h3>Mr. Green</h3><p>Coin-pusher arcade action</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
+<div class="card"><h3>Trump's Quarters</h3><p>Quarter-themed arcade game</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
+<div class="card"><h3>Quarter Shoveler</h3><p>Shovel and collect quarters</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
+<div class="card"><h3>ATV Deer Dodge</h3><p>Ride and dodge through the outdoors</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
+<div class="card"><h3>Apex Society Deer Hunt</h3><p>Hunting game adventure</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
 <div class="card"><h3>423 Chess</h3><p>Classic two-player strategy chess</p><a class="launch-link" href="/arcade/games/chess.html">Play Chess</a></div>
 <div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking and precision field challenge</p><a class="launch-link" href="/arcade/games/apex-society-wildlands.html">Enter the Field</a></div>
+<div class="card"><h3>423 Chess</h3><p>Classic strategy game</p><a class="launch-link" href="/arcade/?game=chess">Play Chess</a></div>
+<div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking challenge</p><a class="launch-link" href="/arcade/?game=wildlands">Enter the Field</a></div>
 </section>
 <div id="playerWrap" hidden><div id="playerHead"><span id="gameTitle">Game</span><div><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="home">Back to Library</button></div></div><iframe id="player" title="423 Arcade game" allow="fullscreen; autoplay; gamepad" allowfullscreen loading="eager"></iframe></div>
 <div id="empty">Choose a game above to launch it.</div><section id="accessPanel">
@@ -38,7 +40,9 @@ const games={
   trumps:{title:"Trump's Quarters",url:"/arcade/games/game-trumps-quarters.html"},
   shoveler:{title:"Quarter Shoveler",url:"/arcade/games/game-quarter-shoveler.html"},
   atv:{title:"ATV Deer Dodge",url:"/arcade/games/game-atv-deer-dodge.html"},
-  apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"}
+  apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"},
+  chess:{title:"423 Chess",url:"/arcade/games/chess.html"},
+  wildlands:{title:"Apex Society: Wildlands",url:"/arcade/games/apex-society-wildlands.html"}
 };
 function launch(key){
   const g=games[key];if(!g)return;
@@ -76,6 +80,7 @@ document.addEventListener('click',function(event){
   if(action.dataset.action==='home')showHome();
   if(action.dataset.action==='fullscreen')fullscreenGame();
 });
+const initialGame=new URLSearchParams(location.search).get("game");if(initialGame)launch(initialGame);
 
 // Rewarded ads are the ONLY coin-refill purchase alternative. Set this to the
 // approved Google Ad Manager rewarded ad-unit path when the publisher account is ready.
@@ -102,7 +107,7 @@ function requestRewardedAd(purpose){
   activeRewardPurpose=purpose||"coin-bonus";
   if(!REWARDED_AD_UNIT){
     if(activeRewardPurpose==="timed-session")document.getElementById("timedAdStatus").textContent="Rewarded ads are not connected yet. The game remains paused.";
-    else if(activeRewardPurpose==="pocket-redemption")document.getElementById("pocketStatus").textContent="Rewarded ads are not connected yet. Pocket has not been deducted.";
+    else if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="Rewarded ads are not connected yet. Pocket has not been deducted."; }
     else adNotice('Rewarded ads are not connected yet. No coins were charged. Please try again later.');
     return;
   }
@@ -146,12 +151,12 @@ function requestRewardedAd(purpose){
         const slot=activeRewardSlot;
         activeRewardSlot=null;
         g.destroySlots([slot]);
-        if(!rewardGranted)adNotice('The ad was closed before completion. No coins were added.');
+        if(!rewardGranted){if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="Ad closed before completion. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="Ad closed before completion. Your game remains paused.";}else adNotice('The ad was closed before completion. No coins were added.');}
       });
       window.__423RewardEventsBound=true;
     }
     const slot=g.defineOutOfPageSlot(REWARDED_AD_UNIT,g.enums.OutOfPageFormat.REWARDED);
-    if(!slot){adNotice('No rewarded ad is available right now. No coins were charged.');return;}
+    if(!slot){if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="No ad available. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="No ad is available. Your game remains paused.";}else adNotice('No rewarded ad is available right now. No coins were charged.');return;}
     activeRewardSlot=slot;
     rewardGranted=false;
     slot.addService(g.pubads());
@@ -161,7 +166,7 @@ function requestRewardedAd(purpose){
       if(activeRewardSlot!==slot || rewardGranted)return;
       activeRewardSlot=null;
       g.destroySlots([slot]);
-      adNotice('No rewarded ad is available right now. Please try again later.');
+      if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="No ad was served. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="No ad was served. Your game remains paused.";}else adNotice('No rewarded ad is available right now. Please try again later.');
     },20000);
   });
 }
