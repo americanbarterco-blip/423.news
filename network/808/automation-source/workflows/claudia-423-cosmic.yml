@@ -1,0 +1,43 @@
+name: Claudia Green — Seraphina Horoscopes daily edition
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/generate_423_cosmic.py'
+      - '.github/workflows/claudia-423-cosmic.yml'
+  schedule:
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: seraphina-horoscopes-daily
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out 423.news
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate and validate original daily readings
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/generate_423_cosmic.py
+      - name: Commit daily edition
+        run: |
+          git config user.name "423news-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add horoscopes/daily.json horoscopes.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Seraphina Horoscopes daily horoscope edition"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi

@@ -1,0 +1,11 @@
+name: Claudia Green preview deployment retired
+
+on:
+  workflow_dispatch:
+
+jobs:
+  retired:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain retired preview deployment
+        run: echo "The preview agent slot has been reassigned to Claudia production. Do not deploy preview code to this LiveKit agent."
