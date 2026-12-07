@@ -56,7 +56,8 @@
   var CFG = Object.assign({}, DEFAULTS, window.HOME_LIVE || {});
 
   /* Public (anon) key: safe in the browser. Row Level Security decides what visitors can read. */
-  var EDITION = window.EDITION_CONFIG || {};\n  var SB_URL = EDITION.supabaseUrl || '';\n  var SB_KEY = EDITION.supabaseAnonKey || '';
+  var EDITION = window.EDITION_CONFIG || {};
+  var SB_URL = EDITION.supabaseUrl || '';\n  var SB_KEY = EDITION.supabaseAnonKey || '';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 
   var TYPES = { 1: 'Accident', 2: 'Fog', 3: 'Dangerous conditions', 4: 'Rain', 5: 'Ice', 6: 'Jam',
@@ -170,7 +171,8 @@
   }
   function loadBreaks() {
     var H = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
-    if (!SB_URL || !SB_KEY) return;\n    var st = fetch(SB_URL + '/rest/v1/news_ad_settings?select=*&id=eq.1', { headers: H, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return null; });
+    if (!SB_URL || !SB_KEY) return;
+    var st = fetch(SB_URL + '/rest/v1/news_ad_settings?select=*&id=eq.1', { headers: H, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return null; });
     var ads = fetch(SB_URL + '/rest/v1/news_ads?select=*&slot=eq.live&order=sort.asc,created_at.asc', { headers: H, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return null; });
     Promise.all([st, ads]).then(function (x) {
       if (x[0] && x[0][0]) { brk.live = x[0][0].live_minutes; brk.ad = x[0][0].ad_minutes; brk.on = x[0][0].breaks_on !== false; }
@@ -433,7 +435,8 @@
   }
   /* newsOnly = true: videos posted on the News page (league news). false: everything else (sports). */
   function loadStreams(newsOnly) {
-    if (!SB_URL || !SB_KEY) return Promise.resolve([]);\n    return fetch(SB_URL + '/rest/v1/news_streams?select=*&active=eq.true&league=' + (newsOnly ? 'eq.news' : 'neq.news') + '&order=sort.asc,created_at.desc&limit=12',
+    if (!SB_URL || !SB_KEY) return Promise.resolve([]);
+    return fetch(SB_URL + '/rest/v1/news_streams?select=*&active=eq.true&league=' + (newsOnly ? 'eq.news' : 'neq.news') + '&order=sort.asc,created_at.desc&limit=12',
       { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } })
       .then(function (r) { if (!r.ok) throw new Error('streams ' + r.status); return r.json(); });
   }
