@@ -106,6 +106,7 @@ function startPlayTimer(){playActive=true;if(playClock)clearInterval(playClock);
 function stopPlayTimer(){playActive=false;if(playClock)clearInterval(playClock);paintTimer();}
 function completeTimedSession(){playStep=(playStep+1)%PLAY_SEQUENCE.length;playSeconds=PLAY_SEQUENCE[playStep]*60;savePlaytime();document.getElementById("timedAdOverlay").style.display="none";const frame=document.getElementById("player");if(frame){frame.style.pointerEvents="auto";if(frame.contentWindow)frame.contentWindow.postMessage({bdfmResume:true},location.origin);}startPlayTimer();}
 function requestRewardedAd(purpose){
+  if(activeRewardSlot){ adNotice('A rewarded ad is already in progress.'); return; }
   activeRewardPurpose=purpose||"coin-bonus";
   if(!REWARDED_AD_UNIT){
     if(activeRewardPurpose==="timed-session")document.getElementById("timedAdStatus").textContent="Rewarded ads are not connected yet. The game remains paused.";
@@ -113,7 +114,6 @@ function requestRewardedAd(purpose){
     else adNotice('Rewarded ads are not connected yet. No coins were charged. Please try again later.');
     return;
   }
-  if(activeRewardSlot){ adNotice('A rewarded ad is already in progress.'); return; }
   window.googletag = window.googletag || {cmd:[]};
   const gptScript = document.querySelector('script[data-arcade-gpt]');
   if(!gptScript){
