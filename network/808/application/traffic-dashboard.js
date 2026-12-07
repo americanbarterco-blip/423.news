@@ -19,10 +19,8 @@ var T=es?{
  noLocation:'No mapped location',source:'Source: TomTom',other:'Incident',accident:'Accident',jam:'Traffic jam',closed:'Road closure',works:'Road works',breakdown:'Broken-down vehicle',weather:'Hazardous condition',delay:'Estimated delay',length:'Backup length',at:'Retrieved on this device',count:'incidents',allMapped:'Mapped incidents',disclaimer:'A map with no incidents does not prove the road is clear.'
 };
 var hubs=[
-{name:'Cleveland',lat:35.1595,lon:-84.8766},{name:'Benton',lat:35.1740,lon:-84.6530},{name:'Chattanooga',lat:35.0456,lon:-85.3097},
-{name:'Athens',lat:35.4429,lon:-84.5927},{name:'Knoxville',lat:35.9606,lon:-83.9207},
-{name:'Morristown',lat:36.2140,lon:-83.2949},{name:'Johnson City',lat:36.3134,lon:-82.3535},
-{name:'Kingsport',lat:36.5484,lon:-82.5618},{name:'Bristol',lat:36.5951,lon:-82.1887}
+{name:'Honolulu',lat:21.3099,lon:-157.8581},{name:'Kahului',lat:20.8893,lon:-156.4743},{name:'Hilo',lat:19.7297,lon:-155.0900},
+{name:'Kona',lat:19.6390,lon:-155.9969},{name:'Lihue',lat:21.9811,lon:-159.3711},{name:'Kaunakakai',lat:21.0936,lon:-157.0281},{name:'Lanai City',lat:20.8270,lon:-156.9234}
 ];
 var state={hub:'all',filter:'all',search:'',items:[],loaded:false,error:null,updated:null,map:null,layer:null,loading:false,userLocation:null,locationLayer:null,radiusKm:25,nearbyMode:false};
 function $(id){return document.getElementById(id)}
