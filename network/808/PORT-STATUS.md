@@ -21,6 +21,11 @@
 - Rewrote the Spanish homepage's canonical/SEO identity and geography; remaining Spanish copy and route parity still require editorial review.
 - Updated the article loader's Spanish fallback branding to 808.news.
 
+
+- Replaced the stale Claudia-specific deployment guide with an 808.news-only launch checklist that explicitly prohibits deploying this branch to 423.news.
+- Verified the sitemap contains 34 unique canonical URLs, all on `https://808.news`, and every listed URL maps to a file in the 808 application tree.
+- Confirmed the isolated Worker is static-only, uses the `808-news` Worker name, and exposes a health endpoint that reports backend configuration state.
+
 ## Not production-ready
 - The application directory still contains many copied pages and modules that need page-by-page Hawaii adaptation. A complete carryover scan and manual review remain mandatory.
 - The legacy application runtime still has some internal 423-era JavaScript namespace names. They must be confirmed to use only the 808 configuration before any live services are enabled.
