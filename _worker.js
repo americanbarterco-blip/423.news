@@ -1109,11 +1109,19 @@ export default {
       try {
         return await renderStoryRequest(request, env, url, url.pathname.indexOf("/es/") === 0);
       } catch (error) {
-        console.error("Story server-render failed", String(error && error.message || error));
-        return new Response("Story temporarily unavailable", {
-          status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
-        });
+        console.error("Story server-render failed; serving client retry fallback", String(error && error.message || error));
+        // Keep the article URL usable during an upstream database/SSR outage.
+        // story-page.js retries transient Supabase failures in the browser.
+        const fallbackPath = url.pathname.indexOf("/es/") === 0 ? "/es/historia.html" : "/story.html";
+        const fallback = await env.ASSETS.fetch(new Request(new URL(fallbackPath, url.origin).toString(), {
+          method: "GET",
+          headers: request.headers
+        }));
+        const headers = new Headers(fallback.headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("X-Story-Render", "client-fallback");
+        headers.set("X-Robots-Tag", "noindex, follow");
+        return new Response(fallback.body, { status: fallback.status, statusText: fallback.statusText, headers });
       }
     }
 
