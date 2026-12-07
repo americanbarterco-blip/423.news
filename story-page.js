@@ -78,7 +78,9 @@
   function showError(title, message) {
     document.title = title + ' | 423.news';
     set('meta[name="robots"]', 'content', 'noindex,follow');
-    root.innerHTML = '<div class="story-state"><h1>' + esc(title) + '</h1><p>' + esc(message) + '</p><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? 'Volver a Noticias 423' : 'Back to local news') + '</a></div>';
+    root.innerHTML = '<div class="story-state"><h1>' + esc(title) + '</h1><p>' + esc(message) + '</p><button type="button" class="btn" data-story-retry>' + (isSpanish ? 'Intentar de nuevo' : 'Try again') + '</button> <a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? 'Volver a Noticias 423' : 'Back to local news') + '</a></div>';
+    var retryButton = root.querySelector('[data-story-retry]');
+    if (retryButton) retryButton.addEventListener('click', function () { location.reload(); });
   }
   function render(post, translation) {
     var section = sectionNames[post.section];
@@ -161,17 +163,27 @@
   var headers = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
   function fetchWithRetry(url, options, maxAttempts) {
     var attempt = 0;
+    // Retry rate limits, gateway timeouts, server errors and dropped connections.
+    // A fresh request is made each time; successful 4xx responses are not hidden.
+    maxAttempts = Math.max(5, Number(maxAttempts) || 0);
+    function retryDelay(response) {
+      var retryAfter = response && response.headers && response.headers.get('Retry-After');
+      var seconds = retryAfter && /^\\d+(?:\\.\\d+)?$/.test(retryAfter) ? Number(retryAfter) : 0;
+      return Math.min(3000, Math.max(350 * Math.pow(2, attempt - 1), seconds * 1000));
+    }
     function run() {
       return fetch(url, options).then(function (response) {
-        if (response.status >= 500 && attempt + 1 < maxAttempts) {
+        var transient = response.status === 408 || response.status === 425 ||
+          response.status === 429 || response.status >= 500;
+        if (transient && attempt + 1 < maxAttempts) {
           attempt++;
-          return new Promise(function (resolve) { setTimeout(resolve, attempt * 300); }).then(run);
+          return new Promise(function (resolve) { setTimeout(resolve, retryDelay(response)); }).then(run);
         }
         return response;
       }).catch(function (error) {
         if (attempt + 1 >= maxAttempts) throw error;
         attempt++;
-        return new Promise(function (resolve) { setTimeout(resolve, attempt * 300); }).then(run);
+        return new Promise(function (resolve) { setTimeout(resolve, retryDelay(null)); }).then(run);
       });
     }
     return run();
