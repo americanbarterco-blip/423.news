@@ -716,7 +716,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     return True
 
 def main():
-    base = os.getenv("SUPABASE_URL","").strip()
+    if os.getenv("808_CLAUDIA_WRITER_ENABLED", "").lower() != "true":
+        print("808 Claudia writer is quarantined until Hawaii locality, source, and publishing gates are reviewed."); return
+    base = os.getenv("SUPABASE_URL", "").strip()
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY","").strip()
     # Cloudflare Workers AI provides a documented daily allocation on its Free plan.
     account_id=os.getenv("CLOUDFLARE_ACCOUNT_ID","").strip()
@@ -726,7 +728,9 @@ def main():
     if not ai_base_url and account_id:
         ai_base_url="https://api.cloudflare.com/client/v4/accounts/"+account_id+"/ai/v1"
     if not base or not key:
-        print("Draft writer skipped: Supabase credentials missing."); return
+        print("Draft writer skipped: independent 808 Supabase credentials missing."); return
+    if "kdiwehqtezlhecxsoysj" in base or "423.news" in base.lower():
+        print("Draft writer blocked: refusing to connect to 423 production services."); return
     # If AI is unavailable, Claudia still publishes source-attributed intake briefs.
     try:
         batch_size = int(os.getenv("CLAUDIA_WRITER_BATCH_SIZE", str(DEFAULT_BATCH_SIZE)))
