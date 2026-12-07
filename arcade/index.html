@@ -18,6 +18,7 @@
 <div class="card"><h3>ATV Deer Dodge</h3><p>Ride and dodge through the outdoors</p><a class="launch-link" href="/arcade/games/game-atv-deer-dodge.html" data-game="atv">Play Game</a></div>
 <div class="card"><h3>Apex Society Deer Hunt</h3><p>Hunting game adventure</p><a class="launch-link" href="/arcade/games/game-apex-society-hunt.html" data-game="apex">Play Game</a></div>
 <div class="card"><h3>423 Chess</h3><p>Classic strategy game</p><a class="launch-link" href="/arcade/?game=chess" data-game="chess">Play Chess</a></div>
+<div class="card"><h3>Chess Masterclass</h3><p>Guided lessons, replay and tactical practice</p><a class="launch-link" href="/arcade/?game=chess-masterclass" data-game="chess-masterclass">Start Masterclass</a></div>
 <div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking challenge</p><a class="launch-link" href="/arcade/?game=wildlands" data-game="wildlands">Enter the Field</a></div>
 </section>
 <div id="playerWrap" hidden><div id="playerHead"><span id="gameTitle">Game</span><div><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="home">Back to Library</button></div></div><iframe id="player" title="423 Arcade game" allow="fullscreen; autoplay; gamepad" allowfullscreen loading="eager"></iframe></div>
@@ -31,7 +32,7 @@
 <script>
 (function(){
 "use strict";
-const games={mrgreen:{title:"Mr. Green",url:"/arcade/games/game-mr-green.html"},trumps:{title:"Trump's Quarters",url:"/arcade/games/game-trumps-quarters.html"},shoveler:{title:"Quarter Shoveler",url:"/arcade/games/game-quarter-shoveler.html"},atv:{title:"ATV Deer Dodge",url:"/arcade/games/game-atv-deer-dodge.html"},apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"},chess:{title:"423 Chess",url:"/arcade/games/chess.html"},wildlands:{title:"Apex Society: Wildlands",url:"/arcade/games/apex-society-wildlands.html"}};
+const games={mrgreen:{title:"Mr. Green",url:"/arcade/games/game-mr-green.html"},trumps:{title:"Trump's Quarters",url:"/arcade/games/game-trumps-quarters.html"},shoveler:{title:"Quarter Shoveler",url:"/arcade/games/game-quarter-shoveler.html"},atv:{title:"ATV Deer Dodge",url:"/arcade/games/game-atv-deer-dodge.html"},apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"},chess:{title:"423 Chess",url:"/arcade/games/chess.html"},wildlands:{title:"Apex Society: Wildlands",url:"/arcade/games/apex-society-wildlands.html"}, "chess-masterclass":{title:"Chess Masterclass",url:"/arcade/games/chess-masterclass.html"}};
 const SEQUENCE=[5,10],AD_UNIT="";
 let currentGameKey=null,playStep=0,playSeconds=300,playActive=false,playClock=null,adSlot=null,adGranted=false,adReadyTimer=0;
 try{const s=JSON.parse(localStorage.getItem("423.arcade.playtime.v2")||"null");if(s&&Number.isInteger(s.step)&&s.step>=0&&s.step<2&&Number.isFinite(s.seconds)){playStep=s.step;playSeconds=Math.max(0,Math.min(SEQUENCE[playStep]*60,s.seconds));}}catch(_){}
