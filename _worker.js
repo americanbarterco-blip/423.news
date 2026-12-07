@@ -61,7 +61,7 @@ async function getPublishedStories(env) {
   const stories = [];
   for (let offset = 0; offset < MAX_STORIES; offset += PAGE_SIZE) {
     const rows = await fetchRows("news_posts", {
-      select: "id,slug,section,created_at,updated_at",
+      select: "id,slug,section,title,body,created_at,updated_at",
       status: "eq.published",
       section: "in.(news,community,sports,schools,outdoors,government)",
       order: "created_at.desc"
@@ -256,12 +256,21 @@ async function buildSitemap(staticXml, env) {
   const spanishIds = await getApprovedSpanishSourceIds(env);
   const entries = [];
 
+  const seenEnglish = new Set();
+  const seenSpanish = new Set();
   for (const post of stories) {
+    // Only list stories the server renderer can actually serve as indexable articles.
+    // This prevents published-but-empty database rows and duplicate slugs becoming
+    // sitemap URLs that resolve to 404 pages or duplicate canonical destinations.
     if (!post || !post.id || !post.slug ||
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(post.slug) ||
-        !INDEXABLE_SECTIONS.has(post.section)) continue;
+        !INDEXABLE_SECTIONS.has(post.section) ||
+        !String(post.title || "").trim() ||
+        !String(post.body || "").trim()) continue;
 
     const english = storyUrl("/story.html", post.slug);
+    if (seenEnglish.has(english)) continue;
+    seenEnglish.add(english);
     const spanish = storyUrl("/es/historia.html", post.slug);
     const hasSpanish = spanishIds.has(String(post.id));
     const englishAlternates = [{ lang: "en", url: english }];
@@ -269,7 +278,8 @@ async function buildSitemap(staticXml, env) {
     englishAlternates.push({ lang: "x-default", url: english });
     entries.push(sitemapEntry(english, post.updated_at || post.created_at || "", englishAlternates));
 
-    if (hasSpanish) {
+    if (hasSpanish && !seenSpanish.has(spanish)) {
+      seenSpanish.add(spanish);
       entries.push(sitemapEntry(spanish, post.updated_at || post.created_at || "", [
         { lang: "en", url: english },
         { lang: "es", url: spanish },
@@ -1135,6 +1145,8 @@ export default {
         headers: {
           "Content-Type": "application/xml; charset=utf-8",
           "Cache-Control": "public, max-age=300, s-maxage=900",
+          "X-Sitemap-Story-Count": String(entries.length),
+          "X-Sitemap-Source": "published-editorial-stories",
           "X-Content-Type-Options": "nosniff"
         }
       });
