@@ -253,14 +253,14 @@ async function renderStoryRequest(request, env, url, isSpanish) {
 
 function sitemapTextWordCount(value) {
   const text = String(value || "")
-    .replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]*>/g, " ")
-    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, " ")
-    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
-    .replace(/https?:\\/\\/\\S+/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, " ")
     .replace(/<!--[^]*?-->/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
   return text ? text.split(" ").filter(Boolean).length : 0;
 }
@@ -320,11 +320,10 @@ async function buildSitemap(staticXml, env) {
     }
   }
 
-  const closingTag = /<\\/urlset>\\s*$/i;
+  const closingTag = /<\/urlset>\s*$/i;
   if (!closingTag.test(staticXml)) throw new Error("Static sitemap is not a valid urlset");
-  return { xml: staticXml.replace(closingTag, entries.length ? entries.join("\\n") + "\\n</urlset>" : "</urlset>"), storyCount: entries.length };
+  return { xml: staticXml.replace(closingTag, entries.length ? entries.join("\n") + "\n</urlset>" : "</urlset>"), storyCount: entries.length };
 }
-
 
 function decodeCadText(value) {
   return String(value || "")
