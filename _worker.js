@@ -153,10 +153,41 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
     return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
   }
-  const posts = await fetchRows("news_posts", {
+
+  // Cache only fully rendered, published stories. This keeps a brief Supabase
+  // slowdown from making an already-published article disappear for readers.
+  const storyCache = caches.default;
+  const cacheUrl = new URL(isSpanish ? "/es/historia.html" : "/story.html", url.origin);
+  cacheUrl.searchParams.set("slug", slug);
+  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+  try {
+    const cachedStory = await storyCache.match(cacheKey);
+    if (cachedStory) return cachedStory;
+  } catch (cacheError) {
+    console.warn("Story cache read failed", String(cacheError && cacheError.message || cacheError));
+  }
+
+  // Supabase can occasionally return transient network/5xx failures. Retry
+  // this single-story lookup before surfacing an error to the visitor.
+  async function fetchStoryRows(table, query) {
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await fetchRows(table, query, 0, env);
+      } catch (error) {
+        lastError = error;
+        console.error("Story data lookup failed", table, "attempt", attempt + 1,
+          String(error && error.message || error));
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 200 : 500));
+      }
+    }
+    throw lastError;
+  }
+
+  const posts = await fetchStoryRows("news_posts", {
     select: "id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at",
     slug: "eq." + slug, status: "eq.published"
-  }, 0, env);
+  });
   const post = posts[0];
   if (!post || !post.id || !post.title || !post.body) {
     return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
@@ -167,10 +198,10 @@ async function renderStoryRequest(request, env, url, isSpanish) {
 
   let translated = null;
   if (isSpanish) {
-    const translations = await fetchRows("news_translations", {
+    const translations = await fetchStoryRows("news_translations", {
       select: "translated_content", source_table: "eq.news_posts", source_id: "eq." + post.id,
       locale: "eq.es", status: "in.(approved,auto_published)"
-    }, 0, env);
+    });
     translated = translations[0] && translations[0].translated_content;
     if (!translated || !translated.title || !translated.body) {
       return new Response("Traducción no disponible", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
@@ -248,7 +279,13 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   headers.set("Cache-Control", "public, max-age=60, s-maxage=300");
   headers.set("X-Robots-Tag", "index, follow");
   headers.set("X-Content-Type-Options", "nosniff");
-  return new Response(rewritten.body, { status: 200, headers });
+  const storyResponse = new Response(rewritten.body, { status: 200, headers });
+  try {
+    await storyCache.put(cacheKey, storyResponse.clone());
+  } catch (cacheError) {
+    console.warn("Story cache write failed", String(cacheError && cacheError.message || cacheError));
+  }
+  return storyResponse;
 }
 
 function sitemapTextWordCount(value) {
