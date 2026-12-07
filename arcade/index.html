@@ -41,6 +41,7 @@ function launch(key){
   const g=games[key];if(!g)return;
   const player=document.getElementById('player');
   currentGameKey=key;
+  player.onload=function(){sendPocketTransfer();};
   player.src=g.url;
   startPlayTimer();
   document.getElementById('gameTitle').textContent=g.title;
@@ -90,6 +91,7 @@ if(!Number.isFinite(pocketBalance)||pocketBalance<0)pocketBalance=0;
 let currentGameKey = null;
 const COIN_MACHINE_KEYS = new Set(["mrgreen","trumps","shoveler","atv","apex"]);
 let pendingPocketRedeem = null;
+try { const savedRedeem=JSON.parse(localStorage.getItem("423.arcade.pending-redeem")||"null"); if(savedRedeem&&savedRedeem.authorized===true&&Number.isFinite(savedRedeem.amount)&&savedRedeem.amount>0&&savedRedeem.id)pendingPocketRedeem=savedRedeem; else localStorage.removeItem("423.arcade.pending-redeem"); } catch(_) { localStorage.removeItem("423.arcade.pending-redeem"); }
 const PLAY_SEQUENCE = [5,10,5,10,15];
 let playStep = 0, playSeconds = 300, playActive = false, playClock = null;
 try { const saved=JSON.parse(localStorage.getItem("423.arcade.playtime")||"null"); if(saved&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<PLAY_SEQUENCE.length&&Number.isFinite(saved.seconds)){playStep=saved.step;playSeconds=Math.max(0,saved.seconds);} } catch(_) {}
@@ -97,6 +99,8 @@ function adNotice(message){ window.alert(message); }
 function paintPocket(){document.getElementById("pocketBalance").textContent=Math.max(0,pocketBalance).toLocaleString()+" coins";localStorage.setItem("423.arcade.pocket",String(Math.max(0,pocketBalance)));}
 function depositPocket(amount){amount=Math.floor(Number(amount));if(!Number.isFinite(amount)||amount<=0||amount>100000)return false;pocketBalance+=amount;paintPocket();document.getElementById("pocketStatus").textContent="+"+amount+" bonus coins added to Pocket. They are not placed directly into machine play.";return true;}
 function savePlaytime(){localStorage.setItem("423.arcade.playtime",JSON.stringify({step:playStep,seconds:playSeconds}));}
+function persistPendingRedeem(){if(pendingPocketRedeem)localStorage.setItem("423.arcade.pending-redeem",JSON.stringify(pendingPocketRedeem));else localStorage.removeItem("423.arcade.pending-redeem");}
+function sendPocketTransfer(){const frame=document.getElementById("player");if(!pendingPocketRedeem||!pendingPocketRedeem.authorized||!frame||!frame.contentWindow||!COIN_MACHINE_KEYS.has(currentGameKey))return false;frame.contentWindow.postMessage({bdfmPocketRedeem:pendingPocketRedeem.amount,redeemId:pendingPocketRedeem.id},location.origin);document.getElementById("pocketStatus").textContent="Waiting for the machine to confirm the Pocket transfer…";return true;}
 function paintTimer(){const el=document.getElementById("playTimerStatus");if(!el)return;const m=Math.floor(playSeconds/60),s=playSeconds%60;el.textContent=playActive?("Session "+(playStep+1)+" · "+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+" remaining"):"Timer pauses while you are in the game library.";}
 function startPlayTimer(){playActive=true;if(playClock)clearInterval(playClock);paintTimer();playClock=setInterval(function(){if(!playActive||document.hidden)return;playSeconds=Math.max(0,playSeconds-1);savePlaytime();paintTimer();if(playSeconds===0){playActive=false;clearInterval(playClock);document.getElementById("timedAdOverlay").style.display="grid";const frame=document.getElementById("player");if(frame&&frame.contentWindow)frame.contentWindow.postMessage({bdfmPause:true},location.origin);frame.style.pointerEvents="none";}},1000);}
 function stopPlayTimer(){playActive=false;if(playClock)clearInterval(playClock);paintTimer();}
@@ -105,7 +109,7 @@ function requestRewardedAd(purpose){
   activeRewardPurpose=purpose||"coin-bonus";
   if(!REWARDED_AD_UNIT){
     if(activeRewardPurpose==="timed-session")document.getElementById("timedAdStatus").textContent="Rewarded ads are not connected yet. The game remains paused.";
-    else if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="Rewarded ads are not connected yet. Pocket has not been deducted."; }
+    else if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;persistPendingRedeem();document.getElementById("pocketStatus").textContent="Rewarded ads are not connected yet. Pocket has not been deducted."; }
     else adNotice('Rewarded ads are not connected yet. No coins were charged. Please try again later.');
     return;
   }
@@ -143,7 +147,7 @@ function requestRewardedAd(purpose){
         activeRewardSlot=null;
         g.destroySlots([slot]);
         if(!rewardGranted){
-          if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="Ad closed before completion. Pocket was not deducted.";}
+          if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;persistPendingRedeem();document.getElementById("pocketStatus").textContent="Ad closed before completion. Pocket was not deducted.";}
           else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="Ad closed before completion. Your game remains paused.";}
           else adNotice('The ad was closed before completion. No coins were added.');
           return;
@@ -151,15 +155,14 @@ function requestRewardedAd(purpose){
         const frame=document.getElementById('player');
         if(activeRewardPurpose==='timed-session'){completeTimedSession();}
         else if(activeRewardPurpose==='pocket-redemption'){
-          if(!frame || !frame.contentWindow || !pendingPocketRedeem){document.getElementById("pocketStatus").textContent="No active coin machine is ready to receive Pocket.";return;}
-          frame.contentWindow.postMessage({bdfmPocketRedeem:pendingPocketRedeem.amount,redeemId:pendingPocketRedeem.id},location.origin);
-          document.getElementById("pocketStatus").textContent="Ad completed. Waiting for the machine to confirm the Pocket transfer…";
+          if(!pendingPocketRedeem){document.getElementById("pocketStatus").textContent="No Pocket transfer is waiting.";return;}
+          pendingPocketRedeem.authorized=true;persistPendingRedeem();sendPocketTransfer();
         } else {depositPocket(REWARDED_AD_COINS);}
       });
       window.__423RewardEventsBound=true;
     }
     const slot=g.defineOutOfPageSlot(REWARDED_AD_UNIT,g.enums.OutOfPageFormat.REWARDED);
-    if(!slot){if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="No ad available. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="No ad is available. Your game remains paused.";}else adNotice('No rewarded ad is available right now. No coins were charged.');return;}
+    if(!slot){if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;persistPendingRedeem();document.getElementById("pocketStatus").textContent="No ad available. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="No ad is available. Your game remains paused.";}else adNotice('No rewarded ad is available right now. No coins were charged.');return;}
     activeRewardSlot=slot;
     rewardGranted=false;
     slot.addService(g.pubads());
@@ -169,7 +172,7 @@ function requestRewardedAd(purpose){
       if(activeRewardSlot!==slot || rewardGranted)return;
       activeRewardSlot=null;
       g.destroySlots([slot]);
-      if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="No ad was served. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="No ad was served. Your game remains paused.";}else adNotice('No rewarded ad is available right now. Please try again later.');
+      if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;persistPendingRedeem();document.getElementById("pocketStatus").textContent="No ad was served. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="No ad was served. Your game remains paused.";}else adNotice('No rewarded ad is available right now. Please try again later.');
     },20000);
   });
 }
@@ -179,7 +182,7 @@ window.addEventListener('message',event=>{
   if(event.data.bdfm==='ad'){requestRewardedAd('coin-bonus');return;}
   if(event.data.bdfmBonus!==undefined){if(COIN_MACHINE_KEYS.has(currentGameKey))depositPocket(event.data.bdfmBonus);return;}
   if(event.data.bdfmPocketRedeemAccepted && pendingPocketRedeem && event.data.redeemId===pendingPocketRedeem.id && Number(event.data.bdfmPocketRedeemAccepted)===pendingPocketRedeem.amount){
-    pocketBalance=Math.max(0,pocketBalance-pendingPocketRedeem.amount);pendingPocketRedeem=null;paintPocket();document.getElementById("pocketStatus").textContent="Pocket transferred into the active machine balance.";return;
+    pocketBalance=Math.max(0,pocketBalance-pendingPocketRedeem.amount);pendingPocketRedeem=null;persistPendingRedeem();paintPocket();document.getElementById("pocketStatus").textContent="Pocket transferred into the active machine balance.";return;
   }
 });
 document.getElementById("timedAdButton").addEventListener("click",function(){document.getElementById("timedAdStatus").textContent="Loading verified advertisement…";requestRewardedAd("timed-session");});
@@ -188,7 +191,7 @@ document.getElementById("redeemPocketBtn").addEventListener("click",function(){
   if(pocketBalance<=0){document.getElementById("pocketStatus").textContent="Your Pocket is empty.";return;}
   const frame=document.getElementById("player");
   if(!frame || !frame.contentWindow || document.getElementById("playerWrap").hidden || !COIN_MACHINE_KEYS.has(currentGameKey)){document.getElementById("pocketStatus").textContent="Pocket redemption is available when a supported coin machine is restored and opened.";return;}
-  pendingPocketRedeem={amount:pocketBalance,id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))};
+  pendingPocketRedeem={amount:pocketBalance,id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),authorized:false};persistPendingRedeem();
   document.getElementById("pocketStatus").textContent="Watch one ad to transfer your entire Pocket balance into this machine.";
   requestRewardedAd("pocket-redemption");
 });
