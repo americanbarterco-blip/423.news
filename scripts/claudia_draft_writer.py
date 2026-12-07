@@ -223,14 +223,14 @@ def build_prompt(lead, evidence, classification, lessons=None):
 def article_word_count(markdown):
     """Count editorial body words without source lists, URLs, HTML, or status boilerplate."""
     text=str(markdown or "")
-    text=re.sub(r"(?ims)^>\\s*\\*\\*Editorial status:.*?(?=\\n\\n|$)"," ",text)
-    text=re.sub(r"(?ims)^###\\s+Sources\\s*$[\\s\\S]*$"," ",text)
-    text=re.sub(r"<!--[^]*?-->"," ",text)
+    text=re.sub(r"(?ims)^>\s*\*\*Editorial status:.*?(?=\n\n|$)"," ",text)
+    text=re.sub(r"(?ims)^###\s+Sources\s*$[\s\S]*$"," ",text)
+    text=re.sub(r"<!--[\s\S]*?-->"," ",text)
     text=re.sub(r"<[^>]+>"," ",text)
-    text=re.sub(r"!\\[[^]]*\\]\\([^)]*\\)"," ",text)
-    text=re.sub(r"\\[([^]]+)\\]\\([^)]*\\)","\\1",text)
-    text=re.sub(r"https?://\\S+"," ",text)
-    return len(re.findall(r"\\b[\\w’'-]+\\b",text,flags=re.UNICODE))
+    text=re.sub(r"!\[[^]]*\]\([^)]*\)"," ",text)
+    text=re.sub(r"\[([^]]+)\]\([^)]*\)","\1",text)
+    text=re.sub(r"https?://\S+"," ",text)
+    return len(re.findall(r"\b[\w’'-]+\b",text,flags=re.UNICODE))
 
 
 def editorial_content_type(markdown):
