@@ -290,7 +290,7 @@ async function buildSitemap(staticXml, env) {
 
   const closingTag = /<\/urlset>\s*$/i;
   if (!closingTag.test(staticXml)) throw new Error("Static sitemap is not a valid urlset");
-  return staticXml.replace(closingTag, entries.length ? entries.join("\n") + "\n</urlset>" : "</urlset>");
+  return { xml: staticXml.replace(closingTag, entries.length ? entries.join("\n") + "\n</urlset>" : "</urlset>"), storyCount: entries.length };
 }
 
 
@@ -1139,13 +1139,13 @@ export default {
 
     const staticXml = await staticResponse.text();
     try {
-      const xml = await buildSitemap(staticXml, env);
-      const response = new Response(xml, {
+      const sitemap = await buildSitemap(staticXml, env);
+      const response = new Response(sitemap.xml, {
         status: 200,
         headers: {
           "Content-Type": "application/xml; charset=utf-8",
           "Cache-Control": "public, max-age=300, s-maxage=900",
-          "X-Sitemap-Story-Count": String(entries.length),
+          "X-Sitemap-Story-Count": String(sitemap.storyCount),
           "X-Sitemap-Source": "published-editorial-stories",
           "X-Content-Type-Options": "nosniff"
         }
