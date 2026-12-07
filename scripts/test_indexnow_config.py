@@ -82,6 +82,23 @@ class IndexNowDeploymentTests(unittest.TestCase):
         ):
             self.assertIn(route, worker)
 
+
+    def test_dynamic_story_sitemap_only_lists_renderable_unique_articles(self):
+        worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
+        self.assertIn('select: "id,slug,section,title,body,created_at,updated_at"', worker)
+        self.assertIn('!String(post.title || "").trim()', worker)
+        self.assertIn('!String(post.body || "").trim()', worker)
+        self.assertIn("const seenEnglish = new Set()", worker)
+        self.assertIn('X-Sitemap-Source', worker)
+        self.assertIn('X-Sitemap-Story-Count', worker)
+
+    def test_story_routes_redirect_to_server_rendered_canonical_templates(self):
+        worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
+        self.assertIn('if (url.pathname === "/story" || url.pathname === "/es/historia")', worker)
+        self.assertIn('url.pathname += ".html"', worker)
+        self.assertIn('renderStoryRequest(request, env, url', worker)
+        self.assertIn('X-Robots-Tag", "index, follow"', worker)
+
     def test_robots_points_to_canonical_sitemap(self):
         robots = ROBOTS.read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://423.news/sitemap.xml", robots)
