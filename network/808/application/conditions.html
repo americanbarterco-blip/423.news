@@ -4,11 +4,11 @@
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live conditions &amp; crime radar — 423.news</title>
-<meta name="description" content="Live weather, alerts, traffic and crime radar for any area, from Claudia Green's desk at 423.news.">
+<title>Live conditions &amp; crime radar — 808.news</title>
+<meta name="description" content="Live weather, alerts, traffic and crime radar for any area, from Claudia Green's desk at 808.news.">
 <style>
 /* ============================================================
-   423.news — Claudia Green
+   808.news — Claudia Green
    Shared theme for the live homepage and the desk page
    ============================================================ */
 
@@ -845,11 +845,11 @@ mark { background: rgba(245,165,36,.26); color: var(--paper); border-radius: 2px
 
 <footer class="footer">
   <div class="wrap row">
-    <div><strong style="color:var(--paper)">423.news</strong> &middot; live desk<br>
-      Claudia Green — independent correspondent, contracted by 423.news.</div>
+    <div><strong style="color:var(--paper)">808.news</strong> &middot; live desk<br>
+      Claudia Green — independent correspondent, contracted by 808.news.</div>
     <div class="mono" style="max-width:440px">
       Type a command anywhere with <span style="color:var(--paper-dim)">/</span> — or press the mic and say
-      “weather knoxville”, “traffic kingsport”, “radar chattanooga”.
+      “weather Honolulu”, “traffic Kona”, “radar Honolulu”.
     </div>
   </div>
 </footer>
@@ -863,13 +863,13 @@ mark { background: rgba(245,165,36,.26); color: var(--paper); border-radius: 2px
 
 <script>
 /* ============================================================
-   423.news — Claudia Green | site configuration
+   808.news — Claudia Green | site configuration
    Edit this file. No build step, no dependencies.
    ============================================================ */
 window.CLAUDIA_CONFIG = {
 
   /* Where the desk looks when it opens. Any place name or "lat,lon". */
-  defaultArea: 'Cleveland, Tennessee',
+  defaultArea: 'Hilo, Hawaii',
 
   /* 'imperial' (°F, mph, in) or 'metric' (°C, km/h, mm) */
   units: 'imperial',
@@ -915,8 +915,8 @@ window.CLAUDIA_CONFIG = {
      replaces the 20-second poll entirely. Only the anon key goes here.
      ------------------------------------------------------------ */
   supabase: {
-    url: 'https://kdiwehqtezlhecxsoysj.supabase.co',        // live 423.news backend
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE'     // the PUBLIC anon key, never the service key
+    url: '',        // live 808.news backend
+    anonKey: ''     // the PUBLIC anon key, never the service key
   },
 
   /* ---- on air audio (LiveKit) ----
@@ -931,11 +931,11 @@ window.CLAUDIA_CONFIG = {
 
   /* saved "surrounding areas" shown as quick chips (edit freely) */
   surrounding: [
-    'Cleveland, Tennessee',
-    'Chattanooga, Tennessee',
-    'Johnson City, Tennessee',
-    'Kingsport, Tennessee',
-    'Bristol, Tennessee'
+    'Hilo, Hawaii',
+    'Honolulu, Hawaii',
+    'Lihue, Hawaii',
+    'Kona, Hawaii',
+    'Kaunakakai, Hawaii'
   ],
 
   /* seconds before a cached area lookup is refreshed */
@@ -948,7 +948,7 @@ window.CLAUDIA_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   423.news — Claudia Green | storage backend
+   808.news — Claudia Green | storage backend
    ------------------------------------------------------------
    Two backends, same shape:
      • supabase  — when CLAUDIA_CONFIG.supabase.url is set.
@@ -1005,7 +1005,7 @@ window.CLAUDIA_CONFIG = {
     return {
       generated_at: new Date().toISOString(),
       generator: 'claudia-green/supabase',
-      publication: { name: '423.news', role: 'independent correspondent', byline: 'Claudia Green' },
+      publication: { name: '808.news', role: 'independent correspondent', byline: 'Claudia Green' },
       claudia: {
         status: 'at-desk',
         on_air: !!(meta && meta.on_air),
@@ -1105,7 +1105,7 @@ window.CLAUDIA_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   423.news — Claudia Green | shared feed engine
+   808.news — Claudia Green | shared feed engine
    Reads feed.json (written by the Claudia agent / scanner),
    falls back to an embedded seed so pages never render empty.
    Drop-in for any static host. No dependencies.
@@ -1273,7 +1273,7 @@ window.CLAUDIA_CONFIG = {
       '<div class="hero-head">' +
         '<span class="pill ' + (top.kind === 'HEARD' ? 'monitoring' : 'live') + '"><span class="dot"></span>' +
           (top.kind === 'HEARD' ? 'Heard on scanner' : 'Live') + '</span>' +
-        '<span class="hero-kicker">423.news &middot; <b>' + esc(top.dateline || 'LIVE DESK') + '</b></span>' +
+        '<span class="hero-kicker">808.news &middot; <b>' + esc(top.dateline || 'LIVE DESK') + '</b></span>' +
         '<span class="hero-kicker" style="margin-left:auto" data-clock-abs></span>' +
       '</div>' +
       '<h1>' + esc(top.headline) + '</h1>' +
@@ -1546,7 +1546,7 @@ window.CLAUDIA_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   423.news — Claudia Green | live conditions engine
+   808.news — Claudia Green | live conditions engine
    Weather  : Open-Meteo (no key, CORS-open)
    Alerts   : api.weather.gov (US, no key)
    Geocoding: Open-Meteo geocoding (no key)
@@ -1948,7 +1948,7 @@ window.CLAUDIA_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   423.news — Claudia Green | live crime radar
+   808.news — Claudia Green | live crime radar
    ------------------------------------------------------------
    Two sources, both honest:
      1. City open data (Socrata) — real coordinates, when configured
@@ -2230,7 +2230,7 @@ window.CLAUDIA_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   423.news — Claudia Green | command bar (typed or spoken)
+   808.news — Claudia Green | command bar (typed or spoken)
    Search the wire, run a live area lookup, or put her on air.
    Injects its own markup into [data-search-host].
    ============================================================ */
@@ -2574,7 +2574,7 @@ window.CLAUDIA_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   423.news — Claudia Green | "on air" audio via LiveKit
+   808.news — Claudia Green | "on air" audio via LiveKit
    ------------------------------------------------------------
    Her voice, not the scanner's. Broadcastify audio is never
    restreamed or rebroadcast — LiveKit carries Claudia reading her
@@ -2875,7 +2875,7 @@ window.CLAUDIA_CONFIG = {
 
   var start = new URLSearchParams(location.search).get('area');
   if (!start) { try { start = localStorage.getItem('claudia.area'); } catch (e) {} }
-  load(start || CFG.defaultArea || 'Johnson City, Tennessee');
+  load(start || CFG.defaultArea || 'Lihue, Hawaii');
 })();
 </script>
 <script src="ads.js"></script>
