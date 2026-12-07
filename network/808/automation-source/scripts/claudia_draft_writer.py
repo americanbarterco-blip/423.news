@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """808.news Hawaii edition: evidence-gated story drafting and publishing for Claudia Green."""
 from __future__ import annotations
-import json, os, re, time, io, urllib.parse, urllib.request, urllib.error
+import json, os, re, time, io, unicodedata, urllib.parse, urllib.request, urllib.error
 from difflib import SequenceMatcher
 try:
     from claudia_image_library import select_library_image, category_for as image_category_for, image_caption
@@ -48,13 +48,22 @@ ISLAND_SIGNALS = {
 }
 ISLAND_PRIORITY = {"Oahu": 40, "Maui": 38, "Hawaii Island": 38, "Kauai": 36, "Molokai": 30, "Lanai": 28, "Regional": 12, "Outside": 0}
 
+def _normalize_place_text(value):
+    value = unicodedata.normalize("NFKD", str(value or "").casefold())
+    value = "".join(char for char in value if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
 def region_profile(lead):
-    text = " ".join(str(lead.get(k, "")) for k in ("title", "summary", "location", "area", "county")).lower()
-    matches = [island for island, signals in ISLAND_SIGNALS.items() if any(signal in text for signal in signals)]
+    text = _normalize_place_text(" ".join(str(lead.get(k, "")) for k in ("title", "summary", "location", "area", "county")))
+    padded = " " + text + " "
+    matches = []
+    for island, signals in ISLAND_SIGNALS.items():
+        if any(" " + _normalize_place_text(signal) + " " in padded for signal in signals):
+            matches.append(island)
     if matches:
         island = max(matches, key=lambda name: ISLAND_PRIORITY[name])
         return {"county": None, "coverage_tier": "island", "region": island, "location_priority": ISLAND_PRIORITY[island]}
-    if any(term in text for term in ("hawaii state", "hawaiian islands", "statewide hawaii", "aloha state")):
+    if any(" " + term + " " in padded for term in ("hawaii state", "hawaiian islands", "statewide hawaii", "aloha state")):
         return {"county": None, "coverage_tier": "regional", "region": "Hawaii statewide coverage", "location_priority": ISLAND_PRIORITY["Regional"]}
     return {"county": None, "coverage_tier": "outside_area", "region": None, "location_priority": ISLAND_PRIORITY["Outside"]}
 
@@ -100,7 +109,7 @@ def classify_content(lead):
     else:
         topic={"schools":"education","sports":"sports","government":"government","outdoors":"outdoors"}[section]
 
-    # Geographic priority is explicit: Hawaii and Hawaii are tied at the top; Hawaii is a strong second.
+    # Geographic priority follows the configured Hawaii island coverage tiers.
     region=region_profile(lead)
     score={"news":50,"government":72,"schools":66,"sports":58,"outdoors":48}[section] + region["location_priority"]
     reasons=[]
@@ -190,7 +199,7 @@ def build_prompt(lead, evidence, classification, lessons=None):
         "or uncertainty when facts are clear.\n"
         "9. topic-neutral: sensitive coverage (crime, tragedy, emergencies, courts, politics, etc.) is not "
         "disqualifying. Use proportionate evidence, restrained wording, and privacy care.\n"
-        "10. Match the format to the news value and available evidence; never pad, repeat, or invent context to hit a word count. A short verified alert or developing update may be 80-180 words and should clearly say what is known, what is not yet confirmed, when the information was updated, and where readers can verify it. A concise news brief may be 180-300 words. A standard standalone report should normally aim for 350-650 words when the evidence supports that depth. A major feature, investigation, explainer, or consequential public-interest report may run 650-1,000+ words when the sources genuinely support it. These are editorial guides, not minimums or quotas. If evidence is thin, publish a clearly labelled brief rather than padding; if more reporting is needed, say what remains unknown and identify the next verification step. Add original synthesis, local context, chronology, practical impact, and reader takeaways only when supported."
+        "10. Match the format to the news value and available evidence; never pad, repeat, or invent context to hit a word count. Every automatically publishable story body must contain at least 121 editorial words, excluding headline, metadata, and source list. This is a hard publication gate, not permission to add filler. If the evidence cannot support 121 meaningful words, save the item for editor review rather than publishing a thin or padded story. A concise brief may be 121-300 words; a standard standalone report should normally aim for 350-650 words when the evidence supports that depth. A major feature, investigation, explainer, or consequential public-interest report may run 650-1,000+ words when sources genuinely support it. If evidence is thin, clearly state what remains unknown and identify the next verification step; do not invent context."
     )
     return (
         "CLAUDIA GREEN — EDITORIAL INTELLIGENCE & WRITING DIRECTIVE\n"
@@ -585,6 +594,17 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             detail=verification.get("result") or {}
             print("Publishing lead %s as developing; check notes: %s"%(lead_id,str(detail.get("reason") or "not fully corroborated")[:220]))
         draft=fallback_draft(lead,evidence,classification)
+    # Enforce the 808 newsroom minimum before any public news_posts insert.
+    # Thin evidence is held for a human editor; Claudia must never pad a story.
+    body_words = article_word_count(draft.get("body_markdown", ""))
+    if body_words < 121:
+        save_intake_review_draft(
+            base, key, lead, classification, evidence,
+            "Automated publication held: story body contains %s words; 808.news requires at least 121 substantive words." % body_words,
+            verification
+        )
+        print("PUBLICATION HELD: %s has only %s body words (minimum 121)." % (lead.get("title", "Untitled"), body_words))
+        return False
     independently_checked=bool(verification and verification.get("passed"))
     editorial_status=("Claudia checked the supplied excerpts and found the material claims supported." if independently_checked
                       else "Developing/source-attributed item. 808.news has not independently confirmed every detail.")
@@ -720,8 +740,13 @@ def main():
         ai_base_url="https://api.cloudflare.com/client/v4/accounts/"+account_id+"/ai/v1"
     if not base or not key:
         print("Draft writer skipped: independent 808 Supabase credentials missing."); return
-    if "kdiwehqtezlhecxsoysj" in base or "808.news" not in base.lower():
-        print("Draft writer blocked: refusing non-808 Supabase services."); return
+    project_ref = os.getenv("808_SUPABASE_PROJECT_REF", "").strip()
+    parsed_base = urllib.parse.urlsplit(base)
+    expected_host = project_ref + ".supabase.co" if re.fullmatch(r"[a-z0-9]{20}", project_ref) else ""
+    if (not expected_host or parsed_base.scheme != "https" or parsed_base.hostname != expected_host
+            or parsed_base.path not in ("", "/") or "kdiwehqtezlhecxsoysj" in base.lower()):
+        print("Draft writer blocked: SUPABASE_URL must exactly match the independently provisioned 808_SUPABASE_PROJECT_REF host.")
+        return
     # If AI is unavailable, Claudia still publishes source-attributed intake briefs.
     try:
         batch_size = int(os.getenv("CLAUDIA_WRITER_BATCH_SIZE", str(DEFAULT_BATCH_SIZE)))
