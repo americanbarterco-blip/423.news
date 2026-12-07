@@ -4,7 +4,7 @@ import { verifyAdminSession } from "./admin-session.js";
 import { ClaudiaScriptAuth } from "./script-auth.js";
 export { ClaudiaScriptAuth };
 
-const ALLOWED_ORIGINS = new Set(["https://423.news", "https://www.423.news", "https://claudia.423.news"]);
+const ALLOWED_ORIGINS = new Set(["https://808.news", "https://www.808.news", "https://claudia.808.news"]);
 
 function json(data, status = 200, origin = null) {
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
@@ -31,7 +31,7 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "423.news Claudia token worker" }, 200, origin);
+      return json({ ok: true, service: "808.news Claudia token worker" }, 200, origin);
     }
     if (!origin || !ALLOWED_ORIGINS.has(origin)) {
       return json({ error: "Origin not allowed" }, 403);
@@ -73,7 +73,7 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400, origin); }
     const requestedRole = body && body.role === "administrator" ? "administrator" : "public";
     const requestedAgent = body && body.agent_name === "seraphina-consult" ? "seraphina" : "claudia";
-    if (requestedAgent === "seraphina" && (origin !== "https://423.news" || requestedRole === "administrator")) {
+    if (requestedAgent === "seraphina" && (origin !== "https://808.news" || requestedRole === "administrator")) {
       return json({ error: "Seraphina consultation is available only from the public horoscope experience." }, 403, origin);
     }
     let isAdmin = false;
@@ -85,12 +85,12 @@ export default {
     }
 
     try {
-      const roomName = (requestedAgent === "seraphina" ? "423-news-seraphina-" : "423-news-claudia-") + crypto.randomUUID();
+      const roomName = (requestedAgent === "seraphina" ? "808-news-seraphina-" : "808-news-claudia-") + crypto.randomUUID();
       const identity = (isAdmin ? "admin-" : "visitor-") + crypto.randomUUID();
       const role = isAdmin ? "administrator" : "public";
       const token = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
         identity,
-        name: isAdmin ? "423.news administrator" : "423.news visitor",
+        name: isAdmin ? "808.news administrator" : "808.news visitor",
         ttl: "10m"
       });
       token.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true });
@@ -102,7 +102,7 @@ export default {
           metadata: JSON.stringify({
             assistant: requestedAgent,
             role,
-            platform: "423.news",
+            platform: "808.news",
             authorization: isAdmin ? "verified-admin-session" : "public-session",
             ...(requestedAgent === "seraphina" ? {
               sun_sign: typeof body.sign === "string" ? body.sign.slice(0, 24) : "",
