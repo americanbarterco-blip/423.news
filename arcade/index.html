@@ -17,11 +17,11 @@ button,.card{border:1px solid var(--line);background:var(--panel);color:inherit;
 <header><h1>423 ARCADE</h1><p>Original games • Play free • Hosted on 423.news</p></header>
 <main><nav><button id="homeBtn" class="active" type="button" data-action="home">Game Library</button></nav>
 <section class="games" id="library">
-<div class="card"><h3>Mr. Green</h3><p>Coin-pusher arcade action</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
-<div class="card"><h3>Trump's Quarters</h3><p>Quarter-themed arcade game</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
-<div class="card"><h3>Quarter Shoveler</h3><p>Shovel and collect quarters</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
-<div class="card"><h3>ATV Deer Dodge</h3><p>Ride and dodge through the outdoors</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
-<div class="card"><h3>Apex Society Deer Hunt</h3><p>Hunting game adventure</p><span class="launch-link" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Rebuild pending</span></div>
+<div class="card"><h3>Mr. Green</h3><p>Coin-pusher arcade action</p><a class="launch-link" href="/arcade/games/game-mr-green.html" data-game="mrgreen">Play Game</a></div>
+<div class="card"><h3>Trump's Quarters</h3><p>Quarter-themed arcade game</p><a class="launch-link" href="/arcade/games/game-trumps-quarters.html" data-game="trumps">Play Game</a></div>
+<div class="card"><h3>Quarter Shoveler</h3><p>Shovel and collect quarters</p><a class="launch-link" href="/arcade/games/game-quarter-shoveler.html" data-game="shoveler">Play Game</a></div>
+<div class="card"><h3>ATV Deer Dodge</h3><p>Ride and dodge through the outdoors</p><a class="launch-link" href="/arcade/games/game-atv-deer-dodge.html" data-game="atv">Play Game</a></div>
+<div class="card"><h3>Apex Society Deer Hunt</h3><p>Hunting game adventure</p><a class="launch-link" href="/arcade/games/game-apex-society-hunt.html" data-game="apex">Play Game</a></div>
 <div class="card"><h3>423 Chess</h3><p>Classic strategy game</p><a class="launch-link" href="/arcade/?game=chess">Play Chess</a></div>
 <div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking challenge</p><a class="launch-link" href="/arcade/?game=wildlands">Enter the Field</a></div>
 </section>
@@ -34,6 +34,11 @@ button,.card{border:1px solid var(--line);background:var(--panel);color:inherit;
 </main>
 <script>
 const games={
+  mrgreen:{title:"Mr. Green",url:"/arcade/games/game-mr-green.html"},
+  trumps:{title:"Trump's Quarters",url:"/arcade/games/game-trumps-quarters.html"},
+  shoveler:{title:"Quarter Shoveler",url:"/arcade/games/game-quarter-shoveler.html"},
+  atv:{title:"ATV Deer Dodge",url:"/arcade/games/game-atv-deer-dodge.html"},
+  apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"},
   chess:{title:"423 Chess",url:"/arcade/games/chess.html"},
   wildlands:{title:"Apex Society: Wildlands",url:"/arcade/games/apex-society-wildlands.html"}
 };
