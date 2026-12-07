@@ -91,6 +91,10 @@ class IndexNowDeploymentTests(unittest.TestCase):
         self.assertIn("const seenEnglish = new Set()", worker)
         self.assertIn('X-Sitemap-Source', worker)
         self.assertIn('X-Sitemap-Story-Count', worker)
+        self.assertIn("return { xml: staticXml.replace", worker)
+        self.assertIn("const sitemap = await buildSitemap(staticXml, env)", worker)
+        self.assertIn('"X-Sitemap-Story-Count": String(sitemap.storyCount)', worker)
+        self.assertNotIn('"X-Sitemap-Story-Count": String(entries.length)', worker)
 
     def test_story_routes_redirect_to_server_rendered_canonical_templates(self):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
