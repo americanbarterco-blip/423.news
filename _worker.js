@@ -1073,6 +1073,9 @@ export default {
     // while serving clean, crawlable URLs without redirects or query-string loss.
     const seoPageAssets = {
       "/outdoors": "/outdoors.html",
+      "/perks": "/perks.html",
+      "/es/perks": "/es/perks.html",
+      "/utility-watch": "/utility-watch.html",
       "/es/outdoors": "/es/outdoors.html",
       "/tennessee-lottery": "/tennessee-lottery.html",
       "/es/loteria-tennessee": "/es/loteria-tennessee.html",
