@@ -1,20 +1,21 @@
-/* 423.news — live app. Hash-routed single page on Supabase (auth, posts, comments, photos, realtime). */
+/* 808.news — live app. Hash-routed single page on Supabase (auth, posts, comments, photos, realtime). */
 (function () {
   'use strict';
 
-  var SB_URL = 'https://kdiwehqtezlhecxsoysj.supabase.co';
+  var EDITION = window.EDITION_CONFIG || {};
+  var SB_URL = EDITION.supabaseUrl || '';
   /* Public anon key — safe in the browser. Row Level Security protects the data. */
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
+  var SB_KEY = EDITION.supabaseAnonKey || '';
   var MEDIA_BASE = SB_URL + '/storage/v1/object/public/news-media/';
   var VIDEO_BASE = SB_URL + '/storage/v1/object/public/news-video/';
 
   var SECTIONS = {
     news:        { label: 'News',        emoji: '📰', blurb: 'Local reporting from across the region.' },
-    sports:      { label: 'Local Sports', emoji: '🏈', blurb: 'High school, college, youth and Little League sports from every program across the 423.' },
+    sports:      { label: 'Local Sports', emoji: '🏈', blurb: 'High school, college, youth and Little League sports from every program across the 808.' },
     schools:     { label: 'Schools',      emoji: '🎓', blurb: 'Education, students and schools across the region.' },
     outdoors:    { label: 'Outdoors',    emoji: '🏞️', blurb: 'Trails, lakes, hunting, fishing and getting outside.' },
     classifieds: { label: 'Classifieds', emoji: '🏷️', blurb: 'Buy, sell and trade with your neighbors.' },
-    community:   { label: 'citizen423report',   emoji: '👥', blurb: 'Real people. Local stories.' },
+    community:   { label: 'citizen808report',   emoji: '👥', blurb: 'Real people. Local stories.' },
     government:  { label: 'Government',  emoji: '🏛️', blurb: 'Councils, commissions, courts and public meetings.' }
   };
   var SPORTS_TOPICS = [['all', 'All Local Sports'], ['highschool', 'High School'], ['college', 'College'], ['littleleague', 'Little League'], ['youth', 'Youth & Rec']];
@@ -50,6 +51,10 @@
   }
   var POST_COLS = 'id,slug,section,topic,title,body,image_url,video_url,price,author_id,author_name,status,created_at';
 
+  if (!SB_URL || !SB_KEY) {
+    document.getElementById('app').innerHTML = '<div class="err">808.news services are not connected yet. Configure the independent 808 Supabase project to activate accounts, posts, comments and media.</div>';
+    return;
+  }
   if (!window.supabase || !window.supabase.createClient) {
     document.getElementById('app').innerHTML = '<div class="err">Could not load the data library. Check your connection and refresh.</div>';
     return;
@@ -100,7 +105,7 @@
     }).filter(Boolean).join('');
   }
   function isStaff() { return !!(state.profile && (state.profile.role === 'editor' || state.profile.role === 'admin')); }
-  window.News423 = { sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
+  window.News808 = { sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.style.display = 'block';
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = 'none'; }, 3600);
@@ -174,7 +179,7 @@
     opts = opts || {};
     var q = sb.from('news_posts').select(POST_COLS).eq('status', 'published').order('created_at', { ascending: false }).limit(opts.limit || 40);
     if (opts.section) q = q.eq('section', opts.section);
-    else if (!opts.sections) q = q.neq('section', 'community');   /* community posts show only inside citizen423report */
+    else if (!opts.sections) q = q.neq('section', 'community');   /* community posts show only inside citizen808report */
     if (opts.sections) q = q.in('section', opts.sections);
     if (opts.topic && opts.topic !== 'all') q = q.eq('topic', opts.topic);
     if (opts.photos) q = q.not('image_url', 'is', null);
@@ -190,7 +195,7 @@
 
   /* small mini feed of the latest citizen posts, with who posted them */
   function citizenMini(list) {
-    return '<div class="sech"><h2>citizen423report</h2><a href="#/community">Join in →</a></div><div class="panel pad" style="margin-bottom:26px">' +
+    return '<div class="sech"><h2>citizen808report</h2><a href="#/community">Join in →</a></div><div class="panel pad" style="margin-bottom:26px">' +
       list.map(function (p) {
         var nm = p.author_name || 'Neighbor';
         return '<a href="' + href(p) + '" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">' +
@@ -223,11 +228,11 @@
           '<div class="rail">' + rail.map(mini).join('') + '</div></div>';
       } else {
         out += '<div class="panel pad" style="margin-bottom:18px"><span class="badge">Welcome</span><h1>Local news, written by the people who live here</h1>' +
-          '<p class="muted">Be the first to file a story, post to citizen423report, or list something for sale.</p>' +
-          '<div class="row-actions"><button class="btn" data-submit="news">Submit a Story</button><a class="btn dark" href="#/community">Visit citizen423report</a></div></div>';
+          '<p class="muted">Be the first to file a story, post to citizen808report, or list something for sale.</p>' +
+          '<div class="row-actions"><button class="btn" data-submit="news">Submit a Story</button><a class="btn dark" href="#/community">Visit citizen808report</a></div></div>';
       }
       out += quick;
-      out += '<section class="outdoors-home-feature" aria-label="423 Outdoors adventure hub"><div class="outdoors-home-copy"><span class="outdoors-home-kicker">423.news • OUTDOOR ADVENTURES</span><h2>Make your next day outside count.</h2><p>Explore Tennessee and western North Carolina hunting grounds, fishing rivers, campgrounds, trails, waterfalls, scenic drives, birds and wildlife sanctuaries.</p><div class="outdoors-home-links"><a href="/outdoors.html">Explore 423 Outdoors →</a><a href="/outdoors.html#planner">Build a trip plan</a><a href="/outdoors.html#seasons">Season calendar</a></div></div><div class="outdoors-home-icons" aria-hidden="true"><span>🦌</span><span>🎣</span><span>⛺</span><span>🥾</span><span>🦅</span><span>🌄</span></div></section>';
+      out += '<section class="outdoors-home-feature" aria-label="808 Outdoors adventure hub"><div class="outdoors-home-copy"><span class="outdoors-home-kicker">808.news • OUTDOOR ADVENTURES</span><h2>Make your next day outside count.</h2><p>Explore Tennessee and western North Carolina hunting grounds, fishing rivers, campgrounds, trails, waterfalls, scenic drives, birds and wildlife sanctuaries.</p><div class="outdoors-home-links"><a href="/outdoors.html">Explore 808 Outdoors →</a><a href="/outdoors.html#planner">Build a trip plan</a><a href="/outdoors.html#seasons">Season calendar</a></div></div><div class="outdoors-home-icons" aria-hidden="true"><span>🦌</span><span>🎣</span><span>⛺</span><span>🥾</span><span>🦅</span><span>🌄</span></div></section>';
 
       var allG = (r[4] && r[4].data) || [];
       var liveG = allG.filter(function (g) { return g.status === 'in'; });
@@ -254,10 +259,10 @@
         });
       }).map(function (report) {
         var stamp = new Date(report.ts || 0).getTime() || 0;
-        var title = esc(report.headline || '423 area field report');
+        var title = esc(report.headline || '808 area field report');
         var url = 'report.html?id=' + encodeURIComponent(report.id);
         var when = esc(ago(report.ts));
-        var place = esc(report.dateline || '423 Area');
+        var place = esc(report.dateline || '808 Area');
         return {
           stamp: stamp,
           tile: '<a class="tile" href="' + url + '"><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
@@ -274,7 +279,7 @@
         }
       }
       if (cls.length) out += '<div class="sech"><h2>Classifieds</h2><a href="#/classifieds">See all →</a></div><div class="g4">' + cls.map(tile).join('') + '</div>';
-      out += comm.length ? citizenMini(comm) : '<div class="sech"><h2>citizen423report</h2><a href="#/community">Join in →</a></div><p class="muted" style="margin-bottom:26px">No posts yet. <a href="#/community" style="text-decoration:underline">Be the first to post →</a></p>';
+      out += comm.length ? citizenMini(comm) : '<div class="sech"><h2>citizen808report</h2><a href="#/community">Join in →</a></div><p class="muted" style="margin-bottom:26px">No posts yet. <a href="#/community" style="text-decoration:underline">Be the first to post →</a></p>';
       return out;
     });
   };
@@ -340,7 +345,7 @@
           return { stamp: new Date(report.ts || 0).getTime() || 0, html:
             '<article class="panel pad"><div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
             '<h3 style="margin:10px 0 6px"><a href="' + esc(link) + '">' + esc(report.headline || 'Local field report') + '</a></h3>' +
-            '<p class="muted">' + esc((report.summary || '').slice(0, 220)) + '</p><div class="muted">' + esc(report.dateline || '423 Area') +
+            '<p class="muted">' + esc((report.summary || '').slice(0, 220)) + '</p><div class="muted">' + esc(report.dateline || '808 Area') +
             (report.confidence ? ' · ' + esc(String(report.confidence).toUpperCase()) : '') + '</div><a href="' + esc(link) + '" style="display:inline-block;margin-top:10px;font-weight:700">Read field report →</a></article>' };
         });
         var merged = posts.map(function (post) { return { stamp: new Date(post.created_at || 0).getTime() || 0, html: card(post) }; }).concat(fieldCards);
@@ -360,10 +365,10 @@
   }
 
   views.forecast = function () {
-    document.title = '5-Day Forecast & Weather Videos • 423.news';
+    document.title = '5-Day Forecast & Weather Videos • 808.news';
     return Promise.resolve('<div class="fx-page"><div class="sech"><h1 style="margin:0">5-Day Forecast</h1><a href="live-wire.html">Area conditions →</a></div>' +
       '<div data-fx="board" data-chips="1"></div>' +
-      '<div class="sech" style="margin-top:26px"><h2>423.news Forecast Videos</h2></div><div data-fx="videos" data-limit="12"></div>' +
+      '<div class="sech" style="margin-top:26px"><h2>808.news Forecast Videos</h2></div><div data-fx="videos" data-limit="12"></div>' +
       '<div data-fx="editor"></div></div>');
   };
 
@@ -372,7 +377,7 @@
       if (r.error) throw r.error;
       var p = r.data;
       if (!p) return empty('Story not found', 'It may have been removed or is still awaiting review.', '<a class="btn" href="#/home">Back to home</a>');
-      document.title = p.title + ' • 423.news';
+      document.title = p.title + ' • 808.news';
       var canEdit = state.user && (state.user.id === p.author_id || isStaff());
       var html = '<article class="article"><a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>' +
         '<div style="margin-top:10px"><span class="badge">' + esc(label(p)) + '</span> ' +
@@ -415,7 +420,7 @@
 
   views.search = function (q) {
     return listPosts({ search: q, limit: 60 }).then(function (posts) {
-      return '<h1>Search</h1><form id="srch2" class="srch" style="max-width:none;margin:0 0 16px"><input name="q" type="search" value="' + esc(q) + '" placeholder="Search 423.news…"></form>' +
+      return '<h1>Search</h1><form id="srch2" class="srch" style="max-width:none;margin:0 0 16px"><input name="q" type="search" value="' + esc(q) + '" placeholder="Search 808.news…"></form>' +
         (posts.length ? '<p class="muted">' + posts.length + ' result' + (posts.length === 1 ? '' : 's') + ' for “' + esc(q) + '”</p><div class="grid">' + posts.map(card).join('') + '</div>'
                       : empty('No results', 'Nothing matched “' + q + '”. Try a different word.'));
     });
@@ -460,13 +465,13 @@
 
   /* ---------- editors: send a push notification to everyone who turned alerts on ---------- */
   function promoPanel() {
-    return '<div class="panel pad" style="max-width:520px;margin-top:12px"><b>🎁 423 Perks</b><p class="muted" style="margin:4px 0 8px">Free offers from local businesses. <a href="#/perks/wallet" style="text-decoration:underline">My Perks</a></p>' +
+    return '<div class="panel pad" style="max-width:520px;margin-top:12px"><b>🎁 808 Perks</b><p class="muted" style="margin:4px 0 8px">Free offers from local businesses. <a href="#/perks/wallet" style="text-decoration:underline">My Perks</a></p>' +
       '<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="promoChk" style="width:auto;margin-top:3px"' + (state.profile && state.profile.promo_optin ? ' checked' : '') + '><span>Email me free perks and promotions</span></label></div>';
   }
   function pushPanel() {
     if (!isStaff()) return '';
     return '<div class="sech" style="margin-top:26px"><h2>Send a notification</h2></div>' +
-      '<form id="pushForm" class="panel pad" style="margin-bottom:12px"><p class="muted" style="margin-top:0">Goes to every phone that turned on 423.news alerts. Claudia\'s new reports already notify automatically.</p>' +
+      '<form id="pushForm" class="panel pad" style="margin-bottom:12px"><p class="muted" style="margin-top:0">Goes to every phone that turned on 808.news alerts. Claudia\'s new reports already notify automatically.</p>' +
       '<label for="pft">Title</label><input id="pft" name="title" maxlength="80" required placeholder="e.g. Road closed on I-26">' +
       '<label for="pfb">Message</label><textarea id="pfb" name="body" rows="3" maxlength="200" required placeholder="One or two short sentences"></textarea>' +
       '<label for="pfu">Link inside the site (optional)</label><input id="pfu" name="url" maxlength="300" placeholder="e.g. live-wire.html">' +
@@ -558,7 +563,7 @@
     return st.kind === 'playlist' ? base + 'videoseries?list=' + encodeURIComponent(st.ref) : base + encodeURIComponent(st.ref) + '?rel=0';
   }
   function player(st) {
-    if (window.Embed423) return Embed423.html(st);
+    if (window.Embed808) return Embed808.html(st);
     return '<div class="vwrap"><iframe src="' + esc(embedSrc(st)) + '" title="' + esc(st.title) + '" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
   }
   state.streams = [];
@@ -666,7 +671,7 @@
     var my = ++state.token;
     var app = $('#app');
     setActive(rt.name);
-    document.title = '423.news • Local News & Sports';
+    document.title = '808.news • Local News & Sports';
     app.innerHTML = '<p class="muted">Loading…</p>';
     var p;
     try {
@@ -674,13 +679,13 @@
         var topic = rt.a;
         if (rt.name === 'community' && topic === 'all') topic = 'all';
         p = sectionView(rt.name, topic);
-        document.title = SECTIONS[rt.name].label + ' • 423.news';
+        document.title = SECTIONS[rt.name].label + ' • 808.news';
       } else if (rt.name === 'story') p = views.story(rt.a || '');
       else if (rt.name === 'search') p = views.search(rt.a || '');
       else if (rt.name === 'alerts') { p = views.alerts(rt.a); }
       else if (rt.name === 'yardsales') { p = views.yardsales(rt.a); }
       else if (rt.name === 'perks') { p = views.perks(rt.a); }
-      else if (rt.name === 'scores') { p = views.scores(rt.a); document.title = 'Scores & Live • 423.news'; }
+      else if (rt.name === 'scores') { p = views.scores(rt.a); document.title = 'Scores & Live • 808.news'; }
       else if (views[rt.name]) p = views[rt.name]();
       else p = views.home();
     } catch (e) { p = Promise.reject(e); }
@@ -708,7 +713,7 @@
     openModal('<h2 style="margin-top:0">' + (signup ? 'Create your account' : 'Sign in') + '</h2>' +
       '<form id="authForm" data-mode="' + (signup ? 'signup' : 'signin') + '">' +
       (signup ? '<label for="an">Display name</label><input id="an" name="name" maxlength="60" required autocomplete="nickname">' +
-        '<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" name="promo" style="width:auto;margin-top:3px"><span>Email me free perks and promotions from 423 businesses. <span class="muted">(Optional. Unsubscribe anytime.)</span></span></label>' : '') +
+        '<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" name="promo" style="width:auto;margin-top:3px"><span>Email me free perks and promotions from 808 businesses. <span class="muted">(Optional. Unsubscribe anytime.)</span></span></label>' : '') +
       '<label for="ae">Email</label><input id="ae" name="email" type="email" required autocomplete="email">' +
       '<label for="ap">Password</label><input id="ap" name="password" type="password" minlength="8" required autocomplete="' + (signup ? 'new-password' : 'current-password') + '">' +
       (signup ? '<div class="hint">At least 8 characters.</div>' : '') +
@@ -722,7 +727,7 @@
     if (!state.user) { toast('Sign in to post'); openAuth('signin'); return; }
     section = SECTIONS[section] ? section : 'news';
     var opts = Object.keys(SECTIONS).map(function (k) { return '<option value="' + k + '"' + (k === section ? ' selected' : '') + '>' + SECTIONS[k].label + '</option>'; }).join('');
-    openModal('<h2 style="margin-top:0">Post to 423.news</h2><form id="postForm">' +
+    openModal('<h2 style="margin-top:0">Post to 808.news</h2><form id="postForm">' +
       '<label for="ps">Section</label><select id="ps" name="section">' + opts + '</select>' +
       '<div id="topicWrap"></div>' +
       '<label for="pt">Title</label><input id="pt" name="title" maxlength="200" minlength="3" required>' +
@@ -731,7 +736,7 @@
       '<div id="priceWrap" hidden><label for="pp">Price (USD, optional)</label><input id="pp" name="price" type="number" min="0" step="0.01" inputmode="decimal"></div>' +
       '<label for="pi">Photo (optional, up to 5 MB)</label><input id="pi" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">' +
       '<label for="pv">Video (optional, up to 50 MB: tap to record or choose one)</label><input id="pv" name="video" type="file" accept="video/mp4,video/quicktime,video/webm,video/*">' +
-      '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="pvc" name="vconsent" style="width:auto;margin-top:3px"><span>I shot this video or have permission to share it, and 423.news may publish it after review.</span></label>' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="pvc" name="vconsent" style="width:auto;margin-top:3px"><span>I shot this video or have permission to share it, and 808.news may publish it after review.</span></label>' +
       '<div class="hint" id="pnote"></div><div id="perr" style="color:#f87171;min-height:20px"></div>' +
       '<div class="row-actions"><button class="btn" type="submit" id="psubmit">Submit</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
     var sel = $('#ps');
@@ -856,7 +861,7 @@
     }
     if (t.hasAttribute('data-share')) {
       var url = location.origin + location.pathname + '#/story/' + encodeURIComponent(t.getAttribute('data-share'));
-      if (navigator.share) { navigator.share({ title: '423.news', url: url }).catch(function () {}); }
+      if (navigator.share) { navigator.share({ title: '808.news', url: url }).catch(function () {}); }
       else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { toast(url); }); }
       else toast(url);
       return;
@@ -912,7 +917,7 @@
           openModal('<h2 style="margin-top:0">Check your email</h2><p>We sent a confirmation link to <b>' + esc(email) + '</b>. Open it, then come back and sign in.</p><button class="btn" data-close>OK</button>');
           return;
         }
-        closeModal(); toast(mode === 'signup' ? 'Welcome to 423.news!' : 'Signed in');
+        closeModal(); toast(mode === 'signup' ? 'Welcome to 808.news!' : 'Signed in');
       });
       return;
     }
@@ -998,7 +1003,7 @@
 
     if (f.id === 'streamForm') {
       var sd = new FormData(f), url = (sd.get('url') || '').toString(), kind = sd.get('kind'), ref = null, provider = 'youtube';
-      var pr = window.Embed423 ? Embed423.parse(url) : null;
+      var pr = window.Embed808 ? Embed808.parse(url) : null;
       if (pr && pr.provider !== 'youtube') { provider = pr.provider; ref = pr.ref; if (kind === 'playlist') kind = 'video'; }
       else ref = kind === 'playlist' ? ytList(url) : ytId(url);
       if (!ref) { toast('That link is not supported. Use a YouTube, Facebook, TikTok, X, Instagram, Vimeo or Twitch link, or a direct .m3u8 / .mp4 link.'); return; }
@@ -1177,7 +1182,7 @@
         ['TSSAA','Tennessee high school sports and championship coverage','https://www.tssaa.org/'],
         ['Chattanooga Times Free Press','Regional sports news and reporting','https://www.timesfreepress.com/sports/']
       ];
-      var radar = '<section class="es-sec es-radar"><h2>423 Sports Coverage Radar</h2><p class="es-sub">Claudia is prioritizing these teams, schools and sources. Follow source links for schedules, results, announcements and photo coverage.</p><div class="es-radar-grid">' + coverage.map(function(x){return '<a class="es-radar-card" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small><span>Open source ↗</span></a>'}).join('') + '</div></section>';
+      var radar = '<section class="es-sec es-radar"><h2>808 Sports Coverage Radar</h2><p class="es-sub">Claudia is prioritizing these teams, schools and sources. Follow source links for schedules, results, announcements and photo coverage.</p><div class="es-radar-grid">' + coverage.map(function(x){return '<a class="es-radar-card" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small><span>Open source ↗</span></a>'}).join('') + '</div></section>';
       var photoPosts = posts.filter(function(p){return !!safeImg(p.image_url)}).slice(0,8);
       var gallery = photoPosts.length ? '<section class="es-sec es-photo"><h2>Local Sports Photos</h2><p class="es-sub">Images attached to local sports reports and community submissions.</p><div class="es-photo-grid">'+photoPosts.map(function(p){return '<a href="'+href(p)+'"><img src="'+esc(safeImg(p.image_url))+'" alt="'+esc(p.title)+'" loading="lazy"><b>'+esc(p.title)+'</b></a>'}).join('')+'</div></section>' : '';
       var extraStyle = '<style id="esRadarStyle">.es-radar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.es-radar-card{display:flex;flex-direction:column;gap:7px;background:var(--panel,#101a28);border:1px solid var(--line,#28384b);border-radius:14px;padding:14px;text-decoration:none;color:inherit;min-height:112px}.es-radar-card b{font-size:15px}.es-radar-card small{color:var(--muted,#9eafc0);line-height:1.4}.es-radar-card span{color:#60a5fa;font-weight:800;font-size:12px;margin-top:auto}.es-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.es-photo-grid a{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;background:var(--panel,#101a28);border:1px solid var(--line,#28384b);padding:8px;border-radius:12px}.es-photo-grid img{width:100%;height:160px;object-fit:cover;border-radius:8px}.es-photo-grid b{font-size:13px;line-height:1.4}</style>';
@@ -1212,7 +1217,7 @@
   });
 
   /* ---------- Alerts, Yard Sales, Local Deals ---------- */
-  var HUB_AREAS = ['Chattanooga', 'Cleveland', 'Athens', 'Knoxville', 'Tri-Cities', 'Other 423'];
+  var HUB_AREAS = ['Chattanooga', 'Cleveland', 'Athens', 'Knoxville', 'Tri-Cities', 'Other 808'];
   var ALERT_KINDS = { school: ['🏫', 'School'], outage: ['⚡', 'Outage'], road: ['🚧', 'Road'], weather: ['⛈️', 'Weather'], safety: ['🛡️', 'Safety'], other: ['📣', 'Notice'] };
   var ALERT_COLOR = { urgent: '#e8392f', warning: '#f5a524', info: '#3b82f6' };
   function hubStyle() {
@@ -1235,7 +1240,7 @@
   }
   function ymd(d) { var x = d instanceof Date ? d : new Date(d); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
   function dLabel(s) { var x = new Date(s + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); }
-  function mapLink(addr, area) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr + ' ' + (area && area !== 'Other 423' ? area + ' TN' : '')); }
+  function mapLink(addr, area) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr + ' ' + (area && area !== 'Other 808' ? area + ' TN' : '')); }
   function hubErr(e) { var m = (e && e.message) || ''; return /does not exist|schema cache/i.test(m) ? new Error('This feature is not switched on yet.') : e; }
   function weekendRange() {
     var n = new Date(), day = n.getDay(), a = new Date(n), b = new Date(n);
@@ -1261,7 +1266,7 @@
       (isStaff() ? '<div style="margin-top:8px">' + (ended ? '' : '<button type="button" class="hb-x" data-alertend="' + esc(a.id) + '">End now</button>') + '<button type="button" class="hb-x" data-hubdel="alert:' + esc(a.id) + '">Delete</button></div>' : '') + '</div>';
   }
   views.alerts = function (kind) {
-    hubStyle(); document.title = 'Alerts • 423.news';
+    hubStyle(); document.title = 'Alerts • 808.news';
     kind = ALERT_KINDS[kind] ? kind : 'all';
     return sb.from('news_alerts').select('*').order('created_at', { ascending: false }).limit(100).then(function (r) {
       if (r.error) throw hubErr(r.error);
@@ -1270,8 +1275,8 @@
       var act = all.filter(alertActive).sort(function (a, b) { return (sev[a.severity] - sev[b.severity]) || (new Date(b.created_at) - new Date(a.created_at)); });
       var end = all.filter(function (a) { return !alertActive(a); });
       var list = [['all', 'All']].concat(Object.keys(ALERT_KINDS).map(function (k) { return [k, ALERT_KINDS[k][0] + ' ' + ALERT_KINDS[k][1]]; }));
-      return '<div class="hb-head" style="--hc:#e8392f"><div><h1>Alerts &amp; Incidents</h1><span class="s">Closings · outages · roads · weather across the 423</span></div>' + '<span><button class="btn dark" data-alertpush>🔔 Get alerts on my phone</button> ' + (isStaff() ? '<button class="btn" data-alertnew style="background:#e8392f">＋ Post alert</button>' : '') + '</span></div>' +
-        '<section class="panel pad" style="margin:0 0 18px;border:1px solid #36536a"><span class="badge">POWER · WATER · WASTEWATER</span><h2>⚡ 423 Utility Watch</h2><p class="muted">Regional electric, drinking-water and wastewater provider directory, GPS-centered map, official outage links and infrastructure incident guide.</p><a class="btn" href="/utility-watch.html">Open Utility Outage &amp; Incident Map →</a></section>' +
+      return '<div class="hb-head" style="--hc:#e8392f"><div><h1>Alerts &amp; Incidents</h1><span class="s">Closings · outages · roads · weather across the 808</span></div>' + '<span><button class="btn dark" data-alertpush>🔔 Get alerts on my phone</button> ' + (isStaff() ? '<button class="btn" data-alertnew style="background:#e8392f">＋ Post alert</button>' : '') + '</span></div>' +
+        '<section class="panel pad" style="margin:0 0 18px;border:1px solid #36536a"><span class="badge">POWER · WATER · WASTEWATER</span><h2>⚡ 808 Utility Watch</h2><p class="muted">Regional electric, drinking-water and wastewater provider directory, GPS-centered map, official outage links and infrastructure incident guide.</p><a class="btn" href="/utility-watch.html">Open Utility Outage &amp; Incident Map →</a></section>' +
         chips('alerts', kind, list) + '</div>' +
         (act.length ? act.map(function (a) { return alertCard(a, false); }).join('') : '<div class="panel pad" style="margin-bottom:18px"><b>✅ All clear.</b><p class="muted" style="margin:4px 0 0">No active alerts right now.</p></div>') +
         (end.length ? '<div class="es-h" style="margin-top:18px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.1em;font-size:13px">Recently ended</div>' + end.slice(0, 10).map(function (a) { return alertCard(a, true); }).join('') : '');
@@ -1281,7 +1286,7 @@
     openModal('<h2 style="margin-top:0">Post an alert</h2><form id="alertForm">' +
       '<label for="al1">Type</label><select id="al1" name="kind">' + Object.keys(ALERT_KINDS).map(function (k) { return '<option value="' + k + '">' + ALERT_KINDS[k][0] + ' ' + ALERT_KINDS[k][1] + '</option>'; }).join('') + '</select>' +
       '<label for="al2">How serious</label><select id="al2" name="severity"><option value="info">Info</option><option value="warning">Warning</option><option value="urgent">Urgent</option></select>' +
-      '<label for="al3">Area</label><select id="al3" name="area"><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select>' +
+      '<label for="al3">Area</label><select id="al3" name="area"><option>All 808</option>' + HUB_AREAS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select>' +
       '<label for="al4">Headline</label><input id="al4" name="title" maxlength="140" minlength="3" required placeholder="Bradley County Schools closed Monday">' +
       '<label for="al5">Details (optional)</label><textarea id="al5" name="body" rows="3" maxlength="1000"></textarea>' +
       '<label for="al6">Source link (optional, https)</label><input id="al6" name="url" type="url" placeholder="https://">' +
@@ -1292,7 +1297,7 @@
 
   /* ---- yard sales ---- */
   views.yardsales = function (when) {
-    hubStyle(); document.title = 'Yard Sales • 423.news'; when = ['weekend', 'today', 'all'].indexOf(when) >= 0 ? when : 'weekend';
+    hubStyle(); document.title = 'Yard Sales • 808.news'; when = ['weekend', 'today', 'all'].indexOf(when) >= 0 ? when : 'weekend';
     var today = ymd(new Date()), wk = weekendRange(), uid = state.user && state.user.id;
     return sb.from('news_yardsales').select('*').gte('sale_end', today).order('sale_start', { ascending: true }).limit(200).then(function (r) {
       if (r.error) throw hubErr(r.error);
@@ -1308,7 +1313,7 @@
           (im ? '<img class="hb-img" src="' + esc(im) + '" alt="" loading="lazy">' : '') + (x.description ? '<p style="margin:6px 0;white-space:pre-wrap">' + esc(x.description) + '</p>' : '') +
           '<div class="hb-meta" style="margin-top:6px">Posted by ' + esc(x.author_name) + ' · ' + esc(ago(x.created_at)) + (x.status === 'hidden' ? ' · HIDDEN' : '') + '</div><div style="margin-top:6px">' + flagBtn('yardsale', x.id, uid, x.author_id) + '</div></div>';
       }).join('');
-      return '<div class="hb-head" style="--hc:#16a34a"><div><h1>Yard Sales</h1><span class="s">Garage, yard and estate sales across the 423</span></div><button class="btn" data-salenew style="background:#16a34a">＋ Post a sale</button></div>' +
+      return '<div class="hb-head" style="--hc:#16a34a"><div><h1>Yard Sales</h1><span class="s">Garage, yard and estate sales across the 808</span></div><button class="btn" data-salenew style="background:#16a34a">＋ Post a sale</button></div>' +
         chips('yardsales', when, [['weekend', 'This weekend'], ['today', 'Today'], ['all', 'All upcoming']]) + areaSelect('salearea') + '</div>' +
         '<div id="hubList">' + (cards || empty('No sales listed', 'Be the first to post one. It takes a minute and it is free.', '<button class="btn" data-salenew>Post a sale</button>')) + '</div>';
     });
@@ -1327,7 +1332,7 @@
       '<div id="yserr" style="color:#f87171;min-height:20px"></div><div class="row-actions"><button class="btn" type="submit" id="yssub">Post sale</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
   }
 
-  /* ---- 423 Perks: free sponsor offers for members ---- */
+  /* ---- 808 Perks: free sponsor offers for members ---- */
   function pkStyle() {
     if (document.getElementById('pkStyle')) return;
     var s = document.createElement('style'); s.id = 'pkStyle';
@@ -1363,7 +1368,7 @@
       (merchantQr && !id && !used ? '<a class="hb-x" href="#/perks/wallet" style="display:inline-block;margin-top:6px">Open My Perks</a>' : '') + '</div>';
   }
   views.perks = function (sub) {
-    pkStyle(); hubStyle(); document.title = '423 Perks • 423.news';
+    pkStyle(); hubStyle(); document.title = '808 Perks • 808.news';
     var uid = state.user && state.user.id;
     if (sub === 'merchant') return perkMerchantView();
     if (sub === 'wallet') {
@@ -1387,10 +1392,10 @@
       (r[1].data || []).forEach(function (c) { claimed[c.perk_id] = 1; });
       var bal = r[2], reqs = r[3].data || [], doneToday = (r[4].data || []).length > 0;
       var hero = uid
-        ? '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free stuff from 423 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
+        ? '<div class="pk-hero"><h1>🎁 808 Perks</h1><p>Free stuff from 808 businesses, just for being a member.</p><div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span>' +
           (doneToday ? '<span class="pk-coin" style="opacity:.7">✓ Checked in today</span>' : '<button class="btn" data-checkin style="background:#fff;color:#111">Daily check-in +5</button>') +
           '<a class="btn dark" href="#/perks/wallet">My Perks</a><a class="btn dark" href="#/games">🎮 Game Hub</a></div></div>'
-        : '<div class="pk-hero"><h1>🎁 423 Perks</h1><p>Free perks from 423 businesses. Sign up free to unlock them.</p><div class="pk-row"><button class="btn" data-auth="signup" style="background:#fff;color:#111">Sign up free</button><button class="btn dark" data-auth="signin">Sign in</button></div></div>';
+        : '<div class="pk-hero"><h1>🎁 808 Perks</h1><p>Free perks from 808 businesses. Sign up free to unlock them.</p><div class="pk-row"><button class="btn" data-auth="signup" style="background:#fff;color:#111">Sign up free</button><button class="btn dark" data-auth="signin">Sign in</button></div></div>';
       var staff = isStaff() ? '<div class="panel pad" style="margin:0 0 16px"><b>Editor tools</b><div class="pk-row"><button class="btn sm" data-perknew>＋ New perk</button><button class="btn dark sm" data-promoemails>📧 Copy promo emails</button></div>' +
         (reqs.length ? '<div style="margin-top:10px"><b>Partner requests (' + reqs.length + ')</b>' + reqs.map(function (q) { return '<div class="hb-meta" style="margin-top:8px;text-transform:none">' + esc(q.business) + ' · ' + esc(q.contact_name || '') + ' · ' + esc(q.email || '') + ' ' + esc(q.phone || '') + '<br>' + esc(q.message || '') + ' <button type="button" class="hb-x" data-reqdel="' + esc(q.id) + '">dismiss</button></div>'; }).join('') + '</div>' : '') + '</div>' : '';
       var areaSel = '<div class="hb-chips">' + areaSelect('perkarea') + '</div>';
@@ -1410,10 +1415,10 @@
           '<div class="pk-note" style="margin-top:4px">Ends ' + esc(dLabel(p.ends_on)) + (left !== null && left > 0 ? ' · ' + left + ' left' : '') + '</div>' + btn + adm + '</div>';
       }).join('');
       return hero + staff + areaSel + '<div id="hubList" class="pk-grid">' + (cards || '<div>' + empty('No perks right now', 'New perks from local businesses are added all the time. Check back soon.') + '</div>') + '</div>' +
-        '<div class="panel pad" style="text-align:center"><b>Own a business in the 423?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="#/perks/merchant">Merchant Center</a></div>';
+        '<div class="panel pad" style="text-align:center"><b>Own a business in the 808?</b><p class="muted" style="margin:4px 0 10px">Reach local members with a free perk. Get in front of readers who are ready to shop local.</p><button class="btn" data-partner>Become a Perks partner</button> <a class="btn dark" href="#/perks/merchant">Merchant Center</a></div>';
     });
   };
-  /* 423 Perks Merchant Center */
+  /* 808 Perks Merchant Center */
   function perkMerchantStyle() {
     if (document.getElementById('pkMerchantStyle')) return;
     var s = document.createElement('style'); s.id = 'pkMerchantStyle';
@@ -1421,25 +1426,25 @@
     document.head.appendChild(s);
   }
   function perkMerchantView() {
-    perkMerchantStyle(); hubStyle(); document.title = 'Merchant Center • 423 Perks • 423.news';
-    if (!state.user) return Promise.resolve('<div class="pm-head"><h1>423 Perks Merchant Center</h1><p>Manage your local offers and reach customers across the 423.</p></div><div class="panel pad"><h2>Sign in to continue</h2><button class="btn" data-auth="signin">Sign in</button> <button class="btn dark" data-auth="signup">Create member account</button></div>');
+    perkMerchantStyle(); hubStyle(); document.title = 'Merchant Center • 808 Perks • 808.news';
+    if (!state.user) return Promise.resolve('<div class="pm-head"><h1>808 Perks Merchant Center</h1><p>Manage your local offers and reach customers across the 808.</p></div><div class="panel pad"><h2>Sign in to continue</h2><button class="btn" data-auth="signin">Sign in</button> <button class="btn dark" data-auth="signup">Create member account</button></div>');
     return sb.from('news_perk_merchants').select('id,business_name,email,phone,website,area,city,address,category,description,status').eq('owner_user_id', state.user.id).maybeSingle().then(function (r) {
-      if (r.error) return '<div class="pm-head"><h1>423 Perks Merchant Center</h1><p>Business registration and promotion management.</p></div><div class="panel pad"><b>Merchant database migration required</b><p class="pm-muted">' + esc(r.error.message) + '</p></div>';
+      if (r.error) return '<div class="pm-head"><h1>808 Perks Merchant Center</h1><p>Business registration and promotion management.</p></div><div class="panel pad"><b>Merchant database migration required</b><p class="pm-muted">' + esc(r.error.message) + '</p></div>';
       var m = r.data;
       if (!m && isStaff()) return sb.from('news_perk_merchants').select('id,business_name,email,phone,area,city,category,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(50).then(function (ar) {
         if (ar.error) throw hubErr(ar.error);
         var pending = ar.data || [];
-        return '<div class="pm-head"><h1>423 Perks Merchant Review</h1><p>Approve local businesses before they can publish promotions.</p></div><div class="pm-wrap">' +
+        return '<div class="pm-head"><h1>808 Perks Merchant Review</h1><p>Approve local businesses before they can publish promotions.</p></div><div class="pm-wrap">' +
           (pending.length ? pending.map(function (x) { return '<div class="panel pad"><b>' + esc(x.business_name) + '</b><div class="pm-muted">' + esc(x.category || 'Business') + ' · ' + esc(x.city || '') + ', ' + esc(x.area || '') + '<br>' + esc(x.email) + ' · ' + esc(x.phone || '') + '</div><button class="btn" type="button" data-mapprove="' + esc(x.id) + '">Approve merchant</button></div>'; }).join('') : '<div class="panel pad muted">No pending merchant applications.</div>') + '</div>';
       });
-      if (!m) return '<div class="pm-head"><h1>Become a 423 Perks Partner</h1><p>Register your business to publish local savings and promotions.</p></div><div class="panel pad"><form id="perkMerchantRegister" class="pm-form">' +
+      if (!m) return '<div class="pm-head"><h1>Become a 808 Perks Partner</h1><p>Register your business to publish local savings and promotions.</p></div><div class="panel pad"><form id="perkMerchantRegister" class="pm-form">' +
         '<div><label>Business name *</label><input name="business_name" required minlength="2" maxlength="100"></div>' +
         '<div class="pm-two"><div><label>Business email *</label><input name="email" type="email" required></div><div><label>Phone</label><input name="phone" type="tel"></div></div>' +
         '<div class="pm-two"><div><label>Business category</label><select name="category"><option>Restaurant & Food</option><option>Shopping & Retail</option><option>Automotive</option><option>Home Services</option><option>Health & Wellness</option><option>Entertainment</option><option>Professional Services</option><option>Other</option></select></div><div><label>Service area *</label><select name="area"><option>Bradley County</option><option>Polk County</option><option>Hamilton County</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div></div>' +
         '<div class="pm-two"><div><label>City</label><input name="city" maxlength="100"></div><div><label>Street address</label><input name="address" maxlength="180"></div></div>' +
         '<div class="pm-two"><div><label>Website</label><input name="website" type="url" placeholder="https://"></div><div><label>Business description</label><input name="description" maxlength="600"></div></div>' +
-        '<p class="pm-muted">Registration is reviewed by 423.news. Offers cannot be published until approval.</p><div id="pm-reg-error" class="pm-muted"></div><button class="btn" type="submit">Submit business registration</button></form></div>';
-      if (m.status !== 'approved') return '<div class="pm-head"><h1>' + esc(m.business_name) + '</h1><p>423 Perks Merchant Center</p></div><div class="panel pad"><span class="pm-status">' + esc(m.status || 'pending') + '</span><h2>Registration under review</h2><p class="muted">Once approved, you can publish offers, manage promotions, and redeem customer coupons.</p><button class="btn dark" type="button" data-mrefresh>Check approval status</button> <a href="#/perks">Back to 423 Perks</a></div>';
+        '<p class="pm-muted">Registration is reviewed by 808.news. Offers cannot be published until approval.</p><div id="pm-reg-error" class="pm-muted"></div><button class="btn" type="submit">Submit business registration</button></form></div>';
+      if (m.status !== 'approved') return '<div class="pm-head"><h1>' + esc(m.business_name) + '</h1><p>808 Perks Merchant Center</p></div><div class="panel pad"><span class="pm-status">' + esc(m.status || 'pending') + '</span><h2>Registration under review</h2><p class="muted">Once approved, you can publish offers, manage promotions, and redeem customer coupons.</p><button class="btn dark" type="button" data-mrefresh>Check approval status</button> <a href="#/perks">Back to 808 Perks</a></div>';
       return Promise.all([
         sb.from('news_perks').select('id,title,details,terms,address,image_url,area,status,starts_on,ends_on,max_claims,claims_count,redemptions_count,created_at').eq('merchant_id', m.id).order('created_at', { ascending: false }).limit(100),
         sb.from('news_perk_redemption_log').select('id,claim_id,perk_id,redeemed_at', { count: 'exact' }).eq('merchant_id', m.id).order('redeemed_at', { ascending: false }).limit(20)
@@ -1464,30 +1469,30 @@
           var rate = Number(o.claims_count || 0) ? Math.round(Number(o.redemptions_count || 0) / Number(o.claims_count || 0) * 100) : 0;
           return '<tr><td>' + esc(o.title) + '</td><td>' + Number(o.claims_count || 0) + '</td><td>' + Number(o.redemptions_count || 0) + '</td><td>' + rate + '%</td><td>' + esc(o.status) + '</td></tr>';
         }).join('');
-        return '<div class="pm-wrap"><div class="pm-head"><h1>' + esc(m.business_name) + '</h1><p>' + esc(m.category || 'Local business') + ' · ' + esc(m.city || m.area || '423 region') + '</p><div class="pk-row"><a class="btn" href="#/perks">View public offers</a><button class="btn dark" type="button" data-mrefresh>Refresh</button></div></div>' +
+        return '<div class="pm-wrap"><div class="pm-head"><h1>' + esc(m.business_name) + '</h1><p>' + esc(m.category || 'Local business') + ' · ' + esc(m.city || m.area || '808 region') + '</p><div class="pk-row"><a class="btn" href="#/perks">View public offers</a><button class="btn dark" type="button" data-mrefresh>Refresh</button></div></div>' +
           '<div class="pm-metrics"><div class="pm-metric"><b>' + offers.length + '</b><span>Total offers</span></div><div class="pm-metric"><b>' + active + '</b><span>Published</span></div><div class="pm-metric"><b>' + awaiting + '</b><span>Awaiting review</span></div><div class="pm-metric"><b>' + totalClaims + '</b><span>Coupons claimed</span></div><div class="pm-metric"><b>' + totalRedemptions + '</b><span>Redeemed · ' + redemptionRate + '%</span></div></div>' +
           '<section class="panel pad"><h2 style="margin-top:0">' + (edit ? 'Edit promotion' : 'Create a promotion') + '</h2><form id="perkMerchantOffer" class="pm-form"><input type="hidden" name="offer_id" value="' + esc(edit ? edit.id : '') + '">' +
           '<div><label>Offer headline *</label><input name="title" required maxlength="120" placeholder="20% off your next visit" value="' + esc(edit ? edit.title : '') + '"></div>' +
           '<div><label>Description</label><textarea name="details" rows="2" maxlength="600">' + esc(edit ? edit.details : '') + '</textarea></div><div><label>Terms and conditions</label><textarea name="terms" rows="2" maxlength="500">' + esc(edit ? edit.terms : '') + '</textarea></div>' +
-          '<div class="pm-two"><div><label>Offer area</label><select name="area"><option>' + esc(edit ? edit.area : (m.area || 'All 423')) + '</option><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div><div><label>Business address</label><input name="address" maxlength="180" value="' + esc(edit ? edit.address : (m.address || '')) + '"></div></div>' +
+          '<div class="pm-two"><div><label>Offer area</label><select name="area"><option>' + esc(edit ? edit.area : (m.area || 'All 808')) + '</option><option>All 808</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div><div><label>Business address</label><input name="address" maxlength="180" value="' + esc(edit ? edit.address : (m.address || '')) + '"></div></div>' +
           '<div class="pm-two"><div><label>Starts</label><input name="starts_on" type="date" value="' + esc(edit ? edit.starts_on : ymd(new Date())) + '" required></div><div><label>Ends</label><input name="ends_on" type="date" value="' + esc(edit ? edit.ends_on : ymd(new Date(Date.now() + 30 * 864e5))) + '" required></div></div>' +
           '<div class="pm-two"><div><label>Maximum claims</label><input name="max_claims" type="number" min="1" max="100000" value="' + esc(edit ? edit.max_claims : '') + '"></div><div><label>Offer photo or logo</label><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div></div>' +
           (edit && edit.image_url ? '<div class="pm-muted">Current image will be kept unless you upload a replacement.</div>' : '') +
-          '<p class="pm-muted">Images use the existing 423.news news-media upload flow. New and edited offers return to editorial review before publication.</p><div id="pmo-error" class="pm-muted"></div><div class="pk-row"><button class="btn" type="submit">' + (edit ? 'Save changes for review' : 'Submit offer for approval') + '</button>' + (edit ? '<button class="btn dark" type="button" data-medit-cancel>Cancel edit</button>' : '') + '</div></form></section>' +
-          '<section class="panel pad"><h2 style="margin-top:0">Coupon redemption</h2><p class="pm-muted">Scan a customer’s short-lived 423 Perks QR token, or paste the token from their wallet. Each token can be redeemed once by its issuing merchant.</p><form id="perkMerchantRedeem" class="pm-form"><label>Secure QR token</label><input name="code" id="pm-code" required maxlength="100" autocomplete="off" placeholder="Scan or paste the customer token"><div class="pk-row"><button class="btn" type="submit">Verify and redeem</button><button class="btn dark" type="button" data-mscan>Use camera scanner</button></div><video id="pm-camera" class="pm-camera" playsinline muted></video><div id="pm-redeem-result" class="pm-muted" role="status"></div></form></section>' +
+          '<p class="pm-muted">Images use the existing 808.news news-media upload flow. New and edited offers return to editorial review before publication.</p><div id="pmo-error" class="pm-muted"></div><div class="pk-row"><button class="btn" type="submit">' + (edit ? 'Save changes for review' : 'Submit offer for approval') + '</button>' + (edit ? '<button class="btn dark" type="button" data-medit-cancel>Cancel edit</button>' : '') + '</div></form></section>' +
+          '<section class="panel pad"><h2 style="margin-top:0">Coupon redemption</h2><p class="pm-muted">Scan a customer’s short-lived 808 Perks QR token, or paste the token from their wallet. Each token can be redeemed once by its issuing merchant.</p><form id="perkMerchantRedeem" class="pm-form"><label>Secure QR token</label><input name="code" id="pm-code" required maxlength="100" autocomplete="off" placeholder="Scan or paste the customer token"><div class="pk-row"><button class="btn" type="submit">Verify and redeem</button><button class="btn dark" type="button" data-mscan>Use camera scanner</button></div><video id="pm-camera" class="pm-camera" playsinline muted></video><div id="pm-redeem-result" class="pm-muted" role="status"></div></form></section>' +
           '<section><h2>Promotion management</h2><div class="pm-wrap">' + (cards || '<div class="panel pad muted">You have not created any offers yet.</div>') + '</div></section>' +
           '<section class="panel pad"><h2 style="margin-top:0">Offer performance</h2><div style="overflow:auto"><table style="width:100%;min-width:520px"><thead><tr><th>Offer</th><th>Claims</th><th>Redeemed</th><th>Rate</th><th>Status</th></tr></thead><tbody>' + (performance || '<tr><td colspan="5">No offers yet.</td></tr>') + '</tbody></table></div></section>' +
-          '<section class="panel pad"><h2 style="margin-top:0">Recent redemptions</h2>' + (red.length ? red.map(function (x) { var o = offers.find(function (y) { return y.id === x.perk_id; }); return '<div class="pm-muted" style="padding:7px 0;border-bottom:1px solid var(--line)">' + esc(o ? o.title : '423 Perks offer') + ' · Redeemed ' + esc(new Date(x.redeemed_at).toLocaleString()) + '</div>'; }).join('') : '<p class="pm-muted">No coupons redeemed yet.</p>') + '</section></div>';
+          '<section class="panel pad"><h2 style="margin-top:0">Recent redemptions</h2>' + (red.length ? red.map(function (x) { var o = offers.find(function (y) { return y.id === x.perk_id; }); return '<div class="pm-muted" style="padding:7px 0;border-bottom:1px solid var(--line)">' + esc(o ? o.title : '808 Perks offer') + ' · Redeemed ' + esc(new Date(x.redeemed_at).toLocaleString()) + '</div>'; }).join('') : '<p class="pm-muted">No coupons redeemed yet.</p>') + '</section></div>';
       });
     });
   }
 
   views.games = function () {
-    pkStyle(); hubStyle(); document.title = 'Game Hub • 423.news';
+    pkStyle(); hubStyle(); document.title = 'Game Hub • 808.news';
     return coinBal().then(function (bal) {
       return '<div class="pk-hero" style="background:linear-gradient(135deg,#4f46e5,#0ea5e9)"><h1>🎮 Game Hub</h1><p>Coming soon: play local games, earn coins, unlock free perks.</p>' +
         (state.user ? '<div class="pk-row"><span class="pk-coin">🪙 ' + bal + ' coins</span><a class="btn dark" href="#/perks">Spend on perks</a></div>' : '<div class="pk-row"><button class="btn" data-auth="signup" style="background:#fff;color:#111">Sign up to get ready</button></div>') + '</div>' +
-        '<div class="panel pad"><b>How it will work</b><p class="muted">Play games, earn coins. Use coins to unlock premium perks from 423 businesses. You can already earn coins today with the daily check-in on the Perks page.</p><a class="btn" href="#/perks">Go to 423 Perks</a></div>';
+        '<div class="panel pad"><b>How it will work</b><p class="muted">Play games, earn coins. Use coins to unlock premium perks from 808 businesses. You can already earn coins today with the daily check-in on the Perks page.</p><a class="btn" href="#/perks">Go to 808 Perks</a></div>';
     });
   };
   function perkModal() {
@@ -1498,7 +1503,7 @@
       '<label for="pf3">Details</label><textarea id="pf3" name="details" rows="2" maxlength="600"></textarea>' +
       '<label for="pf4">Terms (optional)</label><input id="pf4" name="terms" maxlength="400" placeholder="One per customer. Show this screen at checkout.">' +
       '<label for="pf5">Code prefix (letters/numbers)</label><input id="pf5" name="prefix" maxlength="8" pattern="[A-Za-z0-9]{2,8}" value="PERK" required>' +
-      '<label for="pf6">Area</label><select id="pf6" name="area"><option>All 423</option>' + HUB_AREAS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select>' +
+      '<label for="pf6">Area</label><select id="pf6" name="area"><option>All 808</option>' + HUB_AREAS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select>' +
       '<label for="pf7">Address (optional)</label><input id="pf7" name="address" maxlength="160">' +
       '<label for="pf8">Link (optional, https)</label><input id="pf8" name="url" type="url" placeholder="https://">' +
       '<div class="hb-chips" style="margin:0"><div style="flex:1"><label for="pf9">Starts</label><input id="pf9" name="starts" type="date" value="' + t + '" required></div><div style="flex:1"><label for="pf10">Ends</label><input id="pf10" name="ends" type="date" value="' + e + '" required></div></div>' +
@@ -1540,7 +1545,7 @@
       if (r[2].length) extra += '<div class="sech"><h2>🏷️ Yard sales this weekend</h2><a href="#/yardsales">See all →</a></div><div class="hb-grid" style="margin-bottom:26px">' + r[2].map(function (x) {
         return '<a class="hb-card" href="#/yardsales" style="--ac:#16a34a;display:block"><div class="hb-meta">' + esc(dLabel(x.sale_start)) + (x.hours ? ' · ' + esc(x.hours) : '') + '</div><h3>' + esc(x.title) + '</h3><div class="muted">' + esc(x.address) + ' · ' + esc(x.area) + '</div></a>';
       }).join('') + '</div>';
-      if (r[3].length) extra += '<div class="sech"><h2>🎁 423 Perks</h2><a href="#/perks">Free for members →</a></div><div class="hb-grid" style="margin-bottom:26px">' + r[3].map(function (x) {
+      if (r[3].length) extra += '<div class="sech"><h2>🎁 808 Perks</h2><a href="#/perks">Free for members →</a></div><div class="hb-grid" style="margin-bottom:26px">' + r[3].map(function (x) {
         return '<a class="hb-card" href="#/perks" style="--ac:#c026d3;display:block"><div class="hb-meta">' + esc(x.advertiser) + ' · ' + esc(x.area) + '</div><h3>' + esc(x.title) + '</h3><div class="muted">' + (x.unlock_type === 'coins' ? '🔒 ' + x.coin_cost + ' coins' : '🎁 Free for members') + '</div></a>';
       }).join('') + '</div>';
       return banner + r[0] + extra;
@@ -1558,7 +1563,7 @@
   }
   document.addEventListener('change', function (e) {
     var sel = e.target.closest('[data-hubarea]'); if (sel) {
-      var v = sel.value; document.querySelectorAll('#hubList [data-area]').forEach(function (c) { var a = c.getAttribute('data-area'); c.style.display = !v || a === v || a === 'All 423' ? '' : 'none'; });
+      var v = sel.value; document.querySelectorAll('#hubList [data-area]').forEach(function (c) { var a = c.getAttribute('data-area'); c.style.display = !v || a === v || a === 'All 808' ? '' : 'none'; });
       return;
     }
     if (e.target.id === 'promoChk' && state.user) {
@@ -1626,7 +1631,7 @@
       }).catch(function (er) { if (result) result.textContent = 'Camera unavailable: ' + er.message; });
       return;
     }
-    if (t.hasAttribute('data-alertpush')) { if (window.Push423 && Push423.open) Push423.open({}); else toast('Notifications are not available in this browser'); return; }
+    if (t.hasAttribute('data-alertpush')) { if (window.Push808 && Push808.open) Push808.open({}); else toast('Notifications are not available in this browser'); return; }
     if (t.hasAttribute('data-alertnew')) { if (isStaff()) alertModal(); return; }
     if (t.hasAttribute('data-alertend')) { sb.from('news_alerts').update({ expires_at: new Date().toISOString() }).eq('id', t.getAttribute('data-alertend')).then(function (r) { if (r.error) toast(r.error.message); else again(); }); return; }
     if (t.hasAttribute('data-hubdel')) {
@@ -1685,7 +1690,7 @@
       sb.from('news_alerts').insert({ kind: d.get('kind'), severity: d.get('severity'), area: d.get('area'), title: ttl, body: bd || null, url: u || null, expires_at: h ? new Date(Date.now() + Number(h) * 3600e3).toISOString() : null }).then(function (r) {
         if (r.error) { done('Post alert', r, ''); return; }
         if (d.get('push')) {
-          pushAlert(kk[0] + ' ' + (d.get('area') === 'All 423' ? 'Alert' : d.get('area') + ' alert'), ttl + (bd ? '. ' + bd : ''), 'alert-' + Date.now()).then(function (j) { done('Post alert', r, j && j.sent != null ? 'Alert posted and sent to ' + j.sent + ' phone' + (j.sent === 1 ? '' : 's') : 'Alert posted'); });
+          pushAlert(kk[0] + ' ' + (d.get('area') === 'All 808' ? 'Alert' : d.get('area') + ' alert'), ttl + (bd ? '. ' + bd : ''), 'alert-' + Date.now()).then(function (j) { done('Post alert', r, j && j.sent != null ? 'Alert posted and sent to ' + j.sent + ' phone' + (j.sent === 1 ? '' : 's') : 'Alert posted'); });
         } else done('Post alert', r, 'Alert posted');
       });
     } else if (f.id === 'saleForm') {
@@ -1726,7 +1731,7 @@
           };
           if (imageUrl) row.image_url = imageUrl;
           if (offerId) return sb.from('news_perks').update(row).eq('id', offerId).eq('merchant_id', mr.data.id);
-          row.merchant_id = mr.data.id; row.advertiser = mr.data.business_name; row.code_prefix = '423'; row.unlock_type = 'free'; row.coin_cost = 0;
+          row.merchant_id = mr.data.id; row.advertiser = mr.data.business_name; row.code_prefix = '808'; row.unlock_type = 'free'; row.coin_cost = 0;
           if (!imageUrl) row.image_url = null;
           return sb.from('news_perks').insert(row);
         });
@@ -1767,7 +1772,7 @@
       var merchantPhoto = d.get('photo'), merchantWebsite = (d.get('website') || '').toString().trim();
       if (merchantWebsite && !/^https:\/\//i.test(merchantWebsite)) { b.disabled = false; b.textContent = 'Submit for review'; er.textContent = 'Website must start with https://'; return; }
       uploadImage(merchantPhoto && merchantPhoto.size ? merchantPhoto : null).then(function (imageUrl) {
-        var message = '423 PERKS MERCHANT APPLICATION\\n' +
+        var message = '808 PERKS MERCHANT APPLICATION\\n' +
           'Service area: ' + d.get('area') + '\\nAddress: ' + ((d.get('address') || '').toString().trim() || 'Not provided') +
           '\\nWebsite: ' + (merchantWebsite || 'Not provided') + '\\n\\nPROPOSED OFFER\\nTitle: ' + d.get('title') +
           '\\nDetails: ' + d.get('details') + '\\nTerms: ' + ((d.get('terms') || '').toString().trim() || 'Not provided') +

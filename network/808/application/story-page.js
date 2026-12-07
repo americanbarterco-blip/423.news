@@ -1,13 +1,15 @@
-/* 423.news — crawlable story pages for English and published Spanish translations. */
+/* 808.news — crawlable story pages for English and published Spanish translations. */
 (function () {
   'use strict';
-  var ROOT = 'https://423.news';
-  var SB_URL = 'https://kdiwehqtezlhecxsoysj.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
-  var MEDIA_BASE = SB_URL + '/storage/v1/object/public/news-media/';
+  var EDITION = window.EDITION_CONFIG || {};
+  var ROOT = EDITION.siteOrigin || 'https://808.news';
+  var SB_URL = EDITION.supabaseUrl || '';
+  var SB_KEY = EDITION.supabaseAnonKey || '';
+  var MEDIA_BASE = SB_URL ? SB_URL + '/storage/v1/object/public/news-media/' : '';
   var isSpanish = location.pathname.indexOf('/es/') === 0;
   var locale = isSpanish ? 'es-US' : 'en-US';
   var slug = new URLSearchParams(location.search).get('slug') || '';
+  if (!SB_URL || !SB_KEY) { var target = document.getElementById('story'); if (target) target.innerHTML = '<p class="story-state">808.news article services are awaiting independent backend configuration.</p>'; return; }
   var root = document.getElementById('story');
   var sectionNames = { news: 'News', community: 'Community', sports: 'Local Sports', schools: 'Schools', outdoors: 'Outdoors', government: 'Government' };
   function esc(v) {
@@ -76,7 +78,7 @@
     }).filter(Boolean).join('');
   }
   function showError(title, message) {
-    document.title = title + ' | 423.news';
+    document.title = title + ' | 808.news';
     set('meta[name="robots"]', 'content', 'noindex,follow');
     root.innerHTML = '<div class="story-state"><h1>' + esc(title) + '</h1><p>' + esc(message) + '</p><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? 'Volver a Noticias 423' : 'Back to local news') + '</a></div>';
   }
@@ -99,9 +101,9 @@
     var image = safeImage(post.image_url);
     var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0;
     var shareImage = libraryIllustration ? '' : image;
-    var author = post.author_name || '423.news Editorial Team';
+    var author = post.author_name || '808.news Editorial Team';
     document.documentElement.lang = isSpanish ? 'es' : 'en';
-    document.title = title + (isSpanish ? ' | Noticias 423' : ' | 423.news');
+    document.title = title + (isSpanish ? ' | Noticias 423' : ' | 808.news');
     set('meta[name="description"]', 'content', description);
     set('link[rel="canonical"]', 'href', canonical);
     set('meta[name="robots"]', 'content', 'index,follow,max-image-preview:large');
@@ -135,7 +137,7 @@
       author: { '@type': 'Person', name: author },
       publisher: {
         '@type': 'NewsMediaOrganization',
-        name: '423.news',
+        name: '808.news',
         url: ROOT,
         logo: { '@type': 'ImageObject', url: ROOT + '/icon-512.png' }
       }
@@ -144,7 +146,7 @@
     document.getElementById('articleSchema').textContent = JSON.stringify(schema);
     var bodyHtml = renderBody(body);
     root.innerHTML =
-      '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
+      '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '808.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
       (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
