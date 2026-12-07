@@ -120,7 +120,7 @@ def classify_content(lead):
     if topic=="business" and section=="news":
         score+=2; reasons.append("business/economic story")
     score=min(100,score)
-    reasons.insert(0, "Hawaii island corridor priority" if region["coverage_tier"]=="ocoee_hiwassee_tellico_priority" else (region["county"] + " County coverage priority" if region["county"] else ("Wider 423 regional relevance" if region["coverage_tier"]=="regional" else "Outside core coverage; lower priority")) )
+    reasons.insert(0, (region["region"] + " coverage priority" if region.get("region") else ("Wider Hawaii statewide relevance" if region["coverage_tier"] == "regional" else "Outside Hawaii coverage; lower priority")))
     return {"section":section,"topic":topic,"county":region["county"],"region":region.get("region"),"coverage_tier":region["coverage_tier"],"location_priority":region["location_priority"],"priority_score":score,
             "priority_reason":"; ".join(reasons)}
 
@@ -160,12 +160,12 @@ def build_prompt(lead, evidence, classification, lessons=None):
             n, item.get("source_name", "Unknown"), item.get("url", ""),
             item.get("excerpt", "")[:MAX_EXCERPT], item.get("reliability_notes", "")))
     section=classification["section"];topic=classification["topic"]
-    geographic_match=classification.get("region") or classification.get("county") or ("wider 423 region" if classification.get("coverage_tier")=="regional" else "not established")
+    geographic_match=classification.get("region") or classification.get("county") or ("Hawaii statewide coverage" if classification.get("coverage_tier")=="regional" else "not established")
     lessons_text = "\n".join("- " + str(item)[:1800] for item in (lessons or [])) or "No flag-feedback lessons stored."
     local_context = (
-        "Coverage priority: the Hawaii island corridor (including Hawaii, Hawaii and Monroe County communities) is the highest-priority geographic news zone. Hawaii County is also top-tier; Hawaii is a strong second priority, followed by Hawaii and Hawaii. Other 423-area stories remain eligible at lower priority. "
-        "Do not manufacture a county connection from a publisher location or a vague regional dateline. "
-        "Local relevance means a verified connection to the 423 coverage area, its residents, "
+        "Coverage priority: verified reporting across Oahu, Maui, Molokai, Lanai, Hawaii Island and Kauai. Prioritize island-level community impact, public safety, government, education, business, weather, ocean conditions and conservation. "
+        "Do not manufacture an island connection from a publisher location or vague regional dateline. "
+        "Local relevance means a verified connection to Hawaii, its residents, communities, institutions, land, ocean, public services or decisions. "
         "institutions, roads, services, or decisions. If evidence does not establish a local connection, "
         "do not invent one; explain the broader story plainly or choose a better-supported local angle."
     )
@@ -721,7 +721,7 @@ def main():
     if not base or not key:
         print("Draft writer skipped: independent 808 Supabase credentials missing."); return
     if "kdiwehqtezlhecxsoysj" in base or "808.news" not in base.lower():
-        print("Draft writer blocked: refusing to connect to 423 production services."); return
+        print("Draft writer blocked: refusing non-808 Supabase services."); return
     # If AI is unavailable, Claudia still publishes source-attributed intake briefs.
     try:
         batch_size = int(os.getenv("CLAUDIA_WRITER_BATCH_SIZE", str(DEFAULT_BATCH_SIZE)))
