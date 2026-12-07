@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>423.news Admin</title>
+<title>808.news Admin</title>
 <style>
 :root{--bg:#07111c;--p:#0f1d2c;--l:#24384a;--t:#e8eef5;--m:#9eafc0;--a:#ff5a0a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif;padding:12px}
@@ -10,16 +10,16 @@ input,textarea{width:100%;background:#000;color:var(--t);border:1px solid var(--
 textarea{min-height:200px;font:12px monospace}button{background:var(--a);color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;margin:4px 6px 0 0}
 button.g{background:var(--l)}button.d{background:#b91c1c}.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.tabs button{flex:0 0 auto;background:var(--l)}.tabs button.on{background:var(--a)}
 img,video{max-width:100%;max-height:200px;display:block;margin:6px 0;border-radius:8px}small{color:var(--m);word-break:break-word}#msg{color:#ffb020;min-height:20px;margin-bottom:6px}
-</style><script src="/translate.js" defer></script>
+</style><script src="/edition-config.js"></script><script src="/translate.js" defer></script>
 </head><body>
 <div id="app"></div>
 <script>
-var FN = 'https://kdiwehqtezlhecxsoysj.supabase.co/functions/v1/admin'; /* your project URL + /functions/v1/admin */
+var FN = ((window.EDITION_CONFIG || {}).supabaseUrl || '') + '/functions/v1/admin'; /* your project URL + /functions/v1/admin */
 /* starting rows for "+ Add new". Only tables that people may add to by hand are listed. */
 var TPL = {
   news_reports:{id:'booking-YYYYMMDD-01',ts:'2026-11-04T12:00:00Z',kind:'FIELD',dateline:'Bradley County, TN',confidence:'confirmed',headline:'Booked: FULL NAME, charge as listed',summary:'Per the Bradley County Sheriff\'s Office booking log for DATE, FULL NAME was booked on a charge of CHARGE AS LISTED. A booking is an accusation, not a finding of guilt.',tags:['booking','public-record'],scanner:[],sources:[{label:'Bradley County Sheriff\'s Office booking log',url:'https://www.bradleysheriff.com/booking-reports'}],safety:[],uncertain:['An arrest is not a conviction. This item will be updated if charges change.'],heard_on:null,paraphrase:null,published:false},
-  news_posts:{slug:'my-story-slug',section:'news',topic:null,title:'Title',body:'Story text',image_url:null,price:null,author_id:null,author_name:'423.news',status:'published'},
-  news_comments:{post_id:'PASTE-POST-ID-HERE',author_id:null,author_name:'423.news',body:'Comment text'},
+  news_posts:{slug:'my-story-slug',section:'news',topic:null,title:'Title',body:'Story text',image_url:null,price:null,author_id:null,author_name:'808.news',status:'published'},
+  news_comments:{post_id:'PASTE-POST-ID-HERE',author_id:null,author_name:'808.news',body:'Comment text'},
   news_streams:{title:'Title',league:'general',kind:'video',ref:'YOUTUBE-VIDEO-ID',active:true,sort:0},
   events:{title:'Event name',starts_at:'2026-11-01T18:00:00-04:00',location:'',city:'Cleveland',description:'',image_url:null,link_url:null},
   hotspots:{name:'Place name',kind:'eat',city:'Cleveland',address:'',lat:35.1595,lon:-84.8766,description:'',image_url:null,link_url:null}
@@ -30,22 +30,22 @@ var NOADD = {
   news_scores:'Scores come from the sports sync. Edit an existing row instead.',
   news_headlines:'Headlines come from the sports sync. Edit an existing row instead.'
 };
-var tok = sessionStorage.getItem('t423') || '', tables = [], cur = '', rows = [], q = '', app = document.getElementById('app');
+var tok = sessionStorage.getItem('t808') || '', tables = [], cur = '', rows = [], q = '', app = document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function say(m){var e=document.getElementById('msg');if(e)e.textContent=m||''}
 function call(a,d){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:a,token:tok},d||{}))})
   .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(r.status===401&&j.error==='auth'){out();}return{s:r.status,j:j}})})
   .catch(function(){return{s:0,j:{}}})}
-function out(){tok='';sessionStorage.removeItem('t423');drawLogin()}
+function out(){tok='';sessionStorage.removeItem('t808');drawLogin()}
 function drawLogin(){
-  app.innerHTML='<div class="card"><h1>423.news Admin</h1><p><small>Staff only.</small></p><div id="msg"></div><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><button id="go">Log in</button></div>';
+  app.innerHTML='<div class="card"><h1>808.news Admin</h1><p><small>Staff only.</small></p><div id="msg"></div><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><button id="go">Log in</button></div>';
   var go=function(){var v=document.getElementById('pw').value;if(!v)return;call('login',{password:v}).then(function(r){document.getElementById('pw').value='';
-    if(r.s===200){tok=r.j.token;sessionStorage.setItem('t423',tok);init()}else if(r.s===429)say('Too many attempts. Wait 15 minutes.');else if(r.s===0)say('Cannot reach the server.');else say('Incorrect password.')})};
+    if(r.s===200){tok=r.j.token;sessionStorage.setItem('t808',tok);init()}else if(r.s===429)say('Too many attempts. Wait 15 minutes.');else if(r.s===0)say('Cannot reach the server.');else say('Incorrect password.')})};
   document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')go()}}
 function init(){call('tables').then(function(r){if(r.s!==200)return;tables=(r.j.tables||[]).slice();var ai=tables.indexOf('news_ads');if(ai>0){tables.splice(ai,1);tables.unshift('news_ads')}cur='scanner';draw()})}
 function draw(){
   var tabs=['scanner','claudiaStories','gamehubTools'].concat(tables,['pw']).map(function(t){return'<button class="'+(t===cur?'on':'')+'" data-t="'+esc(t)+'">'+(t==='pw'?'Password':t==='scanner'?'Scanner Wire':t==='claudiaStories'?'Claudia Stories':t==='gamehubTools'?'Game Hub Tools':t==='news_ads'?'Ads':esc(t))+'</button>'}).join('');
-  app.innerHTML='<div class="top"><h1>423.news Admin</h1><div><a href="/claudia-workspace.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Claudia Workspace</a><a href="/ad-network-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Ad Network</a><a href="/translation-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Spanish translations</a><button class="g" id="lo">Log out</button></div></div><div class="tabs">'+tabs+'</div><div id="msg"></div><div id="body"></div>';
+  app.innerHTML='<div class="top"><h1>808.news Admin</h1><div><a href="/claudia-workspace.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Claudia Workspace</a><a href="/ad-network-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Ad Network</a><a href="/translation-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Spanish translations</a><button class="g" id="lo">Log out</button></div></div><div class="tabs">'+tabs+'</div><div id="msg"></div><div id="body"></div>';
   document.getElementById('lo').onclick=function(){call('noop');out()};
   document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b){cur=b.getAttribute('data-t');draw()}};
   if(cur==='scanner')drawScanner();else if(cur==='claudiaStories')drawClaudiaStories();else if(cur==='gamehubTools')drawGamehubTools();else if(cur==='pw')drawPw();else if(cur==='news_ads')drawAds();else if(!tables.length)document.getElementById('body').innerHTML='<div class="card">No tables set yet. Add ADMIN_TABLES in the function secrets.</div>';else load()}
@@ -54,7 +54,7 @@ function drawGamehubTools(){
  function gen(){
   var slug=$('ghslug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-'),title=$('ghtitle').value.trim()||slug,type=$('ghtype').value,count=Math.max(30,Math.min(86400,+$('ghcount').value||3600));
   var code='';
-  if(type==='embed')code='<iframe src="https://423.news/games/game-'+slug+'.html" title="'+title.replace(/"/g,'&quot;')+'" loading="lazy" allow="fullscreen" style="width:100%;height:640px;border:0;border-radius:12px"></iframe>';
+  if(type==='embed')code='<iframe src="https://808.news/games/game-'+slug+'.html" title="'+title.replace(/"/g,'&quot;')+'" loading="lazy" allow="fullscreen" style="width:100%;height:640px;border:0;border-radius:12px"></iframe>';
   if(type==='ad')code='<div class="423-ad-placeholder" data-countdown="'+count+'" style="border:1px dashed #8795a5;padding:24px;text-align:center;border-radius:12px"><strong>YOUR AD HERE</strong><div class="ad-countdown"></div><small>Advertising space available</small></div><script>(function(){var box=document.currentScript.previousElementSibling,seconds=Number(box.dataset.countdown)||3600;function tick(){box.querySelector(".ad-countdown").textContent="Available in "+Math.floor(seconds/3600)+"h "+Math.floor(seconds%3600/60)+"m "+seconds%60+"s";if(seconds>0)seconds--;else seconds=Number(box.dataset.countdown)||3600;}tick();setInterval(tick,1000)})();<\\/script>';
   if(type==='download')code='<a href="/downloads/'+slug+'" download data-423-download="'+slug+'" onclick="window.ArcadeAnalytics&&window.ArcadeAnalytics.track({event_type:\'download\',game_slug:'+JSON.stringify(slug)+',item_name:'+JSON.stringify(title)+'});">Download '+title+'</a>';
   if(type==='card')code='<article class="gamecard"><h3>'+title+'</h3><p>Play free on the 423 Arcade</p><a href="/games/game-'+slug+'.html" class="playbtn" onclick="window.ArcadeAnalytics&&window.ArcadeAnalytics.track({event_type:\'game_launch\',game_slug:'+JSON.stringify(slug)+'});">Play now</a></article>';
@@ -103,7 +103,7 @@ function drawClaudiaStories(){
           '<label><small>Headline</small></label><input id="cgTitle" maxlength="200" value="'+esc(report.headline||'')+'">'+
           '<label><small>Category</small></label><select id="cgSection"><option value="news" '+(section==='news'?'selected':'')+'>News</option><option value="sports" '+(section==='sports'?'selected':'')+'>Sports</option><option value="schools" '+(section==='schools'?'selected':'')+'>Schools</option><option value="outdoors" '+(section==='outdoors'?'selected':'')+'>Outdoors</option><option value="government" '+(section==='government'?'selected':'')+'>Government</option></select>'+
           '<label><small>News topic (optional)</small></label><select id="cgTopic"><option value="" '+(!topic?'selected':'')+'>General</option><option value="weather" '+(topic==='weather'?'selected':'')+'>Weather</option><option value="traffic" '+(topic==='traffic'?'selected':'')+'>Traffic</option></select>'+
-          '<label><small>Article text</small></label><textarea id="cgBody" rows="8" maxlength="12000" placeholder="Write a short original report based on the verified details.">'+esc(String(report.summary||'')+'\n\nClaudia Green’s Live Wire desk is preserving this report for 423.news readers.')+'</textarea>'+
+          '<label><small>Article text</small></label><textarea id="cgBody" rows="8" maxlength="12000" placeholder="Write a short original report based on the verified details.">'+esc(String(report.summary||'')+'\n\nClaudia Green’s Live Wire desk is preserving this report for 808.news readers.')+'</textarea>'+
           '<label style="display:block;margin:10px 0"><input id="cgConfirm" type="checkbox" style="width:auto"> I confirm this report has been reviewed and approve it for permanent publication.</label>'+
           '<button data-cg-publish="1">Publish permanent story</button> <button class="g" data-cg-cancel="1">Cancel</button></div>');
         return;
@@ -114,7 +114,7 @@ function drawClaudiaStories(){
         if(!card.querySelector('#cgConfirm').checked){say('Please confirm the editorial review before publishing.');return}
         if(title.length<3||body.length<80){say('Add a clear headline and at least 80 characters of story text.');return}
         if(topic&&section!=='news'){say('Weather and Traffic topics must be filed under News.');return}
-        if(!confirm('Publish this permanent 423.news article under Claudia Green?'))return;
+        if(!confirm('Publish this permanent 808.news article under Claudia Green?'))return;
         e.target.disabled=true;e.target.textContent='Publishing…';
         call('publishClaudiaStory',{report_id:report.id,title:title,body:body,section:section,topic:topic}).then(function(x){
           if(x.s===200&&x.j.ok){say(x.j.alreadyPublished?'This report already has a permanent article.':'Claudia\'s permanent story is published.');drawClaudiaStories()}
