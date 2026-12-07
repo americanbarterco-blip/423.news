@@ -4213,7 +4213,7 @@ function applyVolume() { if (S.el) { S.el.volume = P.vol; S.el.muted = P.muted; 
 /* ---------- voice announcements ---------- */
 const canSpeak = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 function announceText(i, plain) {
-  return (plain ? '' : '423 News automated announcement. ') + `${i.category} report${i.status === 'unverified' ? ', unverified' : ''}. ${i.headline}. ${i.location}.` + (i.demo ? ' This is demo data.' : '');
+  return (plain ? '' : '808 News automated announcement. ') + `${i.category} report${i.status === 'unverified' ? ', unverified' : ''}. ${i.headline}. ${i.location}.` + (i.demo ? ' This is demo data.' : '');
 }
 function speak(text, queue) {
   if (!canSpeak()) { N().toast('Voice announcements are not supported in this browser.'); return false; }
