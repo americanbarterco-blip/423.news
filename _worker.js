@@ -98,7 +98,7 @@ function escapeStoryHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
-function storyBodyHtml(body) {
+function storyBodyHtml(body, isSpanish) {
   return String(body || "").trim().split(/\n\s*\n/).map((paragraph) => {
     const value = paragraph.trim();
     if (!value) return "";
