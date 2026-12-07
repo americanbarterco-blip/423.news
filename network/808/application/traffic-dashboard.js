@@ -2,7 +2,7 @@
 'use strict';
 var es=document.documentElement.getAttribute('data-traffic-language')==='es';
 var T=es?{
- all:'Toda la región',areas:['Cleveland','Benton','Chattanooga','Athens','Knoxville','Morristown','Johnson City','Kingsport','Bristol'],
+ all:'Toda la región',areas:['Honolulu','Kahului','Hilo','Kona','Lihue','Kaunakakai','Lanai City'],
  filters:[['all','Todos'],['accident','Accidentes'],['congestion','Congestión'],['closed','Cierres'],['works','Obras'],['hazard','Peligros']],
  connecting:'Conectando con TomTom…',ok:'Datos recientes de TomTom',stale:'Instantánea de TomTom desactualizada',bad:'No se pudo verificar el servicio TomTom',
  updated:'Actualizado',notUpdated:'No hay una fecha de actualización disponible',mapAll:'Todas las zonas',reports:'incidentes ubicados',
@@ -33,7 +33,7 @@ function color(x){var k=kind(x);return k==='accident'||k==='closed'?'#f05252':k=
 function distanceKm(a,b){var R=6371,toRad=Math.PI/180,dLat=(b.lat-a.lat)*toRad,dLon=(b.lon-a.lon)*toRad,s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*toRad)*Math.cos(b.lat*toRad)*Math.sin(dLon/2)*Math.sin(dLon/2);return 2*R*Math.atan2(Math.sqrt(s),Math.sqrt(1-s))}
 function inNearbyArea(x){if(!state.nearbyMode||!state.userLocation)return true;if(x.lat==null||x.lon==null)return false;return distanceKm(state.userLocation,{lat:x.lat,lon:x.lon})<=state.radiusKm}
 function selected(){return state.items.filter(function(x){return inNearbyArea(x)&&(state.hub==='all'||x.hub===state.hub)&&(state.filter==='all'||kind(x)===state.filter)&&(state.search===''||[x.type,x.text,x.road,x.from,x.to,x.hub].join(' ').toLowerCase().indexOf(state.search)>=0)}).sort(function(a,b){return (b.severe?1:0)-(a.severe?1:0)})}
-function initMap(){if(!window.L)return;state.map=L.map('traffic-map',{scrollWheelZoom:false}).setView([35.75,-84.35],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(state.map);state.layer=L.layerGroup().addTo(state.map)}
+function initMap(){if(!window.L)return;state.map=L.map('traffic-map',{scrollWheelZoom:false}).setView([21.2,-157.2],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(state.map);state.layer=L.layerGroup().addTo(state.map)}
 
 
 var speedLayer=null,speedLoaded=false;
@@ -41,7 +41,7 @@ function speedColor(d){if(d.road_closure)return '#f05252';var ratio=d.current_sp
 function loadRegionalSpeeds(){
  var btn=$('traffic-speed-refresh'),statusNode=$('traffic-speed-status'),grid=$('traffic-speed-grid');
  if(!btn||btn.disabled)return;btn.disabled=true;btn.textContent=es?'Consultando…':'Loading…';
- statusNode.textContent=es?'Consultando nueve puntos regionales de TomTom…':'Requesting TomTom readings for nine regional sample points…';
+ statusNode.textContent=es?'Consultando nueve puntos regionales de TomTom…':'Requesting TomTom readings for seven island sample points…';
  var requests=Promise.all(hubs.map(function(h){return fetch('/api/traffic/flow?lat='+encodeURIComponent(h.lat)+'&lon='+encodeURIComponent(h.lon),{headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));return {hub:h,data:d}})}).catch(function(e){return {hub:h,error:e.message||'Unavailable'}})}));
  requests.then(function(rows){
   var good=rows.filter(function(x){return x.data}),bad=rows.length-good.length;
@@ -116,7 +116,7 @@ function load(){
 function setTrafficLocation(lat,lon,label,source){
  state.userLocation={lat:Number(lat),lon:Number(lon),label:label||'Selected area'};state.nearbyMode=true;state.hub='all';
  var statusNode=$('traffic-location-status');
- if(statusNode)statusNode.textContent=(source==='gps'?'GPS location enabled: ':'Selected area: ')+(label||'Location selected')+'. Showing mapped incidents within '+state.radiusKm+' km where the 423 traffic snapshot has coverage. GPS coordinates are used locally to filter the cached incident snapshot.';
+ if(statusNode)statusNode.textContent=(source==='gps'?'GPS location enabled: ':'Selected area: ')+(label||'Location selected')+'. Showing mapped incidents within '+state.radiusKm+' km where the 808 Hawaii traffic snapshot has coverage. GPS coordinates are used locally to filter the cached incident snapshot.';
  render();
 }
 function requestTrafficLocation(){
@@ -173,7 +173,7 @@ function loadWeatherAlerts(){
  .then(function(response){if(!response.ok)throw new Error('Weather alerts unavailable');return response.json()})
  .then(function(data){
   if(!data||!data.ok||!Array.isArray(data.alerts))throw new Error('Invalid weather alert response');
-  statusNode.textContent=data.count?data.count+' active travel-related weather alert(s) across the 10-county 423 coverage area. Retrieved '+new Date(data.retrieved_at).toLocaleString(es?'es-US':'en-US')+'.':'No active travel-related alerts were returned for the tracked counties. This does not mean roads are clear.';
+  statusNode.textContent=data.count?data.count+' active travel-related weather alert(s) across the Hawaiian Islands. Retrieved '+new Date(data.retrieved_at).toLocaleString(es?'es-US':'en-US')+'.':'No active travel-related alerts were returned for the tracked counties. This does not mean roads are clear.';
   feedNode.innerHTML=data.alerts.length?data.alerts.map(function(a){
    var url=String(a.url||'');if(url.indexOf('https://')!==0)url='https://www.weather.gov/mrx/';
    var time=a.effective?'Effective '+new Date(a.effective).toLocaleString(es?'es-US':'en-US'):'';
