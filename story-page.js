@@ -159,12 +159,29 @@
     return;
   }
   var headers = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
-  fetch(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' })
-    .then(function (response) { if (!response.ok) throw new Error('Story request failed'); return response.json(); })
+  function fetchWithRetry(url, options, maxAttempts) {
+    var attempt = 0;
+    function run() {
+      return fetch(url, options).then(function (response) {
+        if (response.status >= 500 && attempt + 1 < maxAttempts) {
+          attempt++;
+          return new Promise(function (resolve) { setTimeout(resolve, attempt * 300); }).then(run);
+        }
+        return response;
+      }).catch(function (error) {
+        if (attempt + 1 >= maxAttempts) throw error;
+        attempt++;
+        return new Promise(function (resolve) { setTimeout(resolve, attempt * 300); }).then(run);
+      });
+    }
+    return run();
+  }
+  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
+    .then(function (response) { if (!response.ok) throw new Error('Story request failed (' + response.status + ')'); return response.json(); })
     .then(function (rows) {
       if (!rows.length) throw new Error('Story not found');
       var post = rows[0];
-      return fetch(SB_URL + '/rest/v1/news_translations?select=translated_content,approved_at&source_table=eq.news_posts&source_id=eq.' + encodeURIComponent(post.id) + '&locale=eq.es&status=in.(approved,auto_published)&limit=1', { headers: headers, cache: 'no-store' })
+      return fetchWithRetry(SB_URL + '/rest/v1/news_translations?select=translated_content,approved_at&source_table=eq.news_posts&source_id=eq.' + encodeURIComponent(post.id) + '&locale=eq.es&status=in.(approved,auto_published)&limit=1', { headers: headers, cache: 'no-store' }, 3)
         .then(function (response) { return response.ok ? response.json() : []; })
         .then(function (translations) { render(post, translations[0] || null); });
     })
