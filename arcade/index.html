@@ -140,13 +140,6 @@ function requestRewardedAd(purpose){
       g.pubads().addEventListener('rewardedSlotGranted',event=>{
         if(event.slot!==activeRewardSlot || rewardGranted)return;
         rewardGranted=true;
-        const frame=document.getElementById('player');
-        if(activeRewardPurpose==='timed-session'){completeTimedSession();}
-        else if(activeRewardPurpose==='pocket-redemption'){
-          if(!frame || !frame.contentWindow || !pendingPocketRedeem){document.getElementById("pocketStatus").textContent="No active coin machine is ready to receive Pocket.";return;}
-          frame.contentWindow.postMessage({bdfmPocketRedeem:pendingPocketRedeem.amount,redeemId:pendingPocketRedeem.id},location.origin);
-          document.getElementById("pocketStatus").textContent="Ad completed. Waiting for the machine to confirm the Pocket transfer…";
-        } else {depositPocket(REWARDED_AD_COINS);}
       });
       g.pubads().addEventListener('rewardedSlotClosed',event=>{
         if(event.slot!==activeRewardSlot)return;
@@ -154,7 +147,19 @@ function requestRewardedAd(purpose){
         const slot=activeRewardSlot;
         activeRewardSlot=null;
         g.destroySlots([slot]);
-        if(!rewardGranted){if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="Ad closed before completion. Pocket was not deducted.";}else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="Ad closed before completion. Your game remains paused.";}else adNotice('The ad was closed before completion. No coins were added.');}
+        if(!rewardGranted){
+          if(activeRewardPurpose==="pocket-redemption"){pendingPocketRedeem=null;document.getElementById("pocketStatus").textContent="Ad closed before completion. Pocket was not deducted.";}
+          else if(activeRewardPurpose==="timed-session"){document.getElementById("timedAdStatus").textContent="Ad closed before completion. Your game remains paused.";}
+          else adNotice('The ad was closed before completion. No coins were added.');
+          return;
+        }
+        const frame=document.getElementById('player');
+        if(activeRewardPurpose==='timed-session'){completeTimedSession();}
+        else if(activeRewardPurpose==='pocket-redemption'){
+          if(!frame || !frame.contentWindow || !pendingPocketRedeem){document.getElementById("pocketStatus").textContent="No active coin machine is ready to receive Pocket.";return;}
+          frame.contentWindow.postMessage({bdfmPocketRedeem:pendingPocketRedeem.amount,redeemId:pendingPocketRedeem.id},location.origin);
+          document.getElementById("pocketStatus").textContent="Ad completed. Waiting for the machine to confirm the Pocket transfer…";
+        } else {depositPocket(REWARDED_AD_COINS);}
       });
       window.__423RewardEventsBound=true;
     }
