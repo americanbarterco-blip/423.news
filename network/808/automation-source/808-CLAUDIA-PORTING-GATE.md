@@ -1,10 +1,10 @@
 # 808 Claudia automation porting gate
 
-The copied 423 Claudia writer and workflows are quarantined. They are source material, not deployable workflows.
+The Claudia draft writer has been adapted for 808.news: Hawaii island classification, 808 memory project keys, 808 newsroom identity and an 808-only Supabase endpoint guard are in place. The automation workflow remains disabled by default until the independent 808 backend and source review are ready.
 
 ## Mandatory before enabling
-- Replace Tennessee/423 locality classification with Hawaii island and community classification.
-- Replace 423 memory project keys and all 423 endpoints with 808-specific configuration.
+- Hawaii island and community classification has been added; verify it against the complete Hawaii source registry.
+- Use only 808 memory project keys, independent 808 endpoints and 808 secrets.
 - Register and validate the Hawaii source registry; source presence is not republication permission.
 - Enforce a minimum of 121 substantive words in every public article body, excluding headline, summary, metadata and source list. Never pad; save shorter supported items for editor review.
 - Require evidence-based verification and human review for unverified/developing items.

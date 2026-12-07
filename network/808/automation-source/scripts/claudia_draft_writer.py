@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provider-independent evidence-gated auto-publishing for Claudia Green."""
+"""808.news Hawaii edition: evidence-gated story drafting and publishing for Claudia Green."""
 from __future__ import annotations
 import json, os, re, time, io, urllib.parse, urllib.request, urllib.error
 from difflib import SequenceMatcher
