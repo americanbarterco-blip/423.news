@@ -10,7 +10,7 @@
 (function(){
 "use strict";
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),status=document.getElementById("status");
-let paused=false,score=0,active=false,frame=0,objects=[];
+let paused=false,score=0,active=true,frame=0,objects=[],raf=0;
 function message(t){status.textContent=t}
 function drawBase(){
  ctx.clearRect(0,0,900,470);
@@ -25,12 +25,12 @@ function render(){
  objects.forEach(o=>{ctx.beginPath();ctx.fillStyle=o.color;ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff7";ctx.stroke();});
  ctx.fillStyle="#eaf5ff";ctx.font="16px system-ui";ctx.fillText("SCORE "+score,690,88);
 }
-function tick(){if(paused)return;frame++;objects.forEach(o=>{o.y+=o.vy;o.x+=Math.sin((frame+o.seed)/22)*.45;if(o.y>320){o.y=315;o.vy=0;if(Math.random()>.45){score+=1;}}});if(frame%180===0&&objects.length>0){score+=Math.min(5,objects.length);message("The shelf moved! Your score is "+score+".");}render();requestAnimationFrame(tick)}
+function tick(){if(paused||!active||raf)return;raf=requestAnimationFrame(()=>{raf=0;if(paused||!active)return;frame++;objects.forEach(o=>{o.y+=o.vy;o.x+=Math.sin((frame+o.seed)/22)*.45;if(o.y>320){o.y=315;o.vy=0;if(Math.random()>.45){score+=1;}}});if(frame%180===0&&objects.length>0){score+=Math.min(5,objects.length);message("The shelf moved! Your score is "+score+".");}render();tick();});}
 document.getElementById("play").onclick=()=>{objects.push({x:120+Math.random()*660,y:100,r:9+Math.random()*4,vy:2+Math.random()*2,color:["#f7c65d","#d8e5ee","#79d4b2"][Math.floor(Math.random()*3)],seed:Math.random()*100});message("Quarter dropped. Keep timing your drops.");};
 
 
-window.addEventListener("423:arcade-pause",()=>{paused=true;canvas.classList.add("paused");});
-window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");if(active)tick();});
-render();requestAnimationFrame(tick);
+window.addEventListener("423:arcade-pause",()=>{paused=true;if(raf)cancelAnimationFrame(raf);raf=0;canvas.classList.add("paused");});
+window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");tick();});
+render();tick();
 })();
 </script></body></html>
