@@ -18,7 +18,8 @@
 
   function load() {
     if (cache && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache.json);
-    if (pending) return pending;\n    if (!API) return Promise.reject(new Error('808 Hawaii traffic service is not connected yet.'));
+    if (pending) return pending;
+    if (!API) return Promise.reject(new Error('808 Hawaii traffic service is not connected yet.'));
     pending = fetch(API, { cache: 'no-store' }).then(function (r) {
       if (!r.ok) { var e = new Error('The traffic service returned HTTP ' + r.status + '.'); e.status = r.status; throw e; }
       return r.json();
