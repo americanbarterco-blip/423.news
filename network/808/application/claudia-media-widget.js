@@ -1,4 +1,4 @@
-/* Claudia Green floating AI launcher for 423.news.
+/* Claudia Green floating AI launcher for 808.news.
    Portrait opens the LiveKit AI voice panel; it never redirects or opens media tools. */
 (function(){
   'use strict';
