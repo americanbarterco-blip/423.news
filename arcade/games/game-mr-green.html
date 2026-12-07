@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-423-arcade-access="shared" data-423-game="game-mr-green">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mr. Green · 423 Arcade</title>
+<style>
+:root{color-scheme:dark;--bg:#071019;--panel:#122233;--line:#34516b;--cyan:#00e5ff;--gold:#ffc65c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17334a,#071019 70%);color:#edf6ff;font:16px system-ui,sans-serif;min-height:100vh;padding:20px}.wrap{max-width:980px;margin:auto}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.head a{color:var(--cyan)}h1{margin:12px 0 4px;color:var(--cyan)}p{color:#aebfd0;line-height:1.5}.machine,canvas{width:100%;display:block;border:1px solid var(--line);border-radius:14px;background:#08131e}.machine{padding:12px}.machine-top{display:flex;justify-content:space-between;gap:8px;padding:5px 4px 12px;color:var(--gold);font-weight:800;font-size:12px;letter-spacing:.08em}canvas{height:auto;max-height:55vh;touch-action:manipulation}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}button{border:1px solid #47708e;background:#183c55;color:#fff;padding:12px 16px;border-radius:10px;font-weight:800;cursor:pointer}button:disabled{opacity:.45}.controls #bonus{background:#44351c;border-color:#82632d;color:#ffe0a0}#status{min-height:24px;color:#d3e5f6}.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--gold);font-weight:800}.paused{opacity:.65}@media(max-width:600px){body{padding:12px}.machine{padding:8px}button{flex:1}}
+</style></head><body><main class="wrap"><div class="head"><a href="/arcade/">← 423 Arcade</a><span>SHARED TIMED PLAY · AD-FREE MEMBERSHIP</span></div><h1>Mr. Green</h1><p>Classic coin-pusher timing game. Drop tokens onto the moving shelf and build your score.</p><div class="machine"><div class="machine-top"><span>423 ARCADE · MR. GREEN</span><span>FREE PLAY</span></div><canvas id="game" width="900" height="470" aria-label="Mr. Green game area"></canvas><div class="controls"><button id="play">DROP QUARTER</button></div><p id="status">Free play is active during your shared arcade session.</p></div>
+<div class="hud"><span>Free-play session</span><span>5-minute and 10-minute sessions</span></div></main>
+<script src="/arcade-session-bridge.js"></script>
+<script>
+(function(){
+"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),status=document.getElementById("status");
+let paused=false,score=0,active=true,frame=0,objects=[],raf=0;
+function message(t){status.textContent=t}
+function drawBase(){
+ ctx.clearRect(0,0,900,470);
+ const g=ctx.createLinearGradient(0,0,0,470);g.addColorStop(0,"#163a50");g.addColorStop(1,"#07131f");ctx.fillStyle=g;ctx.fillRect(0,0,900,470);
+ ctx.strokeStyle="#5c829b";ctx.lineWidth=3;ctx.strokeRect(24,24,852,422);
+ ctx.fillStyle="#b5d6e9";ctx.font="bold 20px system-ui";ctx.fillText("Mr. Green",45,58);
+}
+
+function render(){
+ drawBase();ctx.fillStyle="#1c536d";ctx.fillRect(70,120,760,260);ctx.fillStyle="#e3b85f";ctx.fillRect(90,330,720,18);
+ ctx.fillStyle="#8ab4c8";ctx.fillRect(90,235,720,9);
+ objects.forEach(o=>{ctx.beginPath();ctx.fillStyle=o.color;ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff7";ctx.stroke();});
+ ctx.fillStyle="#eaf5ff";ctx.font="16px system-ui";ctx.fillText("SCORE "+score,690,88);
+}
+function tick(){if(paused||!active||raf)return;raf=requestAnimationFrame(()=>{raf=0;if(paused||!active)return;frame++;objects.forEach(o=>{o.y+=o.vy;o.x+=Math.sin((frame+o.seed)/22)*.45;if(o.y>320){o.y=315;o.vy=0;if(Math.random()>.45){score+=1;}}});if(frame%180===0&&objects.length>0){score+=Math.min(5,objects.length);message("The shelf moved! Your machine score is "+score+".");}render();tick();});}
+document.getElementById("play").onclick=()=>{objects.push({x:120+Math.random()*660,y:100,r:9+Math.random()*4,vy:2+Math.random()*2,color:["#f7c65d","#d8e5ee","#79d4b2"][Math.floor(Math.random()*3)],seed:Math.random()*100});message("Quarter dropped. Keep timing your drops.");};
+
+
+window.addEventListener("423:arcade-pause",()=>{paused=true;if(raf)cancelAnimationFrame(raf);raf=0;canvas.classList.add("paused");});
+window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");tick();});
+render();tick();
+})();
+</script></body></html>

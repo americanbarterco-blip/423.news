@@ -2,145 +2,62 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b12">
 <title>423 Arcade</title>
 <style>
 :root{color-scheme:dark;--bg:#070b12;--panel:#111b2a;--line:#26364b;--accent:#00e5ff;--gold:#ffbd45}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14253a,#070b12 65%);color:#e9f2ff;font:16px system-ui,Segoe UI,sans-serif;min-height:100vh}
-header{padding:24px 18px;text-align:center;border-bottom:1px solid var(--line)}header h1{margin:0;color:var(--accent);letter-spacing:.08em}header p{color:#9fb1c8;margin:8px 0 0}
-main{max-width:1100px;margin:auto;padding:20px}nav{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-button,.card{border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:12px;padding:14px;cursor:pointer}button:hover,.card:hover{border-color:var(--accent);transform:translateY(-1px)}button.active{border-color:var(--accent);color:var(--accent)}
-.card h3{margin:0 0 6px}.card p{margin:0;color:#a9bad0;font-size:.9rem}.launch-link{display:inline-block;margin-top:12px;width:100%;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:12px;padding:14px;cursor:pointer}.launch-link:hover{border-color:var(--accent);transform:translateY(-1px)}
-#playerWrap{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05080d}#playerHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#111b2a}#gameTitle{font-weight:700;color:var(--gold)}#player{width:100%;height:min(75vh,850px);border:0;background:#000}#empty{padding:48px 20px;text-align:center;color:#a9bad0}
-@media(max-width:600px){main{padding:12px}#player{height:72vh}header{padding:18px 10px}#playerHead{align-items:flex-start;flex-direction:column}}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14253a,#070b12 65%);color:#e9f2ff;font:16px system-ui,Segoe UI,sans-serif;min-height:100vh}header{padding:24px 18px;text-align:center;border-bottom:1px solid var(--line)}header h1{margin:0;color:var(--accent);letter-spacing:.08em}header p{color:#9fb1c8;margin:8px 0 0}main{max-width:1100px;margin:auto;padding:20px}.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px}.card h3{margin:0 0 6px}.card p{margin:0;color:#a9bad0;font-size:.9rem}.launch-link,button{display:inline-block;margin-top:12px;width:100%;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:12px;padding:13px;cursor:pointer;font-weight:800}.launch-link:hover,button:hover{border-color:var(--accent)}#playerWrap{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05080d}#playerHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#111b2a}#gameTitle{font-weight:700;color:var(--gold)}#player{width:100%;height:min(75vh,850px);border:0;background:#000}#empty{padding:38px 20px;text-align:center;color:#a9bad0}.access{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.accessCard{border:1px solid #35506a;background:#101b2a;border-radius:14px;padding:15px}.accessCard h2{font-size:17px;margin:0 0 8px;color:var(--accent)}.accessCard p{font-size:13px;color:#a9bad0;line-height:1.5;margin:6px 0}.sequence{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.sequence span{background:#0a1420;border:1px solid #2a4058;border-radius:9px;padding:9px 13px;font-weight:900}.timerOverlay{position:fixed;inset:0;z-index:1000;background:#02070def;display:none;place-items:center;padding:20px}.timerBox{max-width:420px;width:100%;background:#111d2c;border:1px solid #42617d;border-radius:18px;padding:22px;text-align:center}.timerBox h2{color:var(--accent);margin:0 0 8px}.timerBox p{color:#a9bad0;line-height:1.5}.timerBox button{background:var(--accent);color:#06121a;border:0;border-radius:10px;padding:11px 16px;font-weight:900}.small{font-size:12px;color:#8fa4ba}@media(max-width:650px){main{padding:12px}#player{height:72vh}header{padding:18px 10px}#playerHead{align-items:flex-start;flex-direction:column}.access{grid-template-columns:1fr}}
 </style></head>
 <body>
-<header><h1>423 ARCADE</h1><p>Original games • Play free • Hosted on 423.news</p></header>
-<main><nav><button id="homeBtn" class="active" type="button" data-action="home">Game Library</button><a class="launch-link" href="/arcade/games/game-mr-green.html" data-game="mrgreen">Play Mr. Green</a></nav>
+<header><h1>423 ARCADE</h1><p>Original games • Free timed play • Hosted on 423.news</p></header>
+<main>
 <section class="games" id="library">
 <div class="card"><h3>Mr. Green</h3><p>Coin-pusher arcade action</p><a class="launch-link" href="/arcade/games/game-mr-green.html" data-game="mrgreen">Play Game</a></div>
-<div class="card"><h3>Trump's Quarters</h3><p>Quarter-themed arcade game</p><a class="launch-link" href="/arcade/games/game-trumps-quarters.html" data-game="trumps">Play Game</a></div>
+<div class="card"><h3>Trump's Quarters</h3><p>Quarter-themed arcade action</p><a class="launch-link" href="/arcade/games/game-trumps-quarters.html" data-game="trumps">Play Game</a></div>
 <div class="card"><h3>Quarter Shoveler</h3><p>Shovel and collect quarters</p><a class="launch-link" href="/arcade/games/game-quarter-shoveler.html" data-game="shoveler">Play Game</a></div>
 <div class="card"><h3>ATV Deer Dodge</h3><p>Ride and dodge through the outdoors</p><a class="launch-link" href="/arcade/games/game-atv-deer-dodge.html" data-game="atv">Play Game</a></div>
 <div class="card"><h3>Apex Society Deer Hunt</h3><p>Hunting game adventure</p><a class="launch-link" href="/arcade/games/game-apex-society-hunt.html" data-game="apex">Play Game</a></div>
-<div class="card"><h3>423 Chess</h3><p>Classic two-player strategy chess</p><a class="launch-link" href="/arcade/games/chess.html">Play Chess</a></div>
-<div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking and precision field challenge</p><a class="launch-link" href="/arcade/games/apex-society-wildlands.html">Enter the Field</a></div>
+<div class="card"><h3>423 Chess</h3><p>Classic strategy game</p><a class="launch-link" href="/arcade/?game=chess" data-game="chess">Play Chess</a></div>
+<div class="card"><h3>Chess Masterclass</h3><p>Guided lessons, replay and tactical practice</p><a class="launch-link" href="/arcade/?game=chess-masterclass" data-game="chess-masterclass">Start Masterclass</a></div>
+<div class="card"><h3>Apex Society: Wildlands</h3><p>2.5D forest tracking challenge</p><a class="launch-link" href="/arcade/?game=wildlands" data-game="wildlands">Enter the Field</a></div>
 </section>
 <div id="playerWrap" hidden><div id="playerHead"><span id="gameTitle">Game</span><div><button type="button" data-action="fullscreen">Fullscreen</button><button type="button" data-action="home">Back to Library</button></div></div><iframe id="player" title="423 Arcade game" allow="fullscreen; autoplay; gamepad" allowfullscreen loading="eager"></iframe></div>
 <div id="empty">Choose a game above to launch it.</div>
+<section class="access">
+<div class="accessCard"><h2>⏱ Shared Play Sessions</h2><p>One timer follows you across every game. Your progress is preserved when you switch games.</p><div class="sequence"><span>05:00</span><span>Ad break</span><span>10:00</span><span>Ad break</span><span>Repeat</span></div><p id="playTimerStatus">Start any game to begin your shared timer.</p></div>
+<div class="accessCard"><h2>✦ 423 Arcade Ad-Free</h2><p>Ad-free membership is designed to remove timed breaks across every game. Membership does not buy score or gameplay advantages.</p><p class="small">Membership checkout stays disabled until account-backed subscription status can be verified securely.</p></div>
+</section>
+<div class="timerOverlay" id="timedAdOverlay" role="dialog" aria-modal="true" aria-labelledby="timedAdTitle"><div class="timerBox"><h2 id="timedAdTitle">Ad break</h2><p>Your game is paused. Complete the verified advertisement to continue to the next timed session.</p><button id="timedAdButton" type="button">Watch ad to continue</button><p id="timedAdStatus">Your game progress stays saved while the ad plays.</p></div></div>
 </main>
 <script>
-const games={
-  mrgreen:{title:"Mr. Green",url:"/arcade/games/game-mr-green.html"},
-  trumps:{title:"Trump's Quarters",url:"/arcade/games/game-trumps-quarters.html"},
-  shoveler:{title:"Quarter Shoveler",url:"/arcade/games/game-quarter-shoveler.html"},
-  atv:{title:"ATV Deer Dodge",url:"/arcade/games/game-atv-deer-dodge.html"},
-  apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"}
-};
-function launch(key){
-  const g=games[key];if(!g)return;
-  const player=document.getElementById('player');
-  player.src=g.url;
-  document.getElementById('gameTitle').textContent=g.title;
-  document.getElementById('playerWrap').hidden=false;
-  document.getElementById('empty').hidden=true;
-  document.getElementById('library').hidden=true;
-  document.getElementById('homeBtn').classList.remove('active');
-  document.getElementById('playerWrap').scrollIntoView({behavior:'smooth'});
+(function(){
+"use strict";
+const games={mrgreen:{title:"Mr. Green",url:"/arcade/games/game-mr-green.html"},trumps:{title:"Trump's Quarters",url:"/arcade/games/game-trumps-quarters.html"},shoveler:{title:"Quarter Shoveler",url:"/arcade/games/game-quarter-shoveler.html"},atv:{title:"ATV Deer Dodge",url:"/arcade/games/game-atv-deer-dodge.html"},apex:{title:"Apex Society Deer Hunt",url:"/arcade/games/game-apex-society-hunt.html"},chess:{title:"423 Chess",url:"/arcade/games/chess.html"},wildlands:{title:"Apex Society: Wildlands",url:"/arcade/games/apex-society-wildlands.html"}, "chess-masterclass":{title:"Chess Masterclass",url:"/arcade/games/chess-masterclass.html"}};
+const SEQUENCE=[5,10],AD_UNIT="";
+let currentGameKey=null,playStep=0,playSeconds=300,playActive=false,playClock=null,adSlot=null,adGranted=false,adReadyTimer=0;
+try{const s=JSON.parse(localStorage.getItem("423.arcade.playtime.v2")||"null");if(s&&Number.isInteger(s.step)&&s.step>=0&&s.step<2&&Number.isFinite(s.seconds)){playStep=s.step;playSeconds=Math.max(0,Math.min(SEQUENCE[playStep]*60,s.seconds));}}catch(_){}
+const $=id=>document.getElementById(id),frame=$("player");
+function save(){localStorage.setItem("423.arcade.playtime.v2",JSON.stringify({step:playStep,seconds:playSeconds}));}
+function paint(){const m=Math.floor(playSeconds/60),s=playSeconds%60;$("playTimerStatus").textContent=playActive?"Session "+(playStep+1)+" · "+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+" remaining":"Timer pauses in the game library.";}
+function pauseGame(){if(frame&&frame.contentWindow){frame.style.pointerEvents="none";frame.contentWindow.postMessage({bdfmPause:true},location.origin);}}
+function resumeGame(){if(frame&&frame.contentWindow){frame.style.pointerEvents="auto";frame.contentWindow.postMessage({bdfmResume:true},location.origin);}}
+function startTimer(){if(playClock)clearInterval(playClock);playActive=true;paint();playClock=setInterval(()=>{if(!playActive||document.hidden)return;playSeconds=Math.max(0,playSeconds-1);save();paint();if(playSeconds===0){playActive=false;clearInterval(playClock);$("timedAdOverlay").style.display="grid";pauseGame();}},1000);}
+function stopTimer(){playActive=false;if(playClock)clearInterval(playClock);paint();}
+function launch(key){const g=games[key];if(!g)return;currentGameKey=key;frame.onload=()=>{if(playActive)resumeGame();};frame.src=g.url;$("gameTitle").textContent=g.title;$("playerWrap").hidden=false;$("empty").hidden=true;$("library").hidden=true;$("playerWrap").scrollIntoView({behavior:"smooth"});if(!playActive&&playSeconds>0)startTimer();}
+function home(){stopTimer();currentGameKey=null;frame.src="about:blank";$("playerWrap").hidden=true;$("empty").hidden=false;$("library").hidden=false;}
+function adFail(msg){$("timedAdStatus").textContent=msg;}
+function watchAd(){
+ if(!AD_UNIT){adFail("Rewarded ads are not configured yet. Your game remains paused; no ad completion is being simulated.");return;}
+ window.googletag=window.googletag||{cmd:[]};
+ if(!document.querySelector("script[data-423-gpt]")){const s=document.createElement("script");s.async=true;s.dataset["423Gpt"]="1";s.src="https://securepubads.g.doubleclick.net/tag/js/gpt.js";s.onerror=()=>adFail("The ad service could not load. Your game remains paused.");document.head.appendChild(s);}
+ window.googletag.cmd.push(()=>{const g=window.googletag;if(!g.enums||!g.enums.OutOfPageFormat||!g.enums.OutOfPageFormat.REWARDED){adFail("Rewarded ads are unavailable in this ad setup.");return;}
+ if(!window.__423TimedAdEvents){g.pubads().addEventListener("rewardedSlotReady",e=>{if(e.slot===adSlot){clearTimeout(adReadyTimer);e.makeRewardedVisible();}});g.pubads().addEventListener("rewardedSlotGranted",e=>{if(e.slot===adSlot)adGranted=true;});g.pubads().addEventListener("rewardedSlotClosed",e=>{if(e.slot!==adSlot)return;clearTimeout(adReadyTimer);const slot=adSlot;adSlot=null;g.destroySlots([slot]);if(!adGranted){adFail("Ad closed before completion. Your game remains paused.");return;}playStep=(playStep+1)%SEQUENCE.length;playSeconds=SEQUENCE[playStep]*60;save();$("timedAdOverlay").style.display="none";resumeGame();startTimer();});window.__423TimedAdEvents=true;}
+ const slot=g.defineOutOfPageSlot(AD_UNIT,g.enums.OutOfPageFormat.REWARDED);if(!slot){adFail("No rewarded ad is available. Your game remains paused.");return;}adSlot=slot;adGranted=false;slot.addService(g.pubads());g.enableServices();g.display(slot);adReadyTimer=setTimeout(()=>{if(adSlot!==slot||adGranted)return;adSlot=null;g.destroySlots([slot]);adFail("No ad was served. Your game remains paused.");},20000);
+ });
 }
-function showHome(){
-  document.getElementById('player').src='about:blank';
-  document.getElementById('playerWrap').hidden=true;
-  document.getElementById('empty').hidden=false;
-  document.getElementById('library').hidden=false;
-  document.getElementById('homeBtn').classList.add('active');
-}
-function fullscreenGame(){
-  const f=document.getElementById('player');
-  if(f.requestFullscreen)f.requestFullscreen();
-}
-document.addEventListener('click',function(event){
-  const gameLink=event.target.closest('[data-game]');
-  if(gameLink){
-    event.preventDefault();
-    launch(gameLink.dataset.game);
-    return;
-  }
-  const action=event.target.closest('[data-action]');
-  if(!action)return;
-  if(action.dataset.action==='home')showHome();
-  if(action.dataset.action==='fullscreen')fullscreenGame();
-});
-
-// Rewarded ads are the ONLY coin-refill purchase alternative. Set this to the
-// approved Google Ad Manager rewarded ad-unit path when the publisher account is ready.
-const REWARDED_AD_UNIT = '';
-const REWARDED_AD_COINS = 50;
-let activeRewardSlot = null;
-let rewardGranted = false;
-let rewardReadyTimer = 0;
-function adNotice(message){ window.alert(message); }
-function requestRewardedAd(){
-  if(!REWARDED_AD_UNIT){
-    adNotice('Rewarded ads are not connected yet. No coins were charged. Please try again later.');
-    return;
-  }
-  if(activeRewardSlot){ adNotice('A rewarded ad is already in progress.'); return; }
-  window.googletag = window.googletag || {cmd:[]};
-  const gptScript = document.querySelector('script[data-arcade-gpt]');
-  if(!gptScript){
-    const script=document.createElement('script');
-    script.async=true;
-    script.dataset.arcadeGpt='1';
-    script.src='https://securepubads.g.doubleclick.net/tag/js/gpt.js';
-    script.onerror=()=>adNotice('The ad service could not be loaded. No coins were charged.');
-    document.head.appendChild(script);
-  }
-  window.googletag.cmd.push(()=>{
-    const g=window.googletag;
-    if(!g.enums || !g.enums.OutOfPageFormat || !g.enums.OutOfPageFormat.REWARDED){
-      adNotice('Rewarded ads are not supported by the current ad setup.');
-      return;
-    }
-    if(!window.__423RewardEventsBound){
-      g.pubads().addEventListener('rewardedSlotReady',event=>{
-        if(event.slot!==activeRewardSlot)return;
-        clearTimeout(rewardReadyTimer);
-        event.makeRewardedVisible();
-      });
-      g.pubads().addEventListener('rewardedSlotGranted',event=>{
-        if(event.slot!==activeRewardSlot || rewardGranted)return;
-        rewardGranted=true;
-        const frame=document.getElementById('player');
-        if(frame && frame.contentWindow)frame.contentWindow.postMessage({bdfmGrant:REWARDED_AD_COINS},location.origin);
-      });
-      g.pubads().addEventListener('rewardedSlotClosed',event=>{
-        if(event.slot!==activeRewardSlot)return;
-        clearTimeout(rewardReadyTimer);
-        const slot=activeRewardSlot;
-        activeRewardSlot=null;
-        g.destroySlots([slot]);
-        if(!rewardGranted)adNotice('The ad was closed before completion. No coins were added.');
-      });
-      window.__423RewardEventsBound=true;
-    }
-    const slot=g.defineOutOfPageSlot(REWARDED_AD_UNIT,g.enums.OutOfPageFormat.REWARDED);
-    if(!slot){adNotice('No rewarded ad is available right now. No coins were charged.');return;}
-    activeRewardSlot=slot;
-    rewardGranted=false;
-    slot.addService(g.pubads());
-    g.enableServices();
-    g.display(slot);
-    rewardReadyTimer=setTimeout(()=>{
-      if(activeRewardSlot!==slot || rewardGranted)return;
-      activeRewardSlot=null;
-      g.destroySlots([slot]);
-      adNotice('No rewarded ad is available right now. Please try again later.');
-    },20000);
-  });
-}
-window.addEventListener('message',event=>{
-  const frame=document.getElementById('player');
-  if(event.source!==frame.contentWindow || !event.data || event.data.bdfm!=='ad')return;
-  requestRewardedAd();
-});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-game]");if(a){e.preventDefault();launch(a.dataset.game);return;}const act=e.target.closest("[data-action]");if(!act)return;if(act.dataset.action==="home")home();if(act.dataset.action==="fullscreen"&&frame.requestFullscreen)frame.requestFullscreen();});
+$("timedAdButton").addEventListener("click",watchAd);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&playActive)pauseGame();else if(!document.hidden&&playActive)resumeGame();});
+const initial=new URLSearchParams(location.search).get("game");if(initial)launch(initial);paint();
+})();
 </script></body></html>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-423-arcade-access="shared" data-423-game="chess-masterclass">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080807">
 <title>Apex Society Masterclass — The Passed Pawn & the King Hunt</title>
@@ -79,6 +79,9 @@ actual.forEach((m,i)=>{if(i%2===0){const n=document.createElement("span");n.styl
 document.querySelectorAll(".moment").forEach(b=>b.onclick=()=>{stop();jump(Number(b.dataset.ply));});
 const answers={0:0,1:1,2:0},explain={0:"Correct. The advanced pawn becomes a promotion threat that Black must contain.",1:"Correct. Black takes the promoted queen, then White's remaining queen recaptures on d8.",2:"Correct. The queen supports the rook and the black king has no legal escape."};
 document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>{const q=Number(b.dataset.q),a=Number(b.dataset.a),ok=answers[q]===a;document.querySelectorAll('.answer[data-q="'+q+'"]').forEach(x=>{x.classList.remove("correct","wrong");if(Number(x.dataset.a)===answers[q])x.classList.add("correct");});if(!ok)b.classList.add("wrong");document.getElementById("feedback"+q).textContent=ok?explain[q]:"Not quite. The highlighted answer is correct — review the replay at the relevant key moment.";});
+window.addEventListener("423:arcade-pause",stop);
 render();
 })();
-</script></body></html>
+</script><script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"423:arcade-pause",resumeEvents:"423:arcade-resume"});</script>
+<script src="/arcade-session-bridge.js"></script>
+</body></html>

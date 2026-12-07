@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-423-arcade-access="shared" data-423-game="apex-society-wildlands">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08130d">
@@ -77,9 +77,12 @@ function pointer(e){const r=canvas.getBoundingClientRect();aim.x=(e.clientX-r.le
 canvas.addEventListener("pointermove",pointer);canvas.addEventListener("pointerdown",e=>{pointer(e);shoot(aim.x,aim.y);});
 $("startBtn").addEventListener("click",start);$("againBtn").addEventListener("click",start);$("restartBtn").addEventListener("click",()=>{if(running||paused){if(!window.confirm("Restart this field run?"))return;}start();});
 $("pauseBtn").addEventListener("click",()=>{if(running)pause();else if(paused)resume();});
+window.addEventListener("423:arcade-pause",pause);window.addEventListener("423:arcade-resume",resume);
 $("soundBtn").addEventListener("click",()=>{sound=!sound;$("soundBtn").textContent="♪ SOUND: "+(sound?"ON":"OFF");});
 document.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();if(running)pause();else resume();}});
 render(0);updateHud();
 })();
 </script>
+<script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"423:arcade-pause",resumeEvents:"423:arcade-resume"});</script>
+<script src="/arcade-session-bridge.js"></script>
 </body></html>

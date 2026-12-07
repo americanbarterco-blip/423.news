@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-423-arcade-access="shared" data-423-game="chess">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -95,5 +95,7 @@ document.getElementById("pieceStyle").addEventListener("change",e=>{boardEl.clas
 init();
 })();
 </script>
+<script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"423:arcade-pause",resumeEvents:"423:arcade-resume"});</script>
+<script src="/arcade-session-bridge.js"></script>
 </body>
 </html>
