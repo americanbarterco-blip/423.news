@@ -3,6 +3,7 @@
   'use strict';
   if(window.ArcadeSessionBridge)return;
   var layer=null,paused=false;
+  if(window.top===window){var key=document.documentElement.getAttribute('data-423-game');if(key){window.location.replace('/arcade/?game='+encodeURIComponent(key));return;}}
   function ensureLayer(){
     if(layer)return layer;
     var style=document.createElement('style');
