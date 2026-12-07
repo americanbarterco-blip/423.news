@@ -1,5 +1,5 @@
-/* 423.news — traffic incidents, shared by the homepage, conditions, desk, Claudia pages.
-   Reads saved incidents from the 423 traffic service (a Cloudflare Worker that asks TomTom on a schedule).
+/* 808.news — traffic incidents, shared by the homepage and Hawaii traffic pages.
+   Reads saved incidents from the independent 808 traffic service (a Cloudflare Worker that asks TomTom on a schedule).
    No TomTom key lives in this file or in the browser, so visitors and the Refresh button cannot use up the quota.
    TomTom.incidents(lat, lon, radiusKm) -> Promise<[{type,text,severe,delay,length,from,to,road,lat,lon}]>
    The old 4th argument (a key) is ignored, so the pages that still pass one keep working.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://traffic.423.news/';
+  var API = (window.EDITION_CONFIG || {}).trafficApiUrl || '';
   var CACHE_MS = 60000;   /* one request per minute per page, shared by every hub */
 
   var TYPES = { 0: 'Incident', 1: 'Accident', 2: 'Fog', 3: 'Dangerous conditions', 4: 'Rain', 5: 'Ice', 6: 'Jam', 7: 'Lane closed',
@@ -18,7 +18,7 @@
 
   function load() {
     if (cache && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache.json);
-    if (pending) return pending;
+    if (pending) return pending;\n    if (!API) return Promise.reject(new Error('808 Hawaii traffic service is not connected yet.'));
     pending = fetch(API, { cache: 'no-store' }).then(function (r) {
       if (!r.ok) { var e = new Error('The traffic service returned HTTP ' + r.status + '.'); e.status = r.status; throw e; }
       return r.json();
