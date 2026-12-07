@@ -3,7 +3,8 @@
   'use strict';
   var SB = (window.EDITION_CONFIG || {}).supabaseUrl || '';
   var KEY = (window.EDITION_CONFIG || {}).supabaseAnonKey || '';
-  if (!SB || !KEY) { var unavailableButton = document.getElementById('pushBtn'); if (unavailableButton) { unavailableButton.disabled = true; unavailableButton.textContent = 'Notifications coming soon'; } return; }\n  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+  if (!SB || !KEY) { var unavailableButton = document.getElementById('pushBtn'); if (unavailableButton) { unavailableButton.disabled = true; unavailableButton.textContent = 'Notifications coming soon'; } return; }
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
