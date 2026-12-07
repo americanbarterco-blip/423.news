@@ -46,6 +46,23 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         items=[{"evidence_type":"media","url":"https://a.com","excerpt":"image"}]
         self.assertEqual(eligible_evidence(items),[])
 
+    def test_claudia_editorial_length_guidance_is_format_based_not_a_quota(self):
+        from scripts.claudia_draft_writer import build_prompt
+        prompt=build_prompt({"title":"Road closure update","summary":"Officials announced a closure."},
+            [{"source_name":"County","url":"https://county.example","excerpt":"The road closes Monday."}],
+            {"section":"news","topic":"traffic"})
+        self.assertIn("short verified alert or developing update may be 80-180 words",prompt)
+        self.assertIn("standard standalone report should normally aim for 350-650 words",prompt)
+        self.assertIn("These are editorial guides, not minimums or quotas",prompt)
+
+    def test_editorial_content_type_metadata_does_not_gate_publication(self):
+        from scripts.claudia_draft_writer import article_word_count, editorial_content_type
+        brief=" ".join(["Verified update."]*35)
+        report=" ".join(["Verified local reporting with useful sourced context."]*80)
+        self.assertGreater(article_word_count(report),article_word_count(brief))
+        self.assertEqual(editorial_content_type(brief)["type"],"brief")
+        self.assertEqual(editorial_content_type(report)["type"],"standard_report")
+
     def test_model_json_validation(self):
         good={"title":"Title","summary":"Summary","body_markdown":"Body","editor_notes":"Check"}
         self.assertEqual(parse_model_json(json.dumps(good))["title"],"Title")
