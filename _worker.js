@@ -1069,6 +1069,29 @@ export default {
       return injectClaudiaWidgets(injectSiteLayout(response, url), url);
     }
 
+    // Canonical SEO routes for feature pages. Keep the existing .html assets available
+    // while serving clean, crawlable URLs without redirects or query-string loss.
+    const seoPageAssets = {
+      "/outdoors": "/outdoors.html",
+      "/es/outdoors": "/es/outdoors.html",
+      "/tennessee-lottery": "/tennessee-lottery.html",
+      "/es/loteria-tennessee": "/es/loteria-tennessee.html",
+      "/arcade/games/chess": "/arcade/games/chess.html",
+      "/arcade/games/chess-masterclass": "/arcade/games/chess-masterclass.html"
+    };
+    const seoAssetPath = seoPageAssets[url.pathname];
+    if (seoAssetPath && (request.method === "GET" || request.method === "HEAD")) {
+      const seoAssetUrl = new URL(seoAssetPath, url.origin);
+      seoAssetUrl.search = url.search;
+      const seoAssetRequest = new Request(seoAssetUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        redirect: "manual"
+      });
+      const seoResponse = await env.ASSETS.fetch(seoAssetRequest);
+      return injectClaudiaWidgets(injectSiteLayout(seoResponse, url), url);
+    }
+
     if (url.pathname === "/claudia-review.html") {
       return new Response("Not Found", { status: 404 });
     }
