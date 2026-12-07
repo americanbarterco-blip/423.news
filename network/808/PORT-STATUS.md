@@ -14,6 +14,13 @@
 - Added a standalone 121-word story-body quality-gate utility and unit tests; additionally wired the 121-word body check into the copied Claudia writer so short drafts are held for editorial review before public insertion.
 - Added a read-only carryover scanner at `scripts/audit_808_port.py`.
 
+## Latest migration work
+- Replaced the copied homepage's Tennessee title/metadata and visible brand references with 808.news / Hawaii identity.
+- Repointed the 808 robots sitemap directive and sitemap canonical URLs to `https://808.news`; removed Tennessee-only sitemap entries.
+- Rewrote the English about and events pages and sports landing page for Hawaii coverage.
+- Rewrote the Spanish homepage's canonical/SEO identity and geography; remaining Spanish copy and route parity still require editorial review.
+- Updated the article loader's Spanish fallback branding to 808.news.
+
 ## Not production-ready
 - The application directory still contains many copied pages and modules that need page-by-page Hawaii adaptation. A complete carryover scan and manual review remain mandatory.
 - The legacy application runtime still has some internal 423-era JavaScript namespace names. They must be confirmed to use only the 808 configuration before any live services are enabled.
