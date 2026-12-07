@@ -1,4 +1,4 @@
-/* 423.news service worker — makes the site installable and gives a friendly offline page.
+/* 808.news service worker — makes the site installable and gives a friendly offline page.
    Safe by design: pages, scripts and data are always fetched fresh from the network first,
    so new uploads show up right away. Nothing from Supabase or other sites is touched.
    Bump VERSION to force every phone to drop old cached files. */
@@ -43,7 +43,7 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || '423.news', {
+  e.waitUntil(self.registration.showNotification(d.title || '808.news', {
     body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined,
     requireInteraction: !!d.urgent, renotify: !!(d.urgent && d.tag), vibrate: d.urgent ? [300, 150, 300, 150, 600] : undefined,
     data: { url: d.url || 'index.html' }
