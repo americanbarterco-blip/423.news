@@ -1,4 +1,4 @@
-/* 423.news — "Get the app": registers the service worker and adds an install button. */
+/* 808.news — "Get the app": registers the service worker and adds an install button. */
 (function () {
   'use strict';
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -17,14 +17,14 @@
   function help() {
     closeHelp();
     var steps = ios
-      ? '<ol><li>Open 423.news in Safari.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b> and open 423.news from your home screen.</li></ol>'
+      ? '<ol><li>Open 808.news in Safari.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b> and open 808.news from your home screen.</li></ol>'
       : /android/i.test(ua)
-        ? '<ol><li>Open 423.news in Chrome.</li><li>Tap the browser menu (<b>⋮</b>).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>, then confirm.</li></ol>'
-        : '<ol><li>Open 423.news in a supported browser.</li><li>Use the <b>Install</b> icon in the address bar or the browser menu.</li><li>Choose <b>Install 423.news</b>.</li></ol>';
+        ? '<ol><li>Open 808.news in Chrome.</li><li>Tap the browser menu (<b>⋮</b>).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>, then confirm.</li></ol>'
+        : '<ol><li>Open 808.news in a supported browser.</li><li>Use the <b>Install</b> icon in the address bar or the browser menu.</li><li>Choose <b>Install 808.news</b>.</li></ol>';
     var d = document.createElement('div'); d.id = 'appHelp';
     d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:grid;place-items:center;padding:20px';
     d.innerHTML = '<div style="background:#0b1826;color:#e8eef5;border:1px solid #24384a;border-radius:16px;max-width:360px;padding:20px;font:15px/1.5 system-ui,sans-serif">' +
-      '<h2 style="margin:0 0 8px;font-size:18px">Get the 423.news app</h2><p style="margin:0 0 8px;color:#9eafc0">Opens full screen from your home screen, like any app.</p>' + steps +
+      '<h2 style="margin:0 0 8px;font-size:18px">Get the 808.news app</h2><p style="margin:0 0 8px;color:#9eafc0">Opens full screen from your home screen, like any app.</p>' + steps +
       '<button type="button" id="appHelpClose" style="background:#ff5a0a;color:#fff;border:0;border-radius:99px;padding:10px 20px;font:700 14px system-ui;cursor:pointer">Got it</button></div>';
     d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.id === 'appHelpClose') closeHelp(); });
     document.body.appendChild(d);
