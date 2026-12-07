@@ -1,0 +1,61 @@
+name: Submit updated 423.news URLs to IndexNow
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "sitemap.xml"
+      - "robots.txt"
+      - "outdoors.html"
+      - "es/outdoors.html"
+      - "tennessee-lottery.html"
+      - "es/loteria-tennessee.html"
+      - "arcade/**"
+      - "story.html"
+      - "es/historia.html"
+      - "story-page.js"
+      - "_worker.js"
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out site
+        uses: actions/checkout@v4
+      - name: Submit canonical sitemap URLs to IndexNow
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const xml = fs.readFileSync('sitemap.xml', 'utf8');
+          const keyFile = 'ef61166f0435493c9aae43c3d90a25cf.txt';
+          const key = fs.readFileSync(keyFile, 'utf8').trim();
+          if (!/^[a-f0-9]{32}$/.test(key)) throw new Error('Invalid IndexNow key file.');
+          const urls = [...xml.matchAll(/<loc>(https:\/\/423\.news\/[^<]+)<\/loc>/g)]
+            .map(match => match[1].replace(/&amp;/g, '&'));
+          const unique = [...new Set(urls)];
+          if (!unique.length) throw new Error('No canonical URLs found in sitemap.xml.');
+          (async () => {
+            for (let i = 0; i < unique.length; i += 10000) {
+              const urlList = unique.slice(i, i + 10000);
+              const response = await fetch('https://api.indexnow.org/indexnow', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify({
+                  host: '423.news',
+                  key,
+                  keyLocation: 'https://423.news/' + key + '.txt',
+                  urlList
+                })
+              });
+              const body = await response.text();
+              if (!response.ok) throw new Error('IndexNow returned HTTP ' + response.status + ': ' + body);
+              console.log('IndexNow accepted batch of ' + urlList.length + ' URLs (HTTP ' + response.status + ').');
+            }
+            console.log('Submitted ' + unique.length + ' unique sitemap URLs.');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
