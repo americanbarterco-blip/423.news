@@ -50,6 +50,33 @@ class IndexNowDeploymentTests(unittest.TestCase):
         self.assertIn('      - "ef61166f0435493c9aae43c3d90a25cf.txt"', workflow)
         self.assertIn('      - ".github/workflows/refresh-story-sitemap.yml"', workflow)
 
+    def test_new_feature_pages_are_in_clean_sitemap(self):
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        root = ET.parse(SITEMAP).getroot()
+        locs = {node.text.strip() for node in root.findall(f".//{ns}loc") if node.text}
+        expected = {
+            "https://423.news/outdoors",
+            "https://423.news/es/outdoors",
+            "https://423.news/tennessee-lottery",
+            "https://423.news/es/loteria-tennessee",
+            "https://423.news/arcade/",
+            "https://423.news/arcade/games/chess",
+            "https://423.news/arcade/games/chess-masterclass",
+        }
+        self.assertTrue(expected.issubset(locs), "New feature landing pages must be discoverable in the sitemap")
+
+    def test_worker_resolves_new_clean_feature_routes(self):
+        worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
+        for route in (
+            '"/outdoors": "/outdoors.html"',
+            '"/es/outdoors": "/es/outdoors.html"',
+            '"/tennessee-lottery": "/tennessee-lottery.html"',
+            '"/es/loteria-tennessee": "/es/loteria-tennessee.html"',
+            '"/arcade/games/chess": "/arcade/games/chess.html"',
+            '"/arcade/games/chess-masterclass": "/arcade/games/chess-masterclass.html"',
+        ):
+            self.assertIn(route, worker)
+
     def test_robots_points_to_canonical_sitemap(self):
         robots = ROBOTS.read_text(encoding="utf-8")
         self.assertIn("Sitemap: https://423.news/sitemap.xml", robots)
