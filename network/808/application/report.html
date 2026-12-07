@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Report — 423.news</title>
-<meta name="description" content="Verified public safety reports from Claudia Green on 423.news across East Tennessee and North Georgia.">
-<link id="canonicalUrl" rel="canonical" href="https://423.news/report.html">
+<title>Report — 808.news</title>
+<meta name="description" content="Verified public safety reports from Claudia Green on 808.news across Hawaii and Hawaii.">
+<link id="canonicalUrl" rel="canonical" href="https://808.news/report.html">
 <meta name="robots" content="noindex, follow, max-image-preview:large, max-snippet:-1">
 
 <!-- Geo & Local Relevance -->
 <meta name="geo.region" content="US-TN">
-<meta name="geo.placename" content="East Tennessee / North Georgia">
+<meta name="geo.placename" content="Hawaii / Hawaii">
 
 <!-- Open Graph / Social Sharing (Facebook, Nextdoor, LinkedIn) -->
-<meta property="og:site_name" content="423.news">
+<meta property="og:site_name" content="808.news">
 <meta property="og:type" content="article">
-<meta id="ogTitle" property="og:title" content="Live Report — 423.news">
-<meta id="ogDesc" property="og:description" content="What happened, what it means for you, and current verification status from 423.news.">
-<meta id="ogImage" property="og:image" content="https://423.news/claudia-poster-v2.jpg">
-<meta id="ogUrl" property="og:url" content="https://423.news/report.html">
+<meta id="ogTitle" property="og:title" content="Live Report — 808.news">
+<meta id="ogDesc" property="og:description" content="What happened, what it means for you, and current verification status from 808.news.">
+<meta id="ogImage" property="og:image" content="https://808.news/claudia-poster-v2.jpg">
+<meta id="ogUrl" property="og:url" content="https://808.news/report.html">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@423news">
-<meta id="twTitle" name="twitter:title" content="Live Report — 423.news">
-<meta id="twDesc" name="twitter:description" content="What happened, what it means for you, and current verification status from 423.news.">
-<meta id="twImage" name="twitter:image" content="https://423.news/claudia-poster-v2.jpg">
+<meta id="twTitle" name="twitter:title" content="Live Report — 808.news">
+<meta id="twDesc" name="twitter:description" content="What happened, what it means for you, and current verification status from 808.news.">
+<meta id="twImage" name="twitter:image" content="https://808.news/claudia-poster-v2.jpg">
 
 <style>
 :root { color-scheme: dark; --bg:#050b12; --panel:#081522; --s2:#0c1b2b; --line:#24384a; --text:#f7fafc; --muted:#9eafc0;
@@ -111,7 +111,7 @@ ul.pts.unk li::before { background:transparent; border:2px solid var(--warn); }
 <script src="translate.js" defer></script></head>
 <body>
 <header class="top"><div class="wrap top-in">
-  <a class="brand" href="index.html">423<b>.</b>news</a>
+  <a class="brand" href="index.html">808<b>.</b>news</a>
   <a class="back" href="live-wire.html">&larr; All reports</a>
 </div></header>
 
@@ -192,9 +192,9 @@ function injectStructuredData(r, canonUrl) {
     },
     "publisher": {
       "@type": "NewsMediaOrganization",
-      "name": "423.news",
-      "url": "https://423.news",
-      "logo": { "@type": "ImageObject", "url": "https://423.news/icon-512.png" }
+      "name": "808.news",
+      "url": "https://808.news",
+      "logo": { "@type": "ImageObject", "url": "https://808.news/icon-512.png" }
     }
   });
   document.head.appendChild(s);
@@ -298,9 +298,9 @@ function sectionLabel(key) {
 
 function render(r, all) {
   var t = when(r.ts), lat = parseFloat(r.lat), lng = parseFloat(r.lng), hasGeo = isFinite(lat) && isFinite(lng);
-  var canonUrl = 'https://423.news/report.html?id=' + encodeURIComponent(r.id);
+  var canonUrl = 'https://808.news/report.html?id=' + encodeURIComponent(r.id);
   document.getElementById('canonicalUrl').setAttribute('href', canonUrl);
-  document.title = r.headline + ' — 423.news';
+  document.title = r.headline + ' — 808.news';
 
   // Update dynamic meta for crawlers & link previews
   var summaryText = String(r.summary || '').trim();
@@ -357,7 +357,7 @@ function render(r, all) {
     (src ? '<section class="src"><h2>Sources</h2>' + src + '</section>' : '') +
     '<div class="actions">' +
       '<button class="btn pri" type="button" id="share">Share Story</button>' +
-      '<a class="btn" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(r.headline + ' — 423.news') + '&url=' + encodeURIComponent(canonUrl) + '" target="_blank" rel="noopener noreferrer">Post to X</a>' +
+      '<a class="btn" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(r.headline + ' — 808.news') + '&url=' + encodeURIComponent(canonUrl) + '" target="_blank" rel="noopener noreferrer">Post to X</a>' +
       '<a class="btn" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(canonUrl) + '" target="_blank" rel="noopener noreferrer">Facebook</a>' +
       '<a class="btn" href="live-wire.html">Live Wire</a>' +
     '</div>' +
@@ -369,7 +369,7 @@ function render(r, all) {
   voice(r, app.querySelector('.audio'));
   document.getElementById('share').onclick = function () {
     if (navigator.share) {
-      navigator.share({ title: r.headline, text: r.headline + ' — 423.news', url: canonUrl }).catch(function () {});
+      navigator.share({ title: r.headline, text: r.headline + ' — 808.news', url: canonUrl }).catch(function () {});
       return;
     }
     if (navigator.clipboard) {
@@ -381,7 +381,7 @@ function render(r, all) {
 }
 
 function list(all) {
-  document.title = 'Latest Reports — 423.news';
+  document.title = 'Latest Reports — 808.news';
   app.innerHTML = '<h1>Latest reports</h1><section class="more">' + all.slice(0, 15).map(function (x) {
     return '<a href="report.html?id=' + encodeURIComponent(x.id) + '">' + esc(x.headline) + '<small>' + esc(x.dateline || '') + ' · ' + esc(when(x.ts).rel) + '</small></a>';
   }).join('') + '</section>';
@@ -399,16 +399,16 @@ if (id) {
     var all = parts[1];
     if (!r) {
       app.innerHTML = '<div class="state"><h1>Report not found</h1><p>This report is no longer published in the local 423 wire.</p><p><a class="btn pri" href="live-wire.html">View Live Wire</a></p></div>';
-      document.title = 'Report not found — 423.news';
+      document.title = 'Report not found — 808.news';
       return;
     }
     render(r, all);
   }).catch(function () {
-    app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 423.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
+    app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 808.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
   });
 } else {
   latest.then(list).catch(function () {
-    app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 423.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
+    app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 808.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
   });
 }
 })();
