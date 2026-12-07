@@ -1,18 +1,21 @@
-/* 423.news — live 5-day forecast board (built from the 423.news forecast template), forecast video stage,
+/* 808.news — live 5-day forecast board (built from the 808.news forecast template), forecast video stage,
    and the editor upload panel. Mounts itself wherever it finds [data-fx="board" | "videos" | "editor"],
    and puts a forecast section on the home page, right under the live news block. */
 (function () {
   'use strict';
-  var SB_URL = 'https://kdiwehqtezlhecxsoysj.supabase.co';
+  var SB_URL = (window.EDITION_CONFIG && window.EDITION_CONFIG.supabaseUrl) || '';
   var CITIES = [
-    { name: 'Chattanooga', lat: 35.0456, lon: -85.3097, st: 'TN' }, { name: 'Cleveland', lat: 35.1595, lon: -84.8766, st: 'TN' },
-    { name: 'Athens', lat: 35.4429, lon: -84.5927, st: 'TN' }, { name: 'Knoxville', lat: 35.9606, lon: -83.9207, st: 'TN' },
-    { name: 'Morristown', lat: 36.214, lon: -83.2949, st: 'TN' }, { name: 'Johnson City', lat: 36.3134, lon: -82.3535, st: 'TN' },
-    { name: 'Kingsport', lat: 36.5484, lon: -82.5618, st: 'TN' }, { name: 'Bristol', lat: 36.5951, lon: -82.1887, st: 'TN' }
+    { name: 'Honolulu', lat: 21.3069, lon: -157.8583, st: 'HI' },
+    { name: 'Kailua', lat: 21.4022, lon: -157.7394, st: 'HI' },
+    { name: 'Kahului', lat: 20.8893, lon: -156.4729, st: 'HI' },
+    { name: 'Hana', lat: 20.7551, lon: -155.9894, st: 'HI' },
+    { name: 'Hilo', lat: 19.7297, lon: -155.0900, st: 'HI' },
+    { name: 'Kailua-Kona', lat: 19.6400, lon: -155.9969, st: 'HI' },
+    { name: 'Lihue', lat: 21.9811, lon: -159.3711, st: 'HI' }
   ];
   var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   var COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  var CITY_KEY = 'fx_city';
+  var CITY_KEY = '808_fx_city';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function find(name) { return CITIES.filter(function (c) { return c.name === name; })[0] || CITIES[0]; }
@@ -159,13 +162,13 @@
       '<div class="fx-wind">' + WIND_SVG + '<span>' + esc(w) + '</span></div></div>';
   }
   function mountBoard(el) {
-    var cityName = el.getAttribute('data-city') || saved() || 'Chattanooga';
+    var cityName = el.getAttribute('data-city') || saved() || 'Honolulu';
     var showChips = el.getAttribute('data-chips') === '1';
-    el.innerHTML = '<div class="fx-alerts"></div><div class="fx-board"><div class="fx-head"><img src="fx-header.jpg" alt="423.news. Accurate Local News and Weather. 5 Day Forecast" width="1536" height="288">' +
+    el.innerHTML = '<div class="fx-alerts"></div><div class="fx-board"><div class="fx-head"><img src="fx-header.jpg" alt="808.news. Accurate Local News and Weather. 5 Day Forecast" width="1536" height="288">' +
       '<div class="fx-city" aria-live="polite"></div></div>' +
       '<div class="fx-rain" role="status" hidden></div>' +
       '<div class="fx-cards" role="list"><div class="fx-wait">Loading the forecast…</div></div>' +
-      '<div class="fx-foot"><img src="fx-footer.jpg" alt="Your local weather authority. 423.news. Stay weather ready!" width="1536" height="119" loading="lazy"></div></div>' +
+      '<div class="fx-foot"><img src="fx-footer.jpg" alt="Your local weather authority. 808.news. Stay weather ready!" width="1536" height="119" loading="lazy"></div></div>' +
       (showChips ? '<div class="fx-chips" role="group" aria-label="Choose a city"></div>' : '') +
       '<div class="fx-notify"></div><div class="fx-meta"></div>';
     var alertsEl = el.querySelector('.fx-alerts'), rainEl = el.querySelector('.fx-rain'), cardsEl = el.querySelector('.fx-cards'), cityEl = el.querySelector('.fx-city'), chipsEl = el.querySelector('.fx-chips'), meta = el.querySelector('.fx-meta');
@@ -177,7 +180,7 @@
         ? '<span>🔔 Severe weather alerts are on for this phone</span><button type="button" data-n="1">Change</button>'
         : '<span>Get tornado, storm and flood warnings the moment they are issued.</span><button type="button" data-n="1" class="go">🔔 Turn on weather alerts</button>';
     }
-    notifyEl.addEventListener('click', function (e) { if (e.target.closest('button[data-n]') && window.Push423) window.Push423.open({ weather: true }); });
+    notifyEl.addEventListener('click', function (e) { if (e.target.closest('button[data-n]') && window.Push808) window.Push808.open({ weather: true }); });
     el.__notify = notify; notify();
     function chips(cur) {
       if (!chipsEl) return;
@@ -213,7 +216,7 @@
 
   /* ---- video stage: any shape of phone video sits inside a 16:9 broadcast frame ---- */
   function fetchVideos(limit) {
-    var key = (window.News423 && window.News423.key) || '';
+    var key = (window.EDITION_CONFIG && window.EDITION_CONFIG.supabaseAnonKey) || '';
     var url = SB_URL + '/rest/v1/news_forecast_videos?select=*&active=eq.true&order=created_at.desc&limit=' + (limit || 12);
     var h = { apikey: key };
     var tok = window.News423 && window.News423.token && window.News423.token();
@@ -221,11 +224,11 @@
     return fetch(url, { headers: h }).then(function (r) { if (!r.ok) throw new Error('videos ' + r.status); return r.json(); });
   }
   function stageHtml(v) {
-    var tag = '<div class="fx-lt"><span class="fx-lt-a">423.NEWS WEATHER</span><span class="fx-lt-b">' + esc(v.title) + '</span></div>';
+    var tag = '<div class="fx-lt"><span class="fx-lt-a">808.NEWS WEATHER</span><span class="fx-lt-b">' + esc(v.title) + '</span></div>';
     if (v.provider === 'file') {
       return '<div class="fx-stage"><canvas class="fx-amb" aria-hidden="true"></canvas><video class="fx-vid" controls playsinline preload="metadata" src="' + esc(v.ref) + '"></video>' + tag + '</div>';
     }
-    return '<div class="fx-stage fx-embed">' + (window.Embed423 ? window.Embed423.html({ provider: v.provider, ref: v.ref, kind: 'video' }, v.title) : '') + tag + '</div>';
+    return '<div class="fx-stage fx-embed">' + (window.Embed808 ? window.Embed808.html({ provider: v.provider, ref: v.ref, kind: 'video' }, v.title) : '') + tag + '</div>';
   }
   function ambient(stage) {
     var vid = stage.querySelector('video.fx-vid'), cv = stage.querySelector('canvas.fx-amb');
@@ -295,7 +298,7 @@
     });
   }
   function mountEditor(el) {
-    var N = window.News423;
+    var N = window.News808;
     if (!N || !N.isStaff()) { el.innerHTML = ''; return; }
     el.innerHTML = '<section class="fx-ed"><h2>Editor: forecast videos</h2>' +
       '<p class="muted">Record on your phone or pick a video from your gallery. Any shape works (vertical, square or wide), and large files upload in pieces, so a dropped connection resumes. Keep this page open until it says Done.</p>' +
@@ -356,7 +359,7 @@
       bad('');
       var title = $('#fxt').value.trim(), link = $('#fxl').value.trim();
       if (!title) return bad('Add a title first.');
-      var pr = window.Embed423 && window.Embed423.parse(link);
+      var pr = window.Embed808 && window.Embed808.parse(link);
       if (!pr) return bad('That link is not supported.');
       if (pr.provider === 'file' && /supabase\.co/.test(link)) return bad('Use the upload button for files from this site.');
       N.sb.from('news_forecast_videos').insert({ title: title, provider: pr.provider, ref: pr.ref }).then(function (r) {

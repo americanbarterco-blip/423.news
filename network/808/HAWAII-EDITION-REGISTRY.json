@@ -1,0 +1,140 @@
+{
+  "edition": "808",
+  "publication": "808.news",
+  "tagline": "Hawaii. Local News. Island Life.",
+  "coverage": [
+    {
+      "island": "Oahu",
+      "communities": [
+        "Honolulu",
+        "East Honolulu",
+        "Waikiki",
+        "Kailua",
+        "Kaneohe",
+        "Waimanalo",
+        "Waianae",
+        "Ewa",
+        "Kapolei",
+        "Pearl City",
+        "Mililani",
+        "Wahiawa",
+        "Haleiwa",
+        "North Shore"
+      ]
+    },
+    {
+      "island": "Maui",
+      "communities": [
+        "Kahului",
+        "Wailuku",
+        "Kihei",
+        "Lahaina",
+        "Hana",
+        "Upcountry Maui"
+      ]
+    },
+    {
+      "island": "Molokai",
+      "communities": [
+        "Kaunakakai",
+        "Maunaloa"
+      ]
+    },
+    {
+      "island": "Lanai",
+      "communities": [
+        "Lanai City"
+      ]
+    },
+    {
+      "island": "Hawaii Island",
+      "communities": [
+        "Hilo",
+        "Kailua-Kona",
+        "Waimea",
+        "Hamakua",
+        "North Kohala",
+        "South Kohala",
+        "Puna",
+        "Kau District",
+        "Volcano"
+      ]
+    },
+    {
+      "island": "Kauai",
+      "communities": [
+        "Lihue",
+        "Kapaa",
+        "Hanalei",
+        "Poipu",
+        "Waimea",
+        "West Side"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Hawaii Emergency Management Agency",
+      "url": "https://dod.hawaii.gov/hiema/",
+      "type": "official emergency management"
+    },
+    {
+      "name": "National Weather Service Honolulu",
+      "url": "https://www.weather.gov/hfo",
+      "type": "official weather and alerts"
+    },
+    {
+      "name": "Hawaii State Government",
+      "url": "https://portal.ehawaii.gov/",
+      "type": "official government"
+    },
+    {
+      "name": "Hawaii Public Radio",
+      "url": "https://www.hawaiipublicradio.org/",
+      "type": "news source"
+    },
+    {
+      "name": "Honolulu Civil Beat",
+      "url": "https://www.civilbeat.org/",
+      "type": "news source"
+    },
+    {
+      "name": "Hawaii News Now",
+      "url": "https://www.hawaiinewsnow.com/",
+      "type": "news source"
+    },
+    {
+      "name": "Star-Advertiser",
+      "url": "https://www.staradvertiser.com/",
+      "type": "news source"
+    },
+    {
+      "name": "Maui Now",
+      "url": "https://mauinow.com/",
+      "type": "news source"
+    },
+    {
+      "name": "Big Island Now",
+      "url": "https://bigislandnow.com/",
+      "type": "news source"
+    },
+    {
+      "name": "The Garden Island",
+      "url": "https://www.thegardenisland.com/",
+      "type": "news source"
+    },
+    {
+      "name": "Molokai Dispatch",
+      "url": "https://www.themolokaidispatch.com/",
+      "type": "news source"
+    }
+  ],
+  "editorialRules": {
+    "minimumStoryBodyWords": 121,
+    "excludeHeadlineMetadataAndSources": true,
+    "noSeededProfiles": true,
+    "verifyOriginalSources": true,
+    "doNotInferRepublicationRights": true,
+    "niihau": "Only public, independently verifiable and appropriate reporting"
+  }
+}
