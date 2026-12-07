@@ -1,4 +1,4 @@
-/* 423.news — homepage live block: news video + live traffic across the 423 area.
+/* 808.news — homepage live block: Hawaii news video, island reports and traffic.
    Loaded by index.html after app.js. Injects itself at the top of #app on the home route. */
 (function () {
   'use strict';
@@ -10,23 +10,22 @@
          - an HLS stream (.m3u8) you have the right to carry
        Leave '' and the panel says plainly that no stream is connected. */
     videoUrl: '',
-    videoTitle: '423 live news',
+    videoTitle: '808 live news',
 
     radiusKm: 12,
     maxPerHub: 4,
     refreshSeconds: 120,
     sportsRefreshSeconds: 30,   /* how often the Live sports spaces check for new videos */
 
-    /* Hubs that together cover the 423 area */
+    /* Hawaii island hubs; live incidents remain disabled until an 808 source is connected. */
     hubs: [
-      { name: 'Chattanooga', lat: 35.0456, lon: -85.3097 },
-      { name: 'Cleveland', lat: 35.1595, lon: -84.8766 },
-      { name: 'Athens', lat: 35.4429, lon: -84.5927 },
-      { name: 'Knoxville', lat: 35.9606, lon: -83.9207 },
-      { name: 'Morristown', lat: 36.2140, lon: -83.2949 },
-      { name: 'Johnson City', lat: 36.3134, lon: -82.3535 },
-      { name: 'Kingsport', lat: 36.5484, lon: -82.5618 },
-      { name: 'Bristol', lat: 36.5951, lon: -82.1887 }
+      { name: 'Oahu · Honolulu', lat: 21.3099, lon: -157.8581 },
+      { name: 'Maui · Kahului', lat: 20.8893, lon: -156.4743 },
+      { name: 'Hawaii Island · Hilo', lat: 19.7297, lon: -155.0900 },
+      { name: 'Hawaii Island · Kona', lat: 19.6390, lon: -155.9969 },
+      { name: 'Kauai · Lihue', lat: 21.9811, lon: -159.3711 },
+      { name: 'Molokai · Kaunakakai', lat: 21.0936, lon: -157.0281 },
+      { name: 'Lanai · Lanai City', lat: 20.8270, lon: -156.9234 }
     ],
 
     /* Commercials on the news feed: ad plays for adMinutes after every liveMinutes of live video.
@@ -46,7 +45,7 @@
     /* Sports block: one big stream, three smaller ones in a row under it.
        For YouTube embeds add ?autoplay=1&mute=1 to the URL. */
     sports: {
-      main: { title: '423 live sports', url: '' },
+      main: { title: '808 live sports', url: '' },
       others: [
         { label: 'Basketball', url: '' },
         { label: 'Baseball', url: '' },
@@ -57,7 +56,7 @@
   var CFG = Object.assign({}, DEFAULTS, window.HOME_LIVE || {});
 
   /* Public (anon) key: safe in the browser. Row Level Security decides what visitors can read. */
-  var SB_URL = 'https://kdiwehqtezlhecxsoysj.supabase.co';
+  var EDITION = window.EDITION_CONFIG || {};\n  var SB_URL = EDITION.supabaseUrl || '';\n  var SB_KEY = EDITION.supabaseAnonKey || '';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 
   var TYPES = { 1: 'Accident', 2: 'Fog', 3: 'Dangerous conditions', 4: 'Rain', 5: 'Ice', 6: 'Jam',
@@ -171,7 +170,7 @@
   }
   function loadBreaks() {
     var H = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
-    var st = fetch(SB_URL + '/rest/v1/news_ad_settings?select=*&id=eq.1', { headers: H, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return null; });
+    if (!SB_URL || !SB_KEY) return;\n    var st = fetch(SB_URL + '/rest/v1/news_ad_settings?select=*&id=eq.1', { headers: H, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return null; });
     var ads = fetch(SB_URL + '/rest/v1/news_ads?select=*&slot=eq.live&order=sort.asc,created_at.asc', { headers: H, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return null; });
     Promise.all([st, ads]).then(function (x) {
       if (x[0] && x[0][0]) { brk.live = x[0][0].live_minutes; brk.ad = x[0][0].ad_minutes; brk.on = x[0][0].breaks_on !== false; }
@@ -349,7 +348,7 @@
     var chips = root.querySelector('.hl-chips'), list = root.querySelector('.hl-list'), stamp = root.querySelector('.hl-stamp');
     if (!window.TomTom || !window.TomTom.incidents) {
       chips.innerHTML = '';
-      list.innerHTML = '<div class="hl-note">The traffic snapshot service is unavailable. Check the standalone <a href="/traffic.html" style="text-decoration:underline">423 Traffic Center</a> or <a href="https://smartway.tn.gov" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">TDOT SmartWay</a>.</div>';
+      list.innerHTML = '<div class="hl-note">The traffic snapshot service is unavailable. Check the standalone <a href="/traffic.html" style="text-decoration:underline">808 Traffic Center</a> or <a href="https://smartway.tn.gov" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">TDOT SmartWay</a>.</div>';
       return;
     }
     var names = ['All'].concat(CFG.hubs.map(function (h) { return h.name; }));
@@ -396,7 +395,7 @@
   function paintClaudia(root) {
     var el = root.querySelector('.hl-claudia'); if (!el) return;
     var cutoff = Date.now() - CFG.claudiaFreshHours * 3600e3, hdr = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
-    var live = fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
+    var live = (SB_URL && SB_KEY) ? fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('reports ' + r.status); return r.json(); }).catch(function () { return null; });
     var file = fetch(CFG.feedUrl + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('feed ' + r.status); return r.json(); }).catch(function () { return null; });
@@ -427,14 +426,14 @@
   /* ---------------- live sports: videos come from Scores & Live (news_streams) ---------------- */
   var sportsSig = '', sportsTimer = null;
   function ytSrc(st, auto) {
-    var em = window.Embed423 ? window.Embed423.src(st, { autoplay: !!auto }) : null;
+    var em = window.Embed808 ? window.Embed423.src(st, { autoplay: !!auto }) : null;
     if (em) return em.url;
     var b = 'https://www.youtube-nocookie.com/embed/';
     return st.kind === 'playlist' ? b + 'videoseries?list=' + encodeURIComponent(st.ref) : b + encodeURIComponent(st.ref) + '?rel=0';
   }
   /* newsOnly = true: videos posted on the News page (league news). false: everything else (sports). */
   function loadStreams(newsOnly) {
-    return fetch(SB_URL + '/rest/v1/news_streams?select=*&active=eq.true&league=' + (newsOnly ? 'eq.news' : 'neq.news') + '&order=sort.asc,created_at.desc&limit=12',
+    if (!SB_URL || !SB_KEY) return Promise.resolve([]);\n    return fetch(SB_URL + '/rest/v1/news_streams?select=*&active=eq.true&league=' + (newsOnly ? 'eq.news' : 'neq.news') + '&order=sort.asc,created_at.desc&limit=12',
       { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } })
       .then(function (r) { if (!r.ok) throw new Error('streams ' + r.status); return r.json(); });
   }
@@ -495,9 +494,9 @@
       '<div class="hl-video" id="hlVideo"></div></div>' +
       '<div class="hl-side">' +
       '<div class="hl"><div class="hl-h"><h2>⚡ Claudia’s Report</h2><span class="hl-acts"><span class="muted hl-cstamp"></span><a href="' + esc(CFG.claudiaUrl) + '" style="font-size:12px;text-decoration:underline">Live Wire · All reports →</a></span></div>' +
-      (CFG.claudiaImage ? '<div style="padding:12px 14px 0"><div class="hl-video" style="aspect-ratio:16/9;border-radius:12px"><img src="' + esc(CFG.claudiaImage) + '" alt="Claudia Green at the 423.news anchor desk (illustration)" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%"><button type="button" class="cg-snd" style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:99px;padding:7px 11px;font:600 12px system-ui;cursor:pointer">Enable voice</button></div><div class="hl-note" style="padding:6px 0 0">Claudia Green, 423.news’s AI correspondent. Illustration. <a href="#/tip" style="text-decoration:underline">Send Claudia a tip</a></div></div>' : '') +
+      (CFG.claudiaImage ? '<div style="padding:12px 14px 0"><div class="hl-video" style="aspect-ratio:16/9;border-radius:12px"><img src="' + esc(CFG.claudiaImage) + '" alt="Claudia Green at the 808.news Hawaii newsroom (illustration)" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%"><button type="button" class="cg-snd" style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:99px;padding:7px 11px;font:600 12px system-ui;cursor:pointer">Enable voice</button></div><div class="hl-note" style="padding:6px 0 0">Claudia Green, 808.news’s AI correspondent. Illustration. <a href="#/tip" style="text-decoration:underline">Send Claudia a tip</a></div></div>' : '') +
       '<div class="hl-claudia"><div class="hl-note">Loading…</div></div></div>' +
-      '<div class="hl"><div class="hl-h"><h2>Traffic · 423 area</h2><span class="hl-acts"><span class="muted hl-stamp"></span><button type="button" class="hl-view" data-view="list" aria-pressed="true">List</button><button type="button" class="hl-view" data-view="map" aria-pressed="false">Map</button><button type="button" class="hl-refresh">Refresh</button></span></div>' +
+      '<div class="hl"><div class="hl-h"><h2>Traffic · Hawaii</h2><span class="hl-acts"><span class="muted hl-stamp"></span><button type="button" class="hl-view" data-view="list" aria-pressed="true">List</button><button type="button" class="hl-view" data-view="map" aria-pressed="false">Map</button><button type="button" class="hl-refresh">Refresh</button></span></div>' +
       '<div class="hl-chips"></div><div class="hl-list" aria-live="polite"></div>' +
       '<div class="hl-mapbox" hidden><div class="hl-map-el"></div><div class="hl-mapbar"><button type="button" class="hl-me">📍 My location</button><a href="https://www.google.com/maps/dir/" target="_blank" rel="noopener noreferrer">Get directions</a><span class="hl-mapnote"></span></div></div>' +
       '<div class="hl-foot">Don’t use while driving. Hub counts are 12 km sample areas, not countywide coverage; zero means no incidents in this snapshot, not clear roads. <a href="/traffic.html">Open Traffic Center</a> · <a href="report.html">Report a problem</a> · Traffic data © <a href="https://www.tomtom.com/" target="_blank" rel="noopener noreferrer">TomTom</a></div></div></div>';
