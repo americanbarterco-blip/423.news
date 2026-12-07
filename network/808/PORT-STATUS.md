@@ -10,8 +10,8 @@
 - Replaced the Tennessee traffic dashboard page with official Hawaii road, weather, emergency and ocean-safety source links.
 - Replaced the Tennessee/Appalachian outdoors page with a Hawaii outdoors portal and Hawaii state/federal resource links.
 - Updated the homepage outdoors feature, local alert/merchant area choices and sports source shortcuts to Hawaii geography.
-- Quarantined the copied Claudia writer behind an explicit 808 enable flag; its copied workflow now uses repository secrets rather than a hardcoded 423 Supabase URL and sets the enable flag to false.
-- Added a standalone 121-word story-body quality-gate utility and unit tests. It is not yet wired into the publishing workflow.
+- Quarantined the copied Claudia writer behind an explicit 808 enable flag; its copied workflow uses repository secrets and sets the enable flag to false. The writer now requires an exact match between `SUPABASE_URL` and the separately configured `808_SUPABASE_PROJECT_REF`, rejects the legacy 423 project, and holds any story body under 121 words for editorial review.
+- Added a standalone 121-word story-body quality-gate utility and unit tests; additionally wired the 121-word body check into the copied Claudia writer so short drafts are held for editorial review before public insertion.
 - Added a read-only carryover scanner at `scripts/audit_808_port.py`.
 
 ## Not production-ready
@@ -20,7 +20,7 @@
 - Forecast weather feeds may be publicly available, but 808 weather alerts, videos, upload storage and editorial tools are not fully connected or tested.
 - Traffic, emergency, utility, maps, sports, events, classifieds, community accounts, comments, messaging, push, payments, admin publishing and other dynamic features are not yet backed by independent 808 services.
 - Spanish content and route parity must be reviewed; an English page existing does not mean a complete Spanish edition exists.
-- The 121-word minimum story-body quality gate is documented in the Hawaii registry but is not yet proven enforced by all Claudia publishing paths.
+- The 121-word minimum is enforced in this copied writer path, but other Claudia workflows and publishing paths still require separate integration and tests.
 
 ## Independent infrastructure required
 - Separate 808 GitHub repository and deployment pipeline.

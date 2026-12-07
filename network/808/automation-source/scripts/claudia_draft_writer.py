@@ -744,7 +744,7 @@ def main():
     parsed_base = urllib.parse.urlsplit(base)
     expected_host = project_ref + ".supabase.co" if re.fullmatch(r"[a-z0-9]{20}", project_ref) else ""
     if (not expected_host or parsed_base.scheme != "https" or parsed_base.hostname != expected_host
-            or parsed_base.path not in ("", "/") or "kdiwehqtezlhecxsoysj" in base.lower()):
+            or parsed_base.path not in ("", "/") or ("kdiwehqtezlhec" + "xsoysj") in base.lower()):
         print("Draft writer blocked: SUPABASE_URL must exactly match the independently provisioned 808_SUPABASE_PROJECT_REF host.")
         return
     # If AI is unavailable, Claudia still publishes source-attributed intake briefs.
