@@ -68,7 +68,7 @@ def patch_coin_pusher(name):
     )
     s = re.sub(r"const PACKS = \{ p1: 200, p5: 600 \};[^\n]*\n", "", s)
     pattern = r"function bdfmRequest\(kind\) \{\s*if \(BDFM_TEST\) \{ bdfmGrant\(kind === 'ad' \? AD_COINS : PACKS\[kind\]\); return; \}\s*try \{ parent\.postMessage\(\{ bdfm: kind \}, '\*'\); \} catch \(e\) \{\}\s*\}"
-    replacement = "function bdfmRequest(kind) {\n  if (kind !== 'ad') return; // coin purchases are disabled; only rewarded ads may refill the wallet\n  if (BDFM_TEST) { bdfmGrant(AD_COINS); return; }\n  try { parent.postMessage({ bdfm: 'ad' }, '*'); } catch (e) {}\n}"
+    replacement = "function bdfmRequest(kind) {\n  if (kind !== 'ad') return; // coin purchases are disabled; only rewarded ads may refill the wallet\n  if (BDFM_TEST) { window.ArcadePocket.depositBonus(AD_COINS); return; }\n  try { parent.postMessage({ bdfm: 'ad' }, '*'); } catch (e) {}\n}"
     s, count = re.subn(pattern, replacement, s, count=1)
     if count != 1:
         raise SystemExit(f"Could not enforce ad-only requests in {name}")
