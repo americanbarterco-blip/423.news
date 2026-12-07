@@ -96,6 +96,16 @@ class IndexNowDeploymentTests(unittest.TestCase):
         self.assertIn('"X-Sitemap-Story-Count": String(sitemap.storyCount)', worker)
         self.assertNotIn('"X-Sitemap-Story-Count": String(entries.length)', worker)
 
+    def test_sitemap_excludes_thin_auto_digests_without_unpublishing_them(self):
+        worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
+        self.assertIn("function sitemapTextWordCount(value)", worker)
+        self.assertIn("function isIndexableSitemapStory(post)", worker)
+        self.assertIn("sitemapTextWordCount(body) < 120", worker)
+        self.assertIn("CLAUDIA_AUTO_PUBLISHED", worker)
+        self.assertIn("const seenAutoTitles = new Set()", worker)
+        self.assertIn("const isAutoImport = /^claudia-auto-/i.test(post.slug)", worker)
+        self.assertIn("Keep them published and accessible", worker)
+
     def test_story_routes_redirect_to_server_rendered_canonical_templates(self):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
         self.assertIn('if (url.pathname === "/story" || url.pathname === "/es/historia")', worker)
