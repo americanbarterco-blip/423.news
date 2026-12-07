@@ -23,7 +23,7 @@
     document.head.appendChild(css);
     status=document.createElement('div');status.className='arcade-access-pill';status.setAttribute('aria-live','polite');document.body.appendChild(status);
     modal=document.createElement('div');modal.className='arcade-ad-shade';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
-    modal.innerHTML='<div class="arcade-ad-card"><div style="font-size:11px;letter-spacing:.16em;color:#8fe8a5;font-weight:900">423 ARCADE • AD BREAK</div><h2>Time for a quick break</h2><p>Your game is paused and your progress is preserved. Complete the advertisement to continue.</p><div class="arcade-ad-state" id="arcadeAdState">Preparing advertisement…</div><p id="arcadeAdError" style="font-size:12px"></p></div>';
+    modal.innerHTML='<div class="arcade-ad-card"><div style="font-size:11px;letter-spacing:.16em;color:#8fe8a5;font-weight:900">423 ARCADE • AD BREAK</div><h2>Time for a quick break</h2><p>Your game is paused and your progress is preserved. Complete the advertisement to continue.</p><div class="arcade-ad-state" id="arcadeAdState">Preparing advertisement…</div><p id="arcadeAdError" style="font-size:12px"></p><button id="arcadeAdRetry" type="button" style="display:none">Try advertisement again</button></div>';
     document.body.appendChild(modal);
   }
   function paint(){if(!status)return;status.innerHTML='423 ARCADE · <b>'+fmt(state.remainingMs)+'</b> left';}
@@ -31,15 +31,16 @@
   function resumeGame(){paused=false;fire('423:arcade-resume',{});lastTick=Date.now();}
   function adBreak(){
     if(showingAd)return;showingAd=true;active=false;pauseGame();ensureUI();modal.style.display='grid';
-    var box=modal.querySelector('#arcadeAdState'),err=modal.querySelector('#arcadeAdError');
-    box.textContent='Loading advertisement…';err.textContent='';
+    var box=modal.querySelector('#arcadeAdState'),err=modal.querySelector('#arcadeAdError'),retry=modal.querySelector('#arcadeAdRetry');
+    box.textContent='Loading advertisement…';err.textContent='';retry.style.display='none';
     var provider=window.ArcadeAds&&window.ArcadeAds.showInterstitial;
     if(typeof provider!=='function'){box.textContent='Advertisement provider is not connected yet.';err.textContent='The game will remain paused until a verified ad provider is configured. No simulated ad completion is accepted.';return;}
     Promise.resolve().then(function(){return provider({placement:'arcade-play-break',sequence:MINUTES[state.index]});}).then(function(result){
-      if(!result||result.completed!==true){box.textContent='Advertisement was not completed.';err.textContent='Close or incomplete ads do not unlock the next session.';showingAd=false;return;}
+      if(!result||result.completed!==true){box.textContent='Advertisement was not completed.';err.textContent='Close or incomplete ads do not unlock the next session.';showingAd=false;retry.style.display='inline-block';return;}
       state.index=(state.index+1)%MINUTES.length;state.remainingMs=MINUTES[state.index]*60000;save();
       modal.style.display='none';showingAd=false;active=true;resumeGame();paint();
-    }).catch(function(){box.textContent='Advertisement unavailable.';err.textContent='Please try again when the ad service is available.';showingAd=false;});
+    }).catch(function(){box.textContent='Advertisement unavailable.';err.textContent='Please try again when the ad service is available.';showingAd=false;retry.style.display='inline-block';});
+    retry.onclick=function(){adBreak();};
   }
   function tick(){
     if(!active||paused||document.hidden||showingAd)return;
@@ -50,6 +51,7 @@
   }
   function start(){
     read();ensureUI();paint();
+    if(!/\\/arcade\\/games\\//.test(location.pathname)){status.textContent='423 ARCADE · SHARED PLAY TIMER';return;}
     var member=window.ArcadeMembership&&typeof window.ArcadeMembership.isAdFree==='function'&&window.ArcadeMembership.isAdFree();
     if(member){status.textContent='423 ARCADE · AD-FREE';active=false;return;}
     active=true;lastTick=Date.now();tick();timer=setInterval(tick,500);leaseTimer=setInterval(function(){if(active&&!paused&&!document.hidden)claim();},2000);
