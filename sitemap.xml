@@ -140,38 +140,38 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://423.news/outdoors.html</loc>
+    <loc>https://423.news/outdoors</loc>
     <lastmod>2026-12-07</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/outdoors.html"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/outdoors.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/outdoors.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/outdoors"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/outdoors"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/outdoors"/>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://423.news/es/outdoors.html</loc>
+    <loc>https://423.news/es/outdoors</loc>
     <lastmod>2026-12-07</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/outdoors.html"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/outdoors.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/outdoors.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/outdoors"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/outdoors"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/outdoors"/>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://423.news/tennessee-lottery.html</loc>
+    <loc>https://423.news/tennessee-lottery</loc>
     <lastmod>2026-12-07</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/tennessee-lottery.html"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/loteria-tennessee.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/tennessee-lottery.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/tennessee-lottery"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/loteria-tennessee"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/tennessee-lottery"/>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://423.news/es/loteria-tennessee.html</loc>
+    <loc>https://423.news/es/loteria-tennessee</loc>
     <lastmod>2026-12-07</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/tennessee-lottery.html"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/loteria-tennessee.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/tennessee-lottery.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://423.news/tennessee-lottery"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/loteria-tennessee"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://423.news/tennessee-lottery"/>
     <changefreq>daily</changefreq>
     <priority>0.80</priority>
   </url>
@@ -182,13 +182,13 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://423.news/arcade/games/chess.html</loc>
+    <loc>https://423.news/arcade/games/chess</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
   <url>
-    <loc>https://423.news/arcade/games/chess-masterclass.html</loc>
+    <loc>https://423.news/arcade/games/chess-masterclass</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.70</priority>
