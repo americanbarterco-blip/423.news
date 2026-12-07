@@ -1171,18 +1171,12 @@
       }).join('') + '</div>' : '';
       /* Active local coverage radar + photo-led gallery: source links are editorial research targets, not scraped/published claims. */
       var coverage = [
-        ['Bradley Central Bears & Bearettes','Bradley Central athletics and school sports','https://www.maxpreps.com/tn/cleveland/bradley-central-bears/'],
-        ['Cleveland Blue Raiders','Cleveland High School athletics','https://www.maxpreps.com/tn/cleveland/cleveland-blue-raiders/'],
-        ['Ooltewah Owls','Ooltewah athletics','https://www.maxpreps.com/tn/ooltewah/ooltewah-owls/'],
-        ['Polk County Wildcats','Polk County athletics','https://www.maxpreps.com/tn/benton/polk-county-wildcats/'],
-        ['McMinn County & Athens','McMinn County athletics','https://www.maxpreps.com/tn/athens/mcminn-county-cherokees/'],
-        ['Walker Valley Mustangs','Walker Valley athletics','https://www.maxpreps.com/tn/cleveland/walker-valley-mustangs/'],
-        ['Copper Basin Cougars','Copper Basin athletics','https://www.maxpreps.com/tn/copperhill/copper-basin-cougars/'],
-        ['University of Hawaii Athletics','Official Hawaii teams, schedules, news and photos','https://hawaiiathletics.com/'],
-        ['Hawaii high school sports','Hawaii school athletics and championship coverage','https://www.sportshawaii.com/'],
-        ['Hawaii sports coverage','Statewide sports news and reporting','https://www.hawaiinewsnow.com/sports/']
-      ];
-      var radar = '<section class="es-sec es-radar"><h2>808 Sports Coverage Radar</h2><p class="es-sub">Claudia is prioritizing these teams, schools and sources. Follow source links for schedules, results, announcements and photo coverage.</p><div class="es-radar-grid">' + coverage.map(function(x){return '<a class="es-radar-card" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small><span>Open source ↗</span></a>'}).join('') + '</div></section>';
+        ['University of Hawaii Athletics','Official University of Hawaii teams, schedules, news and photos','https://hawaiiathletics.com/'],
+        ['Hawaii High School Athletic Association','Statewide high school sports schedules, results and championships','https://www.hhsaa.org/'],
+        ['Hawaii Pacific University Athletics','University-level athletics and team updates','https://hpusharks.com/'],
+        ['Hawaii News Now Sports','Statewide sports news and reporting','https://www.hawaiinewsnow.com/sports/'],
+        ['Honolulu Star-Advertiser Sports','Hawaii sports coverage and reporting','https://www.staradvertiser.com/category/sports/']
+      ];      var radar = '<section class="es-sec es-radar"><h2>808 Sports Coverage Radar</h2><p class="es-sub">Claudia is prioritizing these teams, schools and sources. Follow source links for schedules, results, announcements and photo coverage.</p><div class="es-radar-grid">' + coverage.map(function(x){return '<a class="es-radar-card" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small><span>Open source ↗</span></a>'}).join('') + '</div></section>';
       var photoPosts = posts.filter(function(p){return !!safeImg(p.image_url)}).slice(0,8);
       var gallery = photoPosts.length ? '<section class="es-sec es-photo"><h2>Local Sports Photos</h2><p class="es-sub">Images attached to local sports reports and community submissions.</p><div class="es-photo-grid">'+photoPosts.map(function(p){return '<a href="'+href(p)+'"><img src="'+esc(safeImg(p.image_url))+'" alt="'+esc(p.title)+'" loading="lazy"><b>'+esc(p.title)+'</b></a>'}).join('')+'</div></section>' : '';
       var extraStyle = '<style id="esRadarStyle">.es-radar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.es-radar-card{display:flex;flex-direction:column;gap:7px;background:var(--panel,#101a28);border:1px solid var(--line,#28384b);border-radius:14px;padding:14px;text-decoration:none;color:inherit;min-height:112px}.es-radar-card b{font-size:15px}.es-radar-card small{color:var(--muted,#9eafc0);line-height:1.4}.es-radar-card span{color:#60a5fa;font-weight:800;font-size:12px;margin-top:auto}.es-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.es-photo-grid a{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;background:var(--panel,#101a28);border:1px solid var(--line,#28384b);padding:8px;border-radius:12px}.es-photo-grid img{width:100%;height:160px;object-fit:cover;border-radius:8px}.es-photo-grid b{font-size:13px;line-height:1.4}</style>';
@@ -1287,7 +1281,7 @@
       '<label for="al1">Type</label><select id="al1" name="kind">' + Object.keys(ALERT_KINDS).map(function (k) { return '<option value="' + k + '">' + ALERT_KINDS[k][0] + ' ' + ALERT_KINDS[k][1] + '</option>'; }).join('') + '</select>' +
       '<label for="al2">How serious</label><select id="al2" name="severity"><option value="info">Info</option><option value="warning">Warning</option><option value="urgent">Urgent</option></select>' +
       '<label for="al3">Area</label><select id="al3" name="area"><option>All 808</option>' + HUB_AREAS.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select>' +
-      '<label for="al4">Headline</label><input id="al4" name="title" maxlength="140" minlength="3" required placeholder="Bradley County Schools closed Monday">' +
+      '<label for="al4">Headline</label><input id="al4" name="title" maxlength="140" minlength="3" required placeholder="Honolulu public schools update">' +
       '<label for="al5">Details (optional)</label><textarea id="al5" name="body" rows="3" maxlength="1000"></textarea>' +
       '<label for="al6">Source link (optional, https)</label><input id="al6" name="url" type="url" placeholder="https://">' +
       '<label for="al7">Stays up for</label><select id="al7" name="hours"><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>24 hours</option><option value="72">3 days</option><option value="">Until I end it</option></select>' +
