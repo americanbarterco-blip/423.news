@@ -80,7 +80,7 @@
   function showError(title, message) {
     document.title = title + ' | 808.news';
     set('meta[name="robots"]', 'content', 'noindex,follow');
-    root.innerHTML = '<div class="story-state"><h1>' + esc(title) + '</h1><p>' + esc(message) + '</p><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? 'Volver a Noticias 423' : 'Back to local news') + '</a></div>';
+    root.innerHTML = '<div class="story-state"><h1>' + esc(title) + '</h1><p>' + esc(message) + '</p><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? 'Volver a Noticias 808' : 'Back to local news') + '</a></div>';
   }
   function render(post, translation) {
     var section = sectionNames[post.section];
@@ -88,7 +88,7 @@
     var articleSection = post.topic === 'weather' ? 'Weather' : post.topic === 'traffic' ? 'Traffic' : section;
     var translated = translation && translation.translated_content || null;
     if (isSpanish && !(translated && translated.title && translated.body)) {
-      showError('Traducción no disponible', 'Este reportaje todavía no tiene una versión disponible en español. Consulta Noticias 423 para ver las publicaciones disponibles en español.');
+      showError('Traducción no disponible', 'Este reportaje todavía no tiene una versión disponible en español. Consulta Noticias 808 para ver las publicaciones disponibles en español.');
       return;
     }
     var title = isSpanish ? translated.title : post.title;
@@ -103,7 +103,7 @@
     var shareImage = libraryIllustration ? '' : image;
     var author = post.author_name || '808.news Editorial Team';
     document.documentElement.lang = isSpanish ? 'es' : 'en';
-    document.title = title + (isSpanish ? ' | Noticias 423' : ' | 808.news');
+    document.title = title + (isSpanish ? ' | Noticias 808' : ' | 808.news');
     set('meta[name="description"]', 'content', description);
     set('link[rel="canonical"]', 'href', canonical);
     set('meta[name="robots"]', 'content', 'index,follow,max-image-preview:large');
@@ -146,7 +146,7 @@
     document.getElementById('articleSchema').textContent = JSON.stringify(schema);
     var bodyHtml = renderBody(body);
     root.innerHTML =
-      '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '808.news') + ' · ' + esc(articleSection) + '</p>' +
+      '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 808' : '808.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
       (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
