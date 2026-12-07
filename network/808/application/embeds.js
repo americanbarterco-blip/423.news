@@ -1,7 +1,7 @@
-/* 423.news — video sources. One place that knows how to turn a pasted link (or a saved row) into a player.
-   Embed423.parse(url)        -> { provider, ref, kind } or null   (used when an editor pastes a link)
-   Embed423.src(row, opts)    -> { type: 'iframe' | 'video' | 'hls', url } or null
-   Embed423.html(row, title)  -> player markup;  hydrate() wires up .m3u8 streams automatically.
+/* 808.news — video sources. One place that knows how to turn a pasted link (or a saved row) into a player.
+   Embed808.parse(url)        -> { provider, ref, kind } or null   (used when an editor pastes a link)
+   Embed808.src(row, opts)    -> { type: 'iframe' | 'video' | 'hls', url } or null
+   Embed808.html(row, title)  -> player markup;  hydrate() wires up .m3u8 streams automatically.
    Only embed what you own or have permission to carry. */
 (function () {
   'use strict';
@@ -53,7 +53,7 @@
     if (p === 'instagram') { m = r.match(/\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/); return m ? { type: 'iframe', url: 'https://www.instagram.com/' + (m[1] === 'reels' ? 'reel' : m[1]) + '/' + m[2] + '/embed' } : null; }
     if (p === 'vimeo') { m = r.match(/\/(\d+)/); return m ? { type: 'iframe', url: 'https://player.vimeo.com/video/' + m[1] + (o.autoplay ? '?autoplay=1&muted=1' : '') } : null; }
     if (p === 'twitch') {
-      var par = '&parent=' + encodeURIComponent(location.hostname || '423.news') + (o.autoplay ? '&autoplay=true&muted=true' : '');
+      var par = '&parent=' + encodeURIComponent(location.hostname || '808.news') + (o.autoplay ? '&autoplay=true&muted=true' : '');
       m = r.match(/\/videos\/(\d+)/);
       if (m) return { type: 'iframe', url: 'https://player.twitch.tv/?video=v' + m[1] + par };
       m = r.match(/twitch\.tv\/([A-Za-z0-9_]{3,25})/);
@@ -101,5 +101,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 
-  window.Embed423 = { parse: parse, src: src, html: html, hydrate: hydrate };
+  window.Embed808 = { parse: parse, src: src, html: html, hydrate: hydrate };
 })();
