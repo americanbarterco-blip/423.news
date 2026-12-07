@@ -232,7 +232,7 @@
           '<div class="row-actions"><button class="btn" data-submit="news">Submit a Story</button><a class="btn dark" href="#/community">Visit citizen808report</a></div></div>';
       }
       out += quick;
-      out += '<section class="outdoors-home-feature" aria-label="808 Outdoors adventure hub"><div class="outdoors-home-copy"><span class="outdoors-home-kicker">808.news • OUTDOOR ADVENTURES</span><h2>Make your next day outside count.</h2><p>Explore Tennessee and western North Carolina hunting grounds, fishing rivers, campgrounds, trails, waterfalls, scenic drives, birds and wildlife sanctuaries.</p><div class="outdoors-home-links"><a href="/outdoors.html">Explore 808 Outdoors →</a><a href="/outdoors.html#planner">Build a trip plan</a><a href="/outdoors.html#seasons">Season calendar</a></div></div><div class="outdoors-home-icons" aria-hidden="true"><span>🦌</span><span>🎣</span><span>⛺</span><span>🥾</span><span>🦅</span><span>🌄</span></div></section>';
+      out += '<section class="outdoors-home-feature" aria-label="808 Outdoors adventure hub"><div class="outdoors-home-copy"><span class="outdoors-home-kicker">808.news • OUTDOOR ADVENTURES</span><h2>Make your next day outside count.</h2><p>Explore Hawaii hiking trails, campgrounds, fishing and boating, waterfalls, scenic coastlines, native birds and wildlife sanctuaries.</p><div class="outdoors-home-links"><a href="/outdoors.html">Explore 808 Outdoors →</a><a href="/outdoors.html#planner">Build a trip plan</a><a href="/outdoors.html#seasons">Season calendar</a></div></div><div class="outdoors-home-icons" aria-hidden="true"><span>🦌</span><span>🎣</span><span>⛺</span><span>🥾</span><span>🦅</span><span>🌄</span></div></section>';
 
       var allG = (r[4] && r[4].data) || [];
       var liveG = allG.filter(function (g) { return g.status === 'in'; });
@@ -1178,9 +1178,9 @@
         ['McMinn County & Athens','McMinn County athletics','https://www.maxpreps.com/tn/athens/mcminn-county-cherokees/'],
         ['Walker Valley Mustangs','Walker Valley athletics','https://www.maxpreps.com/tn/cleveland/walker-valley-mustangs/'],
         ['Copper Basin Cougars','Copper Basin athletics','https://www.maxpreps.com/tn/copperhill/copper-basin-cougars/'],
-        ['UTC Chattanooga Mocs','Official Mocs teams, schedules, news and photos','https://gomocs.com/'],
-        ['TSSAA','Tennessee high school sports and championship coverage','https://www.tssaa.org/'],
-        ['Chattanooga Times Free Press','Regional sports news and reporting','https://www.timesfreepress.com/sports/']
+        ['University of Hawaii Athletics','Official Hawaii teams, schedules, news and photos','https://hawaiiathletics.com/'],
+        ['Hawaii high school sports','Hawaii school athletics and championship coverage','https://www.sportshawaii.com/'],
+        ['Hawaii sports coverage','Statewide sports news and reporting','https://www.hawaiinewsnow.com/sports/']
       ];
       var radar = '<section class="es-sec es-radar"><h2>808 Sports Coverage Radar</h2><p class="es-sub">Claudia is prioritizing these teams, schools and sources. Follow source links for schedules, results, announcements and photo coverage.</p><div class="es-radar-grid">' + coverage.map(function(x){return '<a class="es-radar-card" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small><span>Open source ↗</span></a>'}).join('') + '</div></section>';
       var photoPosts = posts.filter(function(p){return !!safeImg(p.image_url)}).slice(0,8);
@@ -1217,7 +1217,7 @@
   });
 
   /* ---------- Alerts, Yard Sales, Local Deals ---------- */
-  var HUB_AREAS = ['Chattanooga', 'Cleveland', 'Athens', 'Knoxville', 'Tri-Cities', 'Other 808'];
+  var HUB_AREAS = ['Oahu', 'Maui', 'Hawaii Island', 'Kauai', 'Molokai', 'Lanai', 'Other Hawaii'];
   var ALERT_KINDS = { school: ['🏫', 'School'], outage: ['⚡', 'Outage'], road: ['🚧', 'Road'], weather: ['⛈️', 'Weather'], safety: ['🛡️', 'Safety'], other: ['📣', 'Notice'] };
   var ALERT_COLOR = { urgent: '#e8392f', warning: '#f5a524', info: '#3b82f6' };
   function hubStyle() {
@@ -1440,7 +1440,7 @@
       if (!m) return '<div class="pm-head"><h1>Become a 808 Perks Partner</h1><p>Register your business to publish local savings and promotions.</p></div><div class="panel pad"><form id="perkMerchantRegister" class="pm-form">' +
         '<div><label>Business name *</label><input name="business_name" required minlength="2" maxlength="100"></div>' +
         '<div class="pm-two"><div><label>Business email *</label><input name="email" type="email" required></div><div><label>Phone</label><input name="phone" type="tel"></div></div>' +
-        '<div class="pm-two"><div><label>Business category</label><select name="category"><option>Restaurant & Food</option><option>Shopping & Retail</option><option>Automotive</option><option>Home Services</option><option>Health & Wellness</option><option>Entertainment</option><option>Professional Services</option><option>Other</option></select></div><div><label>Service area *</label><select name="area"><option>Bradley County</option><option>Polk County</option><option>Hamilton County</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="pm-two"><div><label>Business category</label><select name="category"><option>Restaurant & Food</option><option>Shopping & Retail</option><option>Automotive</option><option>Home Services</option><option>Health & Wellness</option><option>Entertainment</option><option>Professional Services</option><option>Other</option></select></div><div><label>Service area *</label><select name="area"><option>Oahu</option><option>Maui</option><option>Hawaii Island</option><option>Kauai</option><option>Molokai</option><option>Lanai</option>' + HUB_AREAS.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div></div>' +
         '<div class="pm-two"><div><label>City</label><input name="city" maxlength="100"></div><div><label>Street address</label><input name="address" maxlength="180"></div></div>' +
         '<div class="pm-two"><div><label>Website</label><input name="website" type="url" placeholder="https://"></div><div><label>Business description</label><input name="description" maxlength="600"></div></div>' +
         '<p class="pm-muted">Registration is reviewed by 808.news. Offers cannot be published until approval.</p><div id="pm-reg-error" class="pm-muted"></div><button class="btn" type="submit">Submit business registration</button></form></div>';

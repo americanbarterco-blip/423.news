@@ -9,6 +9,9 @@
 - Rebased forecast city coordinates on Hawaii communities and removed the hardcoded 423 Supabase project URL. Forecast video services now require the independent 808 Supabase URL.
 - Replaced the Tennessee traffic dashboard page with official Hawaii road, weather, emergency and ocean-safety source links.
 - Replaced the Tennessee/Appalachian outdoors page with a Hawaii outdoors portal and Hawaii state/federal resource links.
+- Updated the homepage outdoors feature, local alert/merchant area choices and sports source shortcuts to Hawaii geography.
+- Quarantined the copied Claudia writer behind an explicit 808 enable flag; its copied workflow now uses repository secrets rather than a hardcoded 423 Supabase URL and sets the enable flag to false.
+- Added a standalone 121-word story-body quality-gate utility and unit tests. It is not yet wired into the publishing workflow.
 - Added a read-only carryover scanner at `scripts/audit_808_port.py`.
 
 ## Not production-ready
