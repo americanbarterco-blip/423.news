@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="en" data-423-arcade-access="shared" data-423-game="chess-masterclass">
+<html lang="en" data-808-arcade-access="shared" data-808-game="chess-masterclass">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080807">
 <title>Apex Society Masterclass — The Passed Pawn & the King Hunt</title>
 <meta name="description" content="Replay a complete 55-move Apex Society chess masterclass. Study the passed pawn, rook sacrifice, promotion tactic and final checkmate.">
-<link rel="canonical" href="https://423.news/arcade/games/chess-masterclass">
+<link rel="canonical" href="https://808.news/arcade/games/chess-masterclass">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta property="og:site_name" content="423.news"><meta property="og:type" content="article">
+<meta property="og:site_name" content="808.news"><meta property="og:type" content="article">
 <meta property="og:title" content="Apex Society Chess Masterclass | The Passed Pawn & King Hunt">
 <meta property="og:description" content="Study a complete 55-move chess masterclass covering the passed pawn, rook sacrifice, promotion tactic and final checkmate.">
-<meta property="og:url" content="https://423.news/arcade/games/chess-masterclass"><meta property="og:image" content="https://423.news/icon-512.png">
+<meta property="og:url" content="https://808.news/arcade/games/chess-masterclass"><meta property="og:image" content="https://808.news/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"LearningResource","name":"Apex Society Chess Masterclass — The Passed Pawn and the King Hunt","url":"https://423.news/arcade/games/chess-masterclass","description":"A guided 55-move chess lesson covering the passed pawn, rook sacrifice, promotion tactic and checkmate.","learningResourceType":"Interactive chess lesson","educationalLevel":"Beginner to intermediate","inLanguage":"en-US","publisher":{"@type":"Organization","name":"423.news","url":"https://423.news/"}}
+{"@context":"https://schema.org","@type":"LearningResource","name":"Apex Society Chess Masterclass — The Passed Pawn and the King Hunt","url":"https://808.news/arcade/games/chess-masterclass","description":"A guided 55-move chess lesson covering the passed pawn, rook sacrifice, promotion tactic and checkmate.","learningResourceType":"Interactive chess lesson","educationalLevel":"Beginner to intermediate","inLanguage":"en-US","publisher":{"@type":"Organization","name":"808.news","url":"https://808.news/"}}
 </script>
 <style>
 :root{color-scheme:dark;--bg:#090908;--panel:#171510;--line:#70552b;--gold:#e5c47b;--text:#f6f0e4;--muted:#b9ad98;--light:#eee5d2;--dark:#88734e}
@@ -20,7 +20,7 @@
 @media(max-width:800px){.layout{grid-template-columns:1fr}.moments{grid-template-columns:repeat(2,1fr)}.quiz{grid-template-columns:1fr}.panel{padding:11px}.notation{max-height:145px}}
 </style></head>
 <body>
-<header><div class="shell top"><a class="brand" href="/gamehub.html">APEX SOCIETY<small>CHESS CLUB • 423 ARCADE</small></a><a class="back" href="/arcade/games/chess.html">← Play Chess</a></div></header>
+<header><div class="shell top"><a class="brand" href="/gamehub.html">APEX SOCIETY<small>CHESS CLUB • 808 ARCADE</small></a><a class="back" href="/arcade/games/chess.html">← Play Chess</a></div></header>
 <main class="shell">
 <section class="intro"><div class="eyebrow">APEX SOCIETY • FEATURED MASTERCLASS 001</div><h1>The Passed Pawn<br> &amp; the King Hunt</h1><p>A complete 55-move game, replayed one move at a time. Follow the central pawn's journey, the rook sacrifice, the promotion combination, and the final rook-and-queen mating net.</p><div class="chips"><span class="chip">WHITE WINS</span><span class="chip">55 MOVES</span><span class="chip">POLISH OPENING</span><span class="chip">TACTICAL FINISH</span></div></section>
 <div class="layout">
@@ -44,7 +44,7 @@
 <div class="question"><h3>2. What is White's idea after 40. e8=Q?</h3><button class="answer" data-q="1" data-a="0">The new queen is immediately sacrificed without recapture</button><button class="answer" data-q="1" data-a="1">Black takes the promoted queen, then White's new queen takes Black's queen</button><button class="answer" data-q="1" data-a="2">White castles long</button><div class="feedback" id="feedback1"></div></div>
 <div class="question"><h3>3. What makes 55. Rh5# checkmate?</h3><button class="answer" data-q="2" data-a="0">The rook is protected and the king has no legal escape</button><button class="answer" data-q="2" data-a="1">Black has no pawns remaining</button><button class="answer" data-q="2" data-a="2">The queen is captured</button><div class="feedback" id="feedback2"></div></div>
 </div>
-<p class="foot">Replay uses the supplied move score and a legal chess engine. Commentary explains the strategic themes; it is not a computer-engine accuracy report. Explore more at the <a href="/gamehub.html">423 Arcade</a>.</p>
+<p class="foot">Replay uses the supplied move score and a legal chess engine. Commentary explains the strategic themes; it is not a computer-engine accuracy report. Explore more at the <a href="/gamehub.html">808 Arcade</a>.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" crossorigin="anonymous"></script>
 <script>
@@ -88,9 +88,9 @@ actual.forEach((m,i)=>{if(i%2===0){const n=document.createElement("span");n.styl
 document.querySelectorAll(".moment").forEach(b=>b.onclick=()=>{stop();jump(Number(b.dataset.ply));});
 const answers={0:0,1:1,2:0},explain={0:"Correct. The advanced pawn becomes a promotion threat that Black must contain.",1:"Correct. Black takes the promoted queen, then White's remaining queen recaptures on d8.",2:"Correct. The queen supports the rook and the black king has no legal escape."};
 document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>{const q=Number(b.dataset.q),a=Number(b.dataset.a),ok=answers[q]===a;document.querySelectorAll('.answer[data-q="'+q+'"]').forEach(x=>{x.classList.remove("correct","wrong");if(Number(x.dataset.a)===answers[q])x.classList.add("correct");});if(!ok)b.classList.add("wrong");document.getElementById("feedback"+q).textContent=ok?explain[q]:"Not quite. The highlighted answer is correct — review the replay at the relevant key moment.";});
-window.addEventListener("423:arcade-pause",stop);
+window.addEventListener("808:arcade-pause",stop);
 render();
 })();
-</script><script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"423:arcade-pause",resumeEvents:"423:arcade-resume"});</script>
+</script><script>window.ArcadeGameConfig=Object.assign({},window.ArcadeGameConfig||{},{access:"shared",pocket:false,pauseEvents:"808:arcade-pause",resumeEvents:"808:arcade-resume"});</script>
 <script src="/arcade-session-bridge.js"></script>
 </body></html>
