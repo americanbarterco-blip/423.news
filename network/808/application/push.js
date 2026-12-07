@@ -1,9 +1,9 @@
-/* 423.news — notification button. Turns web push on/off for this phone. */
+/* 808.news — notification button. Turns web push on/off for this phone. */
 (function () {
   'use strict';
-  var SB = 'https://kdiwehqtezlhecxsoysj.supabase.co';
-  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';   /* public (anon) key, same one app.js uses */
-  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+  var SB = (window.EDITION_CONFIG || {}).supabaseUrl || '';
+  var KEY = (window.EDITION_CONFIG || {}).supabaseAnonKey || '';
+  if (!SB || !KEY) { var unavailableButton = document.getElementById('pushBtn'); if (unavailableButton) { unavailableButton.disabled = true; unavailableButton.textContent = 'Notifications coming soon'; } return; }\n  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
@@ -38,7 +38,7 @@
     }).then(function (r) {
       if (!r.ok) throw new Error('Could not save your choice. Try again.');
       paintBtn(true); close();
-      if (!quiet) reg().then(function (r2) { r2.showNotification('Notifications are on', { body: "You'll get 423.news alerts here.", icon: 'icon-192.png', badge: 'icon-192.png' }); });
+      if (!quiet) reg().then(function (r2) { r2.showNotification('Notifications are on', { body: "You'll get 808.news alerts here.", icon: 'icon-192.png', badge: 'icon-192.png' }); });
     });
   }
   function disable() {
@@ -49,14 +49,14 @@
     }).then(function () { paintBtn(false); close(); });
   }
 
-  var CITIES = ['Chattanooga', 'Cleveland', 'Athens', 'Knoxville', 'Morristown', 'Johnson City', 'Kingsport', 'Bristol'];
+  var CITIES = ['Honolulu', 'Kahului', 'Hilo', 'Kona', 'Lihue', 'Kaunakakai', 'Lanai City'];
   function prefs() { try { return JSON.parse(localStorage.getItem('push_prefs') || 'null') || {}; } catch (e) { return {}; } }
   function savePrefs(o) { try { localStorage.setItem('push_prefs', JSON.stringify(o)); } catch (e) {} }
 
   function open(opts) {
     opts = opts || {};
     if (!supported || (ios && !standalone)) {
-      modal('<h2 style="margin:0 0 8px;font-size:18px">Get 423.news alerts</h2><p style="color:#9eafc0;margin:0 0 12px">' +
+      modal('<h2 style="margin:0 0 8px;font-size:18px">Get 808.news alerts</h2><p style="color:#9eafc0;margin:0 0 12px">' +
         (ios && !standalone ? 'On iPhone, first add the app to your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it from there and tap this button again.'
                             : 'This browser cannot show notifications. Try Chrome on Android, or install the app from the button below.') +
         '</p><button type="button" data-x style="' + BTN + ';background:#ff5a0a;color:#fff">Got it</button>');
@@ -67,10 +67,10 @@
       var on = function (t) { return have.indexOf(t) > -1 || (t === 'weather' && opts.weather); };
       var city = pf.city || 'all';
       var utilityCounty = pf.utilityCounty || 'all';
-      var utilityCounties = ['Bradley','Polk','Hamilton','McMinn','Meigs','Rhea','Grundy','Marion'];
-      var utilityCountyOpts = '<option value="all"' + (utilityCounty === 'all' ? ' selected' : '') + '>All 423 coverage counties</option>' + utilityCounties.map(function(c){return '<option value="'+c.toLowerCase()+'"'+(utilityCounty===c.toLowerCase()?' selected':'')+'>'+c+' County</option>';}).join('');
-      var cityOpts = '<option value="all"' + (city === 'all' ? ' selected' : '') + '>All eight cities</option>' + CITIES.map(function (c) { return '<option' + (c === city ? ' selected' : '') + '>' + c + '</option>'; }).join('');
-      var m = modal('<h2 style="margin:0 0 8px;font-size:18px">' + (sub ? 'Notification settings' : 'Get 423.news alerts') + '</h2><p style="color:#9eafc0;margin:0 0 10px">Choose what you want on this phone:</p>' +
+      var utilityCounties = ['Honolulu','Maui','Hawaii','Kauai','Kalawao'];
+      var utilityCountyOpts = '<option value="all"' + (utilityCounty === 'all' ? ' selected' : '') + '>All Hawaii island areas</option>' + utilityCounties.map(function(c){return '<option value="'+c.toLowerCase()+'"'+(utilityCounty===c.toLowerCase()?' selected':'')+'>'+c+' County</option>';}).join('');
+      var cityOpts = '<option value="all"' + (city === 'all' ? ' selected' : '') + '>All island hubs</option>' + CITIES.map(function (c) { return '<option' + (c === city ? ' selected' : '') + '>' + c + '</option>'; }).join('');
+      var m = modal('<h2 style="margin:0 0 8px;font-size:18px">' + (sub ? 'Notification settings' : 'Get 808.news alerts') + '</h2><p style="color:#9eafc0;margin:0 0 10px">Choose what you want on this phone:</p>' +
         '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpW"' + (on('weather') ? ' checked' : '') + '><span><b>Severe weather alerts</b><br><span style="color:#9eafc0">Tornado, severe storm and flash flood warnings, sent right away</span></span></label>' +
         '<div id="tpWbox" style="margin:0 0 8px 26px"><select id="tpCity" style="width:100%;padding:8px;border-radius:8px;background:#0f2234;color:#e8eef5;border:1px solid #24384a;font:14px system-ui">' + cityOpts + '</select></div>' +
         '<label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="tpT"' + (on('traffic') ? ' checked' : '') + '><span><b>Traffic &amp; road hazards</b><br><span style="color:#9eafc0">Major crashes, closures and dangerous road conditions</span></span></label>' +
