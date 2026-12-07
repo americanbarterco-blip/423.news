@@ -1,10 +1,10 @@
-// 423 Arcade Stripe Checkout — Cloudflare Worker routes
+// 808 Arcade Stripe Checkout — Cloudflare Worker routes
 // Configure STRIPE_SECRET_KEY, ARCADE_CLUB_PRICE_ID, and ARCADE_SPONSOR_PRICE_ID as Worker secrets/vars.
-// Stripe Checkout sessions deposit proceeds into the 423.news platform Stripe balance.
+// Stripe Checkout sessions deposit proceeds into the 808.news platform Stripe balance.
 // Stripe then pays the platform's configured bank account according to its payout schedule.
 // No game coins, scores, or winnings are redeemable for cash.
 
-const ALLOWED_ORIGINS = new Set(["https://423.news", "https://www.423.news"]);
+const ALLOWED_ORIGINS = new Set(["https://808.news", "https://www.808.news"]);
 
 function json(data, status = 200, request = null) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -16,7 +16,7 @@ function json(data, status = 200, request = null) {
 function cors(request) {
   const origin = request.headers.get("Origin") || "";
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://423.news",
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://808.news",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin"
@@ -42,8 +42,8 @@ async function arcadeCheckout(request, env) {
   params.set("mode", chosen.mode);
   params.set("line_items[0][price]", chosen.price);
   params.set("line_items[0][quantity]", "1");
-  params.set("success_url", "https://423.news/gamehub.html?checkout=success");
-  params.set("cancel_url", "https://423.news/gamehub.html?checkout=cancelled");
+  params.set("success_url", "https://808.news/gamehub.html?checkout=success");
+  params.set("cancel_url", "https://808.news/gamehub.html?checkout=cancelled");
   params.set("allow_promotion_codes", "true");
   params.set("billing_address_collection", "auto");
   params.set("metadata[product]", type);
