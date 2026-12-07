@@ -6,7 +6,7 @@
   var WORLD_RE = /\b(argentina|egypt|iran|iraq|israel|gaza|hamas|nato|putin|ukraine|russia|kremlin|china|beijing|taiwan|riyadh|venezuela|wall street|nasdaq|hollywood|white house|congress|supreme court)\b/i;
   var NONLOCAL_ROUTE_RE = /\/(national|international|world)(\/|$)/i;
   var LOCAL_ROUTE_RE = /\/(hawaii|oahu|maui|kauai|hawaii-island|local-news|news\/local)(\/|$)/i;
-  var LOCAL_PUBLISHER_RE = /(^|\.)((hawaiinewsnow)|(civilbeat)|(hawaiipublicradio)|(mauinow)|(bigislandnow)|(thegardenisland)|(staradvertiser)|(khon2)|(kitv))\.com$/i;
+  var LOCAL_PUBLISHER_RE = /(^|\.)((hawaiinewsnow)|(civilbeat)|(hawaiipublicradio)|(mauinow)|(bigislandnow)|(thegardenisland)|(staradvertiser)|(khon2)|(kitv))\.(com|org)$/i;
   function getHostAndPath(rawUrl) {
     var match = String(rawUrl || '').match(/^https?:\/\/([^/?#]+)([^?#]*)/i);
     return match ? { hostname: match[1].toLowerCase().replace(/:\d+$/, ''), pathname: match[2] || '/' } : null;

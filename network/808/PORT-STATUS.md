@@ -1,31 +1,33 @@
 # 808.news Port Status
 
-This directory now contains a broad first-pass port of the 423.news public application and a separated copy of Claudia automation/backend source. It is not yet production-ready.
+## Completed in this migration branch
+- Copied 246 public application files/assets into `application/` and 69 Claudia/backend source files into `automation-source/`.
+- Adapted the main shell, article runtime, edition configuration, language key, admin endpoint configuration, PWA manifest and isolated static Worker.
+- Replaced the Tennessee county coverage page with Hawaii island coverage for Oahu, Maui Nui, Hawaii Island and Kauai.
+- Added `HAWAII-EDITION-REGISTRY.json` with community coverage, an initial Hawaii source directory and editorial safeguards.
+- Replaced Claudia's locality guard with Hawaii place recognition and Hawaii publisher/domain handling.
+- Rebased forecast city coordinates on Hawaii communities and removed the hardcoded 423 Supabase project URL. Forecast video services now require the independent 808 Supabase URL.
+- Replaced the Tennessee traffic dashboard page with official Hawaii road, weather, emergency and ocean-safety source links.
+- Replaced the Tennessee/Appalachian outdoors page with a Hawaii outdoors portal and Hawaii state/federal resource links.
+- Added a read-only carryover scanner at `scripts/audit_808_port.py`.
 
-## Ported into `application/`
-- 246 public application files/assets copied from the 423.news source tree, including homepage, app shell, article templates, CSS, page families, community, sports, outdoors, events, arcade/games, media assets and PWA files.
-- Core runtime files adapted for 808: `index.html`, `app.js`, `story-page.js`, `edition-config.js`, `story.html`, `translate.js`, `manifest.webmanifest`, `_worker.js`, and `wrangler.jsonc`.
-- 808 Supabase URL and anon key are deliberately blank in `edition-config.js`. The app will show a configuration message rather than connect to 423 services.
-- The Worker is currently an isolated static-asset/health-check shell. The 423 dynamic sitemap, API routes, alert integrations and Stripe routes have not been activated.
-- Admin UI has been adjusted to read its function endpoint from the 808 runtime config. The admin API is not connected yet.
+## Not production-ready
+- The application directory still contains many copied pages and modules that need page-by-page Hawaii adaptation. A complete carryover scan and manual review remain mandatory.
+- The legacy application runtime still has some internal 423-era JavaScript namespace names. They must be confirmed to use only the 808 configuration before any live services are enabled.
+- Forecast weather feeds may be publicly available, but 808 weather alerts, videos, upload storage and editorial tools are not fully connected or tested.
+- Traffic, emergency, utility, maps, sports, events, classifieds, community accounts, comments, messaging, push, payments, admin publishing and other dynamic features are not yet backed by independent 808 services.
+- Spanish content and route parity must be reviewed; an English page existing does not mean a complete Spanish edition exists.
+- The 121-word minimum story-body quality gate is documented in the Hawaii registry but is not yet proven enforced by all Claudia publishing paths.
 
-## Claudia and backend source
-- 69 Claudia workflow, script, LiveKit-agent, Supabase function, migration and documentation files copied under `automation-source/`.
-- These are source materials for adaptation only. They are not installed in the root GitHub Actions workflow directory and will not run automatically.
-- Hawaii source discovery, regional coverage rules, credentials, database schema, storage buckets, cron schedules, push topics and language publishing settings must be configured independently.
-- Do not run copied Tennessee/423-specific scripts or migrations against any database until they have been reviewed and adapted.
+## Independent infrastructure required
+- Separate 808 GitHub repository and deployment pipeline.
+- Verified 808.news Cloudflare zone, Worker, DNS and routes.
+- Independent Supabase project, database, Auth, Storage, RLS, functions and secrets.
+- Independent analytics, push credentials, payment configuration and Search Console.
+- Reviewed Hawaii source feeds, usage terms, attribution and republication permissions.
 
-## Not yet complete
-1. Complete all-page branding, canonical URLs, metadata, navigation and Hawaii locality substitutions.
-2. Audit all frontend modules for 423 Supabase endpoints, keys, CORS origins, storage URLs, Tennessee sources and hardcoded place data.
-3. Provision an independent 808 Supabase project; apply reviewed schema/functions/migrations; configure RLS, storage and secrets.
-4. Adapt and enable Claudia workflows for Hawaii and the 121-word minimum story-body quality gate.
-5. Restore Worker dynamic routes only after independent services and sitemap are ready.
-6. Verify every route, link, asset, account action, upload, notification, search, article, translation, game and admin workflow in staging.
-7. Configure the independent 808 Cloudflare zone/repository/deployment and verify no 808 deployment can affect 423.news.
-
-## Safety
-- This work remains on `migration/808-network-foundation`.
-- No changes have been made to 423.news `main` or its production deployment.
-- No 423 production data, user accounts, unpublished stories, private keys, payment credentials or Supabase database contents were copied.
-- Do not deploy this directory until the remaining checklist is complete.
+## Safety and deployment
+- Work remains on `migration/808-network-foundation`.
+- No changes were made to 423.news `main` or its production deployment.
+- No 423 production database, user data, private keys, payment secrets or credentials were copied.
+- The isolated Worker remains static-only. Do not deploy this branch or connect services until the remaining checks pass.

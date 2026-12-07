@@ -164,11 +164,11 @@
   function mountBoard(el) {
     var cityName = el.getAttribute('data-city') || saved() || 'Honolulu';
     var showChips = el.getAttribute('data-chips') === '1';
-    el.innerHTML = '<div class="fx-alerts"></div><div class="fx-board"><div class="fx-head"><img src="fx-header.jpg" alt="808.news. Accurate Local News and Weather. 5 Day Forecast" width="1536" height="288">' +
+    el.innerHTML = '<div class="fx-alerts"></div><div class="fx-board"><div class="fx-head"><div class="fx-brand">808.NEWS WEATHER · HAWAII</div>' +
       '<div class="fx-city" aria-live="polite"></div></div>' +
       '<div class="fx-rain" role="status" hidden></div>' +
       '<div class="fx-cards" role="list"><div class="fx-wait">Loading the forecast…</div></div>' +
-      '<div class="fx-foot"><img src="fx-footer.jpg" alt="Your local weather authority. 808.news. Stay weather ready!" width="1536" height="119" loading="lazy"></div></div>' +
+      '<div class="fx-foot"><div class="fx-brand-foot">808.news · Stay weather ready</div></div></div>' +
       (showChips ? '<div class="fx-chips" role="group" aria-label="Choose a city"></div>' : '') +
       '<div class="fx-notify"></div><div class="fx-meta"></div>';
     var alertsEl = el.querySelector('.fx-alerts'), rainEl = el.querySelector('.fx-rain'), cardsEl = el.querySelector('.fx-cards'), cityEl = el.querySelector('.fx-city'), chipsEl = el.querySelector('.fx-chips'), meta = el.querySelector('.fx-meta');
@@ -216,10 +216,11 @@
 
   /* ---- video stage: any shape of phone video sits inside a 16:9 broadcast frame ---- */
   function fetchVideos(limit) {
+    if (!SB_URL) return Promise.reject(new Error('808 video services are not configured yet.'));
     var key = (window.EDITION_CONFIG && window.EDITION_CONFIG.supabaseAnonKey) || '';
     var url = SB_URL + '/rest/v1/news_forecast_videos?select=*&active=eq.true&order=created_at.desc&limit=' + (limit || 12);
     var h = { apikey: key };
-    var tok = window.News423 && window.News423.token && window.News423.token();
+    var tok = window.News423 && window.News423.token && window.News423.token(); // Legacy API namespace; runtime credentials are edition-scoped.
     h.Authorization = 'Bearer ' + (tok || key);
     return fetch(url, { headers: h }).then(function (r) { if (!r.ok) throw new Error('videos ' + r.status); return r.json(); });
   }
@@ -390,7 +391,7 @@
     }
   }
   function editorWhenReady(el, n) {
-    var N = window.News423;
+    var N = window.News423; // Legacy API namespace backed only by 808 edition configuration.
     if (N && N.profileLoaded && N.profileLoaded()) return mountEditor(el);
     if (n < 20 && el.isConnected) setTimeout(function () { editorWhenReady(el, n + 1); }, 700);
   }
