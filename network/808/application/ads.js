@@ -1,15 +1,15 @@
-/* 423.news — ad spaces. <script src="ads.js"></script> at the end of every page.
+/* 808.news — ad spaces. <script src="ads.js"></script> at the end of every page.
    Three slots: top (under the header), mid (in the content), bottom (above the footer).
    Ads are managed in Admin -> Ads: image upload, link, slot, size, timing, start/end dates, pause.
    Each ad shows for its own number of seconds, then the next one in that slot takes over.
    window.ADS_CFG may still supply fallback ads: { ads:{top:[{img,href,alt}],...}, contactUrl } (https only). */
 (function () {
   'use strict';
-  var SB_URL = (window.ADS_CFG && window.ADS_CFG.supabaseUrl) || 'https://kdiwehqtezlhecxsoysj.supabase.co';
-  var SB_KEY = (window.ADS_CFG && window.ADS_CFG.supabaseAnonKey) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE'; /* public anon key. RLS returns only live ads. */
-  var EDITION_ID = (window.ADS_CFG && window.ADS_CFG.editionId) || '423';
-  var EVENT_URL = SB_URL + '/functions/v1/ad-events';
-  var CFG = Object.assign({ ads: { top: [], mid: [], bottom: [] }, contactUrl: 'mailto:ads@423.news' }, window.ADS_CFG || {});
+  var SB_URL = (window.ADS_CFG && window.ADS_CFG.supabaseUrl) || ((window.EDITION_CONFIG || {}).supabaseUrl || '');
+  var SB_KEY = (window.ADS_CFG && window.ADS_CFG.supabaseAnonKey) || ((window.EDITION_CONFIG || {}).supabaseAnonKey || '');
+  var EDITION_ID = (window.ADS_CFG && window.ADS_CFG.editionId) || '808';
+  var EVENT_URL = SB_URL ? SB_URL + '/functions/v1/ad-events' : '';
+  var CFG = Object.assign({ ads: { top: [], mid: [], bottom: [] }, contactUrl: 'mailto:ads@808.news' }, window.ADS_CFG || {});
   var SLOTS = ['top', 'mid', 'bottom'];
   var live = { top: [], mid: [], bottom: [] };
   /* Page key used for targeting. Other files use their file name (desk, claudia-scanner...).
@@ -60,7 +60,7 @@
     clearTimeout(timers[name]);
     if (!l.length) {
       box.className = 'ad-box';
-      box.innerHTML = '<a class="ad-ph" href="' + esc(CFG.contactUrl) + '">Your ad here · Advertise on 423.news</a>';
+      box.innerHTML = '<a class="ad-ph" href="' + esc(CFG.contactUrl) + '">Your ad here · Advertise on 808.news</a>';
       return;
     }
     pos[name] = pos[name] == null ? 0 : (pos[name] + 1) % l.length;
