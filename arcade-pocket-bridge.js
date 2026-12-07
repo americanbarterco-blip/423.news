@@ -9,8 +9,22 @@
   function processed(){try{return JSON.parse(localStorage.getItem(processedKey)||'[]');}catch(_){return [];}}
   function remember(id){var ids=processed();if(ids.indexOf(id)<0){ids.push(id);localStorage.setItem(processedKey,JSON.stringify(ids.slice(-200)));}}
   function post(data){if(window.parent&&window.parent!==window)window.parent.postMessage(data,location.origin);}
-  function pause(){var api=window.ArcadeMachine;if(api&&typeof api.pause==='function')api.pause();window.dispatchEvent(new CustomEvent('423:arcade-pause'));}
-  function resume(){var api=window.ArcadeMachine;if(api&&typeof api.resume==='function')api.resume();window.dispatchEvent(new CustomEvent('423:arcade-resume'));}
+  var pauseLayer=null;
+  function ensurePauseLayer(){
+    if(pauseLayer)return pauseLayer;
+    var style=document.createElement('style');
+    style.textContent='#423ArcadePauseLayer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(3,8,13,.94);color:#f4f8ff;text-align:center;font:600 16px system-ui,sans-serif;pointer-events:auto}#423ArcadePauseLayer .inner{max-width:360px;border:1px solid #42617d;border-radius:18px;background:#111d2c;padding:26px;box-shadow:0 20px 70px #0009}#423ArcadePauseLayer h2{margin:0 0 8px;color:#00e5ff;font-size:22px}#423ArcadePauseLayer p{margin:0;color:#b7c7d9;line-height:1.5}';
+    document.head.appendChild(style);
+    pauseLayer=document.createElement('div');
+    pauseLayer.id='423ArcadePauseLayer';
+    pauseLayer.setAttribute('role','status');
+    pauseLayer.setAttribute('aria-live','assertive');
+    pauseLayer.innerHTML='<div class="inner"><h2>423 Arcade · Paused</h2><p>Your play session is on an ad break. Your game is being held here; it will resume when the ad break is complete.</p></div>';
+    (document.body||document.documentElement).appendChild(pauseLayer);
+    return pauseLayer;
+  }
+  function pause(){var api=window.ArcadeMachine;if(api&&typeof api.pause==='function')api.pause();ensurePauseLayer().style.display='flex';window.dispatchEvent(new CustomEvent('423:arcade-pause'));}
+  function resume(){var api=window.ArcadeMachine;if(api&&typeof api.resume==='function')api.resume();if(pauseLayer)pauseLayer.style.display='none';window.dispatchEvent(new CustomEvent('423:arcade-resume'));}
   window.ArcadePocket={
     depositBonus:function(amount){var n=Math.floor(Number(amount));if(!Number.isFinite(n)||n<=0||n>100000)return false;post({bdfmBonus:n});return true;},
     requestAdBonus:function(){post({bdfm:'ad'});},
