@@ -1054,6 +1054,21 @@ export default {
       return livekitToken(request, env);
     }
 
+    // Cloudflare Assets with html_handling="none" does not map directory URLs
+    // to index.html. Resolve the Arcade directory explicitly, preserving query params.
+    if ((url.pathname === "/arcade" || url.pathname === "/arcade/") &&
+        (request.method === "GET" || request.method === "HEAD")) {
+      const arcadeUrl = new URL("/arcade/index.html", url.origin);
+      arcadeUrl.search = url.search;
+      const arcadeRequest = new Request(arcadeUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        redirect: "manual"
+      });
+      const response = await env.ASSETS.fetch(arcadeRequest);
+      return injectClaudiaWidgets(injectSiteLayout(response, url), url);
+    }
+
     if (url.pathname === "/claudia-review.html") {
       return new Response("Not Found", { status: 404 });
     }
