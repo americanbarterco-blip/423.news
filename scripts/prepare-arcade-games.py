@@ -24,7 +24,7 @@ def write(name, source):
     if 'arcade-pocket-bridge.js' not in source:
         source = re.sub(
             r'</body>',
-            '<script src="/arcade-pocket-bridge.js"></script>\\n</body>',
+            '<script src="/arcade-pocket-bridge.js"></script>\n</body>',
             source,
             count=1,
             flags=re.I,
