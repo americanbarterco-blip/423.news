@@ -30,7 +30,7 @@ for relative in GAMES:
 hub = (ROOT / "arcade/index.html").read_text(encoding="utf-8")
 if "SEQUENCE=[5,10]" not in hub.replace(" ", ""):
     raise SystemExit("Shared 5/10-minute session schedule missing from Arcade hub")
-if "arcade-session-bridge.js" not in (ROOT / "arcade-session-bridge.js").read_text(encoding="utf-8"):
+if not (ROOT / "arcade-session-bridge.js").is_file():
     raise SystemExit("Timed-session bridge is missing")
 
 print(f"Validated {len(GAMES)} checked-in Arcade games and shared timed-play launcher.")
