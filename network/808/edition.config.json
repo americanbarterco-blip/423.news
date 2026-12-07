@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "edition_id": "808",
+  "publication_name": "808 News",
+  "domain": "808.news",
+  "canonical_origin": "https://808.news",
+  "tagline": "Hawaii. Local News. Island Life.",
+  "locale": {
+    "default": "en",
+    "supported": [
+      "en",
+      "es"
+    ],
+    "publish_machine_translations": false
+  },
+  "geography": {
+    "state": "Hawaii",
+    "coverage": [
+      {
+        "id": "oahu",
+        "name": "Oahu",
+        "hub": "Honolulu"
+      },
+      {
+        "id": "maui",
+        "name": "Maui",
+        "hub": "Kahului"
+      },
+      {
+        "id": "hawaii-island",
+        "name": "Hawaii Island",
+        "hub": "Hilo"
+      },
+      {
+        "id": "kauai",
+        "name": "Kauai",
+        "hub": "Lihue"
+      },
+      {
+        "id": "molokai",
+        "name": "Molokai",
+        "hub": "Kaunakakai"
+      },
+      {
+        "id": "lanai",
+        "name": "Lanai",
+        "hub": "Lanai City"
+      },
+      {
+        "id": "niihau",
+        "name": "Niihau",
+        "hub": null,
+        "coverage_rule": "Only publicly available, independently verifiable reporting"
+      }
+    ]
+  },
+  "desks": [
+    "breaking-news",
+    "local-news",
+    "government",
+    "education",
+    "business",
+    "public-safety",
+    "weather-emergencies",
+    "ocean-surf",
+    "fishing-boating",
+    "outdoors-conservation",
+    "travel",
+    "events",
+    "investigations"
+  ],
+  "isolation": {
+    "database": "provision-separately",
+    "storage": "provision-separately",
+    "worker": "808-news",
+    "cloudflare_zone": "808.news",
+    "analytics": "separate-property",
+    "search_console": "separate-property"
+  },
+  "seo": {
+    "sitemap_path": "/sitemap.xml",
+    "robots_path": "/robots.txt",
+    "organization_type": "NewsMediaOrganization",
+    "require_canonical_host": true,
+    "require_hreflang_pairs": true
+  },
+  "content_policy": {
+    "copy_423_article_archive": false,
+    "require_original_regional_reporting": true,
+    "require_source_attribution": true,
+    "require_editorial_review": true
+  }
+}
