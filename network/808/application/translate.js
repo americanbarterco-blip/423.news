@@ -1,11 +1,11 @@
-/* 423.news native bilingual navigation. No third-party page translation widget. */
+/* 808.news native bilingual navigation. No third-party page translation widget. */
 (function () {
   'use strict';
-  if (window.__t423LanguageSwitch) return;
-  window.__t423LanguageSwitch = true;
+  if (window.__t808LanguageSwitch) return;
+  window.__t808LanguageSwitch = true;
   if (window.top !== window.self) return;
 
-  var KEY = '423lang';
+  var KEY = '808lang';
   var spanish = location.pathname === '/es' || location.pathname.indexOf('/es/') === 0;
   var params = new URLSearchParams(location.search);
   if (params.get('lang') === 'en') { try { localStorage.setItem(KEY, 'en'); } catch (e) {} }
@@ -22,7 +22,7 @@
     '/events.html': '/es/eventos.html',
     '/outdoors.html': '/es/outdoors.html',
     '/live-wire.html': '/es/claudia.html',
-    '/tennessee-lottery.html': '/es/loteria-tennessee.html',
+    '/hawaii-guide.html': '/es/guia-hawai.html',
     '/claudia-scanner.html': '/es/claudia.html'
   };
   var toEnglish = {
@@ -36,7 +36,7 @@
     '/es/outdoors.html': '/outdoors.html?lang=en',
     '/es/claudia.html': '/live-wire.html?lang=en',
     '/es/live-wire.html': '/live-wire.html?lang=en',
-    '/es/loteria-tennessee.html': '/tennessee-lottery.html?lang=en',
+    '/es/guia-hawai.html': '/hawaii-guide.html?lang=en',
     '/es/reportes.html': '/news.html?lang=en',
     '/es/reporte.html': '/report.html?lang=en'
   };
@@ -54,12 +54,12 @@
         : (toSpanish[location.pathname] || '/welcome.html'));
 
   var css = document.createElement('style');
-  css.textContent = '#t423{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;padding:10px 15px;border-radius:999px;border:1px solid #ff5a0a;background:rgba(5,11,18,.97);color:#fff;font:700 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.45);text-decoration:none}#t423:hover{background:#ff5a0a}#t423:focus-visible{outline:3px solid #ffa51f;outline-offset:2px}@media(max-width:720px){#t423{right:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));padding:9px 13px;font-size:12px}}@media print{#t423{display:none}}';
+  css.textContent = '#t808{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;padding:10px 15px;border-radius:999px;border:1px solid #ff5a0a;background:rgba(5,11,18,.97);color:#fff;font:700 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.45);text-decoration:none}#t808:hover{background:#ff5a0a}#t808:focus-visible{outline:3px solid #ffa51f;outline-offset:2px}@media(max-width:720px){#t808{right:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));padding:9px 13px;font-size:12px}}@media print{#t808{display:none}}';
   document.head.appendChild(css);
   function boot() {
-    if (document.getElementById('t423')) return;
+    if (document.getElementById('t808')) return;
     var btn=document.createElement('a');
-    btn.id='t423';
+    btn.id='t808';
     var articleEnglish = location.pathname === '/es/reporte.html' ? document.querySelector('.es-english-link a[lang="en"]') : null;
     btn.href = articleEnglish ? articleEnglish.href : target;
     btn.lang=spanish?'en':'es';

@@ -1,7 +1,7 @@
 {
-  "name": "423.news — Local News & Sports",
-  "short_name": "423.news",
-  "description": "Local news, sports, scanner reports from Claudia Green, traffic and community reports for the 423.",
+  "name": "808.news — Hawaii Local News & Island Life",
+  "short_name": "808.news",
+  "description": "Hawaii local news, island communities, ocean, outdoors, public safety, weather and events.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",
@@ -36,28 +36,28 @@
   ],
   "shortcuts": [
     {
-      "name": "Claudia Green",
-      "url": "/claudia-scanner.html",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Scores & Live",
-      "url": "/index.html#/scores",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "423 Area Guide",
+      "name": "Island Coverage",
       "url": "/areas.html",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Community",
+      "url": "/community.html",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Outdoors & Ocean",
+      "url": "/outdoors.html",
       "icons": [
         {
           "src": "/icon-192.png",

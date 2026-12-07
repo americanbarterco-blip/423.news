@@ -1,34 +1,10 @@
 {
-  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "423-news",
-  "compatibility_date": "2026-11-12",
-  "workers_dev": true,
-  "routes": [
-    {
-      "pattern": "423.news/*",
-      "zone_name": "423.news"
-    },
-    {
-      "pattern": "www.423.news/*",
-      "zone_name": "423.news"
-    },
-    {
-      "pattern": "claudia.423.news/*",
-      "zone_name": "423.news"
-    }
-  ],
-  "triggers": {
-    "crons": [
-      "*/30 * * * *"
-    ]
-  },
-  "preview_urls": true,
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "html_handling": "none"
-  },
-  "previews": {},
-  "main": "_worker.js"
+  "$schema":"https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name":"808-news",
+  "compatibility_date":"2026-11-12",
+  "workers_dev":true,
+  "routes":[{"pattern":"808.news/*","zone_name":"808.news"},{"pattern":"www.808.news/*","zone_name":"808.news"}],
+  "assets":{"directory":".","binding":"ASSETS","run_worker_first":true,"html_handling":"none"},
+  "preview_urls":true,
+  "main":"_worker.js"
 }
