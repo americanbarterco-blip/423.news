@@ -56,21 +56,21 @@ dialog{border:1px solid #426047;background:#0c1a11;color:var(--text);border-radi
 <div class="heroactions"><a class="primary" href="#games">Explore games ↓</a><button class="secondary" id="perksBtn">Arcade Club perks</button></div>
 </section>
 <section class="section" id="games">
-<div class="sectionhead"><div><h2>Game Library</h2><p>All seven games are available through the shared Arcade shell. Coin-machine titles use the shared Pocket Wallet.</p></div></div>
+<div class="sectionhead"><div><h2>Game Library</h2><p>All seven games use one shared 5-minute / 10-minute play schedule with verified ad breaks between sessions.</p></div></div>
 <div class="toolbar"><input class="search" id="gameSearch" type="search" placeholder="Search games…" aria-label="Search games"></div>
 <div class="filters" aria-label="Game category filters"><button class="filter active" data-filter="all">All games</button><button class="filter" data-filter="arcade">Arcade</button><button class="filter" data-filter="puzzle">Puzzle</button><button class="filter" data-filter="racing">Racing</button><button class="filter" data-filter="sports">Sports</button><button class="filter" data-filter="adventure">Adventure</button><button class="filter" data-filter="strategy">Strategy</button></div>
 <div class="grid" id="gameGrid">
 <article class="gamecard" data-category="arcade" data-search="mr green pusher stopper coin pusher arcade">
 <div class="gameart"><div class="artbadge">MR. GREEN</div></div>
-<div class="gamebody"><h3>Mr. Green — Pusher Stopper</h3><p>Drop coins, manage your pocket, time the stopper, and watch the pile move.</p><div class="tags"><span class="tag">Arcade</span><span class="tag">Coin pusher</span><span class="tag">Classic mechanics</span></div><div class="gamefoot"><span class="status">Available</span><a class="playbtn" href="/arcade/games/game-mr-green.html">Play Game</a></div></div>
+<div class="gamebody"><h3>Mr. Green — Pusher Stopper</h3><p>Time your drops, stop the moving shelf, and build your score.</p><div class="tags"><span class="tag">Arcade</span><span class="tag">Coin pusher</span><span class="tag">Classic mechanics</span></div><div class="gamefoot"><span class="status">Available</span><a class="playbtn" href="/arcade/games/game-mr-green.html">Play Game</a></div></div>
 </article>
 <article class="gamecard" data-category="arcade" data-search="trumps quarters quarter game">
 <div class="gameart"><div class="artbadge">TRUMP'S QUARTERS</div></div>
-<div class="gamebody"><h3>Trump's Quarters</h3><p>Quarter-themed arcade challenge.</p><div class="tags"><span class="tag">Arcade</span><span class="tag">Quarters</span></div><div class="gamefoot"><span class="status">Available</span><a class="playbtn" href="/arcade/games/game-trumps-quarters.html">Play Game</a></div></div>
+<div class="gamebody"><h3>Trump's Quarters</h3><p>Quarter-drop arcade challenge with free timed play.</p><div class="tags"><span class="tag">Arcade</span><span class="tag">Quarters</span></div><div class="gamefoot"><span class="status">Available</span><a class="playbtn" href="/arcade/games/game-trumps-quarters.html">Play Game</a></div></div>
 </article>
 <article class="gamecard" data-category="puzzle" data-search="quarter shoveler coin shovel">
 <div class="gameart"><div class="artbadge">QUARTER SHOVELER</div></div>
-<div class="gamebody"><h3>Quarter Shoveler</h3><p>Shovel and collect quarters in this arcade game.</p><div class="tags"><span class="tag">Puzzle</span><span class="tag">Quarters</span></div><div class="gamefoot"><span class="status">Available</span><a class="playbtn" href="/arcade/games/game-quarter-shoveler.html">Play Game</a></div></div>
+<div class="gamebody"><h3>Quarter Shoveler</h3><p>Time the shovel sweep and collect points in this arcade game.</p><div class="tags"><span class="tag">Puzzle</span><span class="tag">Quarters</span></div><div class="gamefoot"><span class="status">Available</span><a class="playbtn" href="/arcade/games/game-quarter-shoveler.html">Play Game</a></div></div>
 </article>
 <article class="gamecard" data-category="racing" data-search="atv deer dodge ride outdoors">
 <div class="gameart"><div class="artbadge">ATV DEER DODGE</div></div>
@@ -93,9 +93,9 @@ dialog{border:1px solid #426047;background:#0c1a11;color:var(--text);border-radi
 </section>
 <section class="section split" id="arcade-access">
 <div class="box"><div class="eyebrow">SHARED ARCADE ACCESS</div><h3>⏱️ Timed Play Schedule</h3><p>One timer follows you across every game. Free-play sessions repeat in this order:</p>
-<div class="perks"><div class="perk"><strong>05:00</strong><span>Session 1</span></div><div class="perk"><strong>10:00</strong><span>Session 2</span></div><div class="perk"><strong>05:00</strong><span>Session 3</span></div><div class="perk"><strong>10:00</strong><span>Session 4</span></div><div class="perk"><strong>15:00</strong><span>Session 5</span></div></div>
+<div class="perks"><div class="perk"><strong>05:00</strong><span>Session 1</span></div><div class="perk"><strong>10:00</strong><span>Session 2</span></div></div>
 <p style="margin-top:10px">A verified ad break separates each session. The schedule then repeats.</p></div>
-<div class="box"><div class="eyebrow">POCKET WALLET</div><h3>🪙 One Pocket. Every Coin Machine.</h3><p>Bonuses go into Pocket first. Pocket and machine-play balances stay separate. One verified ad redemption transfers the Pocket balance into a supported coin machine—not a separate ad for each machine.</p><p style="margin-top:10px;color:#f1d994;font-size:12px">Pocket balance is currently a browser-local prototype. Account-backed wallet storage and coin-machine connections are still required for production.</p></div>
+<div class="box"><div class="eyebrow">ONE ARCADE-WIDE RULE</div><h3>⏸️ Progress stays with you</h3><p>The shared timer follows players across every game. At each session end, gameplay pauses until the rewarded ad is verified. Switching games does not restart the timer.</p></div>
 </section>
 <section class="section split">
 <div class="box">
