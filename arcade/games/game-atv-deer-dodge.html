@@ -10,7 +10,7 @@
 (function(){
 "use strict";
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),status=document.getElementById("status");
-let paused=false,score=0,active=false,frame=0,objects=[];
+let paused=false,score=0,active=false,frame=0,objects=[],raf=0;
 function message(t){status.textContent=t}
 function drawBase(){
  ctx.clearRect(0,0,900,470);
@@ -24,12 +24,12 @@ function render(){
  ctx.fillStyle="#fff";ctx.font="bold 24px system-ui";ctx.fillText("SCORE "+score,700,60);
 }
 function spawn(){objects.push({x:900,y:120+Math.random()*260,r:18,color:"#d7bd82",vx:-(3+Math.random()*3)});}
-function tick(){if(paused||!active)return;frame++;if(frame%55===0)spawn();objects.forEach(o=>o.x+=o.vx);objects=objects.filter(o=>o.x>-50);render();requestAnimationFrame(tick);}
-document.getElementById("start").onclick=()=>{score=0;frame=0;objects=[];active=true;message("Run active. Tap the game field to score targets.");tick();};
+function tick(){if(paused||!active||raf)return;raf=requestAnimationFrame(()=>{raf=0;if(paused||!active)return;frame++;if(frame%55===0)spawn();objects.forEach(o=>o.x+=o.vx);objects=objects.filter(o=>o.x>-50);render();tick();});}
+document.getElementById("start").onclick=()=>{if(raf)cancelAnimationFrame(raf);raf=0;score=0;frame=0;objects=[];active=true;paused=false;message("Run active. Tap the game field to score targets.");tick();};
 canvas.addEventListener("pointerdown",e=>{if(paused||!active)return;score+=10;message("Nice move! +10 points.");});
 
-window.addEventListener("423:arcade-pause",()=>{paused=true;canvas.classList.add("paused");});
-window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");if(active)tick();});
+window.addEventListener("423:arcade-pause",()=>{paused=true;if(raf)cancelAnimationFrame(raf);raf=0;canvas.classList.add("paused");});
+window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");tick();});
 drawBase();
 })();
 </script></body></html>
