@@ -50,6 +50,11 @@ class IndexNowDeploymentTests(unittest.TestCase):
         self.assertIn('      - "ef61166f0435493c9aae43c3d90a25cf.txt"', workflow)
         self.assertIn('      - ".github/workflows/refresh-story-sitemap.yml"', workflow)
 
+    def test_indexnow_submission_includes_root_homepage(self):
+        workflow = (ROOT / ".github/workflows/indexnow-submit.yml").read_text(encoding="utf-8")
+        self.assertIn(r"[^<]*", workflow)
+        self.assertIn("https://api.indexnow.org/indexnow", workflow)
+
     def test_new_feature_pages_are_in_clean_sitemap(self):
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         root = ET.parse(SITEMAP).getroot()
