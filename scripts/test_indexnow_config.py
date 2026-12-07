@@ -87,6 +87,7 @@ class IndexNowDeploymentTests(unittest.TestCase):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
         self.assertIn("function storyBodyHtml(body, isSpanish)", worker)
         self.assertIn("storyBodyHtml(body, isSpanish)", worker)
+        self.assertIn('storyBodyHtml(body, isSpanish) + "</div>" + actions', worker)
 
     def test_dynamic_story_sitemap_only_lists_renderable_unique_articles(self):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
