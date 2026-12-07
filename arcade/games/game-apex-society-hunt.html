@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-423-arcade-access="shared" data-423-game="game-apex-society-hunt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apex Society Deer Hunt · 423 Arcade</title>
+<style>
+:root{color-scheme:dark;--bg:#071019;--panel:#122233;--line:#34516b;--cyan:#00e5ff;--gold:#ffc65c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17334a,#071019 70%);color:#edf6ff;font:16px system-ui,sans-serif;min-height:100vh;padding:20px}.wrap{max-width:980px;margin:auto}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.head a{color:var(--cyan)}h1{margin:12px 0 4px;color:var(--cyan)}p{color:#aebfd0;line-height:1.5}.machine,canvas{width:100%;display:block;border:1px solid var(--line);border-radius:14px;background:#08131e}.machine{padding:12px}.machine-top{display:flex;justify-content:space-between;gap:8px;padding:5px 4px 12px;color:var(--gold);font-weight:800;font-size:12px;letter-spacing:.08em}canvas{height:auto;max-height:55vh;touch-action:manipulation}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}button{border:1px solid #47708e;background:#183c55;color:#fff;padding:12px 16px;border-radius:10px;font-weight:800;cursor:pointer}button:disabled{opacity:.45}.controls #bonus{background:#44351c;border-color:#82632d;color:#ffe0a0}#status{min-height:24px;color:#d3e5f6}.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--gold);font-weight:800}.paused{opacity:.65}@media(max-width:600px){body{padding:12px}.machine{padding:8px}button{flex:1}}
+</style></head><body><main class="wrap"><div class="head"><a href="/arcade/">← 423 Arcade</a><span>SHARED ARCADE ACCESS · POCKET WALLET</span></div><h1>Apex Society Deer Hunt</h1><p>A target-tracking field challenge. Identify the target, aim carefully, and score precision hits.</p><canvas id="game" width="900" height="470" aria-label="Apex Society Deer Hunt game area"></canvas><div class="controls"><button id="start">START RUN</button><button id="bonus">CLAIM BONUS · +10 TO POCKET</button><span id="score">Score: 0</span></div><p id="status">Press Start to begin.</p>
+<div class="hud"><span id="machineBalance">Field challenge</span><span>Bonuses always go to Pocket</span></div></main>
+<script src="/arcade-pocket-bridge.js"></script>
+<script>
+(function(){
+"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),status=document.getElementById("status");
+let paused=false,credits=0,score=0,active=false,frame=0,objects=[];
+function message(t){status.textContent=t}
+function drawBase(){
+ ctx.clearRect(0,0,900,470);
+ const g=ctx.createLinearGradient(0,0,0,470);g.addColorStop(0,"#163a50");g.addColorStop(1,"#07131f");ctx.fillStyle=g;ctx.fillRect(0,0,900,470);
+ ctx.strokeStyle="#5c829b";ctx.lineWidth=3;ctx.strokeRect(24,24,852,422);
+ ctx.fillStyle="#b5d6e9";ctx.font="bold 20px system-ui";ctx.fillText("Apex Society Deer Hunt",45,58);
+}
+function render(){
+ drawBase();ctx.fillStyle="#28543c";for(let i=0;i<12;i++){ctx.fillRect(i*82+10,80+(i%3)*25,45,300);}
+ objects.forEach(o=>{ctx.fillStyle=o.color;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();});
+ ctx.fillStyle="#fff";ctx.font="bold 24px system-ui";ctx.fillText("SCORE "+score,700,60);
+}
+function spawn(){objects.push({x:900,y:120+Math.random()*260,r:18,color:"#d7bd82",vx:-(3+Math.random()*3)});}
+function tick(){if(paused||!active)return;frame++;if(frame%55===0)spawn();objects.forEach(o=>o.x+=o.vx);objects=objects.filter(o=>o.x>-50);render();requestAnimationFrame(tick);}
+document.getElementById("start").onclick=()=>{score=0;frame=0;objects=[];active=true;message("Run active. Tap the game field to score targets.");tick();};
+canvas.addEventListener("pointerdown",e=>{if(paused||!active)return;score+=10;message("Nice move! +10 points.");});
+
+document.getElementById("bonus").onclick=()=>{if(window.ArcadePocket)window.ArcadePocket.depositBonus(10);message("10 bonus coins sent to Pocket—not directly into machine play.");};
+window.ArcadeMachine={pause:function(){paused=true;},resume:function(){paused=false;if(active)tick();}};
+window.addEventListener("423:arcade-pause",()=>{paused=true;canvas.classList.add("paused");});
+window.addEventListener("423:arcade-resume",()=>{paused=false;canvas.classList.remove("paused");if(active)tick();});
+drawBase();
+})();
+</script></body></html>
