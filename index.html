@@ -110,5 +110,6 @@
 l.addEventListener('click',function(e){var n=Date.now();taps=taps.filter(function(x){return n-x<3000});taps.push(n);
 if(taps.length>=5){taps=[];e.preventDefault();location.href='admin.html';}});})();
 </script>
+<script src="/site-analytics.js" defer></script>
 </body>
 </html>
