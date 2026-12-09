@@ -60,6 +60,16 @@ Deno.serve(async (req) => {
     if (!r.ok) return j({ error: 'stats' }, 502);
     return j(await r.json());
   }
+  if (a === 'siteAnalyticsStats') {
+    const days = Math.max(1, Math.min(365, Number(b.days) || 30));
+    const r = await fetch(`${URL_}/rest/v1/rpc/site_analytics_admin_stats`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_days: days })
+    });
+    if (!r.ok) return j({ error: 'site_analytics_stats' }, 502);
+    return j(await r.json());
+  }
   if (a === 'tables') return j({ tables });
   if (a === 'change') {
     const nw = String(b.next || '');
