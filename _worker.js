@@ -978,6 +978,28 @@ export default {
       return injectSiteLayout(response, url);
     }
 
+    // Serve the News landing page explicitly before the remaining route handlers.
+    // This bypasses clean-URL ambiguity with Static Assets configured as html_handling="none".
+    if (url.hostname.toLowerCase() === "423.news" &&
+        (url.pathname === "/news" || url.pathname === "/news/") &&
+        (request.method === "GET" || request.method === "HEAD")) {
+      const newsUrl = new URL("/news.html", url.origin);
+      newsUrl.search = url.search;
+      const newsResponse = await env.ASSETS.fetch(new Request(newsUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        redirect: "manual"
+      }));
+      const headers = new Headers(newsResponse.headers);
+      headers.set("Cache-Control", "no-store");
+      headers.set("X-423-Route", "news-explicit");
+      return new Response(newsResponse.body, {
+        status: newsResponse.status,
+        statusText: newsResponse.statusText,
+        headers
+      });
+    }
+
     // Claudia's Report: try the concrete HTML asset first, then the Pages
     // clean URL. Use manual redirect handling so canonicalization cannot loop.
     if (url.hostname.toLowerCase() === "423.news" &&
