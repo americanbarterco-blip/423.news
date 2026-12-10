@@ -961,12 +961,20 @@ export default {
       return assetResponse;
     }
 
-    // Cloudflare Pages clean-URL handling maps /traffic directly to traffic.html.
-    // Fetch the requested clean path through the Assets binding; do not request
-    // /traffic.html here, because Pages may redirect that filename back to /traffic.
-    // That filename-to-clean-URL redirect would loop through this Worker route.
-    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/traffic" && request.method === "GET") {
-      const response = await env.ASSETS.fetch(request);
+    // The Worker uses Static Assets with html_handling="none", so /traffic
+    // is not automatically resolved to traffic.html. Fetch the concrete asset
+    // path directly and use manual redirect handling to avoid route recursion.
+    if (url.hostname.toLowerCase() === "423.news" &&
+        (url.pathname === "/traffic" || url.pathname === "/traffic/") &&
+        (request.method === "GET" || request.method === "HEAD")) {
+      const assetUrl = new URL("/traffic.html", url.origin);
+      assetUrl.search = url.search;
+      const assetRequest = new Request(assetUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        redirect: "manual"
+      });
+      const response = await env.ASSETS.fetch(assetRequest);
       return injectSiteLayout(response, url);
     }
 
