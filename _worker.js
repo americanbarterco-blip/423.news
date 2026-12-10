@@ -1166,6 +1166,7 @@ export default {
     // Canonical SEO routes for feature pages. Keep the existing .html assets available
     // while serving clean, crawlable URLs without redirects or query-string loss.
     const seoPageAssets = {
+      "/news": "/news.html",
       "/outdoors": "/outdoors.html",
       "/perks": "/perks.html",
       "/es/perks": "/es/perks.html",
