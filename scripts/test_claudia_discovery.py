@@ -1,5 +1,5 @@
 import unittest
-from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, fingerprint, table_for_edition
+from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, parse_feature_image_details, fingerprint, table_for_edition
 
 class DiscoveryTests(unittest.TestCase):
     def test_feed_rss_item(self):
@@ -33,6 +33,20 @@ class DiscoveryTests(unittest.TestCase):
     def test_feature_image_finds_jsonld_original(self):
         html='<script type="application/ld+json">{"@type":"NewsArticle","image":["https://cdn.publisher.example/photos/original.jpg"]}</script>'
         self.assertEqual(parse_feature_image(html,"https://publisher.example/story"),"https://cdn.publisher.example/photos/original.jpg")
+
+    def test_feature_image_details_retain_image_license_credit_and_alt_text(self):
+        html='<script type="application/ld+json">{"@type":"NewsArticle","image":{"@type":"ImageObject","url":"https://cdn.publisher.example/photos/original.jpg","license":"https://creativecommons.org/licenses/by/4.0/","creator":{"@type":"Person","name":"A. Photographer"},"caption":"A bridge after the storm"}}</script>'
+        details=parse_feature_image_details(html,"https://publisher.example/story")
+        self.assertEqual(details["image_url"],"https://cdn.publisher.example/photos/original.jpg")
+        self.assertEqual(details["license"],"https://creativecommons.org/licenses/by/4.0/")
+        self.assertEqual(details["credit"],"A. Photographer")
+        self.assertEqual(details["alt_text"],"A bridge after the storm")
+
+    def test_article_image_without_image_specific_license_is_not_assumed_reusable(self):
+        html='<script type="application/ld+json">{"@type":"NewsArticle","image":["https://cdn.publisher.example/photos/original.jpg"]}</script>'
+        details=parse_feature_image_details(html,"https://publisher.example/story")
+        self.assertEqual(details["image_url"],"https://cdn.publisher.example/photos/original.jpg")
+        self.assertNotIn("license",details)
 
     def test_memphis_edition_routes_to_separate_table(self):
         self.assertEqual(table_for_edition("memphis"),"claudia_memphis_story_leads")

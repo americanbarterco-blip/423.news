@@ -100,6 +100,11 @@
     var description = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     var image = safeImage(post.image_url);
     var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0;
+    var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
+    var imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title;
+    var imageCreditMatch = String(body || '').match(/^\*Image\/source attribution:\s*(.*?)\*$/im);
+    var imageLicenseMatch = String(body || '').match(/^\*Image license \/ rights basis:\s*(.*?)\*$/im);
+    var displayBody = String(body || '').replace(/<!--\s*CLAUDIA_IMAGE_ALT:\s*[\s\S]*?\s*-->/i, '');
     var shareImage = libraryIllustration ? '' : image;
     var author = post.author_name || '423.news Editorial Team';
     document.documentElement.lang = isSpanish ? 'es' : 'en';
@@ -142,14 +147,18 @@
         logo: { '@type': 'ImageObject', url: ROOT + '/icon-512.png' }
       }
     };
-    if (shareImage) schema.image = [shareImage];
+    if (shareImage) schema.image = [{
+      '@type': 'ImageObject', url: shareImage, caption: imageAlt,
+      creditText: imageCreditMatch ? imageCreditMatch[1] : undefined,
+      license: imageLicenseMatch ? imageLicenseMatch[1] : undefined
+    }];
     document.getElementById('articleSchema').textContent = JSON.stringify(schema);
-    var bodyHtml = renderBody(body);
+    var bodyHtml = renderBody(displayBody);
     root.innerHTML =
       '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
-      (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
+      (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
       (isSpanish && translated.summary ? '<p class="story-summary">' + esc(translated.summary) + '</p>' : '') +
       '<div class="story-body">' + bodyHtml + '</div>' +
       '<div class="story-actions"><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? '← Todas las noticias' : '← All local news') + '</a>' +

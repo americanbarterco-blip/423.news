@@ -89,19 +89,21 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("CLAUDIA_AUTO_FLAGGED",patch["notes"])
         self.assertIn("prior note",patch["notes"])
 
-    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value=None)
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("no image"))
+    @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.api")
-    def test_missing_evidence_still_publishes_an_attributed_intake_brief(self,mocked_api, mocked_image):
+    def test_missing_original_image_is_retried_without_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(204,"")]
         lead={"id":"lead-2","title":"Unverified item","summary":"A source says a new project was announced.","url":"https://source.example/item","source_name":"Example News"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"general"})
-        self.assertTrue(result)
-        self.assertEqual(mocked_api.call_count,4)
-        published=json.loads(mocked_api.call_args_list[2].args[4].decode())
-        self.assertEqual(published["status"],"published")
-        self.assertIn("Developing/source-attributed",published["body"])
-        self.assertIn("https://source.example/item",published["body"])
+        self.assertFalse(result)
+        self.assertEqual(mocked_image.call_count,3)
+        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
+        retry=json.loads(mocked_api.call_args_list[-1].args[4].decode())
+        self.assertEqual(retry["status"],"researching")
+        self.assertIn("CLAUDIA_IMAGE_RETRY_COUNT:1",retry["notes"])
 
     def test_writer_keeps_all_ingested_leads_even_without_evidence_rows(self):
         leads=[{"id":"1","title":"Has source"},{"id":"2","title":"No source"}]
@@ -167,9 +169,15 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(is_intake_lead({"notes":"CLAUDIA_INTAKE:abc"}))
         self.assertFalse(is_intake_lead({"notes":"ordinary discovery lead"}))
 
-    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value=None)
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
+        "image_url":"https://cdn.publisher.example/photos/story.jpg",
+        "license":"https://creativecommons.org/licenses/by/4.0/",
+        "credit":"A. Photographer","alt_text":"Volunteers outside the new center"})
+    @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
+    @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_single_source_unverified_intake_publishes_as_developing(self, mocked_api, mocked_image):
+    def test_single_source_unverified_intake_publishes_with_licensed_original(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
             (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report."}])),
@@ -184,6 +192,10 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertEqual(row["status"],"published")
         self.assertIn("Developing/source-attributed",row["body"])
         self.assertIn("https://publisher.example/story",row["body"])
+        self.assertIn("A. Photographer",row["body"])
+        self.assertIn("creativecommons.org/licenses/by/4.0",row["body"])
+        self.assertIn("CLAUDIA_IMAGE_ALT: Volunteers outside the new center",row["body"])
+        self.assertEqual(row["image_url"],"https://cdn.publisher.example/photos/story.jpg")
         self.assertFalse(any(call.args[2]=="rest/v1/claudia_story_drafts" for call in mocked_api.call_args_list))
 
     def test_google_news_rss_feed_is_detected_as_non_publisher_image_source(self):
@@ -204,11 +216,26 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertFalse(_image_signature(b"<!doctype html><html>"))
         self.assertFalse(_image_signature(b"<svg xmlns='http://www.w3.org/2000/svg'>"))
 
-    def test_staged_image_uses_original_source_url_without_manual_approval(self):
+    def test_staged_image_is_not_usable_without_rights_approval(self):
         from scripts.claudia_draft_writer import media_source_url
         source="https://publisher.example/photos/story.jpg"
         media={"status":"staged","rights_basis":"FLAGGED — attribution recorded","source_url":source}
+        self.assertIsNone(media_source_url("https://db.example",media))
+
+    def test_approved_image_requires_rights_basis_and_original_source_url(self):
+        from scripts.claudia_draft_writer import media_source_url
+        source="https://publisher.example/photos/story.jpg"
+        media={"status":"approved","rights_basis":"Creative Commons BY 4.0","source_url":source}
         self.assertEqual(media_source_url("https://db.example",media),source)
+        media["rights_basis"]=""
+        self.assertIsNone(media_source_url("https://db.example",media))
+
+    def test_only_explicit_reusable_licenses_are_accepted(self):
+        from scripts.claudia_draft_writer import reusable_image_license
+        self.assertTrue(reusable_image_license("https://creativecommons.org/licenses/by/4.0/"))
+        self.assertTrue(reusable_image_license("Public Domain"))
+        self.assertFalse(reusable_image_license("https://creativecommons.org/licenses/by-nc/4.0/"))
+        self.assertFalse(reusable_image_license(""))
 
     def test_image_without_source_url_does_not_block_or_create_a_public_copy(self):
         from scripts.claudia_draft_writer import media_source_url
@@ -221,40 +248,42 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIsNone(media_source_url("https://db.example",media))
 
 
-    @patch("scripts.claudia_draft_writer.deep_search_story_image", return_value=None)
-    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value=None)
-    @patch("scripts.claudia_draft_writer.select_library_image", return_value="https://db.example/storage/v1/object/public/claudia-editorial-library/community/fallback.jpg")
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={"image_url":"https://publisher.example/images/story.jpg"})
+    @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
+    @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_every_published_story_uses_library_when_web_image_search_fails(self, mocked_api, mocked_library, mocked_page, mocked_deep):
+    def test_unlicensed_original_is_held_for_review_instead_of_using_stock(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
-        with patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value: value):
-            result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
-        self.assertTrue(result)
-        mocked_page.assert_called_once_with("https://publisher.example/story")
-        mocked_deep.assert_called_once_with(lead)
-        mocked_library.assert_called_once()
-        published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
-        row=json.loads(published[0].args[4].decode())
-        self.assertEqual(row["image_url"],"https://db.example/storage/v1/object/public/claudia-editorial-library/community/fallback.jpg")
-        self.assertIn("Illustrative image",row["body"])
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
+        self.assertFalse(result)
+        self.assertEqual(mocked_page.call_count,1)
+        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
+        review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
+        self.assertEqual(review["status"],"needs_review")
+        self.assertIn("no verified public-domain or reusable license",review["editor_notes"])
 
-    @patch("scripts.claudia_draft_writer.fetch_feature_image", return_value="https://publisher.example/images/story.jpg")
-    @patch("scripts.claudia_draft_writer.select_library_image")
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
+        "image_url":"https://publisher.example/images/story.jpg",
+        "license":"https://creativecommons.org/licenses/by/4.0/",
+        "credit":"Publisher photo desk","alt_text":"Community volunteers at the new center"})
+    @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
+    @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_publisher_feature_image_wins_before_library_fallback(self, mocked_api, mocked_library, mocked_page):
+    def test_publisher_feature_image_publishes_with_provenance(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-source-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
-        with patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value: value):
-            self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
+        self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
         mocked_page.assert_called_once_with("https://publisher.example/story")
-        mocked_library.assert_not_called()
         published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
         row=json.loads(published[0].args[4].decode())
         self.assertEqual(row["image_url"],"https://publisher.example/images/story.jpg")
         self.assertIn("Original image source",row["body"])
+        self.assertIn("Publisher photo desk",row["body"])
 
 if __name__=="__main__":
     unittest.main()

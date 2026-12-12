@@ -2,7 +2,7 @@
 """Claudia Green public-source lead discovery. RSS/Atom + public HTML, dedupe, no auto-publishing."""
 from __future__ import annotations
 import hashlib, json, os, re, sys, time
-import urllib.parse, urllib.request, urllib.error
+import urllib.parse, urllib.request, urllib.error, urllib.robotparser, ipaddress, socket
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -13,6 +13,7 @@ CONFIG = Path(__file__).resolve().parent / "claudia_sources.json"
 UA = "423.news-Claudia-Discovery/1.0 (+https://423.news/)"
 MAX_BYTES = 2_000_000
 TIMEOUT = 15
+_ROBOTS_CACHE = {}
 
 def stamp(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
 def fingerprint(url):
@@ -25,6 +26,58 @@ def fetch(url):
         data = res.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES: raise ValueError("response exceeds 2 MB limit")
         return data.decode("utf-8", "replace"), ctype
+
+def public_https_url(url):
+    """Reject credential-bearing, non-HTTPS, loopback, and private-network targets."""
+    try:
+        parsed=urllib.parse.urlsplit(str(url or ""))
+        if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password:return False
+        host=parsed.hostname.rstrip(".")
+        try:
+            addresses=[ipaddress.ip_address(host)]
+        except ValueError:
+            addresses=[ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host,parsed.port or 443,type=socket.SOCK_STREAM)]
+        return bool(addresses) and all(address.is_global for address in addresses)
+    except (OSError,ValueError):
+        return False
+
+class _SafeHttpsRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, check_robots=False):
+        super().__init__()
+        self.check_robots=check_robots
+
+    def redirect_request(self,request,response,code,message,headers,new_url):
+        if not public_https_url(new_url) or (self.check_robots and not robots_allowed(new_url)):
+            raise urllib.error.HTTPError(new_url,code,"Unsafe or disallowed source redirect",headers,None)
+        return super().redirect_request(request,response,code,message,headers,new_url)
+
+def robots_allowed(url):
+    """Honor the source host's robots policy; access failures fail closed."""
+    parsed=urllib.parse.urlsplit(url)
+    if not public_https_url(url) or not parsed.netloc:return False
+    origin=parsed.scheme+"://"+parsed.netloc
+    if origin not in _ROBOTS_CACHE:
+        robots_url=origin+"/robots.txt"
+        request=urllib.request.Request(robots_url,headers={"User-Agent":UA,"Accept":"text/plain"})
+        try:
+            opener=urllib.request.build_opener(_SafeHttpsRedirectHandler())
+            with opener.open(request,timeout=TIMEOUT) as response:
+                body=response.read(512_001)
+                if len(body)>512_000:raise ValueError("robots.txt exceeds 512 KB limit")
+                parser=urllib.robotparser.RobotFileParser(robots_url)
+                parser.parse(body.decode("utf-8","replace").splitlines())
+                _ROBOTS_CACHE[origin]=parser
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404,410):
+                parser=urllib.robotparser.RobotFileParser(robots_url)
+                parser.parse([])
+                _ROBOTS_CACHE[origin]=parser
+            elif exc.code in (401,403):
+                _ROBOTS_CACHE[origin]=False
+            else:
+                raise
+    parser=_ROBOTS_CACHE[origin]
+    return bool(parser and parser.can_fetch(UA,url))
 
 class FeatureImageMeta(HTMLParser):
     """Extract publisher image candidates, preferring canonical/high-resolution originals."""
@@ -71,6 +124,13 @@ def _jsonld_images(value):
     elif isinstance(value,list):
         for item in value: found.extend(_jsonld_images(item))
     elif isinstance(value,dict):
+        types=value.get("@type",[])
+        if isinstance(types,str):types=[types]
+        if any(str(item).lower()=="imageobject" for item in types):
+            for key in ("url","contentUrl","thumbnailUrl"):
+                item=value.get(key)
+                if isinstance(item,str):found.append(item)
+                elif isinstance(item,dict) and isinstance(item.get("@id"),str):found.append(item["@id"])
         for key,item in value.items():
             if key.lower()=="image": found.extend(_jsonld_images(item))
             elif isinstance(item,(dict,list)): found.extend(_jsonld_images(item))
@@ -92,6 +152,68 @@ def parse_feature_image(html, article_url):
                 return resolved
     return None
 
+def _image_object_details(value, article_url, image_url):
+    """Read rights and credit only from structured metadata for the matching image."""
+    if isinstance(value,list):
+        for item in value:
+            found=_image_object_details(item,article_url,image_url)
+            if found:return found
+    elif isinstance(value,dict):
+        types=value.get("@type",[])
+        if isinstance(types,str):types=[types]
+        if any(str(item).lower()=="imageobject" for item in types):
+            urls=[]
+            for key in ("url","contentUrl","thumbnailUrl"):
+                item=value.get(key)
+                if isinstance(item,str):urls.append(item)
+                elif isinstance(item,dict) and isinstance(item.get("@id"),str):urls.append(item["@id"])
+            resolved={urllib.parse.urljoin(article_url,item) for item in urls}
+            if image_url in resolved:
+                license_value=value.get("license")
+                if isinstance(license_value,dict):
+                    license_value=license_value.get("url") or license_value.get("@id") or license_value.get("name")
+                creator=value.get("creator") or value.get("author") or value.get("byArtist")
+                if isinstance(creator,dict):creator=creator.get("name")
+                elif isinstance(creator,list):
+                    creator=", ".join(str(item.get("name") if isinstance(item,dict) else item) for item in creator)
+                return {
+                    "license":str(license_value or "").strip(),
+                    "credit":str(value.get("creditText") or value.get("copyrightNotice") or creator or "").strip(),
+                    "alt_text":str(value.get("caption") or value.get("description") or value.get("name") or "").strip()
+                }
+        for item in value.values():
+            if isinstance(item,(dict,list)):
+                found=_image_object_details(item,article_url,image_url)
+                if found:return found
+    return None
+
+def parse_feature_image_details(html, article_url):
+    """Return a publisher-declared image and image-specific license/credit metadata."""
+    parser=FeatureImageMeta(); parser.feed(html)
+    candidates=list(parser.images)
+    for block in parser.jsonld:
+        try:
+            candidates.extend((1.25,value) for value in _jsonld_images(json.loads(block)))
+        except Exception:
+            continue
+    image_url=None
+    for _,candidate in sorted(candidates,key=lambda item:item[0]):
+        resolved=urllib.parse.urljoin(article_url,candidate)
+        parsed=urllib.parse.urlsplit(resolved)
+        if parsed.scheme in ("http","https") and parsed.netloc:
+            if (parsed.hostname or "").lower() not in ("news.google.com","google.com") or "/rss/articles/" not in parsed.path:
+                image_url=resolved
+                break
+    if not image_url:return None
+    details={}
+    for block in parser.jsonld:
+        try:
+            details=_image_object_details(json.loads(block),article_url,image_url) or {}
+        except Exception:
+            continue
+        if details:break
+    return {"image_url":image_url,**details}
+
 def fetch_feature_image(article_url):
     """Extract the publisher's actual declared image URL; writer validates the binary before use."""
     try:
@@ -100,6 +222,19 @@ def fetch_feature_image(article_url):
     except Exception as exc:
         print(f"Feature-image lookup skipped for {article_url}: {type(exc).__name__}: {str(exc)[:120]}",file=sys.stderr)
         return None
+
+def fetch_feature_image_details(article_url):
+    """Fetch a public article page and retain image-specific rights and credit metadata."""
+    if not robots_allowed(article_url):
+        raise PermissionError("robots.txt disallows image metadata retrieval")
+    request=urllib.request.Request(article_url,headers={"User-Agent":UA,"Accept":"text/html,application/xhtml+xml"})
+    opener=urllib.request.build_opener(_SafeHttpsRedirectHandler(check_robots=True))
+    with opener.open(request,timeout=TIMEOUT) as response:
+        body=response.read(MAX_BYTES+1)
+        if len(body)>MAX_BYTES:raise ValueError("response exceeds 2 MB limit")
+        html=body.decode("utf-8","replace")
+        final_url=response.geturl()
+    return parse_feature_image_details(html,final_url)
 
 def local_name(tag): return tag.rsplit("}",1)[-1].lower()
 def parse_feed(xml, source):
