@@ -30,5 +30,8 @@
     "html_handling": "none"
   },
   "previews": {},
+  "browser": {
+    "binding": "BROWSER"
+  },
   "main": "_worker.js"
 }

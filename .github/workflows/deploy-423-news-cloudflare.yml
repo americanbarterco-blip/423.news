@@ -54,6 +54,35 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4'
           command: deploy --config wrangler.jsonc
+      - name: Sync Claudia Browser Run token to Worker and Supabase
+        if: steps.credentials.outcome == 'success' && steps.deploy.outcome == 'success'
+        env:
+          CLAUDIA_IMAGE_CAPTURE_TOKEN: ${{ secrets.CLAUDIA_IMAGE_CAPTURE_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_YES: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${CLAUDIA_IMAGE_CAPTURE_TOKEN:-}" ] || [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "::warning::Add CLAUDIA_IMAGE_CAPTURE_TOKEN and SUPABASE_ACCESS_TOKEN repository secrets to connect Claudia's rendered-image capture."
+            exit 0
+          fi
+          printf '%s' "$CLAUDIA_IMAGE_CAPTURE_TOKEN" | npx --yes wrangler@4 secret put CLAUDIA_IMAGE_CAPTURE_TOKEN --config wrangler.jsonc
+          npx --yes supabase@latest secrets set "CLAUDIA_IMAGE_CAPTURE_TOKEN=$CLAUDIA_IMAGE_CAPTURE_TOKEN" --project-ref kdiwehqtezlhecxsoysj
+      - name: Deploy connected Claudia admin Edge Function
+        if: steps.credentials.outcome == 'success' && steps.deploy.outcome == 'success'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CLAUDIA_IMAGE_CAPTURE_TOKEN: ${{ secrets.CLAUDIA_IMAGE_CAPTURE_TOKEN }}
+          SUPABASE_YES: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ] || [ -z "${CLAUDIA_IMAGE_CAPTURE_TOKEN:-}" ]; then
+            echo "::warning::Skipping Supabase admin deployment until both Claudia capture secrets are configured."
+            exit 0
+          fi
+          npx --yes supabase@latest functions deploy admin --project-ref kdiwehqtezlhecxsoysj --no-verify-jwt --use-api
       - name: Record Cloudflare deployment blocker
         if: steps.credentials.outcome != 'success' || steps.deploy.outcome != 'success'
         uses: actions/github-script@v7
