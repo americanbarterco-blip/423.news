@@ -1277,17 +1277,67 @@
   views.alerts = function (kind) {
     hubStyle(); document.title = 'Alerts • 423.news';
     kind = ALERT_KINDS[kind] ? kind : 'all';
-    return sb.from('news_alerts').select('*').order('created_at', { ascending: false }).limit(100).then(function (r) {
-      if (r.error) throw hubErr(r.error);
-      var all = (r.data || []).filter(function (a) { return kind === 'all' || a.kind === kind; });
-      var sev = { urgent: 0, warning: 1, info: 2 };
-      var act = all.filter(alertActive).sort(function (a, b) { return (sev[a.severity] - sev[b.severity]) || (new Date(b.created_at) - new Date(a.created_at)); });
+    var sev = { urgent: 0, warning: 1, info: 2 };
+    function liveJson(path) {
+      return fetch(path, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (!response.ok || data.source_available === false) throw new Error(data.message || data.error || ('HTTP ' + response.status));
+          return data;
+        });
+      });
+    }
+    return Promise.allSettled([
+      sb.from('news_alerts').select('*').order('created_at', { ascending: false }).limit(100),
+      liveJson('/api/utility-watch/power'),
+      liveJson('/api/utility-watch/alerts')
+    ]).then(function (results) {
+      var newsroomOk = results[0].status === 'fulfilled' && !results[0].value.error;
+      if (results[0].status === 'rejected') newsroomOk = false;
+      var newsroomError = results[0].status === 'fulfilled' && results[0].value.error
+        ? results[0].value.error.message : (results[0].status === 'rejected' ? String(results[0].reason && results[0].reason.message || results[0].reason) : '');
+      var all = newsroomOk ? (results[0].value.data || []).filter(function (a) { return kind === 'all' || a.kind === kind; }) : [];
+      var act = all.filter(alertActive).sort(function (a, b) { return (sev[a.severity] === undefined ? 3 : sev[a.severity]) - (sev[b.severity] === undefined ? 3 : sev[b.severity]) || (new Date(b.created_at) - new Date(a.created_at)); });
       var end = all.filter(function (a) { return !alertActive(a); });
+      var powerOk = results[1].status === 'fulfilled';
+      var weatherOk = results[2].status === 'fulfilled';
+      var power = powerOk ? results[1].value : null;
+      var weather = weatherOk ? results[2].value : null;
+      var outageEvents = power && Array.isArray(power.events) ? power.events : [];
+      var weatherEvents = weather && Array.isArray(weather.features) ? weather.features : [];
+      var outageCount = outageEvents.reduce(function (sum, item) { return sum + (Number(item.meters_out) || 0); }, 0);
+      var utilityHtml = '';
+      if (!powerOk) {
+        utilityHtml += '<div class="panel pad" style="margin:0 0 12px;border-left:5px solid #d99b28"><b>⚠️ Utility outage status unavailable</b><p class="muted" style="margin:4px 0 0">The live outage feed could not be verified. This is not an all-clear. Open Utility Watch for provider links and map details.</p></div>';
+      } else if (outageEvents.length) {
+        utilityHtml += '<div class="panel pad" style="margin:0 0 12px;border-left:5px solid #e8392f"><b>⚡ Reported power outages · ' + outageEvents.length + ' affected ' + (outageEvents.length === 1 ? 'county' : 'counties') + '</b><p class="muted" style="margin:4px 0 8px">' + (outageCount ? outageCount.toLocaleString() + ' reported customers out · ' : '') + 'County-level reports; confirm with the utility.</p>' +
+          outageEvents.map(function (item) {
+            var names = Array.isArray(item.utilities) ? item.utilities.join(', ') : '';
+            return '<div style="padding:8px 0;border-top:1px solid var(--line,#294052)"><b>' + esc(item.county || '423-area county') + '</b><div class="muted">' + (Number(item.meters_out) || 0).toLocaleString() + ' reported customers out' + (names ? ' · ' + esc(names) : '') + (item.estimated_restoration ? ' · Estimated restoration ' + esc(new Date(item.estimated_restoration).toLocaleString()) : '') + '</div></div>';
+          }).join('') + '<p class="muted" style="margin:8px 0 0">Source: ' + esc(power.source || 'Public outage feed') + (power.data_as_of ? ' · Data as of ' + esc(new Date(power.data_as_of).toLocaleString()) : '') + '</p></div>';
+      } else {
+        utilityHtml += '<div class="panel pad" style="margin:0 0 12px;border-left:5px solid #d99b28"><b>ℹ️ No power outages reported by the connected live feed</b><p class="muted" style="margin:4px 0 0">Coverage is partial. No report does not confirm normal service for every utility or address.</p></div>';
+      }
+      if (!weatherOk) {
+        utilityHtml += '<div class="panel pad" style="margin:0 0 12px;border-left:5px solid #d99b28"><b>⚠️ Weather alert status unavailable</b><p class="muted" style="margin:4px 0 0">The National Weather Service feed could not be verified. No-alert status cannot be inferred.</p></div>';
+      } else if (weatherEvents.length) {
+        utilityHtml += '<div class="panel pad" style="margin:0 0 12px;border-left:5px solid #d99b28"><b>🌩️ Active National Weather Service alerts · ' + weatherEvents.length + '</b>' +
+          weatherEvents.map(function (feature) {
+            var p = feature && feature.properties || {};
+            return '<div style="padding:8px 0;border-top:1px solid var(--line,#294052)"><b>' + esc(p.headline || p.event || 'Weather alert') + '</b><div class="muted">' + esc(p.areaDesc || '') + (p.expires ? ' · Expires ' + esc(new Date(p.expires).toLocaleString()) : '') + '</div></div>';
+          }).join('') + '</div>';
+      }
       var list = [['all', 'All']].concat(Object.keys(ALERT_KINDS).map(function (k) { return [k, ALERT_KINDS[k][0] + ' ' + ALERT_KINDS[k][1]]; }));
+      var hasVerifiedIncident = act.length || (powerOk && outageEvents.length) || (weatherOk && weatherEvents.length);
+      var allFeedsHealthy = newsroomOk && powerOk && weatherOk;
+      var statusHtml = hasVerifiedIncident
+        ? ''
+        : (allFeedsHealthy
+          ? '<div class="panel pad" style="margin-bottom:18px"><b>✅ No active incidents reported by connected feeds.</b><p class="muted" style="margin:4px 0 0">Coverage is partial; this does not guarantee conditions are normal at every location.</p></div>'
+          : '<div class="panel pad" style="margin-bottom:18px;border-left:5px solid #d99b28"><b>⚠️ Some alert sources could not be checked.</b><p class="muted" style="margin:4px 0 0">423.news cannot confirm an all-clear right now.</p>' + (newsroomError ? '<p class="muted">Newsroom alert feed: ' + esc(newsroomError) + '</p>' : '') + '</div>');
       return '<div class="hb-head" style="--hc:#e8392f"><div><h1>Alerts &amp; Incidents</h1><span class="s">Closings · outages · roads · weather across the 423</span></div>' + '<span><button class="btn dark" data-alertpush>🔔 Get alerts on my phone</button> ' + (isStaff() ? '<button class="btn" data-alertnew style="background:#e8392f">＋ Post alert</button>' : '') + '</span></div>' +
         '<section class="panel pad" style="margin:0 0 18px;border:1px solid #36536a"><span class="badge">POWER · WATER · WASTEWATER</span><h2>⚡ 423 Utility Watch</h2><p class="muted">Regional electric, drinking-water and wastewater provider directory, GPS-centered map, official outage links and infrastructure incident guide.</p><a class="btn" href="/utility-watch.html">Open Utility Outage &amp; Incident Map →</a></section>' +
-        chips('alerts', kind, list) + '</div>' +
-        (act.length ? act.map(function (a) { return alertCard(a, false); }).join('') : '<div class="panel pad" style="margin-bottom:18px"><b>✅ All clear.</b><p class="muted" style="margin:4px 0 0">No active alerts right now.</p></div>') +
+        chips('alerts', kind, list) + '</div>' + utilityHtml + statusHtml +
+        (act.length ? act.map(function (a) { return alertCard(a, false); }).join('') : '') +
         (end.length ? '<div class="es-h" style="margin-top:18px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.1em;font-size:13px">Recently ended</div>' + end.slice(0, 10).map(function (a) { return alertCard(a, true); }).join('') : '');
     });
   };
