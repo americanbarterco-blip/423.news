@@ -356,6 +356,20 @@ Deno.serve(async (req) => {
     const sources = Array.isArray(report.sources) ? report.sources : [];
     const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => /^https?:\/\//i.test(url)).slice(0, 5);
     for (const page of pages) {
+      const captureToken = Deno.env.get('CLAUDIA_IMAGE_CAPTURE_TOKEN') || '';
+      if (captureToken) {
+        try {
+          const captureResponse = await fetch(Deno.env.get('CLAUDIA_IMAGE_CAPTURE_URL') || 'https://423.news/api/internal/claudia-image-capture', {
+            method: 'POST', headers: { 'Authorization': 'Bearer ' + captureToken, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: page }), signal: AbortSignal.timeout(18000)
+          });
+          if (captureResponse.ok) {
+            const captured = await captureResponse.json();
+            const capturedUrl = String(captured.image_url || '');
+            if (capturedUrl.startsWith('https://')) return { url: capturedUrl, source: page, credit: 'Original reporting source', illustrative: false };
+          }
+        } catch (error) { console.warn('Claudia Browser Run image extraction failed', String(error)); }
+      }
       const image = await pageFeatureImage(page);
       if (image) return { url: image, source: page, credit: 'Original reporting source', illustrative: false };
     }
