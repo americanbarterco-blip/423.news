@@ -975,7 +975,7 @@ async function captureClaudiaSourceImage(request, env) {
   }
 }
 
-\nexport default {
+export default {
   async scheduled(event, env, ctx) {
     const secret = env.SPANISH_AUTO_TRANSLATE_SECRET || "";
     if (!secret) {
