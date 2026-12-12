@@ -998,6 +998,11 @@ async function captureClaudiaSourceImage(request, env) {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    
+    // Private, token-protected Browser Run endpoint used only by Claudia publishing.
+    if (url.hostname.toLowerCase() === "423.news" && url.pathname === "/api/internal/claudia-image-capture") {
+      return captureClaudiaSourceImage(request, env);
+    }
 
     // Normalize every public site request before assets or application routes run.
     // Keep the Claudia subdomain intact, but force HTTPS and the apex host for 423.news.
