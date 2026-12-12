@@ -4,13 +4,9 @@ from __future__ import annotations
 import json, os, re, time, io, urllib.parse, urllib.request, urllib.error
 from difflib import SequenceMatcher
 try:
-    from claudia_image_library import select_library_image, category_for as image_category_for, image_caption
+    from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
 except ModuleNotFoundError:
-    from scripts.claudia_image_library import select_library_image, category_for as image_category_for, image_caption
-try:
-    from claudia_discovery import fetch_feature_image
-except ModuleNotFoundError:
-    from scripts.claudia_discovery import fetch_feature_image
+    from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
 
 DEFAULT_BATCH_SIZE = 8
 MAX_BATCH_SIZE = 25
@@ -443,6 +439,44 @@ def save_intake_review_draft(base,key,lead,classification,evidence,reason,verifi
         print("Could not save intake review draft for %s: %s"%(lead_id,str(exc)[:240]))
         return False
 
+def image_retry_count(notes):
+    match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\d+)",str(notes or ""))
+    return int(match.group(1)) if match else 0
+
+def save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
+    """Keep the story private for review when no permitted original image is available."""
+    lead_id=lead.get("id")
+    if not lead_id:return False
+    checked=bool(verification and verification.get("passed"))
+    row={
+        "lead_id":lead_id,"title":str(draft.get("title") or lead.get("title") or "Story awaiting image review")[:300],
+        "slug":"claudia-image-review-"+str(lead_id),
+        "body_markdown":str(draft.get("body_markdown") or "")+source_list(evidence),
+        "summary":str(draft.get("summary") or lead.get("summary") or "")[:1600],"status":"needs_review",
+        "verification_status":"verified" if checked else "in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
+        "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
+        "editor_notes":("Original-image rights/retrieval review required: "+str(reason))[:2000],
+        "section":classification.get("section","news"),"topic":classification.get("topic")
+    }
+    try:
+        path="rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1"
+        _,raw=api(base,key,path)
+        found=json.loads(raw)
+        if found:
+            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(found[0]["id"],safe=""),
+                "PATCH",json.dumps(row).encode(),"return=minimal")
+        else:
+            api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
+        notes=str(lead.get("notes") or "")
+        notes=(notes+"\nCLAUDIA_IMAGE_REVIEW: "+str(reason)).strip()[-2000:]
+        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
+            "PATCH",json.dumps({"status":"reviewed","notes":notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
+        print("IMAGE REVIEW REQUIRED (story not published): %s — %s"%(lead.get("title","Untitled"),reason))
+        return True
+    except Exception as exc:
+        print("Could not persist image review for lead %s: %s: %s"%(lead_id,type(exc).__name__,str(exc)[:240]))
+        return False
+
 def approved_media_rows(base,key,lead_id):
     _,raw=api(base,key,"rest/v1/claudia_story_media?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id,bucket,object_path,media_type,size_bytes,sha256,caption,alt_text,credit,source_url,rights_basis,status&order=created_at.asc")
     return json.loads(raw)
@@ -450,13 +484,23 @@ def approved_media_rows(base,key,lead_id):
 def media_source_url(base,media):
     """Return the original publisher URL; never republish a third-party copy."""
     status=str(media.get("status") or "").lower()
-    if status not in ("staged","flagged","approved","attached"):
+    if status not in ("approved","attached") or not str(media.get("rights_basis") or "").strip():
         return None
     source=str(media.get("source_url") or "").strip()
     parsed=urllib.parse.urlsplit(source)
     if parsed.scheme in ("http","https") and parsed.netloc:
         return source
     return None
+
+def reusable_image_license(value):
+    license_text=str(value or "").strip().lower()
+    if not license_text:return False
+    if "public domain" in license_text or "creativecommons.org/publicdomain/zero" in license_text:
+        return True
+    match=re.search(r"creativecommons\.org/licenses/(by|by-sa|by-nd)/(\d(?:\.\d)?)(?:/|$)",license_text)
+    if match and not any(term in license_text for term in ("/nc","noncommercial","non-commercial")):
+        return True
+    return bool(re.search(r"\bcc\s*(?:by|by-sa|by-nd)\b",license_text) and not re.search(r"\bnc\b|non.?commercial",license_text))
 
 
 
@@ -468,6 +512,12 @@ def _image_signature(data):
     if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP": return True
     if len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in (b"avif", b"avis"): return True
     return False
+
+class _SafeImageRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        if not public_https_url(new_url) or not robots_allowed(new_url):
+            raise urllib.error.HTTPError(new_url,code,"Unsafe or disallowed image redirect",headers,None)
+        return super().redirect_request(request,response,code,message,headers,new_url)
 
 
 def validate_image_url(value):
@@ -481,7 +531,7 @@ def validate_image_url(value):
             return None
     try:
         parsed=urllib.parse.urlsplit(value)
-        if parsed.scheme not in ("http","https") or not parsed.netloc:
+        if not parsed.netloc or not public_https_url(value):
             return None
         if (parsed.hostname or "").lower()=="news.google.com" and "/rss/articles/" in parsed.path:
             return None
@@ -490,11 +540,12 @@ def validate_image_url(value):
             "Accept":"image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9,*/*;q=0.1",
             "Range":"bytes=0-4095"
         })
-        with urllib.request.urlopen(request,timeout=12) as response:
+        opener=urllib.request.build_opener(_SafeImageRedirectHandler)
+        with opener.open(request,timeout=12) as response:
             final_url=response.geturl()
             final=urllib.parse.urlsplit(final_url)
             content_type=str(response.headers.get("Content-Type","")).split(";",1)[0].strip().lower()
-            if response.status not in (200,206) or final.scheme!="https" or not final.netloc:
+            if response.status not in (200,206) or not public_https_url(final_url):
                 return None
             if content_type not in ("image/jpeg","image/png","image/webp","image/gif","image/avif"):
                 return None
@@ -504,52 +555,6 @@ def validate_image_url(value):
     except Exception as exc:
         print("Image validation rejected candidate: %s: %s"%(type(exc).__name__,str(exc)[:120]))
         return None
-
-
-def deep_search_story_image(lead):
-    """Search additional publisher/official pages for a story-specific declared image.
-
-    This discovers source-page feature images; it does not scrape or copy image binaries.
-    Search results are only leads. The selected image must be declared by the linked page.
-    """
-    token=os.getenv("SERPER_API_KEY","").strip()
-    title=str(lead.get("title") or "").strip()
-    if not token or not title:
-        return None
-    region=str(lead.get("county") or lead.get("location") or "Tennessee").strip()
-    query='"%s" %s Tennessee' % (title[:180], region[:80])
-    payload=json.dumps({"q":query,"num":8}).encode("utf-8")
-    request=urllib.request.Request(
-        "https://google.serper.dev/search", data=payload, method="POST",
-        headers={"X-API-KEY":token,"Content-Type":"application/json","User-Agent":"423.news-Claudia/1.0"})
-    try:
-        with urllib.request.urlopen(request,timeout=12) as response:
-            results=json.loads(response.read().decode("utf-8","replace")).get("organic") or []
-    except Exception as exc:
-        print("Deep story-image search unavailable: %s: %s"%(type(exc).__name__,str(exc)[:160]))
-        return None
-    original=str(lead.get("url") or "").strip()
-    seen={original}
-    for result in results[:8]:
-        page=str(result.get("link") or "").strip()
-        parsed=urllib.parse.urlsplit(page)
-        if parsed.scheme not in ("http","https") or not parsed.netloc or page in seen:
-            continue
-        seen.add(page)
-        # Avoid unrelated search results: require meaningful title-token overlap.
-        candidate_title=str(result.get("title") or "")
-        wanted=set(re.findall(r"[a-z0-9]{4,}",title.lower()))
-        observed=set(re.findall(r"[a-z0-9]{4,}",candidate_title.lower()))
-        if wanted and len(wanted & observed)/max(1,min(len(wanted),8)) < 0.35:
-            continue
-        try:
-            image=fetch_feature_image(page)
-            if image:
-                return {"image_url":image,"page_url":page,
-                        "credit":str(result.get("source") or parsed.netloc)[:300]}
-        except Exception as exc:
-            print("Deep image candidate skipped: %s"%(str(exc)[:140]))
-    return None
 
 
 def process_lead(base, key, ai_key, model, lead, classification, lessons=None, ai_base_url=None):
@@ -601,99 +606,82 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                       else "Sensitivity flag: none triggered by the current text scan.")
     status_block="> **Editorial status:** "+editorial_status+"\n> **"+sensitivity_note+"**\n\n"
     source_links=source_list(evidence) if evidence else "\n\n### Source status\nOriginal source details were not attached to the incoming lead.\n"
-    image_url=None
-    image_credit=None
-    image_source=None
-    # Google News RSS thumbnails can be generic Google News artwork rather than
-    # the publisher's story photograph. Ignore feed-supplied candidates and
-    # resolve the image from the actual publisher article below.
-    google_news_ingest=any(is_google_news_rss_url(lead.get(field)) for field in ("source_url","url"))
-    if intake and not google_news_ingest:
-        # Factual verification is advisory metadata, never a publication gate.
-        # Failed/unavailable checks publish as developing/source-attributed.
-        # Image status/rights flags are metadata only. Publication never waits for them.
-        try:
-            media_rows=approved_media_rows(base,key,lead_id)
-            for media in media_rows:
-                candidate=media_source_url(base,media)
-                if candidate:
-                    image_url=candidate
-                    image_source=candidate
-                    image_credit=str(media.get("credit") or "").strip()
-                    break
-            if media_rows and not image_url:
-                print("Image source flag retained; no usable direct source URL. Publishing story without image.")
-        except Exception as media_error:
-            print("Image metadata lookup failed; publishing story without image: "+str(media_error)[:240])
-    if not image_url and not google_news_ingest:
-        # RSS/Atom publisher image metadata is preserved on the lead, not copied.
-        match=re.search(r"CLAUDIA_SOURCE_IMAGE_URL:(https?://[^\s]+)",str(lead.get("notes") or ""))
-        if match:
-            candidate=match.group(1).strip()
-            parsed=urllib.parse.urlsplit(candidate)
-            if parsed.scheme in ("http","https") and parsed.netloc:
-                image_url=candidate
-                image_source=candidate
-                image_credit=str(lead.get("source_name") or "").strip()
-    # Every story gets its own publisher-page image lookup, even if discovery's
-    # run-wide metadata budget was exhausted. This keeps the image workflow universal.
-    # Google News RSS article tokens resolve through Google's own thumbnail
-    # proxy (often a generic Google News logo). Do not accept that proxy as the
-    # publisher's original image; deep-search the actual publisher page instead,
-    # then use Claudia's local library if no valid publisher image is found.
-    if not image_url and not google_news_ingest:
-        try:
-            candidate=fetch_feature_image(str(lead.get("url") or ""))
-            if candidate:
-                image_url=candidate
-                image_source=str(lead.get("url") or "")
-                image_credit=str(lead.get("source_name") or "") or urllib.parse.urlsplit(image_source).netloc
-                print("Retrieved publisher-declared feature image for story.")
-        except Exception as image_error:
-            print("Publisher feature-image lookup failed: "+str(image_error)[:180])
-    # Deep-search other matching publisher/official pages before using Claudia's own art.
-    if not image_url:
-        try:
-            found=deep_search_story_image(lead)
-            if found:
-                image_url=found["image_url"]
-                image_source=found["page_url"]
-                image_credit=found["credit"]
-                print("Deep search found a story-matched publisher feature image.")
-        except Exception as image_error:
-            print("Deep story-image search failed: "+str(image_error)[:180])
-    image_is_illustration=False
-    # Validate publisher/search candidates as real raster images before storing them.
-    if image_url:
-        validated=validate_image_url(image_url)
-        if validated:
-            image_url=validated
-        else:
-            print("Publisher/search image was not a directly loadable image; trying Claudia's library.")
-            image_url=None
-            image_credit=None
-            image_source=None
-    # A Google News RSS token is a source locator, never an image-origin page.
-    # Keep it in the story Sources list, but do not expose it as image attribution.
-    if image_source:
-        source_parts=urllib.parse.urlsplit(str(image_source))
-        if (source_parts.hostname or "").lower()=="news.google.com" and "/rss/articles/" in source_parts.path:
-            image_source=None
-    # Final fallback: select and validate a category-matched library asset.
-    if not image_url:
-        try:
-            library_image=select_library_image(lead,classification,base)
-            validated=validate_image_url(library_image) if library_image else None
+    image=None
+    image_failure=""
+    try:
+        for media in approved_media_rows(base,key,lead_id):
+            candidate=media_source_url(base,media)
+            if not candidate:continue
+            if not robots_allowed(candidate):
+                image_failure="robots.txt disallows the approved media URL"
+                continue
+            validated=validate_image_url(candidate)
             if validated:
-                image_url=validated
-                image_is_illustration=True
-                image_credit=None
-                image_source=None
-                print("Selected validated Claudia image-library fallback: "+image_category_for(lead,classification))
-            else:
-                print("No valid library image could be resolved for this story.")
-        except Exception as image_error:
-            print("Image library unavailable; publishing without image: "+str(image_error)[:180])
+                image={"url":validated,"source":str(media.get("source_url") or candidate),
+                       "credit":str(media.get("credit") or "").strip(),
+                       "license":str(media.get("rights_basis") or "").strip(),
+                       "alt":str(media.get("alt_text") or media.get("caption") or "").strip()}
+                break
+    except Exception as media_error:
+        print("Approved media lookup failed: "+str(media_error)[:200])
+
+    source_page=str(lead.get("url") or "").strip()
+    if is_google_news_rss_url(source_page):
+        source_page=next((str(item.get("url") or "").strip() for item in evidence
+                          if item.get("url") and not is_google_news_rss_url(item.get("url"))),"")
+    if not image and source_page:
+        for attempt in range(3):
+            try:
+                if not robots_allowed(source_page):
+                    image_failure="robots.txt disallows the verified article page"
+                    break
+                details=fetch_feature_image_details(source_page)
+                if not details:
+                    raise LookupError("verified article declares no original image")
+                license_value=str(details.get("license") or "").strip()
+                if not reusable_image_license(license_value):
+                    image_failure="image has no verified public-domain or reusable license"
+                    break
+                candidate=str(details.get("image_url") or "").strip()
+                if not candidate or not robots_allowed(candidate):
+                    image_failure="robots.txt disallows the original image URL"
+                    break
+                validated=validate_image_url(candidate)
+                if not validated:
+                    raise ValueError("publisher image failed HTTPS raster validation")
+                credit=str(details.get("credit") or "").strip()
+                if not credit:
+                    credit="Photographer not identified by publisher; image via "+str(lead.get("source_name") or urllib.parse.urlsplit(source_page).netloc)
+                image={"url":validated,"source":source_page,"credit":credit[:300],
+                       "license":license_value[:500],
+                       "alt":str(details.get("alt_text") or "").strip()}
+                print("Retrieved and validated the licensed original publisher image.")
+                break
+            except urllib.error.HTTPError as image_error:
+                code=image_error.code
+                image_failure="source/image request returned HTTP "+str(code)
+                if code in (401,403,404,410) or code < 500 and code not in (408,429):
+                    break
+                print("Temporary source-image retrieval failure (attempt %s/3): %s"%(attempt+1,image_failure))
+            except Exception as image_error:
+                image_failure=str(image_error)[:200] or type(image_error).__name__
+                print("Source-image retrieval failed (attempt %s/3): %s"%(attempt+1,image_failure))
+            if attempt < 2:time.sleep(0.5*(attempt+1))
+
+    if not image:
+        reason=image_failure or "no original licensed image could be verified"
+        previous=image_retry_count(lead.get("notes"))
+        if not any(term in reason.lower() for term in ("license","robots.txt","401","403","404","410")) and previous < 2:
+            count=previous+1
+            notes=re.sub(r"\n?CLAUDIA_IMAGE_RETRY_COUNT:\d+","",str(lead.get("notes") or "")).strip()
+            notes=(notes+"\nCLAUDIA_IMAGE_RETRY_COUNT:"+str(count)+"\nCLAUDIA_IMAGE_RETRIEVAL_FAILED:"+reason).strip()[-2000:]
+            api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
+                "PATCH",json.dumps({"status":"researching","notes":notes}).encode(),"return=minimal")
+            print("Original-image retrieval will retry on the next scheduled run (%s/3): %s"%(count,reason))
+            return False
+        save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification)
+        return False
+
     editorial_meta=editorial_content_type(draft["body_markdown"])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
          "title":draft["title"],"body":status_block+draft["body_markdown"]+source_links+
@@ -701,14 +689,13 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "; sensitivity_flag="+("true" if sensitive else "false")+
          "; content_type="+editorial_meta["type"]+"; body_words="+str(editorial_meta["word_count"])+" -->",
          "author_name":"Claudia Green","status":"published"}
-    if image_url:
-        row["image_url"]=image_url
-        if image_is_illustration:
-            row["body"] += "\n\n*"+image_caption(image_category_for(lead,classification))+"*"
-        else:
-            if image_credit: row["body"] += "\n\n*Image/source attribution: "+image_credit[:300]+"*"
-            if image_source: row["body"] += "\n\n*Original image source: ["+image_source+"]("+image_source+")*"
-            row["body"] += "\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*"
+    row["image_url"]=image["url"]
+    row["body"] += "\n\n*Image/source attribution: "+image["credit"]+"*"
+    row["body"] += "\n\n*Original image source: ["+image["source"]+"]("+image["source"]+")*"
+    row["body"] += "\n\n*Image license / rights basis: "+image["license"]+"*"
+    alt=str(image.get("alt") or ("Photograph accompanying "+draft["title"]+" from "+str(lead.get("source_name") or "the verified source"))).strip()
+    alt=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")
+    row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")

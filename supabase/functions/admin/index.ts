@@ -302,101 +302,155 @@ Deno.serve(async (req) => {
       'Archive record ID: ' + String(report.id || '')
     ].filter(Boolean).join('\n\n').slice(0, 12000);
   };
-  const claudiaLibraryImage = (report: any, section: string, topic: string | null) => {
-    const text = (String(report.headline || '') + ' ' + String(report.summary || '')).toLowerCase();
-    let category = 'community';
-    if (/police|sheriff|arrest|crime|court|judge|lawsuit|charged/.test(text)) category = 'law';
-    else if (/fire department|firefighter|structure fire|wildfire/.test(text)) category = 'fire';
-    else if (/ambulance|\bems\b|medical response|rescue squad/.test(text)) category = 'ems';
-    else if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning/.test(text) || topic === 'weather') category = 'weather';
-    else if (/crash|traffic|road closure|highway|bridge closure|detour/.test(text) || topic === 'traffic') category = 'transportation';
-    else if (/election|ballot|candidate|campaign|vote/.test(text)) category = 'politics';
-    else if (/restaurant|food|coffee|menu|chef|pizza|burger/.test(text)) category = 'food';
-    else if (/business|store|shop|company|jobs|employer|opening|closing/.test(text)) category = 'business';
-    else if (/school|student|teacher|district|college|university|graduation/.test(text) || section === 'schools') category = 'education';
-    else if (/hospital|healthcare|clinic|health department/.test(text)) category = 'health';
-    else if (/concert|festival|parade|event|fair|celebration/.test(text)) category = 'events';
-    else if (/farm|agriculture|crop|livestock|farmers market/.test(text)) category = 'agriculture';
-    else if (/hunting|fishing|hiking|trail|wildlife|outdoors|park|camping/.test(text) || section === 'outdoors') category = 'outdoors';
-    else if (/city council|county commission|mayor|government|legislation|ordinance/.test(text) || section === 'government') category = 'government';
-    else if (section === 'sports') category = 'sports';
-    const names: Record<string, string[]> = {
-      law: ['set_b_police_cruiser_response.jpg','set_b_handcuffs_law_enforcement_symbol.jpg'],
-      fire: ['set_b_fire_engine_response.jpg'], ems: ['set_b_ems_ambulance_response.jpg'],
-      weather: ['set_b_tornado_rural_landscape.jpg','set_b_lightning_storm.jpg'],
-      transportation: ['set_b_road_construction_excavator.jpg','set_c_interstate_highway_sign.jpg'],
-      politics: ['set_b_voting_ballot.jpg'], food: ['set_b_local_burger_restaurant.jpg'],
-      business: ['set_b_local_retail_storefront.jpg'], education: ['set_b_school_bus.jpg'],
-      health: ['set_b_hospital_building.jpg'], events: ['set_b_community_concert.jpg'],
-      agriculture: ['set_b_farmers_market_produce.jpg'], outdoors: ['set_b_tennessee_waterfall.jpg'],
-      government: ['set_b_tennessee_state_flag.jpg'], sports: ['set_b_american_football.jpg'],
-      community: ['set_b_chattanooga_skyline_sunset.jpg']
-    };
-    const files = names[category] || names.community;
-    const filename = files[0];
-    return { url: URL_ + '/storage/v1/object/public/claudia-editorial-library/' + category + '/' + filename, category, illustrative: true };
+  const reusableImageLicense = (value: string) => {
+    const license = String(value || '').trim().toLowerCase();
+    if (license.includes('public domain') || license.includes('creativecommons.org/publicdomain/zero')) return true;
+    return /creativecommons\.org\/licenses\/(by|by-sa|by-nd)\/\d(?:\.\d)?(?:\/|$)/.test(license) &&
+      !/\/nc|non.?commercial/.test(license);
+  };
+  const safePublicHttpsUrl = (value: string) => {
+    try {
+      const url = new URL(value), host = url.hostname.toLowerCase();
+      if (url.protocol !== 'https:' || url.username || url.password || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return false;
+      if (host.startsWith('[')) {
+        const address = host.slice(1, -1);
+        return address !== '::1' && !/^(?:fc|fd|fe80|::ffff:127|::ffff:10|::ffff:192\.168)/i.test(address);
+      }
+      if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+        const octets = host.split('.').map(Number);
+        const [first, second] = octets;
+        if (octets.some(item => item < 0 || item > 255) || first === 0 || first === 10 || first === 127 ||
+            first >= 224 || (first === 169 && second === 254) || (first === 172 && second >= 16 && second <= 31) ||
+            (first === 192 && second === 168) || (first === 100 && second >= 64 && second <= 127)) return false;
+      }
+      return true;
+    } catch { return false; }
+  };
+  const robotsAllows = async (target: URL) => {
+    try {
+      if (!safePublicHttpsUrl(target.toString())) return false;
+      const response = await fetch(new URL('/robots.txt', target.origin), {
+        headers: { 'User-Agent': '423.news-Claudia/1.0', 'Accept': 'text/plain' }, signal: AbortSignal.timeout(5000), redirect: 'manual'
+      });
+      if (response.status === 404 || response.status === 410) return true;
+      if (response.status >= 300 && response.status < 400) return false;
+      if (!response.ok) return false;
+      const groups: Array<{ agents: string[]; rules: Array<{ allow: boolean; path: string }> }> = [];
+      let agents: string[] = [], rules: Array<{ allow: boolean; path: string }> = [];
+      const finish = () => { if (agents.length) groups.push({ agents, rules }); };
+      for (const raw of (await response.text()).split(/\r?\n/)) {
+        const line = raw.split('#')[0].trim();
+        const agent = /^user-agent:\s*(.+)$/i.exec(line);
+        const rule = /^(allow|disallow):\s*(.*)$/i.exec(line);
+        if (agent) {
+          if (rules.length) { finish(); agents = []; rules = []; }
+          agents.push(agent[1].trim().toLowerCase());
+        } else if (rule && agents.length && rule[2]) rules.push({ allow: rule[1].toLowerCase() === 'allow', path: rule[2].trim() });
+      }
+      finish();
+      const selected = groups.filter(group => group.agents.includes('423.news-claudia/1.0'));
+      const applicable = selected.length ? selected : groups.filter(group => group.agents.includes('*'));
+      const matches = applicable.flatMap(group => group.rules).filter(rule => {
+        const anchored = rule.path.endsWith('$');
+        const path = anchored ? rule.path.slice(0, -1) : rule.path;
+        const escaped = path.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+        return new RegExp('^' + escaped + (anchored ? '$' : '')).test(target.pathname + target.search);
+      }).sort((a, b) => b.path.length - a.path.length);
+      return !matches.length || matches[0].allow;
+    } catch { return false; }
   };
   const pageFeatureImage = async (pageUrl: string) => {
     try {
-      const response = await fetch(pageUrl, { headers: { 'User-Agent': '423.news-Claudia/1.0', 'Accept': 'text/html' }, signal: AbortSignal.timeout(7000) });
+      const page = new URL(pageUrl);
+      if (!safePublicHttpsUrl(pageUrl) || !await robotsAllows(page)) return null;
+      let current = page, response: Response | null = null;
+      for (let redirects = 0; redirects < 4; redirects++) {
+        response = await fetch(current.toString(), { headers: { 'User-Agent': '423.news-Claudia/1.0', 'Accept': 'text/html' }, signal: AbortSignal.timeout(7000), redirect: 'manual' });
+        if (response.status < 300 || response.status >= 400) break;
+        const location = response.headers.get('Location');
+        if (!location) return null;
+        current = new URL(location, current);
+        if (!safePublicHttpsUrl(current.toString()) || !await robotsAllows(current)) return null;
+      }
+      if (!response) return null;
       if (!response.ok) return null;
+      const finalPageUrl = response.url || current.toString();
       const html = (await response.text()).slice(0, 2_000_000);
       const tags = html.match(/<meta\b[^>]*>/gi) || [];
+      let imageUrl = '';
       for (const tag of tags) {
         const key = (tag.match(/(?:property|name)=["'](og:image|og:image:url|twitter:image|twitter:image:src)["']/i) || [])[1];
         const content = (tag.match(/content=["']([^"']+)["']/i) || [])[1];
         if (!key || !content) continue;
-        const candidate = new URL(content, pageUrl);
-        if (candidate.protocol === 'https:' || candidate.protocol === 'http:') return candidate.toString();
+        const candidate = new URL(content, finalPageUrl);
+        if (safePublicHttpsUrl(candidate.toString()) && await robotsAllows(candidate)) { imageUrl = candidate.toString(); break; }
       }
-    } catch { /* continue to deep search and the local image library */ }
+      if (!imageUrl) return null;
+      const findImage = (value: any): any => {
+        if (Array.isArray(value)) { for (const item of value) { const found = findImage(item); if (found) return found; } }
+        else if (value && typeof value === 'object') {
+          const type = Array.isArray(value['@type']) ? value['@type'] : [value['@type']];
+          const candidate = value.contentUrl || value.url;
+          const candidateUrl = typeof candidate === 'string' ? candidate : candidate?.['@id'];
+          const resolved = typeof candidateUrl === 'string' ? new URL(candidateUrl, finalPageUrl).toString() : '';
+          if (type.some((item: any) => String(item).toLowerCase() === 'imageobject') && resolved === imageUrl) return value;
+          for (const item of Object.values(value)) { const found = findImage(item); if (found) return found; }
+        }
+        return null;
+      };
+      for (const block of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+        try {
+          const image = findImage(JSON.parse(block[1]));
+          if (!image) continue;
+          const licenseValue = image.license;
+          const license = typeof licenseValue === 'string' ? licenseValue : String(licenseValue?.url || licenseValue?.['@id'] || licenseValue?.name || '');
+          if (!reusableImageLicense(license)) return null;
+          const creator = image.creator || image.author || image.byArtist;
+          const credit = String(image.creditText || image.copyrightNotice || (typeof creator === 'string' ? creator : creator?.name) || new URL(finalPageUrl).hostname).slice(0, 300);
+          const alt = String(image.caption || image.description || image.name || '').slice(0, 500);
+          return { url: imageUrl, source: pageUrl, credit, license, alt, illustrative: false };
+        } catch { /* ignore malformed structured metadata */ }
+      }
+    } catch (error) { console.warn('Claudia source-image lookup failed', String(error)); }
     return null;
   };
-  const resolveClaudiaStoryImage = async (report: any, section: string, topic: string | null) => {
+  const resolveClaudiaStoryImage = async (report: any) => {
     const sources = Array.isArray(report.sources) ? report.sources : [];
-    const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => /^https?:\/\//i.test(url)).slice(0, 5);
+    const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => safePublicHttpsUrl(url)).slice(0, 5);
     for (const page of pages) {
-      const captureToken = Deno.env.get('CLAUDIA_IMAGE_CAPTURE_TOKEN') || '';
-      if (captureToken) {
-        try {
-          const captureResponse = await fetch(Deno.env.get('CLAUDIA_IMAGE_CAPTURE_URL') || 'https://423.news/api/internal/claudia-image-capture', {
-            method: 'POST', headers: { 'Authorization': 'Bearer ' + captureToken, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: page }), signal: AbortSignal.timeout(18000)
-          });
-          if (captureResponse.ok) {
-            const captured = await captureResponse.json();
-            const capturedUrl = String(captured.image_url || '');
-            if (capturedUrl.startsWith('https://')) return { url: capturedUrl, source: page, credit: 'Original reporting source', illustrative: false };
-          }
-        } catch (error) { console.warn('Claudia Browser Run image extraction failed', String(error)); }
-      }
       const image = await pageFeatureImage(page);
-      if (image) return { url: image, source: page, credit: 'Original reporting source', illustrative: false };
+      if (image) return image;
     }
-    const serper = Deno.env.get('SERPER_API_KEY') || '';
-    if (serper) {
-      try {
-        const q = '"' + String(report.headline || '').slice(0, 170) + '" ' + String(report.dateline || 'Tennessee').slice(0, 80);
-        const response = await fetch('https://google.serper.dev/search', {
-          method: 'POST', headers: { 'X-API-KEY': serper, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ q, num: 8 }), signal: AbortSignal.timeout(9000)
-        });
-        if (response.ok) {
-          const data = await response.json();
-          const wanted = new Set((String(report.headline || '').toLowerCase().match(/[a-z0-9]{4,}/g) || []));
-          for (const result of (data.organic || []).slice(0, 8)) {
-            const page = String(result.link || '');
-            if (!/^https?:\/\//i.test(page) || pages.includes(page)) continue;
-            const observed = new Set((String(result.title || '').toLowerCase().match(/[a-z0-9]{4,}/g) || []));
-            const overlap = [...wanted].filter(word => observed.has(word)).length / Math.max(1, Math.min(wanted.size, 8));
-            if (wanted.size && overlap < 0.35) continue;
-            const image = await pageFeatureImage(page);
-            if (image) return { url: image, source: page, credit: String(result.source || new URL(page).hostname).slice(0, 200), illustrative: false };
-          }
-        }
-      } catch { /* local library remains the final fallback */ }
+    console.warn('Claudia image review required: no licensed original image found for report', String(report.id || ''));
+    return { url: '', source: '', credit: '', license: '', alt: '', illustrative: false };
+  };
+  const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string) => {
+    const slug = 'claudia-image-review-' + claudiaSlug(String(report.headline || 'story'), String(report.id || 'unknown'));
+    const sources = Array.isArray(report.sources) ? report.sources : [];
+    const domains = new Set(sources.map((item: any) => {
+      try { return new URL(String(item?.url || '')).hostname.toLowerCase(); } catch { return ''; }
+    }).filter(Boolean));
+    const row = {
+      lead_id: null, title: String(report.headline || 'Story awaiting image review').slice(0, 300),
+      slug, body_markdown: claudiaBody(report), summary: String(report.summary || '').slice(0, 1600),
+      status: 'needs_review', verification_status: 'unverified', source_count: domains.size,
+      author_agent: 'Claudia Green', editor_notes: ('Original-image rights/retrieval review required: ' + reason).slice(0, 2000),
+      section, topic
+    };
+    try {
+      const existingR = await rest('claudia_story_drafts?select=id&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
+      if (!existingR.ok) throw new Error('review draft lookup HTTP ' + existingR.status);
+      const existing = (await existingR.json())[0];
+      const saved = existing
+        ? await rest('claudia_story_drafts?id=eq.' + encodeURIComponent(existing.id), { method: 'PATCH', body: JSON.stringify(row), prefer: 'return=minimal' })
+        : await rest('claudia_story_drafts', { method: 'POST', body: JSON.stringify(row), prefer: 'return=minimal' });
+      if (!saved.ok) throw new Error('review draft save HTTP ' + saved.status);
+      console.warn('Claudia original image held for administrator review', String(report.id || ''), reason);
+      return true;
+    } catch (error) {
+      console.error('Could not persist Claudia image review', String(report.id || ''), String(error));
+      return false;
     }
-    return { ...claudiaLibraryImage(report, section, topic), source: '', credit: '', illustrative: true };
   };
   if (a === 'claudiaStoryQueue') {
     const [reportsR, postsR] = await Promise.all([
@@ -423,12 +477,14 @@ Deno.serve(async (req) => {
       .map(async (report: any) => {
         const category = claudiaCategory(report);
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
-        // Resolve the original source's Open Graph/Twitter photograph first; use the
-        // relevant editorial-library image only when the source provides no image.
-        const art = await resolveClaudiaStoryImage(report, category.section, category.topic);
-        const imageNote = art.illustrative
-          ? '\n\n*Illustrative fallback image from the 423.news image library; it is not a photograph of this specific event.*'
-          : '\n\n*Image/source attribution: ' + String(art.credit || 'Original reporting source').slice(0, 200) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
+        // Only publish a source image with explicit reuse rights; never use stock art.
+        const art = await resolveClaudiaStoryImage(report);
+        if (!art.url) {
+          await holdClaudiaImageReview(report, category.section, category.topic, 'No verified reusable original image was available.');
+          return null;
+        }
+        const alt = String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
+        const imageNote = '\n\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Image license / rights basis: ' + art.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
           section: category.section,
@@ -444,7 +500,8 @@ Deno.serve(async (req) => {
         };
       });
     if (!candidates.length) return j({ ok: true, offset, scanned: reports.length, created: 0, skipped: reports.length, done: reports.length < limit });
-    const resolvedCandidates = await Promise.all(candidates);
+    const resolvedCandidates = (await Promise.all(candidates)).filter(Boolean);
+    if (!resolvedCandidates.length) return j({ ok: true, offset, scanned: reports.length, created: 0, skipped: reports.length, done: reports.length < limit });
     const slugFilter = resolvedCandidates.map((p: any) => p.slug).join(',');
     const existingR = await rest('news_posts?select=slug,section&slug=in.(' + encodeURIComponent(slugFilter) + ')');
     if (!existingR.ok) return j({ error: 'claudia_archive_duplicate_check' }, 500);
@@ -504,31 +561,36 @@ Deno.serve(async (req) => {
     if (!existingR.ok) return j({ error: 'story_duplicate_check' }, 500);
     const existing = (await existingR.json())[0];
     if (existing) {
-      // Idempotent republish also repairs legacy posts that were published without
-      // an image: source-original first, then a relevant labeled library fallback.
+      // Idempotent republish may repair a missing original image, but never substitutes stock art.
       const priorR = await rest('news_posts?select=id,image_url,body&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
       if (priorR.ok) {
         const prior = (await priorR.json())[0];
         if (prior && !prior.image_url) {
-          const repairImage = await resolveClaudiaStoryImage(report, section, topic);
-          const repairNote = repairImage.illustrative
-            ? '\\n\\n*Illustrative fallback image from the 423.news image library; it is not a photograph of this specific event.*'
-            : '\\n\\n*Image/source attribution: ' + String(repairImage.credit || 'Original reporting source').slice(0, 200) + '*\\n\\n*Original image source: [' + repairImage.source + '](' + repairImage.source + ')*\\n\\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
+          const repairImage = await resolveClaudiaStoryImage(report);
+          if (!repairImage.url) {
+            await holdClaudiaImageReview(report, section, topic, 'No verified reusable original image was available.');
+            return j({ ok: true, alreadyPublished: true, imageRepaired: false, imageReviewRequired: true, slug: existing.slug, story_id: existing.id });
+          }
+          const alt = String(repairImage.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
+          const repairNote = '\n\n*Image/source attribution: ' + repairImage.credit + '*\n\n*Original image source: [' + repairImage.source + '](' + repairImage.source + ')*\n\n*Image license / rights basis: ' + repairImage.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
           const repairedBody = String(prior.body || '') + repairNote;
           const patchR = await rest('news_posts?id=eq.' + encodeURIComponent(prior.id), {
             method: 'PATCH', body: JSON.stringify({ image_url: repairImage.url, body: repairedBody, updated_at: new Date().toISOString() }), prefer: 'return=minimal'
           });
           if (!patchR.ok) return j({ error: 'story_image_repair' }, 400);
-          return j({ ok: true, alreadyPublished: true, imageRepaired: true, imageIsIllustrative: !!repairImage.illustrative, slug: existing.slug, story_id: existing.id });
+          return j({ ok: true, alreadyPublished: true, imageRepaired: true, slug: existing.slug, story_id: existing.id });
         }
       }
       return j({ ok: true, alreadyPublished: true, imageRepaired: false, slug: existing.slug, story_id: existing.id });
     }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
-    const image = await resolveClaudiaStoryImage(report, section, topic);
-    const imageNote = image.illustrative
-      ? '\n\n*Illustrative fallback image from the 423.news image library; it is not a photograph of this specific event.*'
-      : '\n\n*Image/source attribution: ' + String(image.credit || 'Original reporting source').slice(0, 200) + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
+    const image = await resolveClaudiaStoryImage(report);
+    if (!image.url) {
+      await holdClaudiaImageReview(report, section, topic, 'No verified reusable original image was available.');
+      return j({ error: 'image_review_required', reviewQueued: true }, 409);
+    }
+    const alt = String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
+    const imageNote = '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + image.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
     const post = {
       slug, section, topic, title,
       body: body + '\n\n' + claudiaBody(report) + imageNote,

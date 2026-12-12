@@ -222,8 +222,13 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   const articleSection = post.topic === "weather" ? "Weather" : post.topic === "traffic" ? "Traffic" : section;
   const locale = isSpanish ? "es-US" : "en-US";
   const dateText = new Date(published).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" });
+  const imageAltMatch = body.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
+  const imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, " ").trim().slice(0, 500) : title;
+  const imageCreditMatch = /^\*Image\/source attribution:\s*(.*?)\*$/im.exec(body);
+  const imageLicenseMatch = /^\*Image license \/ rights basis:\s*(.*?)\*$/im.exec(body);
+  const displayBody = body.replace(/<!--\s*CLAUDIA_IMAGE_ALT:\s*[\s\S]*?\s*-->/i, "");
   const figure = image ? '<figure class="story-figure"><img class="story-image" src="' + escapeStoryHtml(image) +
-    '" alt="' + escapeStoryHtml(title) + '">' +
+    '" alt="' + escapeStoryHtml(imageAlt || title) + '">' +
     (illustration ? "<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>" : "") + "</figure>" : "";
   const actions = isSpanish
     ? '<div class="story-actions"><a href="/es/noticias.html">← Todas las noticias</a><a href="' + englishUrl + '" lang="en">Read in English</a></div>'
@@ -235,7 +240,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
     '<p class="story-meta"><time datetime="' + escapeStoryHtml(published) + '">' + escapeStoryHtml(dateText) +
     "</time> · " + escapeStoryHtml(isSpanish ? "Por " + author : "By " + author) + "</p>" + figure +
     (isSpanish && translated.summary ? '<p class="story-summary">' + escapeStoryHtml(translated.summary) + "</p>" : "") +
-    '<div class="story-body">' + storyBodyHtml(body, isSpanish) + "</div>" + actions;
+    '<div class="story-body">' + storyBodyHtml(displayBody, isSpanish) + "</div>" + actions;
   const schema = {
     "@context": "https://schema.org", "@type": "NewsArticle",
     mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
@@ -244,7 +249,11 @@ async function renderStoryRequest(request, env, url, isSpanish) {
     author: { "@type": "Person", name: author },
     publisher: { "@type": "NewsMediaOrganization", name: "423.news", url: SITE_ORIGIN,
       logo: { "@type": "ImageObject", url: SITE_ORIGIN + "/icon-512.png" } },
-    image: [shareImage]
+    image: [image ? {
+      "@type": "ImageObject", url: shareImage, caption: imageAlt,
+      creditText: imageCreditMatch ? imageCreditMatch[1] : undefined,
+      license: imageLicenseMatch ? imageLicenseMatch[1] : undefined
+    } : shareImage]
   };
   const templatePath = isSpanish ? "/es/historia.html" : "/story.html";
   const template = await env.ASSETS.fetch(new Request(new URL(templatePath, url.origin).toString(), { method: "GET", headers: request.headers }));
