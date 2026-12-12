@@ -876,12 +876,16 @@ function isSafeEditorialSource(value) {
     const u = new URL(String(value || ""));
     if (u.protocol !== "https:" || u.username || u.password) return false;
     const host = u.hostname.toLowerCase();
-    if (host === "localhost" || host.endsWith(".localhost") ||
-        host.endsWith(".local") || host === "0.0.0.0" ||
-        host === "127.0.0.1" || host === "::1" ||
-        /^10\\./.test(host) || /^192\\.168\\./.test(host) ||
-        /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host)) return false;
-    return true;
+    const parts = host.split(".");
+    const first = Number(parts[0]), second = Number(parts[1]);
+    const privateAddress = host === "localhost" || host.endsWith(".localhost") ||
+      host.endsWith(".local") || host === "0.0.0.0" || host === "127.0.0.1" ||
+      host === "::1" || (parts.length === 4 && (
+        first === 10 || (first === 192 && second === 168) ||
+        (first === 172 && second >= 16 && second <= 31) ||
+        first === 127 || first === 0 || first >= 224
+      ));
+    if (privateAddress) return false;    return true;
   } catch (_) { return false; }
 }
 
