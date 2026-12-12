@@ -912,6 +912,7 @@ async function captureClaudiaSourceImage(request, env) {
   try {
     const result = await env.BROWSER.quickAction("scrape", {
       url: sourceUrl,
+      gotoOptions: { waitUntil: "networkidle2", timeout: 30000 },
       elements: [
         { selector: 'meta[property="og:image"]' },
         { selector: 'meta[property="og:image:url"]' },
