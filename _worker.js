@@ -880,12 +880,13 @@ function isSafeEditorialSource(value) {
     const first = Number(parts[0]), second = Number(parts[1]);
     const privateAddress = host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host === "0.0.0.0" || host === "127.0.0.1" ||
-      host === "::1" || (parts.length === 4 && (
+      host === "::1" || host.startsWith("[") || (parts.length === 4 && (
         first === 10 || (first === 192 && second === 168) ||
         (first === 172 && second >= 16 && second <= 31) ||
         first === 127 || first === 0 || first >= 224
       ));
-    if (privateAddress) return false;    return true;
+    if (privateAddress) return false;
+    return true;
   } catch (_) { return false; }
 }
 
@@ -941,7 +942,7 @@ async function captureClaudiaSourceImage(request, env) {
         if (!raw) continue;
         try {
           const imageUrl = new URL(raw, sourceUrl);
-          if (!["https:", "http:"].includes(imageUrl.protocol) ||
+          if (imageUrl.protocol !== "https:" ||
               imageUrl.username || imageUrl.password) continue;
           if (/\\.(?:svg)(?:$|[?#])/i.test(imageUrl.pathname)) continue;
           const width = Number(item.width || 0);
