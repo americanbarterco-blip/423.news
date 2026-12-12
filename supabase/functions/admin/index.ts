@@ -489,7 +489,27 @@ Deno.serve(async (req) => {
     const existingR = await rest('news_posts?select=id,slug,status&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
     if (!existingR.ok) return j({ error: 'story_duplicate_check' }, 500);
     const existing = (await existingR.json())[0];
-    if (existing) return j({ ok: true, alreadyPublished: true, slug: existing.slug, story_id: existing.id });
+    if (existing) {
+      // Idempotent republish also repairs legacy posts that were published without
+      // an image: source-original first, then a relevant labeled library fallback.
+      const priorR = await rest('news_posts?select=id,image_url,body&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
+      if (priorR.ok) {
+        const prior = (await priorR.json())[0];
+        if (prior && !prior.image_url) {
+          const repairImage = await resolveClaudiaStoryImage(report, section, topic);
+          const repairNote = repairImage.illustrative
+            ? '\\n\\n*Illustrative fallback image from the 423.news image library; it is not a photograph of this specific event.*'
+            : '\\n\\n*Image/source attribution: ' + String(repairImage.credit || 'Original reporting source').slice(0, 200) + '*\\n\\n*Original image source: [' + repairImage.source + '](' + repairImage.source + ')*\\n\\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
+          const repairedBody = String(prior.body || '') + repairNote;
+          const patchR = await rest('news_posts?id=eq.' + encodeURIComponent(prior.id), {
+            method: 'PATCH', body: JSON.stringify({ image_url: repairImage.url, body: repairedBody, updated_at: new Date().toISOString() }), prefer: 'return=minimal'
+          });
+          if (!patchR.ok) return j({ error: 'story_image_repair' }, 400);
+          return j({ ok: true, alreadyPublished: true, imageRepaired: true, imageIsIllustrative: !!repairImage.illustrative, slug: existing.slug, story_id: existing.id });
+        }
+      }
+      return j({ ok: true, alreadyPublished: true, imageRepaired: false, slug: existing.slug, story_id: existing.id });
+    }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report, section, topic);
     const imageNote = image.illustrative
