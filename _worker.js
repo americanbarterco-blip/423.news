@@ -865,7 +865,111 @@ function injectClaudiaWidgets(response, url) {
     .transform(response);
 }
 
-export default {
+
+/**
+ * Claudia's private image resolver. Browser Run renders the source page and
+ * extracts its actual editorial image URL; it does not substitute a screenshot
+ * of the whole webpage for a news photograph.
+ */
+function isSafeEditorialSource(value) {
+  try {
+    const u = new URL(String(value || ""));
+    if (u.protocol !== "https:" || u.username || u.password) return false;
+    const host = u.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".localhost") ||
+        host.endsWith(".local") || host === "0.0.0.0" ||
+        host === "127.0.0.1" || host === "::1" ||
+        /^10\\./.test(host) || /^192\\.168\\./.test(host) ||
+        /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host)) return false;
+    return true;
+  } catch (_) { return false; }
+}
+
+async function captureClaudiaSourceImage(request, env) {
+  if (request.method !== "POST") {
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
+  }
+  const expected = String(env.CLAUDIA_IMAGE_CAPTURE_TOKEN || "");
+  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!expected || supplied.length !== expected.length || supplied !== expected) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  let payload;
+  try { payload = await request.json(); } catch (_) {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const sourceUrl = String(payload && payload.url || "").trim();
+  if (!isSafeEditorialSource(sourceUrl)) {
+    return Response.json({ error: "invalid_source_url" }, { status: 400 });
+  }
+  if (!env.BROWSER || typeof env.BROWSER.quickAction !== "function") {
+    return Response.json({ error: "browser_binding_unavailable" }, { status: 503 });
+  }
+  try {
+    const result = await env.BROWSER.quickAction("scrape", {
+      url: sourceUrl,
+      elements: [
+        { selector: 'meta[property="og:image"]' },
+        { selector: 'meta[property="og:image:url"]' },
+        { selector: 'meta[name="twitter:image"]' },
+        { selector: 'meta[name="twitter:image:src"]' },
+        { selector: "article img" },
+        { selector: "main img" },
+        { selector: "figure img" }
+      ]
+    });
+    if (!result.ok) {
+      console.warn("Claudia Browser Run scrape failed", result.status);
+      return Response.json({ error: "browser_capture_failed" }, { status: 502 });
+    }
+    const data = await result.json();
+    const groups = Array.isArray(data && data.result) ? data.result : [];
+    const candidates = [];
+    for (const group of groups) {
+      const selector = String(group && group.selector || "");
+      for (const item of (Array.isArray(group && group.results) ? group.results : [])) {
+        const attrs = Object.fromEntries((Array.isArray(item.attributes) ? item.attributes : [])
+          .map(a => [String(a.name || "").toLowerCase(), String(a.value || "")]));
+        const raw = selector.startsWith("meta")
+          ? attrs.content
+          : (attrs.src || attrs["data-src"] || attrs["data-original"] || "");
+        if (!raw) continue;
+        try {
+          const imageUrl = new URL(raw, sourceUrl);
+          if (!["https:", "http:"].includes(imageUrl.protocol) ||
+              imageUrl.username || imageUrl.password) continue;
+          if (/\\.(?:svg)(?:$|[?#])/i.test(imageUrl.pathname)) continue;
+          const width = Number(item.width || 0);
+          const height = Number(item.height || 0);
+          if (!selector.startsWith("meta") && (width < 240 || height < 120)) continue;
+          candidates.push({
+            url: imageUrl.toString(),
+            score: selector.startsWith("meta[property=\"og:image\"") ? 100 :
+              selector.startsWith("meta[property=\"og:image:url\"") ? 95 :
+              selector.startsWith("meta[name=\"twitter:image\"") ? 90 :
+              selector.startsWith("meta[name=\"twitter:image:src\"") ? 85 :
+              selector === "article img" ? 70 : selector === "main img" ? 60 : 50,
+            width, height
+          });
+        } catch (_) {}
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score || (b.width * b.height) - (a.width * a.height));
+    const chosen = candidates.find(item => item.url !== sourceUrl);
+    if (!chosen) return Response.json({ error: "no_editorial_image_found" }, { status: 404 });
+    return Response.json({
+      image_url: chosen.url,
+      source_url: sourceUrl,
+      capture_method: "browser-rendered-page",
+      image_dimensions: { width: chosen.width, height: chosen.height }
+    }, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  } catch (error) {
+    console.error("Claudia Browser Run capture error", String(error && error.message || error));
+    return Response.json({ error: "browser_capture_error" }, { status: 502 });
+  }
+}
+
+\nexport default {
   async scheduled(event, env, ctx) {
     const secret = env.SPANISH_AUTO_TRANSLATE_SECRET || "";
     if (!secret) {
