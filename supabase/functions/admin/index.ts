@@ -406,16 +406,21 @@ Deno.serve(async (req) => {
     const reports = await reportsR.json();
     if (!reports.length) return j({ ok: true, offset, scanned: 0, created: 0, skipped: 0, done: true });
     const candidates = reports.filter((r: any) => r && r.id && String(r.headline || '').trim().length >= 3)
-      .map((report: any) => {
+      .map(async (report: any) => {
         const category = claudiaCategory(report);
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
-        const art = claudiaLibraryImage(report, category.section, category.topic);
+        // Resolve the original source's Open Graph/Twitter photograph first; use the
+        // relevant editorial-library image only when the source provides no image.
+        const art = await resolveClaudiaStoryImage(report, category.section, category.topic);
+        const imageNote = art.illustrative
+          ? '\n\n*Illustrative fallback image from the 423.news image library; it is not a photograph of this specific event.*'
+          : '\n\n*Image/source attribution: ' + String(art.credit || 'Original reporting source').slice(0, 200) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
           section: category.section,
           topic: category.topic,
           title: String(report.headline).trim().slice(0, 200),
-          body: claudiaBody(report) + '\n\n*Illustrative image — representative artwork, not a photograph of this specific event.*',
+          body: claudiaBody(report) + imageNote,
           author_name: 'Claudia Green',
           author_id: null,
           status: 'published',
@@ -446,7 +451,8 @@ Deno.serve(async (req) => {
       recategorized++;
     }
 
-    const fresh = candidates.filter((p: any) => !existing.has(p.slug));
+    const resolvedCandidates = await Promise.all(candidates);
+    const fresh = resolvedCandidates.filter((p: any) => !existing.has(p.slug));
     let created = 0;
     if (fresh.length) {
       const saveR = await rest('news_posts', { method: 'POST', body: JSON.stringify(fresh), prefer: 'return=representation' });
@@ -487,7 +493,7 @@ Deno.serve(async (req) => {
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report, section, topic);
     const imageNote = image.illustrative
-      ? '\n\n*Illustrative image — representative artwork, not a photograph of this specific event.*'
+      ? '\n\n*Illustrative fallback image from the 423.news image library; it is not a photograph of this specific event.*'
       : '\n\n*Image/source attribution: ' + String(image.credit || 'Original reporting source').slice(0, 200) + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Third-party media is displayed from its original source; 423.news does not claim ownership.*';
     const post = {
       slug, section, topic, title,
