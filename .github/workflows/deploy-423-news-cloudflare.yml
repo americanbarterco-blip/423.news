@@ -68,6 +68,15 @@ jobs:
           fi
           printf '%s' "$CLAUDIA_IMAGE_CAPTURE_TOKEN" | npx --yes wrangler@4 secret put CLAUDIA_IMAGE_CAPTURE_TOKEN --config wrangler.jsonc
           npx --yes supabase@latest secrets set "CLAUDIA_IMAGE_CAPTURE_TOKEN=$CLAUDIA_IMAGE_CAPTURE_TOKEN" --project-ref kdiwehqtezlhecxsoysj
+      - name: Deploy connected Claudia admin Edge Function
+        if: steps.credentials.outcome == 'success' && steps.deploy.outcome == 'success' && secrets.SUPABASE_ACCESS_TOKEN != '' && secrets.CLAUDIA_IMAGE_CAPTURE_TOKEN != ''
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_YES: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes supabase@latest functions deploy admin --project-ref kdiwehqtezlhecxsoysj --no-verify-jwt --use-api
       - name: Record Cloudflare deployment blocker
         if: steps.credentials.outcome != 'success' || steps.deploy.outcome != 'success'
         uses: actions/github-script@v7
