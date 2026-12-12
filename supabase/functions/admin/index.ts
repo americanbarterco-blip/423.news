@@ -430,7 +430,8 @@ Deno.serve(async (req) => {
         };
       });
     if (!candidates.length) return j({ ok: true, offset, scanned: reports.length, created: 0, skipped: reports.length, done: reports.length < limit });
-    const slugFilter = candidates.map((p: any) => p.slug).join(',');
+    const resolvedCandidates = await Promise.all(candidates);
+    const slugFilter = resolvedCandidates.map((p: any) => p.slug).join(',');
     const existingR = await rest('news_posts?select=slug,section&slug=in.(' + encodeURIComponent(slugFilter) + ')');
     if (!existingR.ok) return j({ error: 'claudia_archive_duplicate_check' }, 500);
     const existingRows = await existingR.json();
@@ -451,7 +452,6 @@ Deno.serve(async (req) => {
       recategorized++;
     }
 
-    const resolvedCandidates = await Promise.all(candidates);
     const fresh = resolvedCandidates.filter((p: any) => !existing.has(p.slug));
     let created = 0;
     if (fresh.length) {
