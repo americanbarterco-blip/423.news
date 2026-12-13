@@ -467,16 +467,14 @@ Deno.serve(async (req) => {
           const url = normalizeImage(typeof raw === 'string' ? raw : raw?.['@id']);
           return url === imageUrl;
         });
-        if (!metadata) continue;
-        const licenseValue = metadata.license;
+        const licenseValue = metadata?.license;
         const license = typeof licenseValue === 'string'
           ? licenseValue
           : String(licenseValue?.url || licenseValue?.['@id'] || licenseValue?.name || '');
-        if (!reusableImageLicense(license)) continue;
-        const creator = metadata.creator || metadata.author || metadata.byArtist;
-        const credit = String(metadata.creditText || metadata.copyrightNotice ||
+        const creator = metadata?.creator || metadata?.author || metadata?.byArtist;
+        const credit = String(metadata?.creditText || metadata?.copyrightNotice ||
           (typeof creator === 'string' ? creator : creator?.name) || new URL(finalPageUrl).hostname).slice(0, 300);
-        const alt = String(metadata.caption || metadata.description || metadata.name || '').slice(0, 500);
+        const alt = String(metadata?.caption || metadata?.description || metadata?.name || '').slice(0, 500);
         const imageUrlObject = new URL(imageUrl);
         if (!await robotsAllows(imageUrlObject)) continue;
         return { url: imageUrl, source: pageUrl, credit, license, alt, illustrative: false };
@@ -491,10 +489,10 @@ Deno.serve(async (req) => {
       const image = await pageFeatureImage(page);
       if (image) return image;
     }
-    console.warn('Claudia image review required: no licensed original image found for report', String(report.id || ''));
+    console.warn('Claudia image review required: no public original-image candidate found for report', String(report.id || ''));
     return { url: '', source: '', credit: '', license: '', alt: '', illustrative: false };
   };
-  const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string) => {
+  const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string, candidate: any = null) => {
     const slug = 'claudia-image-review-' + claudiaSlug(String(report.headline || 'story'), String(report.id || 'unknown'));
     const sources = Array.isArray(report.sources) ? report.sources : [];
     const domains = new Set(sources.map((item: any) => {
@@ -504,7 +502,11 @@ Deno.serve(async (req) => {
       lead_id: null, title: String(report.headline || 'Story awaiting image review').slice(0, 300),
       slug, body_markdown: claudiaBody(report), summary: String(report.summary || '').slice(0, 1600),
       status: 'needs_review', verification_status: 'unverified', source_count: domains.size,
-      author_agent: 'Claudia Green', editor_notes: ('Original-image rights/retrieval review required: ' + reason).slice(0, 2000),
+      author_agent: 'Claudia Green', editor_notes: ('Private original-image candidate review; not approved for publication. ' + reason +
+        (candidate?.url ? ' Candidate URL: ' + String(candidate.url).slice(0, 700) : '') +
+        (candidate?.source ? ' Publisher page: ' + String(candidate.source).slice(0, 500) : '') +
+        (candidate?.credit ? ' Credit metadata: ' + String(candidate.credit).slice(0, 250) : '') +
+        (candidate?.license ? ' License metadata: ' + String(candidate.license).slice(0, 300) : ' License metadata: not supplied by publisher.')).slice(0, 2000),
       section, topic
     };
     try {
@@ -549,8 +551,9 @@ Deno.serve(async (req) => {
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
         // Only publish a source image with explicit reuse rights; never use stock art.
         const art = await resolveClaudiaStoryImage(report);
-        if (!art.url) {
-          await holdClaudiaImageReview(report, category.section, category.topic, 'No verified reusable original image was available.');
+        if (!art.url || !reusableImageLicense(art.license)) {
+          await holdClaudiaImageReview(report, category.section, category.topic,
+            art.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', art);
           return null;
         }
         const alt = String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
@@ -637,8 +640,9 @@ Deno.serve(async (req) => {
         const prior = (await priorR.json())[0];
         if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
-          if (!repairImage.url) {
-            await holdClaudiaImageReview(report, section, topic, 'No verified reusable original image was available.');
+          if (!repairImage.url || !reusableImageLicense(repairImage.license)) {
+            await holdClaudiaImageReview(report, section, topic,
+              repairImage.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', repairImage);
             return j({ ok: true, alreadyPublished: true, imageRepaired: false, imageReviewRequired: true, slug: existing.slug, story_id: existing.id });
           }
           const alt = String(repairImage.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
@@ -655,8 +659,9 @@ Deno.serve(async (req) => {
     }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report);
-    if (!image.url) {
-      await holdClaudiaImageReview(report, section, topic, 'No verified reusable original image was available.');
+    if (!image.url || !reusableImageLicense(image.license)) {
+      await holdClaudiaImageReview(report, section, topic,
+        image.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', image);
       return j({ error: 'image_review_required', reviewQueued: true }, 409);
     }
     const alt = String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
