@@ -35,6 +35,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_high_impact_single_source_is_held_for_private_review(self, mocked_api):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
+            (200,"[]"),
             (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story",
                 "source_name":"Publisher","excerpt":"A fire was reported."}])),
             (200,"[]"),(201,"[]"),(204,"")
