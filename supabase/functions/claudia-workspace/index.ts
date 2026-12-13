@@ -58,6 +58,12 @@ async function toolCall(name: string, input: Record<string, unknown>) {
     const { data, error } = await DB.from("claudia_story_events").insert({ title, summary, geography: clip(input.geography, 160) || "423 region", event_type: clip(input.event_type, 80) || "developing_story", status: "developing", created_by: "claudia_workspace" }).select("id,title,status,geography,created_at").single();
     return error ? { ok: false, error: "Event creation failed." } : { ok: true, event: data, message: "Created an event record. No leads were automatically merged or attached." };
   }
+  if (name === "find_story_leads") {
+    const query = clip(input.query, 120);
+    if (query.length < 3) return { ok: false, error: "Search query must be at least 3 characters." };
+    const { data, error } = await DB.from("claudia_story_leads").select("id,title,url,summary,source_name,source_type,status,discovered_at").ilike("title", "%" + query + "%").order("discovered_at", { ascending: false }).limit(30);
+    return error ? { ok: false, error: "Lead search unavailable." } : { ok: true, leads: data || [] };
+  }
   if (name === "list_events") {
     const { data, error } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at").order("event_updated_at", { ascending: false }).limit(25);
     return error ? { ok: false, error: "Event list unavailable." } : { ok: true, events: data || [] };
@@ -104,6 +110,7 @@ async function toolCall(name: string, input: Record<string, unknown>) {
 const tools = [
   { name: "save_memory", description: "Save a useful long-term fact, decision, project detail, or goal that the user explicitly wants Claudia to remember. Do not store secrets.", input_schema: { type: "object", properties: { content: { type: "string" }, kind: { type: "string", enum: ["fact", "decision", "project", "goal", "lesson", "research", "episode"] }, project: { type: "string" }, importance: { type: "integer", minimum: 1, maximum: 5 } }, required: ["content"] } },
   { name: "create_event", description: "Create an event container without merging or attaching leads.", input_schema: { type: "object", properties: { title: { type: "string" }, summary: { type: "string" }, geography: { type: "string" }, event_type: { type: "string" } }, required: ["title"] } },
+  { name: "find_story_leads", description: "Search existing story leads by headline to find source records to associate with an event.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
   { name: "list_events", description: "List recent newsroom events.", input_schema: { type: "object", properties: {} } },
   { name: "attach_lead_to_event", description: "Link an existing lead to an event while preserving its record. Defaults to pending review.", input_schema: { type: "object", properties: { event_id: { type: "string" }, lead_id: { type: "string" }, relationship: { type: "string", enum: ["primary","related","update","corroboration","contradiction","possible_duplicate"] }, confidence: { type: "number", minimum: 0, maximum: 1 }, match_reason: { type: "string" }, accepted: { type: "boolean" } }, required: ["event_id","lead_id","match_reason"] } },
   { name: "create_task", description: "Create a bounded assignment, optionally linked to an event and parent task.", input_schema: { type: "object", properties: { title: { type: "string" }, details: { type: "string" }, task_type: { type: "string", enum: ["research_lead", "verify", "draft", "media_review", "coverage_audit"] }, priority: { type: "integer", minimum: 0, maximum: 100 }, event_id: { type: "string" }, parent_task_id: { type: "string" } }, required: ["title", "details"] } },
