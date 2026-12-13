@@ -31,6 +31,29 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_domain_normalizes_www(self):
         self.assertEqual(domain("https://www.example.com/path"), "example.com")
 
+    @patch("scripts.claudia_draft_writer.api")
+    def test_high_impact_single_source_is_held_for_private_review(self, mocked_api):
+        from scripts.claudia_draft_writer import process_lead
+        mocked_api.side_effect=[
+            (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story",
+                "source_name":"Publisher","excerpt":"A fire was reported."}])),
+            (200,"[]"),(201,"[]"),(204,"")
+        ]
+        lead={"id":"apex-high-impact-1","title":"Fire reported in Bradley County",
+              "summary":"A fire was reported.","url":"https://publisher.example/story",
+              "source_name":"Publisher"}
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"public_safety"})
+        self.assertTrue(result)
+        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"
+                             for call in mocked_api.call_args_list))
+        review_call=next(call for call in mocked_api.call_args_list
+                         if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST")
+        review=json.loads(review_call.args[4].decode())
+        self.assertEqual(review["status"],"needs_review")
+        self.assertIn("Apex high-impact publication gate",review["editor_notes"])
+        self.assertTrue(any(call.args[2].startswith("rest/v1/claudia_story_leads?id=eq.")
+                            for call in mocked_api.call_args_list))
+
     def test_evidence_filter_allows_single_source_for_onboarding(self):
         one=[{"evidence_type":"source","url":"https://a.com/x","excerpt":"x"}]
         self.assertEqual(len(eligible_evidence(one)),1)
