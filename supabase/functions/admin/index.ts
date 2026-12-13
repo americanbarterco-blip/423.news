@@ -359,57 +359,125 @@ Deno.serve(async (req) => {
       return !matches.length || matches[0].allow;
     } catch { return false; }
   };
+  // Original-image discovery: gather candidates from publisher metadata, JSON-LD,
+  // image_src, img/src, srcset and common lazy-load attributes. Auto-publication
+  // still requires an explicit reusable license attached to the matching ImageObject.
   const pageFeatureImage = async (pageUrl: string) => {
     try {
       const page = new URL(pageUrl);
       if (!safePublicHttpsUrl(pageUrl) || !await robotsAllows(page)) return null;
       let current = page, response: Response | null = null;
       for (let redirects = 0; redirects < 4; redirects++) {
-        response = await fetch(current.toString(), { headers: { 'User-Agent': '423.news-Claudia/1.0', 'Accept': 'text/html' }, signal: AbortSignal.timeout(7000), redirect: 'manual' });
+        let attemptResponse: Response | null = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            attemptResponse = await fetch(current.toString(), {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (compatible; 423.news-Claudia/1.0; +https://423.news)',
+                'Accept': 'text/html,application/xhtml+xml'
+              },
+              signal: AbortSignal.timeout(10000), redirect: 'manual'
+            });
+            if (attemptResponse.ok || (attemptResponse.status >= 300 && attemptResponse.status < 400) ||
+                [401, 403, 404, 410].includes(attemptResponse.status)) break;
+          } catch (error) {
+            if (attempt === 2) throw error;
+          }
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+        }
+        response = attemptResponse;
+        if (!response) return null;
         if (response.status < 300 || response.status >= 400) break;
         const location = response.headers.get('Location');
         if (!location) return null;
         current = new URL(location, current);
         if (!safePublicHttpsUrl(current.toString()) || !await robotsAllows(current)) return null;
       }
-      if (!response) return null;
-      if (!response.ok) return null;
+      if (!response || !response.ok) return null;
       const finalPageUrl = response.url || current.toString();
       const html = (await response.text()).slice(0, 2_000_000);
-      const tags = html.match(/<meta\b[^>]*>/gi) || [];
-      let imageUrl = '';
-      for (const tag of tags) {
-        const key = (tag.match(/(?:property|name)=["'](og:image|og:image:url|twitter:image|twitter:image:src)["']/i) || [])[1];
-        const content = (tag.match(/content=["']([^"']+)["']/i) || [])[1];
-        if (!key || !content) continue;
-        const candidate = new URL(content, finalPageUrl);
-        if (safePublicHttpsUrl(candidate.toString()) && await robotsAllows(candidate)) { imageUrl = candidate.toString(); break; }
-      }
-      if (!imageUrl) return null;
-      const findImage = (value: any): any => {
-        if (Array.isArray(value)) { for (const item of value) { const found = findImage(item); if (found) return found; } }
-        else if (value && typeof value === 'object') {
-          const type = Array.isArray(value['@type']) ? value['@type'] : [value['@type']];
-          const candidate = value.contentUrl || value.url;
-          const candidateUrl = typeof candidate === 'string' ? candidate : candidate?.['@id'];
-          const resolved = typeof candidateUrl === 'string' ? new URL(candidateUrl, finalPageUrl).toString() : '';
-          if (type.some((item: any) => String(item).toLowerCase() === 'imageobject') && resolved === imageUrl) return value;
-          for (const item of Object.values(value)) { const found = findImage(item); if (found) return found; }
-        }
-        return null;
+      const decode = (value: string) => value
+        .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+        .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+      const attrs = (tag: string) => {
+        const result: Record<string, string> = {};
+        for (const match of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g))
+          result[match[1].toLowerCase()] = decode(match[2] ?? match[3] ?? match[4] ?? '');
+        return result;
       };
-      for (const block of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      const normalizeImage = (raw: unknown) => {
+        if (typeof raw !== 'string' || !raw.trim() || /^(data:|blob:|javascript:)/i.test(raw.trim())) return '';
         try {
-          const image = findImage(JSON.parse(block[1]));
-          if (!image) continue;
-          const licenseValue = image.license;
-          const license = typeof licenseValue === 'string' ? licenseValue : String(licenseValue?.url || licenseValue?.['@id'] || licenseValue?.name || '');
-          if (!reusableImageLicense(license)) return null;
-          const creator = image.creator || image.author || image.byArtist;
-          const credit = String(image.creditText || image.copyrightNotice || (typeof creator === 'string' ? creator : creator?.name) || new URL(finalPageUrl).hostname).slice(0, 300);
-          const alt = String(image.caption || image.description || image.name || '').slice(0, 500);
-          return { url: imageUrl, source: pageUrl, credit, license, alt, illustrative: false };
-        } catch { /* ignore malformed structured metadata */ }
+          const u = new URL(raw.trim(), finalPageUrl);
+          return safePublicHttpsUrl(u.toString()) ? u.toString() : '';
+        } catch { return ''; }
+      };
+      const candidates: string[] = [];
+      const addCandidate = (raw: unknown) => {
+        const url = normalizeImage(raw);
+        if (url && !candidates.includes(url) && candidates.length < 80) candidates.push(url);
+      };
+      const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+      for (const tag of metaTags) {
+        const a = attrs(tag), key = String(a.property || a.name || '').toLowerCase();
+        if (['og:image','og:image:url','og:image:secure_url','twitter:image','twitter:image:src'].includes(key)) addCandidate(a.content);
+      }
+      for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
+        const a = attrs(tag), rel = String(a.rel || '').toLowerCase().split(/\s+/);
+        if (rel.includes('image_src')) addCandidate(a.href);
+      }
+      for (const tag of html.match(/<(?:img|source)\b[^>]*>/gi) || []) {
+        const a = attrs(tag);
+        for (const key of ['src','data-src','data-original','data-lazy-src','data-image','data-fallback-src']) addCandidate(a[key]);
+        for (const key of ['srcset','data-srcset']) {
+          const set = String(a[key] || '');
+          for (const entry of set.split(',')) addCandidate(entry.trim().split(/\s+/)[0]);
+        }
+      }
+      const imageObjects: any[] = [];
+      const collect = (value: any, depth = 0) => {
+        if (depth > 12 || value == null) return;
+        if (Array.isArray(value)) { for (const item of value) collect(item, depth + 1); return; }
+        if (typeof value !== 'object') return;
+        const types = Array.isArray(value['@type']) ? value['@type'] : [value['@type']];
+        if (types.some((item: any) => String(item).toLowerCase() === 'imageobject')) imageObjects.push(value);
+        const image = value.image;
+        if (typeof image === 'string') addCandidate(image);
+        else if (Array.isArray(image)) for (const item of image) {
+          if (typeof item === 'string') addCandidate(item);
+          else if (item && typeof item === 'object') addCandidate(item.url || item.contentUrl || item['@id']);
+        }
+        else if (image && typeof image === 'object') addCandidate(image.url || image.contentUrl || image['@id']);
+        for (const child of Object.values(value)) collect(child, depth + 1);
+      };
+      for (const block of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+        try { collect(JSON.parse(block[1])); } catch { /* malformed publisher JSON-LD */ }
+      }
+      // JSON-LD often supplies the actual article image independently of OG tags.
+      for (const image of imageObjects) {
+        const raw = image.contentUrl || image.url || image['@id'];
+        addCandidate(typeof raw === 'string' ? raw : raw?.['@id']);
+      }
+      for (const candidate of candidates) {
+        const imageUrl = normalizeImage(candidate);
+        if (!imageUrl) continue;
+        const metadata = imageObjects.find((item: any) => {
+          const raw = item.contentUrl || item.url || item['@id'];
+          const url = normalizeImage(typeof raw === 'string' ? raw : raw?.['@id']);
+          return url === imageUrl;
+        });
+        const licenseValue = metadata?.license;
+        const license = typeof licenseValue === 'string'
+          ? licenseValue
+          : String(licenseValue?.url || licenseValue?.['@id'] || licenseValue?.name || '');
+        const creator = metadata?.creator || metadata?.author || metadata?.byArtist;
+        const credit = String(metadata?.creditText || metadata?.copyrightNotice ||
+          (typeof creator === 'string' ? creator : creator?.name) || new URL(finalPageUrl).hostname).slice(0, 300);
+        const alt = String(metadata?.caption || metadata?.description || metadata?.name || '').slice(0, 500);
+        const imageUrlObject = new URL(imageUrl);
+        if (!await robotsAllows(imageUrlObject)) continue;
+        return { url: imageUrl, source: pageUrl, credit, license, alt, illustrative: false };
       }
     } catch (error) { console.warn('Claudia source-image lookup failed', String(error)); }
     return null;
@@ -417,14 +485,18 @@ Deno.serve(async (req) => {
   const resolveClaudiaStoryImage = async (report: any) => {
     const sources = Array.isArray(report.sources) ? report.sources : [];
     const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => safePublicHttpsUrl(url)).slice(0, 5);
+    let unlicensedCandidate: any = null;
     for (const page of pages) {
       const image = await pageFeatureImage(page);
-      if (image) return image;
+      if (!image) continue;
+      if (reusableImageLicense(image.license)) return image;
+      if (!unlicensedCandidate) unlicensedCandidate = image;
     }
-    console.warn('Claudia image review required: no licensed original image found for report', String(report.id || ''));
+    if (unlicensedCandidate) return unlicensedCandidate;
+    console.warn('Claudia image review required: no public original-image candidate found for report', String(report.id || ''));
     return { url: '', source: '', credit: '', license: '', alt: '', illustrative: false };
   };
-  const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string) => {
+  const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string, candidate: any = null) => {
     const slug = 'claudia-image-review-' + claudiaSlug(String(report.headline || 'story'), String(report.id || 'unknown'));
     const sources = Array.isArray(report.sources) ? report.sources : [];
     const domains = new Set(sources.map((item: any) => {
@@ -434,7 +506,11 @@ Deno.serve(async (req) => {
       lead_id: null, title: String(report.headline || 'Story awaiting image review').slice(0, 300),
       slug, body_markdown: claudiaBody(report), summary: String(report.summary || '').slice(0, 1600),
       status: 'needs_review', verification_status: 'unverified', source_count: domains.size,
-      author_agent: 'Claudia Green', editor_notes: ('Original-image rights/retrieval review required: ' + reason).slice(0, 2000),
+      author_agent: 'Claudia Green', editor_notes: ('Private original-image candidate review; not approved for publication. ' + reason +
+        (candidate?.url ? ' Candidate URL: ' + String(candidate.url).slice(0, 700) : '') +
+        (candidate?.source ? ' Publisher page: ' + String(candidate.source).slice(0, 500) : '') +
+        (candidate?.credit ? ' Credit metadata: ' + String(candidate.credit).slice(0, 250) : '') +
+        (candidate?.license ? ' License metadata: ' + String(candidate.license).slice(0, 300) : ' License metadata: not supplied by publisher.')).slice(0, 2000),
       section, topic
     };
     try {
@@ -479,8 +555,9 @@ Deno.serve(async (req) => {
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
         // Only publish a source image with explicit reuse rights; never use stock art.
         const art = await resolveClaudiaStoryImage(report);
-        if (!art.url) {
-          await holdClaudiaImageReview(report, category.section, category.topic, 'No verified reusable original image was available.');
+        if (!art.url || !reusableImageLicense(art.license)) {
+          await holdClaudiaImageReview(report, category.section, category.topic,
+            art.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', art);
           return null;
         }
         const alt = String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
@@ -567,8 +644,9 @@ Deno.serve(async (req) => {
         const prior = (await priorR.json())[0];
         if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
-          if (!repairImage.url) {
-            await holdClaudiaImageReview(report, section, topic, 'No verified reusable original image was available.');
+          if (!repairImage.url || !reusableImageLicense(repairImage.license)) {
+            await holdClaudiaImageReview(report, section, topic,
+              repairImage.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', repairImage);
             return j({ ok: true, alreadyPublished: true, imageRepaired: false, imageReviewRequired: true, slug: existing.slug, story_id: existing.id });
           }
           const alt = String(repairImage.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
@@ -585,8 +663,9 @@ Deno.serve(async (req) => {
     }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report);
-    if (!image.url) {
-      await holdClaudiaImageReview(report, section, topic, 'No verified reusable original image was available.');
+    if (!image.url || !reusableImageLicense(image.license)) {
+      await holdClaudiaImageReview(report, section, topic,
+        image.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', image);
       return j({ error: 'image_review_required', reviewQueued: true }, 409);
     }
     const alt = String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
