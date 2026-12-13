@@ -485,10 +485,14 @@ Deno.serve(async (req) => {
   const resolveClaudiaStoryImage = async (report: any) => {
     const sources = Array.isArray(report.sources) ? report.sources : [];
     const pages = sources.map((item: any) => String(item?.url || '').trim()).filter((url: string) => safePublicHttpsUrl(url)).slice(0, 5);
+    let unlicensedCandidate: any = null;
     for (const page of pages) {
       const image = await pageFeatureImage(page);
-      if (image) return image;
+      if (!image) continue;
+      if (reusableImageLicense(image.license)) return image;
+      if (!unlicensedCandidate) unlicensedCandidate = image;
     }
+    if (unlicensedCandidate) return unlicensedCandidate;
     console.warn('Claudia image review required: no public original-image candidate found for report', String(report.id || ''));
     return { url: '', source: '', credit: '', license: '', alt: '', illustrative: false };
   };
