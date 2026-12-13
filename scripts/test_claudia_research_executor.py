@@ -1,7 +1,13 @@
 import unittest
 from unittest.mock import patch
-from scripts.claudia_research_executor import tokens, similarity, safe_url, feed_items, PageParser, retry_patch, evidence_insert_path, google_news_candidates, url_domain, retryable_http_status
+from scripts.claudia_research_executor import tokens, similarity, safe_url, feed_items, PageParser, retry_patch, evidence_insert_path, google_news_candidates, url_domain, retryable_http_status, research_terminal_status
 class ResearchExecutorTests(unittest.TestCase):
+    def test_zero_evidence_is_not_completed(self):
+        self.assertEqual(research_terminal_status(0), "blocked")
+
+    def test_saved_evidence_can_complete_research_retrieval(self):
+        self.assertEqual(research_terminal_status(1), "completed")
+
     def test_evidence_insert_targets_unique_constraint(self):
         self.assertEqual(evidence_insert_path(), "rest/v1/claudia_story_evidence?on_conflict=lead_id,evidence_type,url")
 
