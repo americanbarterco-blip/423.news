@@ -327,7 +327,7 @@ def process(task,base,key,cfg):
         editorial_status="research_limited; lead and alternate pages unavailable; task closed to avoid retrying one failing publisher indefinitely"
     # A task with zero saved evidence is not completed. Keep it visible as
     # blocked so the newsroom can distinguish "researched" from "nothing found".
-    terminal_status = "completed" if evidence else "blocked"
+    terminal_status = research_terminal_status(len(evidence))
     terminal_error = None if evidence else "No readable source evidence could be collected; lead retained for manual review."
     update={"status":terminal_status,"locked_at":None,"locked_by":None,"last_error":terminal_error,"result":{"lead_url":lead_url,"evidence_count":len(evidence),"corroboration_count":len(corroborating),"candidate_sources":candidates,"editorial_status":editorial_status,"completed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()) if evidence else None}}
     request_supabase(base,key,"rest/v1/claudia_research_tasks?id=eq."+urllib.parse.quote(task["id"],safe=""),"PATCH",json.dumps(update).encode(),"return=minimal")
