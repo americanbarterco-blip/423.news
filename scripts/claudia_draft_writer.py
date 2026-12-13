@@ -7,6 +7,10 @@ try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
 except ModuleNotFoundError:
     from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
+try:
+    from claudia_apex_quality import evaluate_publication_gate
+except ModuleNotFoundError:
+    from scripts.claudia_apex_quality import evaluate_publication_gate
 
 DEFAULT_BATCH_SIZE = 8
 MAX_BATCH_SIZE = 25
@@ -455,6 +459,43 @@ def image_retry_count(notes):
     match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\d+)",str(notes or ""))
     return int(match.group(1)) if match else 0
 
+def save_verification_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
+    """Keep high-impact stories private until source diversity and factual review pass."""
+    lead_id=lead.get("id")
+    if not lead_id:return False
+    checked=bool(verification and verification.get("passed"))
+    body=(draft or fallback_draft(lead,evidence,classification)).get("body_markdown","")
+    row={
+        "lead_id":lead_id,"title":str((draft or {}).get("title") or lead.get("title") or "Story awaiting verification")[:300],
+        "slug":"claudia-verification-review-"+str(lead_id),
+        "body_markdown":body+source_list(evidence),
+        "summary":str((draft or {}).get("summary") or lead.get("summary") or "")[:1600],
+        "status":"needs_review",
+        "verification_status":"verified" if checked else "in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
+        "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
+        "editor_notes":("Apex high-impact publication gate: "+str(reason)+
+            ". Distinct publisher domains are only a screening signal; an editor must still assess ownership, syndication, and true source independence.")[:2000],
+        "section":classification.get("section","news"),"topic":classification.get("topic")
+    }
+    try:
+        path="rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1"
+        _,raw=api(base,key,path)
+        found=json.loads(raw)
+        if found:
+            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(found[0]["id"],safe=""),
+                "PATCH",json.dumps(row).encode(),"return=minimal")
+        else:
+            api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
+        notes=(str(lead.get("notes") or "")+"\nCLAUDIA_APEX_VERIFICATION_REVIEW: "+str(reason)).strip()[-2000:]
+        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
+            "PATCH",json.dumps({"status":"reviewed","notes":notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
+        print("APEX VERIFICATION REVIEW REQUIRED (not published): %s — %s"%(lead.get("title","Untitled"),reason))
+        return True
+    except Exception as exc:
+        print("Could not persist Apex verification review for lead %s: %s: %s"%(lead_id,type(exc).__name__,str(exc)[:240]))
+        return False
+
+
 def save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
     """Keep the story private for review when no permitted original image is available."""
     lead_id=lead.get("id")
@@ -594,7 +635,6 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                        "excerpt":summary or str(lead.get("title") or "Source item received"),
                        "reliability_notes":"Original ingested lead; not independently corroborated."}]
     sensitive=requires_strong_verification(lead,evidence)
-    # Source count is metadata, never a publication gate. One source is enough to carry an attributed report.
     verification=None
     draft=None
     if ai_key and ai_base_url and model:
@@ -606,6 +646,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         except Exception as exc:
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
+    apex_gate=evaluate_publication_gate(sensitive,evidence,verification)
+    if not apex_gate["passed"]:
+        return save_verification_review_draft(base,key,lead,classification,evidence,draft,apex_gate["reason"],verification)
     if not draft or (verification is not None and not verification.get("passed")):
         if verification is not None and not verification.get("passed"):
             detail=verification.get("result") or {}

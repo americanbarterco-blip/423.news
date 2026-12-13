@@ -86,8 +86,8 @@ class IndexNowDeploymentTests(unittest.TestCase):
     def test_story_sources_renderer_receives_locale(self):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
         self.assertIn("function storyBodyHtml(body, isSpanish)", worker)
-        self.assertIn("storyBodyHtml(body, isSpanish)", worker)
-        self.assertIn('storyBodyHtml(body, isSpanish) + "</div>" + actions', worker)
+        self.assertIn("storyBodyHtml(displayBody, isSpanish)", worker)
+        self.assertIn('storyBodyHtml(displayBody, isSpanish) + "</div>" + actions', worker)
 
     def test_dynamic_story_sitemap_only_lists_renderable_unique_articles(self):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
@@ -106,7 +106,7 @@ class IndexNowDeploymentTests(unittest.TestCase):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")
         self.assertIn("function sitemapTextWordCount(value)", worker)
         self.assertIn("function isIndexableSitemapStory(post)", worker)
-        self.assertIn("sitemapTextWordCount(body) < 120", worker)
+        self.assertIn("sitemapTextWordCount(body) < 121", worker)
         self.assertIn("CLAUDIA_AUTO_PUBLISHED", worker)
         self.assertIn("const seenAutoTitles = new Set()", worker)
         self.assertIn("const isAutoImport = /^claudia-auto-/i.test(post.slug)", worker)
