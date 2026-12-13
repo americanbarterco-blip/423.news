@@ -277,6 +277,11 @@ def evidence_insert_path():
 
 def evidence_record(lead_id,kind,url,source_name,excerpt,notes):
     return {"lead_id":lead_id,"evidence_type":kind,"url":url,"source_name":source_name,"excerpt":excerpt[:2000],"reliability_notes":notes[:500]}
+def research_terminal_status(evidence_count):
+    """Only mark retrieval complete when at least one evidence item was saved."""
+    return "completed" if int(evidence_count or 0) > 0 else "blocked"
+
+
 def process(task,base,key,cfg):
     result=task.get("result") or {};lead_url=result.get("lead_url");lead_id=task.get("lead_id")
     if not lead_url or not lead_id:raise ValueError("task missing lead URL or lead ID")
@@ -320,9 +325,13 @@ def process(task,base,key,cfg):
     editorial_status="corroboration retrieved; automated factual review still required" if corroborating else "research_limited; readable source retained; corroboration unavailable"
     if not evidence:
         editorial_status="research_limited; lead and alternate pages unavailable; task closed to avoid retrying one failing publisher indefinitely"
-    update={"status":"completed","locked_at":None,"locked_by":None,"last_error":None,"result":{"lead_url":lead_url,"evidence_count":len(evidence),"corroboration_count":len(corroborating),"candidate_sources":candidates,"editorial_status":editorial_status,"completed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}}
+    # A task with zero saved evidence is not completed. Keep it visible as
+    # blocked so the newsroom can distinguish "researched" from "nothing found".
+    terminal_status = research_terminal_status(len(evidence))
+    terminal_error = None if evidence else "No readable source evidence could be collected; lead retained for manual review."
+    update={"status":terminal_status,"locked_at":None,"locked_by":None,"last_error":terminal_error,"result":{"lead_url":lead_url,"evidence_count":len(evidence),"corroboration_count":len(corroborating),"candidate_sources":candidates,"editorial_status":editorial_status,"completed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()) if evidence else None}}
     request_supabase(base,key,"rest/v1/claudia_research_tasks?id=eq."+urllib.parse.quote(task["id"],safe=""),"PATCH",json.dumps(update).encode(),"return=minimal")
-    print(f"Task {task['id']}: evidence={len(evidence)}, corroborating_pages={len(candidates)}, state=completed")
+    print(f"Task {task['id']}: evidence={len(evidence)}, corroborating_pages={len(candidates)}, state={terminal_status}")
 
 def retry_patch(task,error):
     attempts=int(task.get("attempt_count",1));maximum=int(task.get("max_attempts",4))

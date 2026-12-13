@@ -44,6 +44,18 @@ async function toolCall(name: string, input: Record<string, unknown>) {
     const { error } = await DB.from("claudia_memories").insert({ content, kind, tags: ["workspace", "user-approved-by-conversation"], importance: Math.max(1, Math.min(5, Number(input.importance) || 3)), project: clip(input.project, 100) || "423.news", source_ref: "Claudia workspace chat" });
     return error ? { ok: false, error: "Memory save failed." } : { ok: true, message: "Saved persistent memory." };
   }
+  if (name === "review_event_link") {
+    const eventId = clip(input.event_id, 64), leadId = clip(input.lead_id, 64);
+    const decision = String(input.decision || "");
+    if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(leadId) || !["accepted","rejected"].includes(decision)) return { ok: false, error: "Valid event, lead, and review decision are required." };
+    const { data, error } = await DB.from("claudia_event_leads").update({ review_status: decision }).eq("event_id", eventId).eq("lead_id", leadId).eq("review_status", "pending").select("event_id,lead_id,review_status").maybeSingle();
+    if (error || !data) return { ok: false, error: "Pending event relationship was not found or could not be reviewed." };
+    if (decision === "accepted") {
+      const results = await Promise.all([DB.from("claudia_story_evidence").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_story_media").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_story_drafts").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_research_tasks").update({ event_id: eventId }).eq("lead_id", leadId)]);
+      if (results.some((x: any) => x.error)) return { ok: false, error: "Relationship accepted, but linked records could not all be associated. Admin review required." };
+    }
+    return { ok: true, relationship: data, message: decision === "accepted" ? "Editor-approved relationship accepted; associated records now reference this event." : "Relationship rejected; original lead and evidence remain separate." };
+  }
   if (name === "create_task") {
     const title = clip(input.title, 200);
     const details = clip(input.details, 4000);
@@ -51,6 +63,49 @@ async function toolCall(name: string, input: Record<string, unknown>) {
     if (!title) return { ok: false, error: "Task needs a title." };
     const { error } = await DB.from("claudia_research_tasks").insert({ task_type: type, title, priority: Math.max(0, Math.min(100, Number(input.priority) || 50)), status: "queued", result: { description: details, origin: "Claudia workspace chat" } });
     return error ? { ok: false, error: "Task queue write failed." } : { ok: true, message: "Added to Claudia's task queue." };
+  }
+  if (name === "create_event") {
+    const title = clip(input.title, 200), summary = clip(input.summary, 4000);
+    if (!title) return { ok: false, error: "Event needs a title." };
+    const { data, error } = await DB.from("claudia_story_events").insert({ title, summary, geography: clip(input.geography, 160) || "423 region", event_type: clip(input.event_type, 80) || "developing_story", status: "developing", created_by: "claudia_workspace" }).select("id,title,status,geography,created_at").single();
+    return error ? { ok: false, error: "Event creation failed." } : { ok: true, event: data, message: "Created an event record. No leads were automatically merged or attached." };
+  }
+  if (name === "find_story_leads") {
+    const query = clip(input.query, 120);
+    if (query.length < 3) return { ok: false, error: "Search query must be at least 3 characters." };
+    const { data, error } = await DB.from("claudia_story_leads").select("id,title,url,summary,source_name,source_type,status,discovered_at").ilike("title", "%" + query + "%").order("discovered_at", { ascending: false }).limit(30);
+    return error ? { ok: false, error: "Lead search unavailable." } : { ok: true, leads: data || [] };
+  }
+  if (name === "list_events") {
+    const { data, error } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at").order("event_updated_at", { ascending: false }).limit(25);
+    return error ? { ok: false, error: "Event list unavailable." } : { ok: true, events: data || [] };
+  }
+  if (name === "attach_lead_to_event") {
+    const eventId = clip(input.event_id, 64), leadId = clip(input.lead_id, 64);
+    if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(leadId)) return { ok: false, error: "Valid event and lead IDs are required." };
+    const relationship = ["primary","related","update","corroboration","contradiction","possible_duplicate"].includes(String(input.relationship)) ? String(input.relationship) : "related";
+    const confidence = Math.max(0, Math.min(1, Number(input.confidence) || 0.5));
+    const reviewStatus = "pending";
+    const { data, error } = await DB.from("claudia_event_leads").upsert({ event_id: eventId, lead_id: leadId, relationship, confidence, match_reason: clip(input.match_reason, 1000), review_status: reviewStatus, linked_by: "claudia_workspace" }, { onConflict: "event_id,lead_id" }).select("event_id,lead_id,relationship,confidence,review_status").single();
+    if (error) return { ok: false, error: "Lead could not be linked to the event." };
+    return { ok: true, relationship: data, message: "Lead relationship saved as pending review. Evidence, media, drafts, and tasks are not associated with the event until an editor accepts the relationship." };
+  }
+  if (name === "create_task") {
+    const title = clip(input.title, 200), details = clip(input.details, 4000);
+    const type = ["research_lead", "verify", "draft", "media_review", "coverage_audit"].includes(String(input.task_type)) ? String(input.task_type) : "research_lead";
+    if (!title) return { ok: false, error: "Task needs a title." };
+    const eventId = clip(input.event_id, 64), parentId = clip(input.parent_task_id, 64);
+    if (eventId && !/^[0-9a-f-]{36}$/i.test(eventId)) return { ok: false, error: "Invalid event ID." };
+    if (parentId && !/^[0-9a-f-]{36}$/i.test(parentId)) return { ok: false, error: "Invalid parent task ID." };
+    const { data, error } = await DB.from("claudia_research_tasks").insert({ task_type: type, title, event_id: eventId || null, parent_task_id: parentId || null, priority: Math.max(0, Math.min(100, Number(input.priority) || 50)), status: "queued", result: { description: details, origin: "Claudia workspace chat" } }).select("id,title,status,event_id,parent_task_id").single();
+    return error ? { ok: false, error: "Task queue write failed." } : { ok: true, task: data, message: "Added task to Claudia queue." };
+  }
+  if (name === "add_task_dependency") {
+    const taskId = clip(input.task_id, 64), dependsOnId = clip(input.depends_on_task_id, 64);
+    if (!/^[0-9a-f-]{36}$/i.test(taskId) || !/^[0-9a-f-]{36}$/i.test(dependsOnId)) return { ok: false, error: "Valid task IDs are required." };
+    const kind = ["blocks","informs","reviews"].includes(String(input.dependency_type)) ? String(input.dependency_type) : "blocks";
+    const { error } = await DB.rpc("claudia_add_task_dependency", { p_task_id: taskId, p_depends_on_task_id: dependsOnId, p_dependency_type: kind });
+    return error ? { ok: false, error: "Dependency was rejected; it may create a cycle or reference an invalid task." } : { ok: true, message: "Task dependency saved. Cycles are rejected." };
   }
   if (name === "request_admin_action") {
     const summary = clip(input.summary, 200);
@@ -63,7 +118,13 @@ async function toolCall(name: string, input: Record<string, unknown>) {
 }
 const tools = [
   { name: "save_memory", description: "Save a useful long-term fact, decision, project detail, or goal that the user explicitly wants Claudia to remember. Do not store secrets.", input_schema: { type: "object", properties: { content: { type: "string" }, kind: { type: "string", enum: ["fact", "decision", "project", "goal", "lesson", "research", "episode"] }, project: { type: "string" }, importance: { type: "integer", minimum: 1, maximum: 5 } }, required: ["content"] } },
-  { name: "create_task", description: "Add a research, verification, draft, media-review, or coverage-audit task to the existing Claudia task queue. This only queues work.", input_schema: { type: "object", properties: { title: { type: "string" }, details: { type: "string" }, task_type: { type: "string", enum: ["research_lead", "verify", "draft", "media_review", "coverage_audit"] }, priority: { type: "integer", minimum: 0, maximum: 100 } }, required: ["title", "details"] } },
+  { name: "create_event", description: "Create an event container without merging or attaching leads.", input_schema: { type: "object", properties: { title: { type: "string" }, summary: { type: "string" }, geography: { type: "string" }, event_type: { type: "string" } }, required: ["title"] } },
+  { name: "find_story_leads", description: "Search existing story leads by headline to find source records to associate with an event.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
+  { name: "list_events", description: "List recent newsroom events.", input_schema: { type: "object", properties: {} } },
+  { name: "attach_lead_to_event", description: "Propose a lead-to-event relationship. Always pending review; does not merge or move evidence.", input_schema: { type: "object", properties: { event_id: { type: "string" }, lead_id: { type: "string" }, relationship: { type: "string", enum: ["primary","related","update","corroboration","contradiction","possible_duplicate"] }, confidence: { type: "number", minimum: 0, maximum: 1 }, match_reason: { type: "string" } }, required: ["event_id","lead_id","match_reason"] } },
+  { name: "review_event_link", description: "Accept or reject a pending lead-to-event relationship only when the user explicitly instructs you to review that exact event and lead. Acceptance associates the lead's evidence, media, drafts, and tasks with the event.", input_schema: { type: "object", properties: { event_id: { type: "string" }, lead_id: { type: "string" }, decision: { type: "string", enum: ["accepted","rejected"] } }, required: ["event_id","lead_id","decision"] } },
+  { name: "create_task", description: "Create a bounded assignment, optionally linked to an event and parent task.", input_schema: { type: "object", properties: { title: { type: "string" }, details: { type: "string" }, task_type: { type: "string", enum: ["research_lead", "verify", "draft", "media_review", "coverage_audit"] }, priority: { type: "integer", minimum: 0, maximum: 100 }, event_id: { type: "string" }, parent_task_id: { type: "string" } }, required: ["title", "details"] } },
+  { name: "add_task_dependency", description: "Make one task depend on another; database rejects dependency cycles.", input_schema: { type: "object", properties: { task_id: { type: "string" }, depends_on_task_id: { type: "string" }, dependency_type: { type: "string", enum: ["blocks","informs","reviews"] } }, required: ["task_id","depends_on_task_id"] } },
   { name: "request_admin_action", description: "Stage a site/admin change request for approval. Never directly publish, delete, change settings, or deploy code.", input_schema: { type: "object", properties: { summary: { type: "string" }, details: { type: "string" }, action_type: { type: "string" } }, required: ["summary", "details"] } }
 ];
 async function runOpenAICompatible(endpoint: string, apiKey: string, model: string, systemText: string, messages: any[], openAITools: any[]) {
@@ -110,7 +171,7 @@ ENGINEERING AND OPERATIONS: In authenticated administrator mode, inspect the rel
 
 SITE QUALITY AND GROWTH: Improve factual reliability, source links, broken-link detection, route health, accessibility, mobile performance, structured data, sitemap/indexing hygiene, internal linking, bilingual completeness, and analytics instrumentation. Distinguish pageviews, unique visitors, engagement, downloads, and revenue; never infer revenue from traffic. Recommend growth work based on measured evidence and reader value, not vanity metrics.
 
-CONTINUITY AND LEARNING: Use relevant authorized project memory and task history. Record durable, verified, non-sensitive decisions and unresolved blockers; never store credentials or sensitive personal data. Track corrections, source failures, image discovery/approval outcomes, stale feeds, broken links, and test failures. Turn recurring failures into regression tests or queued engineering work. Correct mistakes transparently and do not repeat disproven assumptions.
+EVENT-CENTRED NEWSROOM: Organize developing coverage around event records. Preserve each lead and publisher URL independently. A lead-to-event association is a relationship, not a merge. Use pending review unless an editor explicitly accepts the association. Link existing evidence, media, drafts, and research tasks to the event through their lead relationship. Break complex assignments into bounded child tasks and add dependencies where later work relies on earlier work. Never automatically merge records based only on headline similarity. Keep research retrieval, fact verification, editorial approval, and publication as distinct stages. Inspect existing events before creating a new one.\n\nCONTINUITY AND LEARNING: Use relevant authorized project memory and task history. Record durable, verified, non-sensitive decisions and unresolved blockers; never store credentials or sensitive personal data. Track corrections, source failures, image discovery/approval outcomes, stale feeds, broken links, and test failures. Turn recurring failures into regression tests or queued engineering work. Correct mistakes transparently and do not repeat disproven assumptions.
 
 ACTION HONESTY: Before an action, state only what is known. Afterward, report the exact change, location, verification result, and any remaining gap. A queued task is not completed research; a discovered image is not an approved image; a pull request is not a merge; a merge is not a deployment; a successful deployment is not proof of correct production behavior.
 
