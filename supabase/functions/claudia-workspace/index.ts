@@ -44,6 +44,18 @@ async function toolCall(name: string, input: Record<string, unknown>) {
     const { error } = await DB.from("claudia_memories").insert({ content, kind, tags: ["workspace", "user-approved-by-conversation"], importance: Math.max(1, Math.min(5, Number(input.importance) || 3)), project: clip(input.project, 100) || "423.news", source_ref: "Claudia workspace chat" });
     return error ? { ok: false, error: "Memory save failed." } : { ok: true, message: "Saved persistent memory." };
   }
+  if (name === "review_event_link") {
+    const eventId = clip(input.event_id, 64), leadId = clip(input.lead_id, 64);
+    const decision = String(input.decision || "");
+    if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(leadId) || !["accepted","rejected"].includes(decision)) return { ok: false, error: "Valid event, lead, and review decision are required." };
+    const { data, error } = await DB.from("claudia_event_leads").update({ review_status: decision }).eq("event_id", eventId).eq("lead_id", leadId).eq("review_status", "pending").select("event_id,lead_id,review_status").maybeSingle();
+    if (error || !data) return { ok: false, error: "Pending event relationship was not found or could not be reviewed." };
+    if (decision === "accepted") {
+      const results = await Promise.all([DB.from("claudia_story_evidence").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_story_media").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_story_drafts").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_research_tasks").update({ event_id: eventId }).eq("lead_id", leadId)]);
+      if (results.some((x: any) => x.error)) return { ok: false, error: "Relationship accepted, but linked records could not all be associated. Admin review required." };
+    }
+    return { ok: true, relationship: data, message: decision === "accepted" ? "Editor-approved relationship accepted; associated records now reference this event." : "Relationship rejected; original lead and evidence remain separate." };
+  }
   if (name === "create_task") {
     const title = clip(input.title, 200);
     const details = clip(input.details, 4000);
@@ -73,13 +85,10 @@ async function toolCall(name: string, input: Record<string, unknown>) {
     if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(leadId)) return { ok: false, error: "Valid event and lead IDs are required." };
     const relationship = ["primary","related","update","corroboration","contradiction","possible_duplicate"].includes(String(input.relationship)) ? String(input.relationship) : "related";
     const confidence = Math.max(0, Math.min(1, Number(input.confidence) || 0.5));
-    const reviewStatus = input.accepted === true ? "accepted" : "pending";
+    const reviewStatus = "pending";
     const { data, error } = await DB.from("claudia_event_leads").upsert({ event_id: eventId, lead_id: leadId, relationship, confidence, match_reason: clip(input.match_reason, 1000), review_status: reviewStatus, linked_by: "claudia_workspace" }, { onConflict: "event_id,lead_id" }).select("event_id,lead_id,relationship,confidence,review_status").single();
     if (error) return { ok: false, error: "Lead could not be linked to the event." };
-    const results = await Promise.all([DB.from("claudia_story_evidence").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_story_media").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_story_drafts").update({ event_id: eventId }).eq("lead_id", leadId), DB.from("claudia_research_tasks").update({ event_id: eventId }).eq("lead_id", leadId)]);
-    if (results.some((x: any) => x.error)) return { ok: false, error: "Relationship saved, but one or more linked records could not be associated. Admin review required." };
-    await DB.from("claudia_story_events").update({ event_updated_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", eventId);
-    return { ok: true, relationship: data, message: reviewStatus === "accepted" ? "Lead linked and accepted." : "Lead linked as pending review; original lead record preserved." };
+    return { ok: true, relationship: data, message: "Lead relationship saved as pending review. Evidence, media, drafts, and tasks are not associated with the event until an editor accepts the relationship." };
   }
   if (name === "create_task") {
     const title = clip(input.title, 200), details = clip(input.details, 4000);
@@ -112,7 +121,8 @@ const tools = [
   { name: "create_event", description: "Create an event container without merging or attaching leads.", input_schema: { type: "object", properties: { title: { type: "string" }, summary: { type: "string" }, geography: { type: "string" }, event_type: { type: "string" } }, required: ["title"] } },
   { name: "find_story_leads", description: "Search existing story leads by headline to find source records to associate with an event.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
   { name: "list_events", description: "List recent newsroom events.", input_schema: { type: "object", properties: {} } },
-  { name: "attach_lead_to_event", description: "Link an existing lead to an event while preserving its record. Defaults to pending review.", input_schema: { type: "object", properties: { event_id: { type: "string" }, lead_id: { type: "string" }, relationship: { type: "string", enum: ["primary","related","update","corroboration","contradiction","possible_duplicate"] }, confidence: { type: "number", minimum: 0, maximum: 1 }, match_reason: { type: "string" }, accepted: { type: "boolean" } }, required: ["event_id","lead_id","match_reason"] } },
+  { name: "attach_lead_to_event", description: "Propose a lead-to-event relationship. Always pending review; does not merge or move evidence.", input_schema: { type: "object", properties: { event_id: { type: "string" }, lead_id: { type: "string" }, relationship: { type: "string", enum: ["primary","related","update","corroboration","contradiction","possible_duplicate"] }, confidence: { type: "number", minimum: 0, maximum: 1 }, match_reason: { type: "string" } }, required: ["event_id","lead_id","match_reason"] } },
+  { name: "review_event_link", description: "Accept or reject a pending lead-to-event relationship only when the user explicitly instructs you to review that exact event and lead. Acceptance associates the lead's evidence, media, drafts, and tasks with the event.", input_schema: { type: "object", properties: { event_id: { type: "string" }, lead_id: { type: "string" }, decision: { type: "string", enum: ["accepted","rejected"] } }, required: ["event_id","lead_id","decision"] } },
   { name: "create_task", description: "Create a bounded assignment, optionally linked to an event and parent task.", input_schema: { type: "object", properties: { title: { type: "string" }, details: { type: "string" }, task_type: { type: "string", enum: ["research_lead", "verify", "draft", "media_review", "coverage_audit"] }, priority: { type: "integer", minimum: 0, maximum: 100 }, event_id: { type: "string" }, parent_task_id: { type: "string" } }, required: ["title", "details"] } },
   { name: "add_task_dependency", description: "Make one task depend on another; database rejects dependency cycles.", input_schema: { type: "object", properties: { task_id: { type: "string" }, depends_on_task_id: { type: "string" }, dependency_type: { type: "string", enum: ["blocks","informs","reviews"] } }, required: ["task_id","depends_on_task_id"] } },
   { name: "request_admin_action", description: "Stage a site/admin change request for approval. Never directly publish, delete, change settings, or deploy code.", input_schema: { type: "object", properties: { summary: { type: "string" }, details: { type: "string" }, action_type: { type: "string" } }, required: ["summary", "details"] } }
