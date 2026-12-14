@@ -90,7 +90,7 @@ def _run_one(task: Task, runner: Callable = subprocess.run) -> Task:
         if attempt < task.max_attempts:
             time.sleep(min(30, 2 ** (attempt - 1)))
         else:
-            task.status = "completed" if task.failure_is_nonfatal else "failed"
+            task.status = "completed_with_warning" if task.failure_is_nonfatal else "failed"
     task.finished_at = now()
     return task
 
@@ -123,7 +123,7 @@ def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
                     task.last_error = "dependency did not complete; manual review required"
                     task.finished_at = now()
                     changed = True
-                elif all(status == "completed" for status in deps) and len(active) < max_parallel:
+                elif all(status in ("completed", "completed_with_warning") for status in deps) and len(active) < max_parallel:
                     future = pool.submit(_run_one, task, runner)
                     active[future] = task.task_id
                     changed = True
@@ -153,11 +153,17 @@ def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
 
 
 def write_report(tasks: list[Task]) -> dict:
+    statuses = {t.status for t in tasks}
+    if statuses.intersection({"failed", "escalated", "waiting", "running"}):
+        overall = "needs_attention"
+    elif "completed_with_warning" in statuses:
+        overall = "completed_with_warnings"
+    else:
+        overall = "completed"
     report = {
         "generated_at": now(),
         "parallelism": MAX_PARALLEL,
-        "overall_status": "completed" if all(t.status in ("completed", "skipped") for t in tasks)
-                          else "needs_attention",
+        "overall_status": overall,
         "tasks": [asdict(task) for task in tasks],
     }
     REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -181,7 +187,7 @@ def main() -> int:
     report = write_report(tasks)
     for task in tasks:
         print(f"[{task.status.upper()}] {task.task_id}: attempts={task.attempts}; {task.last_error or 'ok'}")
-    return 0 if report["overall_status"] == "completed" else 1
+    return 0 if report["overall_status"] in ("completed", "completed_with_warnings") else 1
 
 
 if __name__ == "__main__":
