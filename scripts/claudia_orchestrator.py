@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -81,10 +81,12 @@ def _run_one(task: Task, runner: Callable = subprocess.run) -> Task:
                 task.last_error = None
                 break
             task.last_error = f"process exited {result.returncode}"
+            if task.output_tail.strip():
+                task.last_error += f": {task.output_tail.strip()[-500:]}"
         except subprocess.TimeoutExpired:
             task.exit_code = None
             task.last_error = "process timed out after 900 seconds"
-        except Exception as exc:  # unexpected execution failure is reported, not hidden
+        except Exception as exc:
             task.exit_code = None
             task.last_error = f"{type(exc).__name__}: {exc}"[:500]
         if attempt < task.max_attempts:
