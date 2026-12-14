@@ -62,7 +62,7 @@ class OrchestratorTests(unittest.TestCase):
         tasks = [Task("optional", ["optional"], max_attempts=1, failure_is_nonfatal=True),
                  Task("publish", ["publish"], depends_on=("optional",))]
         result = dispatch(tasks, runner=runner, max_parallel=1)
-        self.assertEqual(result[0].status, "completed")
+        self.assertEqual(result[0].status, "completed_with_warning")
         self.assertIn("optional transcription unavailable", result[0].last_error)
         self.assertEqual(result[1].status, "completed")
 
