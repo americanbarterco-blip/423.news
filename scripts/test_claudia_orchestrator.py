@@ -60,9 +60,9 @@ class OrchestratorTests(unittest.TestCase):
     def test_nonfatal_task_failure_does_not_block_dependants(self):
         def runner(command, **kwargs):
             class Result:
-                returncode = 1
+                returncode = 1 if command[0] == "optional" else 0
                 stdout = ""
-                stderr = "optional transcription unavailable"
+                stderr = "optional transcription unavailable" if command[0] == "optional" else ""
             return Result()
         tasks = [Task("optional", ["optional"], max_attempts=1, failure_is_nonfatal=True),
                  Task("publish", ["publish"], depends_on=("optional",))]
