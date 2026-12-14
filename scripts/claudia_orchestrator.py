@@ -29,6 +29,7 @@ class Task:
     priority: int = 50
     max_attempts: int = 2
     enabled: bool = True
+    failure_is_nonfatal: bool = False
     status: str = "waiting"
     attempts: int = 0
     started_at: str | None = None
@@ -47,6 +48,12 @@ def task_plan(supabase_configured: bool) -> list[Task]:
     return [
         Task("public_discovery", [sys.executable, "scripts/claudia_discovery.py"], priority=100),
         Task("community_discovery", [sys.executable, "scripts/claudia_community_discovery.py"], priority=90),
+        Task("transcribe_discovered_media",
+             [sys.executable, "scripts/claudia_discovered_media_transcribe.py",
+              "--discovery", "claudia-discovery.json", "--community", "claudia-community-discovery.json",
+              "--out", "claudia-transcripts", "--limit", "3"],
+             ("public_discovery", "community_discovery"), priority=80, max_attempts=1,
+             failure_is_nonfatal=True),
         Task("queue_discoveries", [sys.executable, "scripts/claudia_workloop.py"],
              ("public_discovery", "community_discovery"), priority=85, enabled=supabase_configured),
         Task("process_submissions", [sys.executable, "scripts/claudia_intake_processor.py"],
@@ -54,7 +61,8 @@ def task_plan(supabase_configured: bool) -> list[Task]:
         Task("research_batch", [sys.executable, "scripts/claudia_research_executor.py"],
              ("queue_discoveries",), priority=70, enabled=supabase_configured),
         Task("draft_and_publish", [sys.executable, "scripts/claudia_draft_writer.py"],
-             ("process_submissions", "research_batch"), priority=95, enabled=supabase_configured),
+             ("process_submissions", "research_batch", "transcribe_discovered_media"),
+             priority=95, enabled=supabase_configured),
     ]
 
 
@@ -82,7 +90,7 @@ def _run_one(task: Task, runner: Callable = subprocess.run) -> Task:
         if attempt < task.max_attempts:
             time.sleep(min(30, 2 ** (attempt - 1)))
         else:
-            task.status = "failed"
+            task.status = "completed" if task.failure_is_nonfatal else "failed"
     task.finished_at = now()
     return task
 
