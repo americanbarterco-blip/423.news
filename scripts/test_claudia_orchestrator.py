@@ -9,7 +9,8 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(tasks["queue_discoveries"].depends_on,
                          ("public_discovery", "community_discovery"))
         self.assertEqual(tasks["draft_and_publish"].depends_on,
-                         ("process_submissions", "research_batch"))
+                         ("process_submissions", "research_batch", "transcribe_discovered_media"))
+        self.assertTrue(tasks["transcribe_discovered_media"].failure_is_nonfatal)
         self.assertEqual(tasks["public_discovery"].depends_on, ())
 
     def test_supabase_tasks_are_skipped_without_credentials(self):
@@ -50,6 +51,20 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(result[0].status, "failed")
         self.assertEqual(result[1].status, "escalated")
         self.assertIn("dependency", result[1].last_error)
+
+    def test_nonfatal_task_failure_does_not_block_dependants(self):
+        def runner(command, **kwargs):
+            class Result:
+                returncode = 1
+                stdout = ""
+                stderr = "optional transcription unavailable"
+            return Result()
+        tasks = [Task("optional", ["optional"], max_attempts=1, failure_is_nonfatal=True),
+                 Task("publish", ["publish"], depends_on=("optional",))]
+        result = dispatch(tasks, runner=runner, max_parallel=1)
+        self.assertEqual(result[0].status, "completed")
+        self.assertIn("optional transcription unavailable", result[0].last_error)
+        self.assertEqual(result[1].status, "completed")
 
     def test_retries_before_failure(self):
         calls = []
