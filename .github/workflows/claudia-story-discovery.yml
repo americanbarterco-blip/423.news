@@ -124,19 +124,6 @@ jobs:
         run: |
           mkdir -p scripts/media-inbox claudia-transcripts
           python scripts/claudia_audio_transcribe.py --inbox scripts/media-inbox --out claudia-transcripts
-      - name: Dispatch Claudia newsroom task graph
-        run: python scripts/claudia_orchestrator.py
-      - name: Upload orchestration memory and execution report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: claudia-orchestration-report
-          path: claudia-orchestration-report.json
-          if-no-files-found: warn
-          retention-days: 30
-      - name: Transcribe discovered video and direct media leads
-        continue-on-error: true
-        run: python scripts/claudia_discovered_media_transcribe.py --discovery claudia-discovery.json --community claudia-community-discovery.json --out claudia-transcripts --limit 3
       - name: API credential smoke test (non-scheduled runs only)
         if: github.event_name != 'schedule'
         continue-on-error: true
@@ -201,6 +188,19 @@ jobs:
       - name: Generate, verify, automatically publish, and flag factual exceptions
         if: env.SUPABASE_CONFIGURED == 'true'
         run: python scripts/claudia_draft_writer.py
+      - name: Dispatch Claudia newsroom task graph
+        run: python scripts/claudia_orchestrator.py
+      - name: Upload orchestration memory and execution report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claudia-orchestration-report
+          path: claudia-orchestration-report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Transcribe discovered video and direct media leads
+        continue-on-error: true
+        run: python scripts/claudia_discovered_media_transcribe.py --discovery claudia-discovery.json --community claudia-community-discovery.json --out claudia-transcripts --limit 3
       - name: Upload private transcript artifacts
         if: always()
         uses: actions/upload-artifact@v4
