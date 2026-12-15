@@ -86,7 +86,7 @@ function drawSiteAnalytics(){
   var hash=p.indexOf('#/');
   if(hash>=0){var route=p.slice(hash+2).split(/[/?]/)[0];var labels={home:'Home (app)',community:'Community',forecast:'Forecast',government:'Government',yardsales:'Yard Sales',news:'News',events:'Events',traffic:'Traffic',sports:'Sports',outdoors:'Outdoors',perks:'Perks',horoscopes:'Horoscopes'};return labels[route]||route.replace(/-/g,' ').replace(/\\b\\w/g,function(x){return x.toUpperCase()})+' (app)'}
   if(p==='/'||p==='/index.html')return 'Home';
-  return p.replace(/\\.html$/,'').replace(/^\\//,'').replace(/[-_]/g,' ').replace(/\\b\\w/g,function(x){return x.toUpperCase()})||'Home';
+  return p.replace(/\.html$/,'').replace(/^\//,'').replace(/[-_]/g,' ').replace(/\b\w/g,function(x){return x.toUpperCase()})||'Home';
  }
  function render(d){
   $('saStatus').textContent='Updated '+new Date().toLocaleString()+' · '+d.period_days+' day reporting window';
