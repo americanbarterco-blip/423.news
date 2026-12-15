@@ -151,6 +151,7 @@ Deno.serve(async (req) => {
     if (nw.length < 10) return j({ error: 'short' }, 400);
     const c = await check(String(b.current || ''));
     if (c === 'locked') return j({ error: 'locked' }, 429);
+    if (c === 'unavailable') return j({ error: 'auth_store_unavailable' }, 503);
     if (c !== 'ok') return j({ error: 'bad' }, 401);
     const salt = crypto.randomUUID();
     const saved = await rest('admin_auth', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
