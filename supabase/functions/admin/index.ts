@@ -3,7 +3,7 @@
 // CHANGES in this version: news_ads and news_ad_settings are always allowed tables; "uploadAd" (small images) and "adUploadUrl" (large files, incl. video) actions; deleteFile also works on the news-ads bucket.
 const DEFAULT_TABLES = 'news_profiles,news_posts,news_comments,news_streams,news_reports,news_scores,news_headlines,events,hotspots';
 const URL_ = Deno.env.get('SUPABASE_URL')!, KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, apikey', 'Content-Type': 'application/json' };
+const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, authorization, apikey', 'Access-Control-Max-Age': '86400', 'Content-Type': 'application/json' };
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
       return total === '*' ? 0 : Number(total) || 0;
     };
     const [users, profiles, pendingReports, publishedPosts, activeAds, wireReports] = await Promise.all([
-      fetch(`${URL_}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }),
+      fetch(`${URL_}/auth/v1/admin/users?page=1&per_page=1000`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }),
       countRows('news_profiles?select=id'),
       countRows('news_posts?select=id&section=eq.community&status=eq.pending'),
       countRows('news_posts?select=id&status=eq.published'),
