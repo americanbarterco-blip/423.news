@@ -40,7 +40,7 @@ function out(){tok='';sessionStorage.removeItem('t423');drawLogin()}
 function drawLogin(){
   app.innerHTML='<div class="card"><h1>423.news Admin</h1><p><small>Staff only.</small></p><div id="msg"></div><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><button id="go">Log in</button></div>';
   var go=function(){var v=document.getElementById('pw').value;if(!v)return;call('login',{password:v}).then(function(r){document.getElementById('pw').value='';
-    if(r.s===200){tok=r.j.token;sessionStorage.setItem('t423',tok);init()}else if(r.s===429)say('Too many attempts. Wait 15 minutes.');else if(r.s===0)say('Cannot reach the server.');else say('Incorrect password.')})};
+    if(r.s===200&&r.j&&r.j.token){tok=r.j.token;sessionStorage.setItem('t423',tok);init()}else if(r.s===429)say('Too many attempts. Wait 15 minutes.');else if(r.s===0)say('Cannot reach the server: '+((r.j&&r.j.message)||'network error'));else if(r.s===503)say((r.j&&r.j.message)||'Admin authentication service is temporarily unavailable.');else if(r.s===401)say('Incorrect admin password.');else say((r.j&&r.j.message)||('Admin login failed (HTTP '+r.s+').'))})};
   document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')go()}}
 function init(){
   if(!tok){drawLogin();return}
