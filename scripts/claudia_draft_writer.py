@@ -682,17 +682,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
 
     if not image:
         reason=image_failure or "no original licensed image could be verified"
-        previous=image_retry_count(lead.get("notes"))
-        if not any(term in reason.lower() for term in ("license","robots.txt","401","403","404","410")) and previous < 2:
-            count=previous+1
-            notes=re.sub(r"\n?CLAUDIA_IMAGE_RETRY_COUNT:\d+","",str(lead.get("notes") or "")).strip()
-            notes=(notes+"\nCLAUDIA_IMAGE_RETRY_COUNT:"+str(count)+"\nCLAUDIA_IMAGE_RETRIEVAL_FAILED:"+reason).strip()[-2000:]
-            api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
-                "PATCH",json.dumps({"status":"researching","notes":notes}).encode(),"return=minimal")
-            print("Original-image retrieval will retry on the next scheduled run (%s/3): %s"%(count,reason))
-            return False
-        save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification)
-        return False
+        print("PUBLISHING WITHOUT IMAGE (no substitute artwork): %s — %s"%(lead.get("title","Untitled"),reason))
 
     editorial_meta=editorial_content_type(draft["body_markdown"])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
@@ -701,13 +691,16 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "; sensitivity_flag="+("true" if sensitive else "false")+
          "; content_type="+editorial_meta["type"]+"; body_words="+str(editorial_meta["word_count"])+" -->",
          "author_name":"Claudia Green","status":"published"}
-    row["image_url"]=image["url"]
-    row["body"] += "\n\n*Image/source attribution: "+image["credit"]+"*"
-    row["body"] += "\n\n*Original image source: ["+image["source"]+"]("+image["source"]+")*"
-    row["body"] += "\n\n*Image license / rights basis: "+image["license"]+"*"
-    alt=str(image.get("alt") or ("Photograph accompanying "+draft["title"]+" from "+str(lead.get("source_name") or "the verified source"))).strip()
-    alt=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")
-    row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
+    if image:
+        row["image_url"]=image["url"]
+        row["body"] += "\n\n*Image/source attribution: "+image["credit"]+"*"
+        row["body"] += "\n\n*Original image source: ["+image["source"]+"]("+image["source"]+")*"
+        row["body"] += "\n\n*Image license / rights basis: "+image["license"]+"*"
+        alt=str(image.get("alt") or ("Photograph accompanying "+draft["title"]+" from "+str(lead.get("source_name") or "the verified source"))).strip()
+        alt=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")
+        row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
+    else:
+        row["body"] += "\n\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
