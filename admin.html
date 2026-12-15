@@ -34,21 +34,48 @@ var tok = sessionStorage.getItem('t423') || '', tables = [], cur = '', rows = []
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function say(m){var e=document.getElementById('msg');if(e)e.textContent=m||''}
 function call(a,d){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:a,token:tok},d||{}))})
-  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(r.status===401&&j.error==='auth'){out();}return{s:r.status,j:j}})})
-  .catch(function(){return{s:0,j:{}}})}
+  .then(function(r){return r.text().then(function(t){var j={};try{j=t?JSON.parse(t):{}}catch(e){j={error:'invalid_response',message:t.slice(0,300)}}if(r.status===401&&j.error==='auth'){out();}return{s:r.status,j:j}})})
+  .catch(function(e){return{s:0,j:{error:'network',message:String(e&&e.message||e||'Network request failed')}}})}
 function out(){tok='';sessionStorage.removeItem('t423');drawLogin()}
 function drawLogin(){
   app.innerHTML='<div class="card"><h1>423.news Admin</h1><p><small>Staff only.</small></p><div id="msg"></div><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><button id="go">Log in</button></div>';
   var go=function(){var v=document.getElementById('pw').value;if(!v)return;call('login',{password:v}).then(function(r){document.getElementById('pw').value='';
     if(r.s===200){tok=r.j.token;sessionStorage.setItem('t423',tok);init()}else if(r.s===429)say('Too many attempts. Wait 15 minutes.');else if(r.s===0)say('Cannot reach the server.');else say('Incorrect password.')})};
   document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')go()}}
-function init(){call('tables').then(function(r){if(r.s!==200)return;tables=(r.j.tables||[]).slice();var ai=tables.indexOf('news_ads');if(ai>0){tables.splice(ai,1);tables.unshift('news_ads')}cur='scanner';draw()})}
+function init(){
+  if(!tok){drawLogin();return}
+  app.innerHTML='<div class="card"><h1>423.news Admin</h1><p>Loading secure dashboard…</p><div id="msg">Connecting to the admin service.</div></div>';
+  call('tables').then(function(r){
+    if(r.s===401)return;
+    if(r.s!==200){app.innerHTML='<div class="card"><h1>Admin could not start</h1><p>'+esc((r.j&&r.j.message)||('The admin service returned HTTP '+r.s+'.'))+'</p><p><small>Your password was accepted, but the dashboard could not load its configuration. Your account and password were not changed.</small></p><button id="retryAdmin">Retry connection</button><button class="g" id="logoutAdmin">Log out</button></div>';document.getElementById('retryAdmin').onclick=init;document.getElementById('logoutAdmin').onclick=out;return}
+    tables=(r.j.tables||[]).slice();var ai=tables.indexOf('news_ads');if(ai>0){tables.splice(ai,1);tables.unshift('news_ads')}cur='overview';draw();
+  }).catch(function(e){app.innerHTML='<div class="card"><h1>Admin connection failed</h1><p>'+esc(String(e&&e.message||e))+'</p><button onclick="location.reload()">Reload</button></div>'})
+}
 function draw(){
-  var tabs=['scanner','claudiaStories','siteAnalytics','gamehubTools'].concat(tables,['pw']).map(function(t){return'<button class="'+(t===cur?'on':'')+'" data-t="'+esc(t)+'">'+(t==='pw'?'Password':t==='scanner'?'Scanner Wire':t==='claudiaStories'?'Claudia Stories':t==='siteAnalytics'?'Analytics':t==='gamehubTools'?'Game Hub Tools':t==='news_ads'?'Ads':esc(t))+'</button>'}).join('');
+  var tabs=['overview','citizenReports','users','scanner','claudiaStories','siteAnalytics','gamehubTools'].concat(tables,['pw']).map(function(t){return'<button class="'+(t===cur?'on':'')+'" data-t="'+esc(t)+'">'+(t==='pw'?'Password':t==='overview'?'Overview':t==='citizenReports'?'Citizen Reports':t==='users'?'Users':t==='scanner'?'Scanner Wire':t==='claudiaStories'?'Claudia Stories':t==='siteAnalytics'?'Analytics':t==='gamehubTools'?'Game Hub Tools':t==='news_ads'?'Ads':esc(t))+'</button>'}).join('');
   app.innerHTML='<div class="top"><h1>423.news Admin</h1><div><a href="/claudia-workspace.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Claudia Workspace</a><a href="/ad-network-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Ad Network</a><a href="/translation-admin.html" style="color:#ff9a45;font-weight:700;margin-right:12px">Spanish translations</a><button class="g" id="lo">Log out</button></div></div><div class="tabs">'+tabs+'</div><div id="msg"></div><div id="body"></div>';
   document.getElementById('lo').onclick=function(){call('noop');out()};
   document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b){cur=b.getAttribute('data-t');draw()}};
-  if(cur==='scanner')drawScanner();else if(cur==='claudiaStories')drawClaudiaStories();else if(cur==='siteAnalytics')drawSiteAnalytics();else if(cur==='gamehubTools')drawGamehubTools();else if(cur==='pw')drawPw();else if(cur==='news_ads')drawAds();else if(!tables.length)document.getElementById('body').innerHTML='<div class="card">No tables set yet. Add ADMIN_TABLES in the function secrets.</div>';else load()}
+  if(cur==='overview')drawOverview();else if(cur==='citizenReports')drawCommunityReports();else if(cur==='users')drawUsers();else if(cur==='scanner')drawScanner();else if(cur==='claudiaStories')drawClaudiaStories();else if(cur==='siteAnalytics')drawSiteAnalytics();else if(cur==='gamehubTools')drawGamehubTools();else if(cur==='pw')drawPw();else if(cur==='news_ads')drawAds();else if(!tables.length)document.getElementById('body').innerHTML='<div class="card">No tables are available. Check ADMIN_TABLES and the admin function logs.</div>';else load()}
+
+
+function drawOverview(){
+ var b=$('body');b.innerHTML='<div class="card"><b>423.news Administration</b><p><small>Live operational summary from Supabase. Use the tabs to review accounts, citizen reports, content, advertising and Claudia workflows.</small></p><button id="ovRefresh">Refresh dashboard</button><div id="ovStatus">Loading live counts…</div></div><div id="ovCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px"></div>';
+ function load(){ $('ovStatus').textContent='Refreshing…';call('adminOverview').then(function(r){if(r.s!==200){$('ovStatus').textContent=(r.j&&r.j.message)||('Dashboard summary failed (HTTP '+r.s+').');return}var x=r.j||{},items=[['Auth accounts',x.auth_users],['User profiles',x.profiles],['Pending citizen reports',x.pending_community_reports],['Published articles',x.published_posts],['Active ads',x.active_ads],['Published Live Wire reports',x.published_wire_reports]];$('ovCards').innerHTML=items.map(function(v){return'<div class="card"><small>'+esc(v[0])+'</small><div style="font-size:26px;font-weight:800;margin-top:5px">'+Number(v[1]||0).toLocaleString()+'</div></div>'}).join('');$('ovStatus').textContent='Updated '+new Date().toLocaleString()})}
+ $('ovRefresh').onclick=load;load();
+}
+function drawUsers(){
+ var b=$('body');b.innerHTML='<div class="card"><b>Registered accounts</b><p><small>Read-only account directory. Authentication credentials and password data are never displayed here.</small></p><input id="userSearch" placeholder="Search email or display name"><button id="userRefresh">Refresh accounts</button><div id="userStatus">Loading accounts…</div></div><div id="userRows"></div>';
+ var users=[];
+ function paint(){var q=$('userSearch').value.toLowerCase(),filtered=users.filter(function(u){return (u.email+' '+u.display_name+' '+u.profile_role).toLowerCase().indexOf(q)>=0});$('userRows').innerHTML=filtered.map(function(u){return'<div class="card" data-id="'+esc(u.id)+'"><b>'+esc(u.display_name||u.email||'Unnamed account')+'</b><p><small>'+esc(u.email)+' · '+esc(u.profile_role)+' · '+(u.email_confirmed_at?'Email verified':'Email not verified')+'</small></p><p><small>Created: '+esc(u.created_at?new Date(u.created_at).toLocaleString():'—')+'<br>Last sign-in: '+esc(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString():'Never')+'</small></p><button class="d" data-delete-user="1">Remove account</button></div>'}).join('')||'<div class="card">No matching accounts.</div>'}
+ function load(){ $('userStatus').textContent='Loading…';call('listUsers',{page:1,per_page:100}).then(function(r){if(r.s!==200){$('userStatus').textContent=(r.j&&r.j.message)||('Account list failed (HTTP '+r.s+').');return}users=r.j.users||[];$('userStatus').textContent=users.length+' accounts loaded'+(r.j.has_more?' · Showing first 100':'');paint()})}
+ $('userRefresh').onclick=load;$('userSearch').oninput=paint;$('userRows').onclick=function(e){var btn=e.target.closest('[data-delete-user]');if(!btn)return;var card=btn.closest('[data-id]'),id=card&&card.getAttribute('data-id');if(!id||!confirm('Permanently remove this login account? This cannot be undone.'))return;btn.disabled=true;call('deleteUser',{id:id}).then(function(r){$('userStatus').textContent=r.s===200?'Account removed.':'Account removal failed: '+((r.j&&r.j.message)||r.s);load()})};load();
+}
+function drawCommunityReports(){
+ var b=$('body');b.innerHTML='<div class="card"><b>Citizen report moderation</b><p><small>Review submissions before publication. Approving publishes the report on 423.news; rejecting keeps it out of public view.</small></p><button id="crRefresh">Refresh queue</button><div id="crStatus">Loading pending reports…</div></div><div id="crRows"></div>';
+ function load(){ $('crStatus').textContent='Loading pending reports…';call('communityQueue').then(function(r){if(r.s!==200){$('crStatus').textContent=(r.j&&r.j.message)||('Moderation queue failed (HTTP '+r.s+').');return}var reports=r.j.reports||[];$('crStatus').textContent=reports.length+' report(s) awaiting review';$('crRows').innerHTML=reports.map(function(p){return'<div class="card" data-id="'+esc(p.id)+'"><b>'+esc(p.title)+'</b><p><small>Submitted by '+esc(p.author_name||'Community member')+' · '+esc(p.created_at?new Date(p.created_at).toLocaleString():'')+'</small></p><p style="white-space:pre-wrap">'+esc(p.body||'')+'</p><button data-decision="approve">Approve & publish</button><button class="d" data-decision="reject">Reject</button></div>'}).join('')||'<div class="card">No reports are awaiting verification.</div>'})}
+ $('crRefresh').onclick=load;$('crRows').onclick=function(e){var btn=e.target.closest('[data-decision]');if(!btn)return;var card=btn.closest('[data-id]'),id=card&&card.getAttribute('data-id'),decision=btn.getAttribute('data-decision');if(!id)return;var label=decision==='approve'?'approve and publish':'reject';if(!confirm('Are you sure you want to '+label+' this citizen report?'))return;btn.disabled=true;call('moderateCommunityReport',{id:id,decision:decision}).then(function(r){if(r.s===200){$('crStatus').textContent=decision==='approve'?'Report approved and published.':'Report rejected.';load()}else{$('crStatus').textContent=(r.j&&r.j.message)||('Moderation failed (HTTP '+r.s+').');btn.disabled=false}})};load();
+}
 
 function drawSiteAnalytics(){
  var b=$('body');
@@ -272,7 +299,7 @@ function load(){
     document.getElementById('addc').onclick=function(){bx.innerHTML=''};
     document.getElementById('adds').onclick=function(){var p;try{p=JSON.parse(bx.querySelector('textarea').value)}catch(x){return say('That is not valid JSON.')}
       call('insert',{table:cur,row:p}).then(function(r){say(r.s===200?'Added.':'Could not add. Check the fields.');if(r.s===200)load()})}};
-  call('list',{table:cur}).then(function(r){if(r.s!==200){document.getElementById('rows').textContent='Could not load this table.';return}rows=r.j.rows||[];paint()})}
+  call('list',{table:cur}).then(function(r){if(r.s!==200){document.getElementById('rows').textContent=(r.j&&r.j.message)||('Could not load this table (HTTP '+r.s+').');return}rows=r.j.rows||[];paint()})}
 function media(row){var h='';Object.keys(row).forEach(function(k){var v=row[k];if(typeof v!=='string')return;
   var im=/^https:\/\/\S+\.(jpe?g|png|gif|webp)(\?\S*)?$/i.test(v),vd=/^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(v);if(!im&&!vd)return;
   h+=im?'<img src="'+esc(v)+'" alt="" loading="lazy">':'<video src="'+esc(v)+'" controls preload="none"></video>';
@@ -290,5 +317,7 @@ function paint(){
     else if(e.target.getAttribute('data-c'))paint();
     else if(e.target.getAttribute('data-s')){var p;try{p=JSON.parse(c.querySelector('textarea').value)}catch(x){return say('That is not valid JSON.')}
       call('update',{table:cur,id:id,patch:p}).then(function(r){say(r.s===200?'Saved.':'Could not save.');load()})}}}
+window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('msg');if(m)m.textContent='Admin action failed unexpectedly. Refresh this section and check the service logs.';});
+window.addEventListener('error',function(){var m=document.getElementById('msg');if(m)m.textContent='Admin interface error. Reload the page; if it repeats, send the browser error to support.';});
 if(tok)init();else drawLogin();
 </script></body></html>
