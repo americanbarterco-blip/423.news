@@ -14,8 +14,18 @@ async function pbk(pw: string, salt: string) {
 let _sec = '';
 async function secret() {
   if (_sec) return _sec;
-  _sec = Deno.env.get('SESSION_SECRET') || ((await (await rest('admin_auth?id=eq.1&select=secret')).json())[0] || {}).secret || '';
-  return _sec;
+  const override = Deno.env.get('SESSION_SECRET');
+  if (override) { _sec = override; return _sec; }
+  try {
+    const r = await rest('admin_auth?id=eq.1&select=secret');
+    if (!r.ok) return '';
+    const rows = await r.json();
+    _sec = rows?.[0]?.secret || '';
+    return _sec;
+  } catch (error) {
+    console.error('Admin signing-secret lookup failed', String(error));
+    return '';
+  }
 }
 async function hmac(s: string) {
   const k = await crypto.subtle.importKey('raw', enc.encode(await secret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -30,24 +40,34 @@ const rest = (path: string, o: RequestInit & { prefer?: string } = {}) => fetch(
   headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: o.prefer || 'return=representation' }
 });
 async function check(pw: string) { // 'ok' | 'bad' | 'locked' — 5 wrong tries locks for 15 minutes
-  const r = (await (await rest('admin_auth?id=eq.1')).json())[0] || {};
+  const response = await rest('admin_auth?id=eq.1');
+  if (!response.ok) return 'unavailable';
+  const rows = await response.json();
+  const r = rows?.[0] || {};
+  if (!rows?.length) return 'unavailable';
   if (r.locked_until && new Date(r.locked_until) > new Date()) return 'locked';
   const ok = r.hash ? same(await pbk(pw, r.salt), r.hash) : same(pw, Deno.env.get('ADMIN_PASSWORD') || '\u0000');
   let fails = ok ? 0 : (r.fails || 0) + 1, lock: string | null = null;
   if (fails >= 5) { fails = 0; lock = new Date(Date.now() + 15 * 60000).toISOString(); }
-  await rest('admin_auth', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+  const saved = await rest('admin_auth', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     body: JSON.stringify({ id: 1, salt: r.salt ?? null, hash: r.hash ?? null, fails, locked_until: lock }) });
+  if (!saved.ok) return 'unavailable';
   return ok ? 'ok' : 'bad';
 }
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: H });
   const j = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
-  if (!await secret()) return j({ error: 'not configured' }, 500);
-  let b: any = {}; try { b = await req.json(); } catch { /* empty */ }
-  const a = b.action;
+  if (req.method !== 'POST') return j({ error: 'method_not_allowed' }, 405);
+  try {
+    let b: any;
+    try { b = await req.json(); } catch { return j({ error: 'invalid_json' }, 400); }
+    const a = String(b?.action || '');
+    if (a === 'health') return j({ ok: true, service: 'admin', configured: !!(await secret()) });
+    if (!await secret()) return j({ error: 'not_configured', message: 'Admin signing secret is unavailable. Check the admin_auth record and SESSION_SECRET setting.' }, 503);
   if (a === 'login') {
     const c = await check(String(b.password || ''));
     if (c === 'locked') return j({ error: 'locked' }, 429);
+    if (c === 'unavailable') return j({ error: 'auth_store_unavailable' }, 503);
     if (c !== 'ok') return j({ error: 'bad' }, 401);
     const exp = Date.now() + 12 * 3600000;
     return j({ token: exp + '.' + await hmac(String(exp)), expiresAt: exp });
@@ -71,6 +91,61 @@ Deno.serve(async (req) => {
     return j(await r.json());
   }
   if (a === 'tables') return j({ tables });
+  if (a === 'adminOverview') {
+    const countRows = async (path: string) => {
+      const r = await fetch(`${URL_}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, Prefer: 'count=exact', Range: '0-0' } });
+      if (!r.ok) throw new Error('count query failed: ' + path + ' (' + r.status + ')');
+      const total = String(r.headers.get('content-range') || '').split('/').pop() || '0';
+      return total === '*' ? 0 : Number(total) || 0;
+    };
+    const [users, profiles, pendingReports, publishedPosts, activeAds, wireReports] = await Promise.all([
+      fetch(`${URL_}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }),
+      countRows('news_profiles?select=id'),
+      countRows('news_posts?select=id&section=eq.community&status=eq.pending'),
+      countRows('news_posts?select=id&status=eq.published'),
+      countRows('news_ads?select=id&active=eq.true'),
+      countRows('news_reports?select=id&published=eq.true')
+    ]);
+    if (!users.ok) return j({ error: 'users_read', message: 'Could not read Auth users.' }, 502);
+    const userData = await users.json();
+    return j({ auth_users: Number(users.headers.get('x-total-count') || (userData.users || []).length), profiles, pending_community_reports: pendingReports, published_posts: publishedPosts, active_ads: activeAds, published_wire_reports: wireReports });
+  }
+  if (a === 'listUsers') {
+    const page = Math.max(1, Math.min(1000, Number(b.page) || 1));
+    const perPage = Math.max(1, Math.min(100, Number(b.per_page) || 50));
+    const r = await fetch(`${URL_}/auth/v1/admin/users?page=${page}&per_page=${perPage}`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+    if (!r.ok) return j({ error: 'users_read', message: 'Auth user listing failed (' + r.status + ').' }, 502);
+    const payload = await r.json();
+    const sourceUsers = Array.isArray(payload.users) ? payload.users : [];
+    const ids = sourceUsers.map((u: any) => String(u.id || '')).filter((id: string) => /^[0-9a-f-]{36}$/i.test(id));
+    let profileRows: any[] = [];
+    if (ids.length) {
+      const p = await rest('news_profiles?select=id,display_name,role&id=in.(' + ids.join(',') + ')');
+      if (!p.ok) return j({ error: 'profiles_read', message: 'User profiles could not be loaded (' + p.status + ').' }, 502);
+      profileRows = await p.json();
+    }
+    const profileById = new Map(profileRows.map((p: any) => [String(p.id), p]));
+    const users = sourceUsers.map((u: any) => {
+      const profile: any = profileById.get(String(u.id)) || {};
+      return { id: u.id, email: u.email || '', created_at: u.created_at || null, last_sign_in_at: u.last_sign_in_at || null, email_confirmed_at: u.email_confirmed_at || u.confirmed_at || null, banned_until: u.banned_until || null, display_name: profile.display_name || '', profile_role: profile.role || 'user' };
+    });
+    return j({ users, page, per_page: perPage, total: Number(r.headers.get('x-total-count') || users.length), has_more: users.length === perPage });
+  }
+  if (a === 'communityQueue') {
+    const r = await rest('news_posts?select=id,title,body,author_id,author_name,status,created_at,updated_at&section=eq.community&status=eq.pending&order=created_at.desc&limit=100');
+    if (!r.ok) return j({ error: 'community_queue_read', message: 'Citizen reports could not be loaded (' + r.status + ').' }, 502);
+    return j({ reports: await r.json() });
+  }
+  if (a === 'moderateCommunityReport') {
+    const id = String(b.id || ''), decision = String(b.decision || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !['approve', 'reject'].includes(decision)) return j({ error: 'moderation_input' }, 400);
+    const status = decision === 'approve' ? 'published' : 'rejected';
+    const r = await rest('news_posts?id=eq.' + encodeURIComponent(id) + '&section=eq.community&status=eq.pending', { method: 'PATCH', body: JSON.stringify({ status, updated_at: new Date().toISOString() }), prefer: 'return=representation' });
+    if (!r.ok) return j({ error: 'moderation_write', message: 'The report status could not be updated (' + r.status + ').' }, 502);
+    const changed = await r.json();
+    if (!changed.length) return j({ error: 'report_not_pending', message: 'The report is no longer pending or does not exist.' }, 409);
+    return j({ ok: true, report: changed[0] });
+  }
   if (a === 'change') {
     const nw = String(b.next || '');
     if (nw.length < 10) return j({ error: 'short' }, 400);
@@ -78,8 +153,9 @@ Deno.serve(async (req) => {
     if (c === 'locked') return j({ error: 'locked' }, 429);
     if (c !== 'ok') return j({ error: 'bad' }, 401);
     const salt = crypto.randomUUID();
-    await rest('admin_auth', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+    const saved = await rest('admin_auth', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: JSON.stringify({ id: 1, salt, hash: await pbk(nw, salt), fails: 0, locked_until: null }) });
+    if (!saved.ok) return j({ error: 'password_save_failed' }, 502);
     return j({ ok: true });
   }
   if (a === 'deleteFile') { // remove a photo/video/ad image from the news-media or news-ads bucket
@@ -684,7 +760,7 @@ Deno.serve(async (req) => {
 
   const t = String(b.table || '');
   if (!tables.includes(t)) return j({ error: 'table' }, 400);
-  if (a === 'list') { const r = await rest(`${t}?select=*&limit=200`); return j({ rows: await r.json() }, r.status); }
+  if (a === 'list') { const r = await rest(`${t}?select=*&limit=200`); if (!r.ok) return j({ error: 'table_read', message: 'Table read failed (' + r.status + ').' }, 502); return j({ rows: await r.json() }); }
   if (a === 'insert') {
     const row = { ...(b.row || {}) }; delete row.id;
     const r = await rest(t, { method: 'POST', body: JSON.stringify(row), prefer: 'return=minimal' });
@@ -694,10 +770,16 @@ Deno.serve(async (req) => {
   if (!id) return j({ error: 'id' }, 400);
   if (a === 'update') {
     const patch = { ...(b.patch || {}) }; delete patch.id;
-    const r = await rest(`${t}?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
-    return j({ ok: r.ok }, r.ok ? 200 : 400);
+    const r = await rest(`${t}?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), prefer: 'return=representation' });
+    if (!r.ok) return j({ error: 'table_update', message: 'Update failed (' + r.status + ').' }, 400);
+    const changed = await r.json();
+    return changed.length ? j({ ok: true, row: changed[0] }) : j({ error: 'row_not_found' }, 404);
   }
-  if (a === 'delete') { const r = await rest(`${t}?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' }); return j({ ok: r.ok }, r.ok ? 200 : 400); }
+  if (a === 'delete') { const r = await rest(`${t}?id=eq.${id}`, { method: 'DELETE', prefer: 'return=representation' }); if (!r.ok) return j({ error: 'table_delete' }, 400); const deleted = await r.json(); return deleted.length ? j({ ok: true }) : j({ error: 'row_not_found' }, 404); }
 
   return j({ error: 'action' }, 400);
+  } catch (error) {
+    console.error('Admin request failed', String(error));
+    return j({ error: 'internal', message: 'The admin request failed. Check the Supabase admin function logs.' }, 500);
+  }
 });
