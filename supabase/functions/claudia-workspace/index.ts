@@ -334,8 +334,25 @@ Deno.serve(async (req) => {
       if (query.length < 3) return reply(req, { error: "Search with at least three characters." }, 400);
       const { data: leads, error: leadError } = await DB.from("claudia_story_leads").select("id,title,url,source_name,source_url,summary,discovered_at").ilike("title", "%" + query + "%").order("discovered_at", { ascending: false }).limit(8);
       if (leadError) throw leadError;
-      const { data: events, error: eventsError } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at,metadata").order("event_updated_at", { ascending: false }).limit(100);
+      const { data: events, error: eventsError } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at").order("event_updated_at", { ascending: false }).limit(100);
       if (eventsError) throw eventsError;
+      const eventIds = (events || []).map((x: any) => x.id);
+      const { data: acceptedLinks, error: acceptedError } = eventIds.length
+        ? await DB.from("claudia_event_leads").select("event_id,lead_id").in("event_id", eventIds).eq("review_status", "accepted")
+        : { data: [], error: null };
+      if (acceptedError) throw acceptedError;
+      const linkedLeadIds = [...new Set((acceptedLinks || []).map((x: any) => x.lead_id))];
+      const { data: linkedLeads, error: linkedLeadError } = linkedLeadIds.length
+        ? await DB.from("claudia_story_leads").select("id,url,source_url").in("id", linkedLeadIds)
+        : { data: [], error: null };
+      if (linkedLeadError) throw linkedLeadError;
+      const domainsByEvent = new Map<string, Set<string>>();
+      const linkedById = new Map((linkedLeads || []).map((x: any) => [x.id, x]));
+      for (const link of acceptedLinks || []) {
+        const source = linkedById.get(link.lead_id) as any;
+        const host = source ? domain(source.url || source.source_url) : "";
+        if (host) { if (!domainsByEvent.has(link.event_id)) domainsByEvent.set(link.event_id, new Set()); domainsByEvent.get(link.event_id)!.add(host); }
+      }
       const stop = new Set(["the","and","for","with","from","that","this","near","after","over","into","area","county","city","local","news","update"]);
       const tokens = (v: string) => new Set(String(v || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x: string) => x.length > 2 && !stop.has(x)));
       const domain = (v: string) => { try { return new URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
