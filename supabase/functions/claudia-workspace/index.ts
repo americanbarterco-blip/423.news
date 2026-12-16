@@ -334,7 +334,7 @@ Deno.serve(async (req) => {
       if (query.length < 3) return reply(req, { error: "Search with at least three characters." }, 400);
       const { data: leads, error: leadError } = await DB.from("claudia_story_leads").select("id,title,url,source_name,source_url,summary,discovered_at").ilike("title", "%" + query + "%").order("discovered_at", { ascending: false }).limit(8);
       if (leadError) throw leadError;
-      const { data: events, error: eventsError } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at").order("event_updated_at", { ascending: false }).limit(100);
+      const { data: events, error: eventsError } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at,metadata").order("event_updated_at", { ascending: false }).limit(100);
       if (eventsError) throw eventsError;
       const stop = new Set(["the","and","for","with","from","that","this","near","after","over","into","area","county","city","local","news","update"]);
       const tokens = (v: string) => new Set(String(v || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x: string) => x.length > 2 && !stop.has(x)));
@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
           const ed = domain(String((event.metadata || {}).canonical_url || ""));
           const domainScore = ld && ed && ld === ed ? 1 : 0;
           const geoScore = overlap(tokens(event.geography || ""), lt);
-          const ageHours = Math.max(0, (Date.now() - Date.parse(event.event_updated_at || event.created_at || 0)) / 3600000);
+          const ageHours = Math.max(0, (Date.now() - Date.parse(String(event.event_updated_at || event.created_at || ""))) / 3600000);
           const timeScore = ageHours <= 24 ? 1 : ageHours <= 72 ? 0.6 : ageHours <= 168 ? 0.3 : 0;
           const score = Math.min(1, titleScore * 0.75 + domainScore * 0.1 + geoScore * 0.1 + timeScore * 0.05);
           const reasons = [];
