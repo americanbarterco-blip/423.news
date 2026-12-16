@@ -281,6 +281,102 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return reply(req, { intake: data || [] });
     }
+    if (action === "event_board") {
+      const [{ data: events, error: eventError }, { data: links, error: linkError }] = await Promise.all([
+        DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at").order("event_updated_at", { ascending: false }).limit(40),
+        DB.from("claudia_event_leads").select("event_id,lead_id,relationship,confidence,match_reason,review_status,created_at").eq("review_status", "pending").order("created_at", { ascending: false }).limit(100)
+      ]);
+      if (eventError || linkError) throw eventError || linkError;
+      const eventIds = (events || []).map((x: any) => x.id);
+      const leadIds = [...new Set((links || []).map((x: any) => x.lead_id))];
+      const [leadResult, taskResult, evidenceResult, mediaResult, draftResult] = await Promise.all([
+        leadIds.length ? DB.from("claudia_story_leads").select("id,title,url,source_name,summary").in("id", leadIds) : Promise.resolve({ data: [], error: null }),
+        eventIds.length ? DB.from("claudia_research_tasks").select("id,event_id").in("event_id", eventIds) : Promise.resolve({ data: [], error: null }),
+        eventIds.length ? DB.from("claudia_story_evidence").select("id,event_id").in("event_id", eventIds) : Promise.resolve({ data: [], error: null }),
+        eventIds.length ? DB.from("claudia_story_media").select("id,event_id").in("event_id", eventIds) : Promise.resolve({ data: [], error: null }),
+        eventIds.length ? DB.from("claudia_story_drafts").select("id,event_id").in("event_id", eventIds) : Promise.resolve({ data: [], error: null })
+      ]);
+      for (const result of [leadResult, taskResult, evidenceResult, mediaResult, draftResult]) if (result.error) throw result.error;
+      const byId = new Map((events || []).map((x: any) => [x.id, x]));
+      const leadsById = new Map((leadResult.data || []).map((x: any) => [x.id, x]));
+      const counts: Record<string, any> = {};
+      for (const id of eventIds) counts[id] = { tasks: 0, evidence: 0, media: 0, drafts: 0 };
+      for (const [key, rows] of [["tasks", taskResult.data], ["evidence", evidenceResult.data], ["media", mediaResult.data], ["drafts", draftResult.data]] as any) for (const row of rows || []) if (counts[row.event_id]) counts[row.event_id][key]++;
+      const pending = (links || []).map((x: any) => ({ ...x, lead: leadsById.get(x.lead_id) || null, event: byId.get(x.event_id) || null }));
+      return reply(req, { events: events || [], pending, counts });
+    }
+    if (action === "event_review") {
+      const eventId = clip(body.event_id, 64), leadId = clip(body.lead_id, 64), decision = String(body.decision || "");
+      if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(leadId) || !["accepted", "rejected"].includes(decision)) return reply(req, { error: "Valid event, lead, and decision are required." }, 400);
+      const { data, error } = await DB.from("claudia_event_leads").update({ review_status: decision }).eq("event_id", eventId).eq("lead_id", leadId).eq("review_status", "pending").select("event_id,lead_id,review_status").maybeSingle();
+      if (error) throw error;
+      if (!data) return reply(req, { error: "Pending relationship not found or already reviewed." }, 404);
+      if (decision === "accepted") {
+        const results = await Promise.all([
+          DB.from("claudia_story_evidence").update({ event_id: eventId }).eq("lead_id", leadId),
+          DB.from("claudia_story_media").update({ event_id: eventId }).eq("lead_id", leadId),
+          DB.from("claudia_story_drafts").update({ event_id: eventId }).eq("lead_id", leadId),
+          DB.from("claudia_research_tasks").update({ event_id: eventId }).eq("lead_id", leadId)
+        ]);
+        if (results.some((x: any) => x.error)) return reply(req, { error: "Relationship accepted, but one or more associated record updates failed. Admin review is required." }, 500);
+      }
+      return reply(req, { ok: true, relationship: data, message: decision === "accepted" ? "Relationship accepted and associated records updated." : "Relationship rejected; source records remain separate." });
+    }
+    if (action === "event_propose") {
+      const eventId = clip(body.event_id, 64), leadId = clip(body.lead_id, 64), reason = clip(body.match_reason, 1000);
+      if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(leadId) || !reason) return reply(req, { error: "Valid event, lead, and explanation are required." }, 400);
+      const { data, error } = await DB.from("claudia_event_leads").upsert({ event_id: eventId, lead_id: leadId, relationship: "related", confidence: 0.5, match_reason: reason, review_status: "pending", linked_by: "admin_event_board" }, { onConflict: "event_id,lead_id" }).select("event_id,lead_id,review_status").single();
+      if (error) throw error;
+      return reply(req, { ok: true, relationship: data, message: "Proposal saved for editorial review; no source records were merged." });
+    }
+    if (action === "event_match_suggestions") {
+      const query = clip(body.query, 160);
+      if (query.length < 3) return reply(req, { error: "Search with at least three characters." }, 400);
+      const { data: leads, error: leadError } = await DB.from("claudia_story_leads").select("id,title,url,source_name,source_url,summary,discovered_at").ilike("title", "%" + query + "%").order("discovered_at", { ascending: false }).limit(8);
+      if (leadError) throw leadError;
+      const { data: events, error: eventsError } = await DB.from("claudia_story_events").select("id,title,summary,geography,event_type,status,event_updated_at,created_at").order("event_updated_at", { ascending: false }).limit(100);
+      if (eventsError) throw eventsError;
+      const eventIds = (events || []).map((x: any) => x.id);
+      const { data: acceptedLinks, error: acceptedError } = eventIds.length
+        ? await DB.from("claudia_event_leads").select("event_id,lead_id").in("event_id", eventIds).eq("review_status", "accepted")
+        : { data: [], error: null };
+      if (acceptedError) throw acceptedError;
+      const linkedLeadIds = [...new Set((acceptedLinks || []).map((x: any) => x.lead_id))];
+      const { data: linkedLeads, error: linkedLeadError } = linkedLeadIds.length
+        ? await DB.from("claudia_story_leads").select("id,url,source_url").in("id", linkedLeadIds)
+        : { data: [], error: null };
+      if (linkedLeadError) throw linkedLeadError;
+      const domain = (v: string) => { try { return new globalThis.URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+      const domainsByEvent = new Map<string, Set<string>>();
+      const linkedById = new Map((linkedLeads || []).map((x: any) => [x.id, x]));
+      for (const link of acceptedLinks || []) {
+        const source = linkedById.get(link.lead_id) as any;
+        const host = source ? domain(source.url || source.source_url) : "";
+        if (host) { if (!domainsByEvent.has(link.event_id)) domainsByEvent.set(link.event_id, new Set()); domainsByEvent.get(link.event_id)!.add(host); }
+      }
+      const stop = new Set(["the","and","for","with","from","that","this","near","after","over","into","area","county","city","local","news","update"]);
+      const tokens = (v: string) => new Set(String(v || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x: string) => x.length > 2 && !stop.has(x)));
+      const overlap = (a: Set<string>, b: Set<string>) => { const common = [...a].filter(x => b.has(x)).length; const union = new Set([...a, ...b]).size; return union ? common / union : 0; };
+      const matches = (leads || []).map((lead: any) => {
+        const lt = tokens(lead.title + " " + (lead.summary || "")), ld = domain(lead.url || lead.source_url);
+        const suggestions = (events || []).map((event: any) => {
+          const titleScore = overlap(tokens(event.title + " " + (event.summary || "")), lt);
+          const domainScore = ld && domainsByEvent.get(event.id)?.has(ld) ? 1 : 0;
+          const geoScore = overlap(tokens(event.geography || ""), lt);
+          const ageHours = Math.max(0, (Date.now() - Date.parse(String(event.event_updated_at || event.created_at || ""))) / 3600000);
+          const timeScore = ageHours <= 24 ? 1 : ageHours <= 72 ? 0.6 : ageHours <= 168 ? 0.3 : 0;
+          const score = Math.min(1, titleScore * 0.75 + domainScore * 0.1 + geoScore * 0.1 + timeScore * 0.05);
+          const reasons = [];
+          if (titleScore > 0) reasons.push("headline/context overlap " + Math.round(titleScore * 100) + "%");
+          if (domainScore) reasons.push("same publisher domain");
+          if (geoScore > 0) reasons.push("geography terms overlap");
+          if (timeScore > 0) reasons.push("recently updated event");
+          return { event, score, reasons };
+        }).filter((x: any) => x.score >= 0.12).sort((a: any, b: any) => b.score - a.score).slice(0, 5);
+        return { lead, suggestions };
+      });
+      return reply(req, { matches, note: "Suggestions are heuristic only. No event relationships or source records were changed." });
+    }
     if (action === "history") {
       const { data, error } = await DB.from("claudia_workspace_messages").select("id,role,content,created_at").eq("conversation_id", threadId).order("created_at", { ascending: true }).limit(100);
       if (error) throw error;
@@ -321,7 +417,7 @@ Deno.serve(async (req) => {
     const openAITools = tools.map((tool: any) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }));
     const systemText = SYSTEM + "\n\nRelevant saved memory:\n" + memoryText;
     let finalText = "";
-    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "";
+    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || Deno.env.get("GOOGLE_GEMINI_API_KEY") || "";
     const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "", cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || Deno.env.get("CLOUDFLARE_AUTH_TOKEN") || "";
     const providers: Array<{ name: string; run: () => Promise<string> }> = [];
     if (openAIKey) providers.push({ name: "OpenAI GPT-4.1 mini", run: () => runOpenAICompatible("https://api.openai.com/v1/chat/completions", openAIKey, "gpt-4.1-mini", systemText, msgs, openAITools) });
