@@ -346,6 +346,7 @@ Deno.serve(async (req) => {
         ? await DB.from("claudia_story_leads").select("id,url,source_url").in("id", linkedLeadIds)
         : { data: [], error: null };
       if (linkedLeadError) throw linkedLeadError;
+      const domain = (v: string) => { try { return new URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
       const domainsByEvent = new Map<string, Set<string>>();
       const linkedById = new Map((linkedLeads || []).map((x: any) => [x.id, x]));
       for (const link of acceptedLinks || []) {
@@ -353,7 +354,6 @@ Deno.serve(async (req) => {
         const host = source ? domain(source.url || source.source_url) : "";
         if (host) { if (!domainsByEvent.has(link.event_id)) domainsByEvent.set(link.event_id, new Set()); domainsByEvent.get(link.event_id)!.add(host); }
       }
-      const domain = (v: string) => { try { return new URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
       const stop = new Set(["the","and","for","with","from","that","this","near","after","over","into","area","county","city","local","news","update"]);
       const tokens = (v: string) => new Set(String(v || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x: string) => x.length > 2 && !stop.has(x)));
       const overlap = (a: Set<string>, b: Set<string>) => { const common = [...a].filter(x => b.has(x)).length; const union = new Set([...a, ...b]).size; return union ? common / union : 0; };
