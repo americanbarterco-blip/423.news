@@ -417,7 +417,7 @@ Deno.serve(async (req) => {
     const openAITools = tools.map((tool: any) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }));
     const systemText = SYSTEM + "\n\nRelevant saved memory:\n" + memoryText;
     let finalText = "";
-    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || "";
+    const openAIKey = Deno.env.get("OPENAI_API_KEY") || "", geminiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || Deno.env.get("GOOGLE_GEMINI_API_KEY") || "";
     const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "", cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || Deno.env.get("CLOUDFLARE_AUTH_TOKEN") || "";
     const providers: Array<{ name: string; run: () => Promise<string> }> = [];
     if (openAIKey) providers.push({ name: "OpenAI GPT-4.1 mini", run: () => runOpenAICompatible("https://api.openai.com/v1/chat/completions", openAIKey, "gpt-4.1-mini", systemText, msgs, openAITools) });
