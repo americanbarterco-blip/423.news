@@ -346,7 +346,7 @@ Deno.serve(async (req) => {
         ? await DB.from("claudia_story_leads").select("id,url,source_url").in("id", linkedLeadIds)
         : { data: [], error: null };
       if (linkedLeadError) throw linkedLeadError;
-      const domain = (v: string) => { try { return new URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+      const domain = (v: string) => { try { return new globalThis.URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
       const domainsByEvent = new Map<string, Set<string>>();
       const linkedById = new Map((linkedLeads || []).map((x: any) => [x.id, x]));
       for (const link of acceptedLinks || []) {
