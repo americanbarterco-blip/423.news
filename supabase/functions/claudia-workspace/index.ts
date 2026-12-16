@@ -353,16 +353,15 @@ Deno.serve(async (req) => {
         const host = source ? domain(source.url || source.source_url) : "";
         if (host) { if (!domainsByEvent.has(link.event_id)) domainsByEvent.set(link.event_id, new Set()); domainsByEvent.get(link.event_id)!.add(host); }
       }
+      const domain = (v: string) => { try { return new URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
       const stop = new Set(["the","and","for","with","from","that","this","near","after","over","into","area","county","city","local","news","update"]);
       const tokens = (v: string) => new Set(String(v || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((x: string) => x.length > 2 && !stop.has(x)));
-      const domain = (v: string) => { try { return new URL(v).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
       const overlap = (a: Set<string>, b: Set<string>) => { const common = [...a].filter(x => b.has(x)).length; const union = new Set([...a, ...b]).size; return union ? common / union : 0; };
       const matches = (leads || []).map((lead: any) => {
         const lt = tokens(lead.title + " " + (lead.summary || "")), ld = domain(lead.url || lead.source_url);
         const suggestions = (events || []).map((event: any) => {
           const titleScore = overlap(tokens(event.title + " " + (event.summary || "")), lt);
-          const ed = domain(String((event.metadata || {}).canonical_url || ""));
-          const domainScore = ld && ed && ld === ed ? 1 : 0;
+          const domainScore = ld && domainsByEvent.get(event.id)?.has(ld) ? 1 : 0;
           const geoScore = overlap(tokens(event.geography || ""), lt);
           const ageHours = Math.max(0, (Date.now() - Date.parse(String(event.event_updated_at || event.created_at || ""))) / 3600000);
           const timeScore = ageHours <= 24 ? 1 : ageHours <= 72 ? 0.6 : ageHours <= 168 ? 0.3 : 0;
