@@ -612,6 +612,18 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if existing_post(base,key,lead_id):
         print("Already published lead %s; idempotency guard." % lead_id)
         return False
+    reviewed_media=None
+    if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
+        # Human-approved media reopens its held lead automatically. Until approval,
+        # leave the private review item untouched instead of cycling it every 15 minutes.
+        try:
+            reviewed_media=approved_media_rows(base,key,lead_id)
+        except Exception as exc:
+            print("Approved-media review lookup failed for held lead %s: %s"%(lead_id,str(exc)[:160]))
+            return False
+        if not any(media_source_url(base,item) for item in reviewed_media):
+            print("Lead %s remains held until an editor approves an original image and rights basis."%lead_id)
+            return False
     intake=is_intake_lead(lead)
     try:
         _, raw = api(base,key,"rest/v1/claudia_story_evidence?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+
@@ -656,7 +668,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     image=None
     image_failure=""
     try:
-        for media in approved_media_rows(base,key,lead_id):
+        for media in (reviewed_media if reviewed_media is not None else approved_media_rows(base,key,lead_id)):
             candidate=media_source_url(base,media)
             if not candidate:continue
             if not robots_allowed(candidate):
@@ -779,7 +791,13 @@ def main():
     # Drain the oldest queued leads first in small batches. The next 15-minute
     # schedule continues the queue; new arrivals cannot starve older items.
     _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
-    leads=leads_with_evidence(base,key,json.loads(raw))
+    queued=json.loads(raw)
+    # Revisit private image-review leads only after a human approves the original media.
+    _, review_raw = api(base,key,"rest/v1/claudia_story_leads?status=eq.reviewed&notes=like.*CLAUDIA_IMAGE_REVIEW:*&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
+    by_id={str(item.get("id")):item for item in queued}
+    for item in json.loads(review_raw):
+        by_id.setdefault(str(item.get("id")),item)
+    leads=leads_with_evidence(base,key,list(by_id.values()))
     print("Writer selected oldest queued batch: %s lead(s) (batch limit %s)" % (len(leads), batch_size))
     lessons=load_flag_lessons(base,key)
     print("Flag-feedback lessons loaded: %s" % len(lessons))
