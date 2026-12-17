@@ -115,6 +115,35 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.api")
+    def test_legacy_published_photos_post_without_image_is_withdrawn_and_held(self,mocked_api,mocked_robots,mocked_media,mocked_image):
+        from scripts.claudia_draft_writer import process_lead
+        calls=[]
+        def api_side_effect(base,key,path,method="GET",body=None,prefer=None):
+            calls.append((path,method,body))
+            if path.startswith("rest/v1/news_posts?slug="):
+                return 200,json.dumps([{"id":"post-legacy-1","slug":"claudia-auto-legacy-1",
+                    "title":"PHOTOS: Snow falls across East Tennessee","status":"published","image_url":None}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):
+                return 200,"[]"
+            if path.startswith("rest/v1/claudia_story_drafts?"):
+                return 200,"[]"
+            return 204,""
+        mocked_api.side_effect=api_side_effect
+        lead={"id":"legacy-1","title":"PHOTOS: Snow falls across East Tennessee",
+              "summary":"Snow fell across the region.","url":"https://publisher.example/snow",
+              "source_name":"Publisher"}
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
+        self.assertFalse(result)
+        withdraw=next(item for item in calls if item[0]=="rest/v1/news_posts?id=eq.post-legacy-1" and item[1]=="PATCH")
+        self.assertEqual(json.loads(withdraw[2].decode())["status"],"draft")
+        self.assertFalse(any(path=="rest/v1/news_posts" and method=="POST" for path,method,_ in calls))
+        review=next(item for item in calls if item[0]=="rest/v1/claudia_story_drafts" and item[1]=="POST")
+        self.assertEqual(json.loads(review[2].decode())["status"],"needs_review")
+
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("publisher image missing"))
+    @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
+    @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.api")
     def test_photos_headline_is_never_published_without_a_photograph(self,mocked_api,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
