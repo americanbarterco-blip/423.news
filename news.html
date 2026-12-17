@@ -61,10 +61,13 @@
 <script>
 var SUPA_URL='https://kdiwehqtezlhecxsoysj.supabase.co', SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function photoRequired(r){return /(^|[^a-z0-9])photos?($|[^a-z0-9])/i.test(String(r&&r.headline||''))}
+function visibleReports(rows){return (rows||[]).filter(function(r){return !photoRequired(r)||/^https:\/\//i.test(String(r.image_url||''))})}
 
 fetch(SUPA_URL+'/rest/v1/news_reports?select=*&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
 .then(function(r){return r.ok?r.json():Promise.reject(r.status)})
 .then(function(rows){
+  rows=visibleReports(rows);
   var el=document.getElementById('newsList');
   if(!rows||!rows.length){el.innerHTML='<p class="muted">No reports filed yet today. Check back shortly.</p>';return}
   el.innerHTML=rows.map(function(r){
@@ -80,7 +83,7 @@ fetch(SUPA_URL+'/rest/v1/news_reports?select=*&published=eq.true&order=ts.desc&l
   }).join('');
 }).catch(function(){
   fetch('feed.json').then(function(r){return r.json()}).then(function(d){
-    var rows=(d.reports||[]);
+    var rows=visibleReports(d.reports||[]);
     var el=document.getElementById('newsList');
     el.innerHTML=rows.map(function(r){
       var link='report.html?id='+encodeURIComponent(r.id);
