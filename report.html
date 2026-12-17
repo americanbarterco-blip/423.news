@@ -98,6 +98,7 @@ ul.pts.unk li::before { background:transparent; border:2px solid var(--warn); }
 .more a small { display:block; color:var(--muted); font-weight:400; margin-top:3px; }
 .more a:hover { border-color:#3a566e; }
 .state { text-align:center; padding:60px 10px; color:var(--muted); }
+.report-photo{margin:0 0 22px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.report-photo img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;background:#02070d}.report-photo figcaption{padding:10px 13px;color:var(--muted);font-size:12.5px;line-height:1.5}.report-photo figcaption a{color:#b9c8da}
 #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#f4f4f5; color:#09090b; padding:10px 18px; border-radius:12px; font-weight:600; display:none; z-index:20; max-width:92vw; }
 
 .cg-pop{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(env(safe-area-inset-bottom) + 76px));width:128px;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#e9eaec;border:2px solid #35d1eb;box-shadow:0 12px 32px #000a;z-index:60;opacity:0;transform:translateY(14px) scale(.96);pointer-events:none;transition:opacity .25s,transform .25s}
@@ -128,6 +129,26 @@ var app = document.getElementById('app');
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 var toast = function (m) { var t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, 2600); };
 var safeUrl = function (u) { try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+var safeImageUrl = function (u) { try { var x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
+function claudiaArchiveSlug(r) {
+  var base=String(r.headline||'wire-report').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64).replace(/-+$/g,'')||'wire-report';
+  var suffix=String(r.id||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(-16)||'report';
+  return 'claudia-'+base+'-'+suffix;
+}
+function fetchArchivedStoryPhoto(report) {
+  var slug=claudiaArchiveSlug(report);
+  var query='select=image_url,body&slug=eq.'+encodeURIComponent(slug)+'&status=eq.published&limit=1';
+  return fetch(SB_URL+'/rest/v1/news_posts?'+query,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},cache:'no-store'})
+    .then(function(r){return r.ok?r.json():[];}).then(function(rows){return rows&&rows[0]||null;}).catch(function(){return null;});
+}
+function photoDetailsFromBody(body) {
+  body=String(body||'');
+  var credit=(body.match(/\\*Image\\/source attribution:\\s*([^*]+)\\*/i)||[])[1]||'';
+  var source=(body.match(/\\*Original image source:\\s*\\[[^\\]]+\\]\\((https:\\/\\/[^)]+)\\)\\*/i)||[])[1]||'';
+  var alt=(body.match(/<!--\\s*CLAUDIA_IMAGE_ALT:\\s*([\\s\\S]*?)\\s*-->/i)||[])[1]||'';
+  return {credit:credit.trim(),source:safeUrl(source),alt:alt.trim()};
+}
 var SB_URL = 'https://kdiwehqtezlhecxsoysj.supabase.co';
 var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 function fetchReports(query) {
@@ -184,6 +205,7 @@ function injectStructuredData(r, canonUrl) {
     "datePublished": r.ts,
     "dateModified": r.ts,
     "description": (r.summary || '').slice(0, 200),
+    "image": safeImageUrl(r.image_url) || undefined,
     "articleSection": r.kind || "Public Safety",
     "author": {
       "@type": "Person",
@@ -301,6 +323,13 @@ function render(r, all) {
   var canonUrl = 'https://423.news/report.html?id=' + encodeURIComponent(r.id);
   document.getElementById('canonicalUrl').setAttribute('href', canonUrl);
   document.title = r.headline + ' — 423.news';
+  var photoUrl=safeImageUrl(r.image_url);
+  var photoRequired=/(^|[^a-z0-9])photos?($|[^a-z0-9])/i.test(String(r.headline||''));
+  if(photoRequired&&!photoUrl){
+    app.innerHTML='<div class="state"><h1>Photo report awaiting review</h1><p>This report is being held because its headline promises photographs, but no approved original photograph is available yet.</p><p>423.news will display the report when its photographs have passed image and source checks.</p><p><a class="btn pri" href="live-wire.html">Return to all reports</a></p></div>';
+    document.title='Photo report awaiting review — 423.news';
+    return;
+  }
 
   // Update dynamic meta for crawlers & link previews
   var summaryText = String(r.summary || '').trim();
@@ -314,6 +343,10 @@ function render(r, all) {
   document.getElementById('ogTitle').setAttribute('content', r.headline);
   document.getElementById('ogDesc').setAttribute('content', desc);
   document.getElementById('ogUrl').setAttribute('content', canonUrl);
+  if(photoUrl){
+    document.getElementById('ogImage').setAttribute('content',photoUrl);
+    document.getElementById('twImage').setAttribute('content',photoUrl);
+  }
   document.getElementById('twTitle').setAttribute('content', r.headline);
   document.getElementById('twDesc').setAttribute('content', desc);
   injectStructuredData(r, canonUrl);
@@ -337,6 +370,10 @@ function render(r, all) {
       (r.dateline ? '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><strong>' + esc(r.dateline) + '</strong>' +
         (hasGeo ? '<a href="https://www.openstreetmap.org/?mlat=' + lat + '&amp;mlon=' + lng + '#map=15/' + lat + '/' + lng + '" target="_blank" rel="noopener noreferrer">View on map</a>' : '<span>· area level only</span>') + '</div>' : '') +
     '</div>' +
+    (photoUrl ? '<figure class="report-photo"><img src="' + esc(photoUrl) + '" alt="' + esc(r.image_alt || ('Photograph accompanying ' + r.headline)) + '" loading="eager" decoding="async"><figcaption>' +
+      (r.image_credit ? 'Photo: ' + esc(r.image_credit) + '. ' : '') +
+      (r.image_source ? '<a href="' + esc(r.image_source) + '" target="_blank" rel="noopener noreferrer">Original image source</a>' : '') +
+      '</figcaption></figure>' : '') +
     '<section class="card audio" aria-label="Listen to this report">' +
       '<div class="a-row"><button class="play" type="button"></button>' +
       '<div class="a-main"><div class="a-title">Hear Claudia’s report</div><div class="a-sub" aria-live="polite"></div></div></div>' +
@@ -402,7 +439,16 @@ if (id) {
       document.title = 'Report not found — 423.news';
       return;
     }
-    render(r, all);
+    fetchArchivedStoryPhoto(r).then(function(photo){
+      if(photo){
+        if(!safeImageUrl(r.image_url)) r.image_url=photo.image_url;
+        var details=photoDetailsFromBody(photo.body);
+        r.image_credit=details.credit;
+        r.image_source=details.source;
+        r.image_alt=details.alt;
+      }
+      render(r,all);
+    });
   }).catch(function () {
     app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 423.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
   });
