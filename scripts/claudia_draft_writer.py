@@ -361,8 +361,11 @@ def eligible_evidence(items, min_domains=1):
     return usable if len(distinct_domains(usable)) >= min_domains else []
 
 def existing_post(base,key,lead_id):
-    _,raw=api(base,key,"rest/v1/news_posts?slug=eq.claudia-auto-"+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1")
-    return bool(json.loads(raw))
+    """Return the existing autonomous post so legacy image failures can be repaired."""
+    _,raw=api(base,key,"rest/v1/news_posts?slug=eq.claudia-auto-"+urllib.parse.quote(str(lead_id),safe="")+
+        "&select=id,slug,title,status,image_url&limit=1")
+    rows=json.loads(raw)
+    return rows[0] if rows else None
 
 def flag_lead(base,key,lead,reason):
     """Close one unpublishable lead with an audit note; never stop the writer batch."""
@@ -620,9 +623,27 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if not lead_id:
         print("Received lead without an ID; cannot safely apply publishing idempotency.")
         return False
-    if existing_post(base,key,lead_id):
-        print("Already published lead %s; idempotency guard." % lead_id)
-        return False
+    existing=existing_post(base,key,lead_id)
+    if existing:
+        # Legacy posts may predate the mandatory image gate. Recheck them instead
+        # of letting the idempotency guard preserve a broken PHOTOS article forever.
+        existing_title=str(existing.get("title") or lead.get("title") or "")
+        existing_image=str(existing.get("image_url") or "").strip()
+        if str(existing.get("status") or "").lower()=="published" and is_photo_required(existing_title):
+            rendered=False
+            render_reason="published PHOTOS article has no image_url"
+            if existing_image:
+                rendered,render_reason=verify_public_article_image(existing.get("slug") or ("claudia-auto-"+str(lead_id)),existing_image)
+            if not rendered:
+                api(base,key,"rest/v1/news_posts?id=eq."+urllib.parse.quote(str(existing.get("id")),safe=""),
+                    "PATCH",json.dumps({"status":"draft","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
+                print("LEGACY PHOTOS ARTICLE WITHDRAWN: %s — %s"%(existing_title,render_reason))
+            else:
+                print("Already published lead %s; verified PHOTOS article passes image gate." % lead_id)
+                return False
+        else:
+            print("Already published lead %s; idempotency guard." % lead_id)
+            return False
     reviewed_media=None
     if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
         # Human-approved media reopens its held lead automatically. Until approval,
@@ -766,7 +787,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
     else:
         row["body"] += "\n\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
-    api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
+    if existing:
+        api(base,key,"rest/v1/news_posts?id=eq."+urllib.parse.quote(str(existing.get("id")),safe=""),
+            "PATCH",json.dumps(row).encode(),"return=representation")
+    else:
+        api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
     rendered,render_reason=verify_public_article_image(row["slug"],image["url"])
     if not rendered:
         # Fail closed. A database image_url is not proof that readers can see it.
