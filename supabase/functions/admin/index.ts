@@ -729,9 +729,8 @@ Deno.serve(async (req) => {
     if (existing) {
       // Idempotent republish may repair a missing original image, but never substitutes stock art.
       const priorR = await rest('news_posts?select=id,image_url,body&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
-      if (priorR.ok) {
-        const prior = (await priorR.json())[0];
-        if (prior && !prior.image_url) {
+      const prior = priorR.ok ? (await priorR.json())[0] : null;
+      if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
           if (!repairImage.url || !reusableImageLicense(repairImage.license)) {
             await holdClaudiaImageReview(report, section, topic,
@@ -750,16 +749,12 @@ Deno.serve(async (req) => {
           });
           if (!reportImageR.ok) return j({ error: 'report_image_sync' }, 400);
           return j({ ok: true, alreadyPublished: true, imageRepaired: true, slug: existing.slug, story_id: existing.id });
-        }
       }
-      if (priorR.ok) {
-        const prior = (await priorR.json())[0];
-        if (prior && prior.image_url) {
-          const reportImageR = await rest('news_reports?id=eq.' + encodeURIComponent(reportId), {
-            method: 'PATCH', body: JSON.stringify({ image_url: prior.image_url }), prefer: 'return=minimal'
-          });
-          if (!reportImageR.ok) return j({ error: 'report_image_sync' }, 400);
-        }
+      if (prior && prior.image_url) {
+        const reportImageR = await rest('news_reports?id=eq.' + encodeURIComponent(reportId), {
+          method: 'PATCH', body: JSON.stringify({ image_url: prior.image_url }), prefer: 'return=minimal'
+        });
+        if (!reportImageR.ok) return j({ error: 'report_image_sync' }, 400);
       }
       return j({ ok: true, alreadyPublished: true, imageRepaired: false, slug: existing.slug, story_id: existing.id });
     }
