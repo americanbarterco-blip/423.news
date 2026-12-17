@@ -137,7 +137,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.api")
     def test_public_render_failure_reverts_published_row_to_draft(self,mocked_api,mocked_validate,mocked_robots,mocked_media,mocked_image,mocked_render):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,""),(201,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,""),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"render-failure-1","title":"Snow covers local roads","summary":"Snow fell overnight.","url":"https://publisher.example/snow","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
         self.assertFalse(result)
