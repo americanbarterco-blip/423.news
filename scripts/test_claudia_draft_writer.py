@@ -96,26 +96,25 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.api")
-    def test_missing_original_image_is_held_in_private_review_without_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
+    def test_missing_original_image_does_not_block_editorial_preview_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"lead-2","title":"Unverified item","summary":"A source says a new project was announced.","url":"https://source.example/item","source_name":"Example News"}
         result=process_lead("https://db.example","service-key"," ","",lead,{"section":"news","topic":"general"})
-        self.assertFalse(result)
+        self.assertTrue(result)
         self.assertEqual(mocked_image.call_count,3)
-        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
-        review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
-        self.assertEqual(review["status"],"needs_review")
-        self.assertIn("original-image",review["editor_notes"].lower())
+        post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
+        row=json.loads(post.args[4].decode())
+        self.assertNotIn("image_url",row)
+        self.assertIn("Image note:",row["body"])
         lead_update=json.loads(mocked_api.call_args_list[-1].args[4].decode())
-        self.assertEqual(lead_update["status"],"reviewed")
-        self.assertIn("CLAUDIA_IMAGE_REVIEW",lead_update["notes"])
+        self.assertEqual(lead_update["status"],"drafted")
 
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("publisher image missing"))
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.api")
-    def test_legacy_published_photos_post_without_image_is_withdrawn_and_held(self,mocked_api,mocked_robots,mocked_media,mocked_image):
+    def test_legacy_published_photos_post_without_image_is_left_published(self,mocked_api,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         calls=[]
         def api_side_effect(base,key,path,method="GET",body=None,prefer=None):
@@ -134,26 +133,24 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
               "source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
         self.assertFalse(result)
-        withdraw=next(item for item in calls if item[0]=="rest/v1/news_posts?id=eq.post-legacy-1" and item[1]=="PATCH")
-        self.assertEqual(json.loads(withdraw[2].decode())["status"],"draft")
-        self.assertFalse(any(path=="rest/v1/news_posts" and method=="POST" for path,method,_ in calls))
-        review=next(item for item in calls if item[0]=="rest/v1/claudia_story_drafts" and item[1]=="POST")
-        self.assertEqual(json.loads(review[2].decode())["status"],"needs_review")
+        self.assertFalse(any(path=="rest/v1/news_posts?id=eq.post-legacy-1" and method=="PATCH" for path,method,_ in calls))
+        self.assertFalse(any(path=="rest/v1/claudia_story_drafts" and method=="POST" for path,method,_ in calls))
 
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("publisher image missing"))
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.api")
-    def test_photos_headline_is_never_published_without_a_photograph(self,mocked_api,mocked_robots,mocked_media,mocked_image):
+    def test_photos_headline_can_publish_without_a_photograph_in_editorial_preview(self,mocked_api,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"photos-story-1","title":"PHOTOS: Snow falls across East Tennessee","summary":"Snow fell across the region.","url":"https://publisher.example/snow","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
-        self.assertFalse(result)
-        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
-        review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
-        self.assertEqual(review["status"],"needs_review")
-        self.assertIn("PHOTOS headline requires",review["editor_notes"])
+        self.assertTrue(result)
+        post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
+        row=json.loads(post.args[4].decode())
+        self.assertEqual(row["title"],"PHOTOS: Snow falls across East Tennessee")
+        self.assertNotIn("image_url",row)
+        self.assertIn("Image note:",row["body"])
 
     @patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(False,"no story-image element"))
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details",return_value={
@@ -345,17 +342,17 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_unlicensed_original_is_held_for_review_instead_of_using_stock(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page):
+    def test_unlicensed_original_does_not_block_text_preview_or_use_stock(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
-        self.assertFalse(result)
+        self.assertTrue(result)
         self.assertEqual(mocked_page.call_count,1)
-        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
-        review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
-        self.assertEqual(review["status"],"needs_review")
-        self.assertIn("no verified public-domain or reusable license",review["editor_notes"])
+        post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
+        row=json.loads(post.args[4].decode())
+        self.assertNotIn("image_url",row)
+        self.assertIn("Image note:",row["body"])
 
     @patch("scripts.claudia_draft_writer.verify_public_article_image", return_value=(True,"rendered"))
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
