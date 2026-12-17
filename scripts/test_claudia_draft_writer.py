@@ -96,17 +96,56 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.api")
-    def test_missing_original_image_is_retried_without_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
+    def test_missing_original_image_is_held_in_private_review_without_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"lead-2","title":"Unverified item","summary":"A source says a new project was announced.","url":"https://source.example/item","source_name":"Example News"}
-        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"general"})
+        result=process_lead("https://db.example","service-key"," ","",lead,{"section":"news","topic":"general"})
         self.assertFalse(result)
         self.assertEqual(mocked_image.call_count,3)
         self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
-        retry=json.loads(mocked_api.call_args_list[-1].args[4].decode())
-        self.assertEqual(retry["status"],"researching")
-        self.assertIn("CLAUDIA_IMAGE_RETRY_COUNT:1",retry["notes"])
+        review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
+        self.assertEqual(review["status"],"needs_review")
+        self.assertIn("original-image",review["editor_notes"].lower())
+        lead_update=json.loads(mocked_api.call_args_list[-1].args[4].decode())
+        self.assertEqual(lead_update["status"],"reviewed")
+        self.assertIn("CLAUDIA_IMAGE_REVIEW",lead_update["notes"])
+
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("publisher image missing"))
+    @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
+    @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.api")
+    def test_photos_headline_is_never_published_without_a_photograph(self,mocked_api,mocked_robots,mocked_media,mocked_image):
+        from scripts.claudia_draft_writer import process_lead
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        lead={"id":"photos-story-1","title":"PHOTOS: Snow falls across East Tennessee","summary":"Snow fell across the region.","url":"https://publisher.example/snow","source_name":"Publisher"}
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
+        self.assertFalse(result)
+        self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
+        review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
+        self.assertEqual(review["status"],"needs_review")
+        self.assertIn("PHOTOS headline requires",review["editor_notes"])
+
+    @patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(False,"no story-image element"))
+    @patch("scripts.claudia_draft_writer.fetch_feature_image_details",return_value={
+        "image_url":"https://publisher.example/images/snow.jpg",
+        "license":"https://creativecommons.org/licenses/by/4.0/",
+        "credit":"Publisher photo desk","alt_text":"Snow on a neighborhood road"})
+    @patch("scripts.claudia_draft_writer.approved_media_rows",return_value=[])
+    @patch("scripts.claudia_draft_writer.robots_allowed",return_value=True)
+    @patch("scripts.claudia_draft_writer.validate_image_url",side_effect=lambda value:value)
+    @patch("scripts.claudia_draft_writer.api")
+    def test_public_render_failure_reverts_published_row_to_draft(self,mocked_api,mocked_validate,mocked_robots,mocked_media,mocked_image,mocked_render):
+        from scripts.claudia_draft_writer import process_lead
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,""),(200,"[]"),(201,"[]"),(204,"")]
+        lead={"id":"render-failure-1","title":"Snow covers local roads","summary":"Snow fell overnight.","url":"https://publisher.example/snow","source_name":"Publisher"}
+        result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
+        self.assertFalse(result)
+        rollback=next(call for call in mocked_api.call_args_list if len(call.args)>3 and call.args[2].startswith("rest/v1/news_posts?slug=") and call.args[3]=="PATCH")
+        self.assertEqual(json.loads(rollback.args[4].decode())["status"],"draft")
+        review=next(call for call in mocked_api.call_args_list if len(call.args)>3 and call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST")
+        self.assertEqual(json.loads(review.args[4].decode())["status"],"needs_review")
+        self.assertFalse(any(call.args[2].startswith("rest/v1/claudia_story_leads") and json.loads(call.args[4].decode()).get("status")=="drafted" for call in mocked_api.call_args_list))
 
     def test_writer_keeps_all_ingested_leads_even_without_evidence_rows(self):
         leads=[{"id":"1","title":"Has source"},{"id":"2","title":"No source"}]
@@ -172,6 +211,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(is_intake_lead({"notes":"CLAUDIA_INTAKE:abc"}))
         self.assertFalse(is_intake_lead({"notes":"ordinary discovery lead"}))
 
+    @patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(True,"rendered"))
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
         "image_url":"https://cdn.publisher.example/photos/story.jpg",
         "license":"https://creativecommons.org/licenses/by/4.0/",
@@ -180,7 +220,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_single_source_unverified_intake_publishes_with_licensed_original(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_image):
+    def test_single_source_unverified_intake_publishes_with_licensed_original(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_image, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
             (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report."}])),
@@ -200,6 +240,26 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("CLAUDIA_IMAGE_ALT: Volunteers outside the new center",row["body"])
         self.assertEqual(row["image_url"],"https://cdn.publisher.example/photos/story.jpg")
         self.assertFalse(any(call.args[2]=="rest/v1/claudia_story_drafts" for call in mocked_api.call_args_list))
+
+    def test_photos_headline_is_detected_as_a_required_photograph(self):
+        from scripts.claudia_draft_writer import is_photo_required
+        self.assertTrue(is_photo_required("PHOTOS: Snow falls across East Tennessee"))
+        self.assertTrue(is_photo_required("Photos from the community parade"))
+        self.assertFalse(is_photo_required("Photographer documents the storm"))
+
+    @patch("scripts.claudia_draft_writer.urllib.request.urlopen")
+    def test_public_article_verifier_requires_the_rendered_story_image(self,mocked_open):
+        from scripts.claudia_draft_writer import verify_public_article_image
+        response=unittest.mock.MagicMock()
+        response.status=200
+        response.read.return_value=b'<article id="story"><img class="story-image" src="https://cdn.example/photo.jpg?x=1&amp;y=2"></article>'
+        mocked_open.return_value.__enter__.return_value=response
+        ok,reason=verify_public_article_image("claudia-auto-test","https://cdn.example/photo.jpg?x=1&y=2",attempts=1)
+        self.assertTrue(ok,reason)
+        response.read.return_value=b'<article id="story"><p>No image here</p></article>'
+        ok,reason=verify_public_article_image("claudia-auto-test","https://cdn.example/photo.jpg?x=1&y=2",attempts=1)
+        self.assertFalse(ok)
+        self.assertIn("did not render",reason)
 
     def test_google_news_rss_feed_is_detected_as_non_publisher_image_source(self):
         from scripts.claudia_draft_writer import is_google_news_rss_url
@@ -258,7 +318,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.api")
     def test_unlicensed_original_is_held_for_review_instead_of_using_stock(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
         self.assertFalse(result)
@@ -268,6 +328,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertEqual(review["status"],"needs_review")
         self.assertIn("no verified public-domain or reusable license",review["editor_notes"])
 
+    @patch("scripts.claudia_draft_writer.verify_public_article_image", return_value=(True,"rendered"))
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
         "image_url":"https://publisher.example/images/story.jpg",
         "license":"https://creativecommons.org/licenses/by/4.0/",
@@ -276,7 +337,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_publisher_feature_image_publishes_with_provenance(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page):
+    def test_publisher_feature_image_publishes_with_provenance(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-source-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
@@ -285,6 +346,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
         row=json.loads(published[0].args[4].decode())
         self.assertEqual(row["image_url"],"https://publisher.example/images/story.jpg")
+        mocked_render.assert_called_once_with("claudia-auto-image-source-1","https://publisher.example/images/story.jpg")
         self.assertIn("Original image source",row["body"])
         self.assertIn("Publisher photo desk",row["body"])
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Provider-independent evidence-gated auto-publishing for Claudia Green."""
 from __future__ import annotations
-import json, os, re, time, io, urllib.parse, urllib.request, urllib.error
+import json, os, re, time, io, html, urllib.parse, urllib.request, urllib.error
+from html.parser import HTMLParser
 from difflib import SequenceMatcher
 try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
@@ -569,6 +570,51 @@ def validate_image_url(value):
         return None
 
 
+def is_photo_required(title):
+    """A headline promising photos must be backed by a rendered photograph."""
+    return bool(re.search("(^|[^a-z0-9])photos?($|[^a-z0-9])",str(title or "").lower()))
+
+
+class _StoryImageParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.image_src=None
+    def handle_starttag(self, tag, attrs):
+        attributes=dict(attrs)
+        if tag.lower()=="img" and "story-image" in str(attributes.get("class") or "").split():
+            self.image_src=attributes.get("src")
+
+
+def verify_public_article_image(slug, expected_image_url, site_origin="https://423.news", attempts=3):
+    """Verify the Worker-rendered public article contains the exact approved image."""
+    page_url=site_origin.rstrip("/")+"/story.html?slug="+urllib.parse.quote(str(slug),safe="")
+    last_reason="public story page did not return a verifiable image"
+    for attempt in range(max(1,int(attempts))):
+        try:
+            request=urllib.request.Request(page_url,headers={
+                "User-Agent":"423.news-Claudia-PublicationCheck/1.0",
+                "Accept":"text/html"
+            })
+            with urllib.request.urlopen(request,timeout=20) as response:
+                status=getattr(response,"status",200)
+                document=response.read().decode("utf-8","replace")
+            if status!=200:
+                last_reason="public story returned HTTP "+str(status)
+            else:
+                parser=_StoryImageParser()
+                parser.feed(document)
+                rendered=html.unescape(parser.image_src or "")
+                if rendered and rendered==str(expected_image_url):
+                    return True,"public article rendered the approved photograph"
+                last_reason=("public story did not render a story-image element" if not parser.image_src
+                             else "public story image did not match the approved original URL")
+        except Exception as exc:
+            last_reason="public article verification failed: "+str(exc)[:180]
+        if attempt+1<max(1,int(attempts)):
+            time.sleep(0.5*(attempt+1))
+    return False,last_reason
+
+
 def process_lead(base, key, ai_key, model, lead, classification, lessons=None, ai_base_url=None):
     lead_id=lead.get("id")
     if not lead_id:
@@ -577,6 +623,18 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if existing_post(base,key,lead_id):
         print("Already published lead %s; idempotency guard." % lead_id)
         return False
+    reviewed_media=None
+    if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
+        # Human-approved media reopens its held lead automatically. Until approval,
+        # leave the private review item untouched instead of cycling it every 15 minutes.
+        try:
+            reviewed_media=approved_media_rows(base,key,lead_id)
+        except Exception as exc:
+            print("Approved-media review lookup failed for held lead %s: %s"%(lead_id,str(exc)[:160]))
+            return False
+        if not any(media_source_url(base,item) for item in reviewed_media):
+            print("Lead %s remains held until an editor approves an original image and rights basis."%lead_id)
+            return False
     intake=is_intake_lead(lead)
     try:
         _, raw = api(base,key,"rest/v1/claudia_story_evidence?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+
@@ -621,7 +679,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     image=None
     image_failure=""
     try:
-        for media in approved_media_rows(base,key,lead_id):
+        for media in (reviewed_media if reviewed_media is not None else approved_media_rows(base,key,lead_id)):
             candidate=media_source_url(base,media)
             if not candidate:continue
             if not robots_allowed(candidate):
@@ -682,7 +740,14 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
 
     if not image:
         reason=image_failure or "no original licensed image could be verified"
-        print("PUBLISHING WITHOUT IMAGE (no substitute artwork): %s — %s"%(lead.get("title","Untitled"),reason))
+        if is_photo_required(lead.get("title")) or is_photo_required(draft.get("title")):
+            reason="PHOTOS headline requires a verified, approved original photograph; "+reason
+        # This is the real autonomous-writer gate: persist a private review draft
+        # and stop before news_posts can receive a published row.
+        saved=save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification)
+        if not saved:
+            print("IMAGE GATE FAILED TO PERSIST REVIEW; publication blocked for lead %s"%lead_id)
+        return False
 
     editorial_meta=editorial_content_type(draft["body_markdown"])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
@@ -702,9 +767,18 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     else:
         row["body"] += "\n\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
     api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
+    rendered,render_reason=verify_public_article_image(row["slug"],image["url"])
+    if not rendered:
+        # Fail closed. A database image_url is not proof that readers can see it.
+        api(base,key,"rest/v1/news_posts?slug=eq."+urllib.parse.quote(row["slug"],safe=""),
+            "PATCH",json.dumps({"status":"draft","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
+        save_image_review_draft(base,key,lead,classification,evidence,draft,
+            "Approved photograph was saved but the public article did not render it: "+render_reason,verification)
+        print("PUBLIC IMAGE RENDER CHECK FAILED; story reverted to draft: %s"%draft["title"])
+        return False
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-    print("AUTOPUBLISHED %s story (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing","yes" if sensitive else "no",draft["title"]))
+    print("AUTOPUBLISHED %s story with verified rendered original image (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing","yes" if sensitive else "no",draft["title"]))
     return True
 
 def main():
@@ -728,7 +802,13 @@ def main():
     # Drain the oldest queued leads first in small batches. The next 15-minute
     # schedule continues the queue; new arrivals cannot starve older items.
     _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
-    leads=leads_with_evidence(base,key,json.loads(raw))
+    queued=json.loads(raw)
+    # Revisit private image-review leads only after a human approves the original media.
+    _, review_raw = api(base,key,"rest/v1/claudia_story_leads?status=eq.reviewed&notes=like.*CLAUDIA_IMAGE_REVIEW:*&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
+    by_id={str(item.get("id")):item for item in queued}
+    for item in json.loads(review_raw):
+        by_id.setdefault(str(item.get("id")),item)
+    leads=leads_with_evidence(base,key,list(by_id.values()))
     print("Writer selected oldest queued batch: %s lead(s) (batch limit %s)" % (len(leads), batch_size))
     lessons=load_flag_lessons(base,key)
     print("Flag-feedback lessons loaded: %s" % len(lessons))
