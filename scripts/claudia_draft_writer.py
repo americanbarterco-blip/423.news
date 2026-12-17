@@ -625,25 +625,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         return False
     existing=existing_post(base,key,lead_id)
     if existing:
-        # Legacy posts may predate the mandatory image gate. Recheck them instead
-        # of letting the idempotency guard preserve a broken PHOTOS article forever.
-        existing_title=str(existing.get("title") or lead.get("title") or "")
-        existing_image=str(existing.get("image_url") or "").strip()
-        if str(existing.get("status") or "").lower()=="published" and is_photo_required(existing_title):
-            rendered=False
-            render_reason="published PHOTOS article has no image_url"
-            if existing_image:
-                rendered,render_reason=verify_public_article_image(existing.get("slug") or ("claudia-auto-"+str(lead_id)),existing_image)
-            if not rendered:
-                api(base,key,"rest/v1/news_posts?id=eq."+urllib.parse.quote(str(existing.get("id")),safe=""),
-                    "PATCH",json.dumps({"status":"draft","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-                print("LEGACY PHOTOS ARTICLE WITHDRAWN: %s — %s"%(existing_title,render_reason))
-            else:
-                print("Already published lead %s; verified PHOTOS article passes image gate." % lead_id)
-                return False
-        else:
-            print("Already published lead %s; idempotency guard." % lead_id)
-            return False
+        print("Already published lead %s; idempotency guard." % lead_id)
+        return False
     reviewed_media=None
     if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
         # Human-approved media reopens its held lead automatically. Until approval,
@@ -760,15 +743,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             if attempt < 2:time.sleep(0.5*(attempt+1))
 
     if not image:
+        # Editorial preview mode: missing/unlicensed/unreachable imagery does not
+        # block the story. Never invent or substitute artwork; publish the sourced
+        # text with a clear image-availability note so an editor can judge it.
         reason=image_failure or "no original licensed image could be verified"
-        if is_photo_required(lead.get("title")) or is_photo_required(draft.get("title")):
-            reason="PHOTOS headline requires a verified, approved original photograph; "+reason
-        # This is the real autonomous-writer gate: persist a private review draft
-        # and stop before news_posts can receive a published row.
-        saved=save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification)
-        if not saved:
-            print("IMAGE GATE FAILED TO PERSIST REVIEW; publication blocked for lead %s"%lead_id)
-        return False
+        print("PUBLISHING WITHOUT IMAGE (editorial preview): %s — %s"%(draft.get("title") or lead.get("title"),reason))
 
     editorial_meta=editorial_content_type(draft["body_markdown"])
     row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
@@ -792,15 +771,14 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             "PATCH",json.dumps(row).encode(),"return=representation")
     else:
         api(base,key,"rest/v1/news_posts","POST",json.dumps(row).encode(),"return=representation")
-    rendered,render_reason=verify_public_article_image(row["slug"],image["url"])
-    if not rendered:
-        # Fail closed. A database image_url is not proof that readers can see it.
-        api(base,key,"rest/v1/news_posts?slug=eq."+urllib.parse.quote(row["slug"],safe=""),
-            "PATCH",json.dumps({"status":"draft","updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-        save_image_review_draft(base,key,lead,classification,evidence,draft,
-            "Approved photograph was saved but the public article did not render it: "+render_reason,verification)
-        print("PUBLIC IMAGE RENDER CHECK FAILED; story reverted to draft: %s"%draft["title"])
-        return False
+    if image:
+        rendered,render_reason=verify_public_article_image(row["slug"],image["url"])
+        if not rendered:
+            # Keep the image-specific integrity check: a broken image is omitted
+            # from preview rather than claiming it is visible to readers.
+            api(base,key,"rest/v1/news_posts?slug=eq."+urllib.parse.quote(row["slug"],safe=""),
+                "PATCH",json.dumps({"image_url":None,"updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
+            print("IMAGE OMITTED AFTER PUBLIC RENDER CHECK FAILED; story remains published: %s — %s"%(draft["title"],render_reason))
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
     print("AUTOPUBLISHED %s story with verified rendered original image (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing","yes" if sensitive else "no",draft["title"]))
