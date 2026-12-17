@@ -20,6 +20,9 @@ class ClaudiaLiveWirePhotoTests(unittest.TestCase):
         self.assertIn("!photoHeadline(row.headline || row.title) || hasPhoto(row)", live_wire)
         self.assertIn("function visibleReports(rows)", news)
         self.assertIn("!photoRequired(r)||/^https:", news)
+        homepage = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn("summary,ts,image_url", homepage)
+        self.assertIn("report.image_url || ''", homepage)
 
     def test_archiver_syncs_the_approved_photo_to_the_live_wire_record(self):
         admin = (ROOT / "supabase/functions/admin/index.ts").read_text(encoding="utf-8")
