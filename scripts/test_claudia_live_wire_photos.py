@@ -1,4 +1,8 @@
 from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +27,20 @@ class ClaudiaLiveWirePhotoTests(unittest.TestCase):
         homepage = (ROOT / "app.js").read_text(encoding="utf-8")
         self.assertIn("summary,ts,image_url", homepage)
         self.assertIn("report.image_url || ''", homepage)
+
+    def test_report_page_inline_javascript_parses(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is not installed in this test environment")
+        report = (ROOT / "report.html").read_text(encoding="utf-8")
+        scripts = re.findall(r"<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</script>", report, flags=re.IGNORECASE)
+        self.assertTrue(scripts, "report.html must contain its report renderer script")
+        with tempfile.TemporaryDirectory() as directory:
+            for index, script in enumerate(scripts):
+                path = Path(directory) / ("report-inline-" + str(index) + ".js")
+                path.write_text(script, encoding="utf-8")
+                result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_archiver_syncs_the_approved_photo_to_the_live_wire_record(self):
         admin = (ROOT / "supabase/functions/admin/index.ts").read_text(encoding="utf-8")
