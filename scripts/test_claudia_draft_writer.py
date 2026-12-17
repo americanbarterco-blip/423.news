@@ -137,12 +137,14 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.api")
     def test_public_render_failure_reverts_published_row_to_draft(self,mocked_api,mocked_validate,mocked_robots,mocked_media,mocked_image,mocked_render):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,""),(200,"[]"),(201,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,""),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"render-failure-1","title":"Snow covers local roads","summary":"Snow fell overnight.","url":"https://publisher.example/snow","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
         self.assertFalse(result)
         rollback=next(call for call in mocked_api.call_args_list if len(call.args)>3 and call.args[2].startswith("rest/v1/news_posts?slug=") and call.args[3]=="PATCH")
         self.assertEqual(json.loads(rollback.args[4].decode())["status"],"draft")
+        review=next(call for call in mocked_api.call_args_list if len(call.args)>3 and call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST")
+        self.assertEqual(json.loads(review.args[4].decode())["status"],"needs_review")
         self.assertFalse(any(call.args[2].startswith("rest/v1/claudia_story_leads") and json.loads(call.args[4].decode()).get("status")=="drafted" for call in mocked_api.call_args_list))
 
     def test_writer_keeps_all_ingested_leads_even_without_evidence_rows(self):
