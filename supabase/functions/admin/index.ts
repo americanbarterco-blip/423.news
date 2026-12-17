@@ -752,6 +752,15 @@ Deno.serve(async (req) => {
           return j({ ok: true, alreadyPublished: true, imageRepaired: true, slug: existing.slug, story_id: existing.id });
         }
       }
+      if (priorR.ok) {
+        const prior = (await priorR.json())[0];
+        if (prior && prior.image_url) {
+          const reportImageR = await rest('news_reports?id=eq.' + encodeURIComponent(reportId), {
+            method: 'PATCH', body: JSON.stringify({ image_url: prior.image_url }), prefer: 'return=minimal'
+          });
+          if (!reportImageR.ok) return j({ error: 'report_image_sync' }, 400);
+        }
+      }
       return j({ ok: true, alreadyPublished: true, imageRepaired: false, slug: existing.slug, story_id: existing.id });
     }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
