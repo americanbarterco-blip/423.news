@@ -572,7 +572,7 @@ def validate_image_url(value):
 
 def is_photo_required(title):
     """A headline promising photos must be backed by a rendered photograph."""
-    return bool(re.search(r"\\bphotos?\\b",str(title or ""),flags=re.IGNORECASE))
+    return bool(re.search("(^|[^a-z0-9])photos?($|[^a-z0-9])",str(title or "").lower()))
 
 
 class _StoryImageParser(HTMLParser):
