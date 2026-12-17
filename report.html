@@ -441,7 +441,7 @@ if (id) {
     }
     fetchArchivedStoryPhoto(r).then(function(photo){
       if(photo){
-        if(!safeImageUrl(r.image_url)) r.image_url=photo.image_url;
+        if(safeImageUrl(photo.image_url)) r.image_url=photo.image_url;
         var details=photoDetailsFromBody(photo.body);
         r.image_credit=details.credit;
         r.image_source=details.source;
