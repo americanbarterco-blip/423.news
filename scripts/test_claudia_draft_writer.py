@@ -209,6 +209,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(is_intake_lead({"notes":"CLAUDIA_INTAKE:abc"}))
         self.assertFalse(is_intake_lead({"notes":"ordinary discovery lead"}))
 
+    @patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(True,"rendered"))
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
         "image_url":"https://cdn.publisher.example/photos/story.jpg",
         "license":"https://creativecommons.org/licenses/by/4.0/",
@@ -217,7 +218,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_single_source_unverified_intake_publishes_with_licensed_original(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_image):
+    def test_single_source_unverified_intake_publishes_with_licensed_original(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_image, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
             (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report."}])),
