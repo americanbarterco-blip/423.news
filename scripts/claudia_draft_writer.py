@@ -2,6 +2,7 @@
 """Provider-independent evidence-gated auto-publishing for Claudia Green."""
 from __future__ import annotations
 import json, os, re, time, io, html, urllib.parse, urllib.request, urllib.error
+from html.parser import HTMLParser
 from difflib import SequenceMatcher
 try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
@@ -574,6 +575,16 @@ def is_photo_required(title):
     return bool(re.search(r"\\bphotos?\\b",str(title or ""),flags=re.IGNORECASE))
 
 
+class _StoryImageParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.image_src=None
+    def handle_starttag(self, tag, attrs):
+        attributes=dict(attrs)
+        if tag.lower()=="img" and "story-image" in str(attributes.get("class") or "").split():
+            self.image_src=attributes.get("src")
+
+
 def verify_public_article_image(slug, expected_image_url, site_origin="https://423.news", attempts=3):
     """Verify the Worker-rendered public article contains the exact approved image."""
     page_url=site_origin.rstrip("/")+"/story.html?slug="+urllib.parse.quote(str(slug),safe="")
@@ -590,12 +601,12 @@ def verify_public_article_image(slug, expected_image_url, site_origin="https://4
             if status!=200:
                 last_reason="public story returned HTTP "+str(status)
             else:
-                image_tag=re.search(r"<img\\b(?=[^>]*\\bclass=[\\\"][^\\\"]*\\bstory-image\\b[^\\\"]*[\\\"])[^>]*>",document,re.I)
-                src_match=re.search(r"\\bsrc=[\\\"]([^\\\"]+)[\\\"]",image_tag.group(0),re.I) if image_tag else None
-                rendered=html.unescape(src_match.group(1)) if src_match else ""
+                parser=_StoryImageParser()
+                parser.feed(document)
+                rendered=html.unescape(parser.image_src or "")
                 if rendered and rendered==str(expected_image_url):
                     return True,"public article rendered the approved photograph"
-                last_reason=("public story did not render a story-image element" if not image_tag
+                last_reason=("public story did not render a story-image element" if not parser.image_src
                              else "public story image did not match the approved original URL")
         except Exception as exc:
             last_reason="public article verification failed: "+str(exc)[:180]
