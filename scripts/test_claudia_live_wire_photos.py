@@ -33,7 +33,7 @@ class ClaudiaLiveWirePhotoTests(unittest.TestCase):
         if not node:
             self.skipTest("Node.js is not installed in this test environment")
         report = (ROOT / "report.html").read_text(encoding="utf-8")
-        scripts = re.findall(r"<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</script>", report, flags=re.IGNORECASE)
+        scripts = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", report, flags=re.IGNORECASE | re.DOTALL)
         self.assertTrue(scripts, "report.html must contain its report renderer script")
         with tempfile.TemporaryDirectory() as directory:
             for index, script in enumerate(scripts):
