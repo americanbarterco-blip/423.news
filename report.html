@@ -131,7 +131,7 @@ var toast = function (m) { var t = document.getElementById('toast'); t.textConte
 var safeUrl = function (u) { try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
 var safeImageUrl = function (u) { try { var x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
 function claudiaArchiveSlug(r) {
-  var base=String(r.headline||'wire-report').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()
+  var base=String(r.headline||'wire-report').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
     .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64).replace(/-+$/g,'')||'wire-report';
   var suffix=String(r.id||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(-16)||'report';
   return 'claudia-'+base+'-'+suffix;
@@ -144,9 +144,9 @@ function fetchArchivedStoryPhoto(report) {
 }
 function photoDetailsFromBody(body) {
   body=String(body||'');
-  var credit=(body.match(/\\*Image\\/source attribution:\\s*([^*]+)\\*/i)||[])[1]||'';
-  var source=(body.match(/\\*Original image source:\\s*\\[[^\\]]+\\]\\((https:\\/\\/[^)]+)\\)\\*/i)||[])[1]||'';
-  var alt=(body.match(/<!--\\s*CLAUDIA_IMAGE_ALT:\\s*([\\s\\S]*?)\\s*-->/i)||[])[1]||'';
+  var credit=(body.match(/\*Image\/source attribution:\s*([^*]+)\*/i)||[])[1]||'';
+  var source=(body.match(/\*Original image source:\s*\[[^\]]+\]\((https:\/\/[^)]+)\)\*/i)||[])[1]||'';
+  var alt=(body.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i)||[])[1]||'';
   return {credit:credit.trim(),source:safeUrl(source),alt:alt.trim()};
 }
 var SB_URL = 'https://kdiwehqtezlhecxsoysj.supabase.co';
