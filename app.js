@@ -331,7 +331,7 @@
     var includeFieldWire = sec === 'news' && topic === 'all';
     var vidP = includeFieldWire ? newsVideos() : Promise.resolve('');
     var fieldP = includeFieldWire ? Promise.all([
-      sb.from('news_reports').select('id,kind,dateline,confidence,headline,summary,ts').eq('published', true).order('ts', { ascending: false }).limit(80),
+      sb.from('news_reports').select('id,kind,dateline,confidence,headline,summary,ts,image_url').eq('published', true).order('ts', { ascending: false }).limit(80),
       sb.from('news_posts').select('slug').like('slug', 'claudia-%').limit(1000)
     ]) : Promise.resolve(null);
     return Promise.all([listPosts(opts), vidP, fieldP]).then(function (rr) {
@@ -345,6 +345,8 @@
         var archivedSlugs = ((fieldRows[1] && !fieldRows[1].error && fieldRows[1].data) || []).map(function (p) { return String(p.slug || ''); });
         var fieldCards = reports.filter(function (report) {
           if (String(report.kind || '').trim().toUpperCase() !== 'FIELD') return false;
+          if (/(^|[^a-z0-9])photos?($|[^a-z0-9])/i.test(String(report.headline || '')) &&
+              !/^https:\/\//i.test(String(report.image_url || ''))) return false;
           var suffix = String(report.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(-16);
           return !suffix || !archivedSlugs.some(function (slug) { return slug.slice(-suffix.length - 1) === '-' + suffix; });
         }).map(function (report) {
