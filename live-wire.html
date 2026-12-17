@@ -3528,7 +3528,9 @@ async function loadReports(limit) {
   const sb = CFG.supabase || {};
   const take = Math.min(Math.max(Number(limit) || 200, 1), 1000);
   // Claudia's wire is a news hub: show all published coverage, not only core-county items.
-  const filterLocal = rows => (rows || []);
+  const photoHeadline = title => /(^|[^a-z0-9])photos?($|[^a-z0-9])/i.test(String(title || ''));
+  const hasPhoto = row => /^https:\/\//i.test(String(row && row.image_url || ''));
+  const filterLocal = rows => (rows || []).filter(row => !photoHeadline(row.headline || row.title) || hasPhoto(row));
   const mergeUnique = rows => rows.slice()
     .sort((a,b) => new Date(b.ts || b.created_at || b.published_at || 0) - new Date(a.ts || a.created_at || a.published_at || 0))
     .slice(0,take);
@@ -3550,6 +3552,7 @@ async function loadReports(limit) {
         confidence: 'developing',
         headline: row.title || 'Published newsroom story',
         summary: row.body || row.summary || '',
+        image_url: row.image_url || '',
         tags: [row.section, row.topic, auto ? 'auto-published' : 'editorially-published'].filter(Boolean),
         category: row.section || 'news',
         location: row.location || row.dateline || '',
