@@ -106,7 +106,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertFalse(any(call.args[2]=="rest/v1/news_posts" for call in mocked_api.call_args_list))
         review=json.loads(next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/claudia_story_drafts" and call.args[3]=="POST").args[4].decode())
         self.assertEqual(review["status"],"needs_review")
-        self.assertIn("original image",review["editor_notes"].lower())
+        self.assertIn("original-image",review["editor_notes"].lower())
         lead_update=json.loads(mocked_api.call_args_list[-1].args[4].decode())
         self.assertEqual(lead_update["status"],"reviewed")
         self.assertIn("CLAUDIA_IMAGE_REVIEW",lead_update["notes"])
@@ -141,7 +141,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         lead={"id":"render-failure-1","title":"Snow covers local roads","summary":"Snow fell overnight.","url":"https://publisher.example/snow","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
         self.assertFalse(result)
-        rollback=next(call for call in mocked_api.call_args_list if call.args[2].startswith("rest/v1/news_posts?slug=") and call.args[3]=="PATCH")
+        rollback=next(call for call in mocked_api.call_args_list if len(call.args)>3 and call.args[2].startswith("rest/v1/news_posts?slug=") and call.args[3]=="PATCH")
         self.assertEqual(json.loads(rollback.args[4].decode())["status"],"draft")
         self.assertFalse(any(call.args[2].startswith("rest/v1/claudia_story_leads") and json.loads(call.args[4].decode()).get("status")=="drafted" for call in mocked_api.call_args_list))
 
