@@ -39,7 +39,7 @@ CATEGORY_TERMS = {
     "fire": ["fire department","firefighter","structure fire","house fire","wildfire","brush fire","fire crews","fire chief","fire engine"],
     "ems": ["ambulance","ems","rescue squad","paramedic","medical response"],
     "weather": ["tornado","storm","weather","flood","flooding","rain","snow","wind warning","lightning","winter weather","hurricane","thunderstorm","severe weather"],
-    "transportation": ["crash","traffic","road closure","highway","interstate","detour","bridge closure","road construction","lane closure","roadwork"],
+    "transportation": ["crash","traffic","road closure","highway","interstate","detour","bridge closure","road construction","lane closure","roadwork","wreck","collision","rollover","road closed","i-24","i-75","i-59","i-124","us-27"],
     "politics": ["election","ballot","candidate","campaign","voter"],
     "food": ["restaurant","food","coffee","menu","chef","pizza","burger","bakery"],
     "business": ["business","store","shop","company","jobs","employer","grand opening","layoffs","factory"],
@@ -74,13 +74,19 @@ FILE_HINTS = {
     "burger": ["burger"],"pizza": ["pizza"],"coffee": ["coffee"],"salad": ["salad"],
     "bus": ["bus"],"graduation": ["graduation","diploma"],"campus": ["campus","college","university"],"backpack": ["student"],
     "construction": ["construction","road construction","roadwork"],"excavator": ["road construction","roadwork"],
-    "fuel": ["fuel","gas price"],"charging": ["electric vehicle","charging"],"interstate": ["interstate","highway"],
+    "fuel": ["fuel","gas price"],"charging": ["electric vehicle","charging"],"interstate": ["interstate","highway","i-24","i-75","i-59","i-124","us-27","crash","wreck","collision","rollover","road closure","road closed","lane closure"],
     "warehouse": ["warehouse","logistics","distribution"],"retail": ["store","retail"],"mechanic": ["mechanic","auto repair"],
     "concert": ["concert","music"],"fireworks": ["fireworks"],"calendar": ["festival","event"],
     "hospital": ["hospital"],"helicopter": ["helicopter","life force"],"clinician": ["clinic","doctor","nurse"],
     "ambulance": ["ambulance","ems"],"skyline": ["downtown","chattanooga"],"bridge": ["bridge","walking bridge"],
     "farmers": ["farmers market"],"barn": ["farm","barn"],"sale": ["for sale","housing","home sales"],
 }
+
+# Filename words that describe the picture but say nothing about the story. Without this,
+# "single-vehicle crash" matched the "vehicle" in electric_vehicle_charging.
+GENERIC_TOKENS = {"vehicle","vehicles","electric","local","response","scene","symbol","enforcement",
+                  "reference","building","home","open","sign","public","main","street","night","sunset",
+                  "sunrise","landscape","food","fresh","shop","at","of","in","the","over","with","for"}
 
 def _count(text, term):
     return len(re.findall(r"(?<![a-z0-9])" + re.escape(term) + r"(?:s|es|ed)?(?![a-z0-9])", text))
@@ -137,6 +143,7 @@ def _best_file(category, lead, body, seed):
         tokens = [t for t in re.split(r"[^a-z0-9]+", name.lower().rsplit(".", 1)[0]) if t not in ("set", "b", "c")]
         hits = 0
         for token in tokens:
+            if token in GENERIC_TOKENS and token not in FILE_HINTS: continue
             for term in FILE_HINTS.get(token, [token]):
                 if _count(text, term): hits += 1
         return hits

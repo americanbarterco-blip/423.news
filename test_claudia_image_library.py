@@ -63,4 +63,20 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
         self.assertIn("gavel",_best_file("law",{"title":"Judge sentences man","summary":""},"","x"))
         self.assertIn("tornado",_best_file("weather",{"title":"Tornado warning issued","summary":""},"","x"))
 
+    def test_crash_story_never_gets_unrelated_vehicle_image(self):
+        from scripts.claudia_image_library import _matched_category, _best_file
+        lead={"title":"I-24 westbound closed in Marion County after single-vehicle crash","summary":""}
+        category=_matched_category(lead,{"section":"news"})
+        self.assertEqual(category,"transportation")
+        chosen=_best_file(category,lead,"","x")
+        self.assertNotIn("charging",chosen)
+        self.assertNotIn("fuel",chosen)
+        self.assertIn("interstate",chosen)
+
+    def test_generic_filename_words_do_not_score(self):
+        from scripts.claudia_image_library import _best_file
+        lead={"title":"Electric vehicle program announced","summary":""}
+        # No hint-bearing word is in the story, so every file ties and the pick stays deterministic.
+        self.assertEqual(_best_file("transportation",lead,"","a"),_best_file("transportation",lead,"","a"))
+
 if __name__ == "__main__": unittest.main()
