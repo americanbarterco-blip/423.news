@@ -45,4 +45,22 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
                 self.assertEqual(result,select_library_image(lead,{"section":"news"}))
         self.assertIn("Illustrative image",image_caption("law"))
 
+    def test_whole_word_matching_avoids_false_categories(self):
+        from scripts.claudia_image_library import _matched_category
+        self.assertIsNone(_matched_category({"title":"Systems upgrade at Bahrain train station"},{"section":"news"}))
+        self.assertIsNone(_matched_category({"title":"Parking changes downtown"},{"section":"news"}))
+        self.assertEqual(_matched_category({"title":"Council votes on budget"},{"section":"news"}),"government")
+        self.assertEqual(_matched_category({"title":"Chattanooga housing groundbreaking"},{"section":"news"}),"real_estate")
+
+    def test_ambiguous_story_gets_no_image(self):
+        from scripts.claudia_image_library import _matched_category
+        self.assertIsNone(_matched_category({"title":"National parks guns"},{"section":"news"}))
+        self.assertEqual(_matched_category({"title":"Rain delays Friday football game"},{"section":"sports"}),"sports")
+
+    def test_file_inside_category_follows_the_story(self):
+        from scripts.claudia_image_library import _best_file
+        self.assertIn("handcuffs",_best_file("law",{"title":"Seven arrested","summary":""},"suspects charged","x"))
+        self.assertIn("gavel",_best_file("law",{"title":"Judge sentences man","summary":""},"","x"))
+        self.assertIn("tornado",_best_file("weather",{"title":"Tornado warning issued","summary":""},"","x"))
+
 if __name__ == "__main__": unittest.main()

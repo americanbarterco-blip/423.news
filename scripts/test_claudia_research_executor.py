@@ -53,4 +53,10 @@ class ResearchExecutorTests(unittest.TestCase):
         self.assertEqual(data["title"],"School Board Update")
         self.assertIn("Meeting on Tuesday",data["excerpt"])
         self.assertNotIn("noise",data["excerpt"])
+    def test_short_list_lines_and_boilerplate(self):
+        parser=PageParser();parser.feed("<nav>Home News Sports</nav><article><p>Police arrested seven men.</p><ul><li>John Doe, 34</li><li>Rick Roe, 41</li></ul></article><footer>Copyright</footer>")
+        ex=parser.result()["excerpt"]
+        self.assertIn("John Doe, 34",ex);self.assertIn("Rick Roe, 41",ex)
+        self.assertNotIn("Home News",ex);self.assertNotIn("Copyright",ex)
+        self.assertEqual(ex.count("\n"),2)
 if __name__=="__main__":unittest.main()

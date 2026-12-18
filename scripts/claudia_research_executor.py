@@ -90,29 +90,44 @@ def feed_items(xml,base):
         if title and url.startswith(("http://","https://")):rows.append({"title":title,"summary":summary,"url":url,"source_name":source_name,"publisher_url":publisher_url})
     return rows
 
+EXCERPT_LIMIT=12000
+BLOCK_TAGS={"p","div","li","ul","ol","tr","td","th","br","h1","h2","h3","h4","h5","h6","section","article","blockquote","dt","dd","figcaption","pre","table"}
+SKIP_TAGS={"script","style","noscript","nav","footer","aside","form","svg","iframe","template"}
+
 class PageParser(HTMLParser):
+    """Collect readable page text one block per line.
+
+    Short lines (names, charges, ages, dates in list items or table cells) are kept on
+    purpose: they are often the facts a story depends on. Navigation, footers, forms and
+    scripts are skipped so the excerpt budget goes to article text instead of boilerplate."""
     def __init__(self):
-        super().__init__();self.in_title=False;self.title_parts=[];self.meta={};self.text=[];self.links=[];self.skip=0
+        super().__init__();self.in_title=False;self.title_parts=[];self.meta={};self.lines=[];self.cur=[];self.links=[];self.skip=0
+    def _flush(self):
+        line=re.sub(r"\s+"," ",html.unescape(" ".join(self.cur))).strip()
+        self.cur=[]
+        if line and (not self.lines or self.lines[-1]!=line):self.lines.append(line)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=="title":self.in_title=True
-        if tag in ("script","style","noscript"):self.skip+=1
+        if tag in SKIP_TAGS:self.skip+=1
+        if tag in BLOCK_TAGS and not self.skip:self._flush()
         if tag=="meta" and (a.get("property") in ("og:title","og:description") or a.get("name") in ("description","twitter:description")):
             self.meta[a.get("property") or a.get("name")]=a.get("content","")
         if tag=="a" and a.get("href"):self.links.append(a["href"])
     def handle_endtag(self,tag):
         if tag=="title":self.in_title=False
-        if tag in ("script","style","noscript") and self.skip:self.skip-=1
+        if tag in SKIP_TAGS and self.skip:self.skip-=1
+        if tag in BLOCK_TAGS and not self.skip:self._flush()
     def handle_data(self,data):
         if self.skip:return
-        if self.in_title:self.title_parts.append(data)
-        if data.strip():self.text.append(data.strip())
+        if self.in_title:self.title_parts.append(data);return
+        if data.strip():self.cur.append(data.strip())
     def result(self):
+        self._flush()
         title=" ".join(self.title_parts).strip() if self.title_parts else self.meta.get("og:title","")
         desc=self.meta.get("og:description") or self.meta.get("description") or self.meta.get("twitter:description","")
-        body=" ".join(self.text)
-        body=re.sub(r"\s+"," ",html.unescape(body))
-        return {"title":title[:300],"summary":desc[:1500],"excerpt":body[:5000],"links":self.links}
+        body="\n".join(self.lines)
+        return {"title":title[:300],"summary":desc[:1500],"excerpt":body[:EXCERPT_LIMIT],"links":self.links}
 
 def tokens(text):
     return {w for w in re.findall(r"[a-z0-9]{3,}",text.lower()) if w not in STOP}

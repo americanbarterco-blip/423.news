@@ -32,22 +32,74 @@ CATALOG = {
     "general": ["set_c_outdoor_hunter.jpg"]
 }
 
-def category_for(lead, classification):
-    text = (str(lead.get("title") or "") + " " + str(lead.get("summary") or "")).lower()
-    if any(x in text for x in ("police","sheriff","arrest","crime","court","judge","lawsuit","charged")): return "law"
-    if any(x in text for x in ("fire department","firefighter","structure fire","wildfire")): return "fire"
-    if any(x in text for x in ("ambulance","ems","medical response","rescue squad")): return "ems"
-    if any(x in text for x in ("tornado","storm","weather","flood","rain","snow","wind warning","lightning")): return "weather"
-    if any(x in text for x in ("crash","traffic","road closure","highway","bridge closure","detour")): return "transportation"
-    if any(x in text for x in ("election","ballot","candidate","campaign","vote")): return "politics"
-    if any(x in text for x in ("restaurant","food","coffee","menu","chef","pizza","burger")): return "food"
-    if any(x in text for x in ("business","store","shop","company","jobs","employer","opening","closing")): return "business"
-    if any(x in text for x in ("school","student","teacher","district","college","university","graduation")): return "education"
-    if any(x in text for x in ("hospital","healthcare","clinic","health department")): return "health"
-    if any(x in text for x in ("concert","festival","parade","event","fair","celebration")): return "events"
-    if any(x in text for x in ("farm","agriculture","crop","livestock","farmers market")): return "agriculture"
-    if any(x in text for x in ("hunting","fishing","hiking","trail","wildlife","outdoors","park","camping")): return "outdoors"
-    if any(x in text for x in ("city council","county commission","mayor","government","legislation","ordinance")): return "government"
+# Whole-word terms (a trailing s/es/ed is allowed) so "ems" never matches "systems", "rain" never
+# matches "train", and "park" never matches "parking".
+CATEGORY_TERMS = {
+    "law": ["police","sheriff","deputy","deputies","arrest","arrested","crime","court","judge","lawsuit","charged","charges","indicted","sentenced","suspect","jail","prison","investigators","district attorney","predator","homicide","murder","shooting","trial","gun","firearm"],
+    "fire": ["fire department","firefighter","structure fire","house fire","wildfire","brush fire","fire crews","fire chief","fire engine"],
+    "ems": ["ambulance","ems","rescue squad","paramedic","medical response"],
+    "weather": ["tornado","storm","weather","flood","flooding","rain","snow","wind warning","lightning","winter weather","hurricane","thunderstorm","severe weather"],
+    "transportation": ["crash","traffic","road closure","highway","interstate","detour","bridge closure","road construction","lane closure","roadwork"],
+    "politics": ["election","ballot","candidate","campaign","voter"],
+    "food": ["restaurant","food","coffee","menu","chef","pizza","burger","bakery"],
+    "business": ["business","store","shop","company","jobs","employer","grand opening","layoffs","factory"],
+    "education": ["school","student","teacher","school board","college","university","graduation"],
+    "health": ["hospital","healthcare","clinic","health department"],
+    "events": ["concert","festival","parade","fireworks","celebration","county fair"],
+    "agriculture": ["farm","farmer","agriculture","crop","livestock","farmers market"],
+    "outdoors": ["hunting","fishing","hiking","trail","wildlife","outdoors","camping","state park","national park"],
+    "government": ["city council","council","county commission","commissioner","mayor","government","legislation","ordinance","legislature"],
+    "real_estate": ["housing","real estate","home sales","mortgage","apartment","rezoning","affordable housing"],
+    "sports": ["football","basketball","baseball","softball","soccer","golf","tennis","playoff","championship"],
+}
+PRIORITY = list(CATEGORY_TERMS)
+MIN_SCORE = 3  # one headline hit, or a summary hit plus a body hit
+
+# Terms that pick the best file inside a category (matched against the story text).
+FILE_HINTS = {
+    "handcuffs": ["arrest","charged","charges","suspect","predator","jail"],
+    "gavel": ["court","judge","lawsuit","sentenced","trial","indicted","jury"],
+    "courtroom": ["court","judge","trial","jury"],
+    "cruiser": ["police","sheriff","deputy","investigators","shooting","crash"],
+    "engine": ["fire department","structure fire","house fire","fire engine"],
+    "firefighter": ["firefighter","fire crews","fire chief"],
+    "tornado": ["tornado"],"lightning": ["lightning","thunderstorm","storm"],"snowplow": ["snow","winter weather"],
+    "snowy": ["snow","winter weather"],"flooded": ["flood","flooding","rain"],"hurricane": ["hurricane"],
+    "deer": ["deer","hunting"],"turkey": ["turkey"],"fishing": ["fishing","fish"],"hunting": ["hunting","hunter"],
+    "hunter": ["hunting","hunter"],"atv": ["atv"],"waterfall": ["waterfall","trail","hiking"],"camping": ["camping"],
+    "flag": ["flag","state"],"capitol": ["congress","capitol","legislature","federal"],"courthouse": ["courthouse","county commission"],
+    "ballot": ["ballot","election","voter"],"voting": ["voting","voter","election"],
+    "football": ["football"],"basketball": ["basketball"],"baseball": ["baseball"],"softball": ["softball"],
+    "soccer": ["soccer"],"golf": ["golf"],"tennis": ["tennis"],
+    "burger": ["burger"],"pizza": ["pizza"],"coffee": ["coffee"],"salad": ["salad"],
+    "bus": ["bus"],"graduation": ["graduation","diploma"],"campus": ["campus","college","university"],"backpack": ["student"],
+    "construction": ["construction","road construction","roadwork"],"excavator": ["road construction","roadwork"],
+    "fuel": ["fuel","gas price"],"charging": ["electric vehicle","charging"],"interstate": ["interstate","highway"],
+    "warehouse": ["warehouse","logistics","distribution"],"retail": ["store","retail"],"mechanic": ["mechanic","auto repair"],
+    "concert": ["concert","music"],"fireworks": ["fireworks"],"calendar": ["festival","event"],
+    "hospital": ["hospital"],"helicopter": ["helicopter","life force"],"clinician": ["clinic","doctor","nurse"],
+    "ambulance": ["ambulance","ems"],"skyline": ["downtown","chattanooga"],"bridge": ["bridge","walking bridge"],
+    "farmers": ["farmers market"],"barn": ["farm","barn"],"sale": ["for sale","housing","home sales"],
+}
+
+def _count(text, term):
+    return len(re.findall(r"(?<![a-z0-9])" + re.escape(term) + r"(?:s|es|ed)?(?![a-z0-9])", text))
+
+def _category_scores(lead, body=""):
+    title = str(lead.get("title") or "").lower()
+    summary = str(lead.get("summary") or "").lower()
+    body = str(body or "").lower()
+    scores = {}
+    for category, terms in CATEGORY_TERMS.items():
+        score = 0
+        for term in terms:
+            if _count(title, term): score += 3
+            if _count(summary, term): score += 2
+            if _count(body, term): score += 1
+        if score: scores[category] = score
+    return scores
+
+def _section_category(classification):
     section = str(classification.get("section") or "news").lower()
     topic = str(classification.get("topic") or "").lower()
     if section == "sports" or topic == "sports": return "sports"
@@ -58,46 +110,73 @@ def category_for(lead, classification):
     if topic == "traffic": return "transportation"
     if topic == "business": return "business"
     if topic == "public_safety": return "law"
-    if topic == "community": return "community"
-    return "community"
+    if section == "community" or topic == "community": return "community"
+    return None
 
-def select_library_image(lead, classification, supabase_url=None):
-    """Return a public Storage URL for a verified category-matched library image.
+def _matched_category(lead, classification, body=""):
+    """Best-supported category, or None. Never defaults to an unrelated picture, and a tie
+    between two different subjects is treated as no match unless the section settles it."""
+    scores = _category_scores(lead, body)
+    strong = {c: v for c, v in scores.items() if v >= MIN_SCORE}
+    fallback = _section_category(classification)
+    if strong:
+        top = max(strong.values())
+        leaders = [c for c in PRIORITY if strong.get(c) == top]
+        if len(leaders) == 1: return leaders[0]
+        return fallback if fallback in leaders else None
+    return fallback
 
-    The workflow installs the original files into the public
-    claudia-editorial-library bucket before publishing. Use a compact URL in
-    news_posts.image_url rather than storing a large Base64 blob in Postgres.
-    """
-    category = category_for(lead, classification)
-    choices = CATALOG.get(category) or CATALOG["community"]
+def category_for(lead, classification):
+    return _matched_category(lead, classification) or "community"
+
+def _best_file(category, lead, body, seed):
+    choices = CATALOG.get(category) or []
+    if not choices: return None
+    text = " ".join(str(lead.get(k) or "") for k in ("title", "summary")).lower() + " " + str(body or "").lower()
+    def score(name):
+        tokens = [t for t in re.split(r"[^a-z0-9]+", name.lower().rsplit(".", 1)[0]) if t not in ("set", "b", "c")]
+        hits = 0
+        for token in tokens:
+            for term in FILE_HINTS.get(token, [token]):
+                if _count(text, term): hits += 1
+        return hits
+    best = max(score(n) for n in choices)
+    top = [n for n in choices if score(n) == best]
+    return top[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(top)]
+
+def match_library_image(lead, classification, body="", supabase_url=None):
+    """Return {"url","category","filename"} for a library image that fits the story, or None."""
+    category = _matched_category(lead, classification, body)
+    if not category or not LIBRARY_PATH.is_file(): return None
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
-    index = int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(choices)
-    filename = choices[index]
-    library = LIBRARY_PATH
-    if not library.is_file():
-        return None
+    filename = _best_file(category, lead, body, seed)
+    if not filename: return None
     try:
-        source = library.read_text(encoding="utf-8")
+        source = LIBRARY_PATH.read_text(encoding="utf-8")
         match = re.search(r'<script id="claudia-image-data" type="application/json">(.*?)</script>', source, re.S)
-        if not match:
-            return None
+        if not match: return None
         records = json.loads(match.group(1))
-        selected = next((item for item in records if item.get("category") == category and item.get("filename") == filename), None)
+        selected = next((i for i in records if i.get("category") == category and i.get("filename") == filename), None)
         if selected is None:
-            alternatives = [item for item in records if item.get("category") == category]
+            alternatives = [i for i in records if i.get("category") == category]
             if alternatives:
-                selected = alternatives[index % len(alternatives)]
-        if not selected or not str(selected.get("data", "")).startswith("data:image/jpeg;base64,"):
-            return None
-        # The storage installer preserves category/filename folders from the ZIP.
+                selected = alternatives[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(alternatives)]
+                filename = str(selected.get("filename") or filename)
+        if selected is None or not str(selected.get("data", "")).startswith("data:image/jpeg;base64,"): return None
         if supabase_url:
-            path = "/".join(urllib.parse.quote(part, safe="") for part in (category, str(selected.get("filename") or filename)))
-            return supabase_url.rstrip("/") + "/storage/v1/object/public/claudia-editorial-library/" + path
-        # Retain a local/test fallback when no Supabase project URL is supplied.
-        return selected["data"]
+            path = "/".join(urllib.parse.quote(part, safe="") for part in (category, filename))
+            url = supabase_url.rstrip("/") + "/storage/v1/object/public/claudia-editorial-library/" + path
+        else:
+            url = selected["data"]
+        return {"url": url, "category": category, "filename": filename}
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
         print("Could not read embedded Claudia image library: " + str(exc)[:180])
     return None
+
+def select_library_image(lead, classification, supabase_url=None):
+    """Return a public Storage URL for a story-matched library image, or None when nothing fits."""
+    found = match_library_image(lead, classification, "", supabase_url)
+    return found["url"] if found else None
 
 def image_caption(category):
     return "Illustrative image — representative artwork, not a photograph of this specific event."
