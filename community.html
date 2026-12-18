@@ -59,8 +59,8 @@ fetch(SUPA_URL+'/rest/v1/news_posts?select=*&section=eq.community&status=eq.publ
   var el=document.getElementById('commList');
   if(!rows||!rows.length){el.innerHTML='<p class="muted">No community submissions yet. Be the first to report!</p>';return}
   var ids=rows.map(function(p){return p.author_id}).filter(Boolean);
-  return fetch(SUPA_URL+'/rest/v1/news_profiles?select=id,display_name,avatar_url&id=in.('+ids.join(',')+')',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
-  .then(function(pr){return pr.ok?pr.json():[]}).then(function(profiles){
+  var profileRequest=ids.length?fetch(SUPA_URL+'/rest/v1/news_profiles?select=id,display_name,avatar_url&id=in.('+ids.join(',')+')',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}}).then(function(pr){return pr.ok?pr.json():[]}):Promise.resolve([]);
+  return profileRequest.then(function(profiles){
     var byId={};(profiles||[]).forEach(function(x){byId[x.id]=x});
     el.innerHTML=rows.map(function(p){
       var d=new Date(p.created_at).toLocaleDateString([],{month:'short',day:'numeric'}),profile=byId[p.author_id]||{},name=profile.display_name||p.author_name||'Community Member';
