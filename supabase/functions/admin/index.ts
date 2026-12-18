@@ -98,17 +98,16 @@ Deno.serve(async (req) => {
       const total = String(r.headers.get('content-range') || '').split('/').pop() || '0';
       return total === '*' ? 0 : Number(total) || 0;
     };
-    const [users, profiles, pendingReports, publishedPosts, activeAds, wireReports] = await Promise.all([
+    const [users, profiles, publishedPosts, activeAds, wireReports] = await Promise.all([
       fetch(`${URL_}/auth/v1/admin/users?page=1&per_page=1000`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }),
       countRows('news_profiles?select=id'),
-      countRows('news_posts?select=id&section=eq.community&status=eq.pending'),
       countRows('news_posts?select=id&status=eq.published'),
       countRows('news_ads?select=id&active=eq.true'),
       countRows('news_reports?select=id&published=eq.true')
     ]);
     if (!users.ok) return j({ error: 'users_read', message: 'Could not read Auth users.' }, 502);
     const userData = await users.json();
-    return j({ auth_users: Number(users.headers.get('x-total-count') || (userData.users || []).length), profiles, pending_community_reports: pendingReports, published_posts: publishedPosts, active_ads: activeAds, published_wire_reports: wireReports });
+    return j({ auth_users: Number(users.headers.get('x-total-count') || (userData.users || []).length), profiles, published_posts: publishedPosts, active_ads: activeAds, published_wire_reports: wireReports });
   }
   if (a === 'listUsers') {
     const page = Math.max(1, Math.min(1000, Number(b.page) || 1));
@@ -130,21 +129,6 @@ Deno.serve(async (req) => {
       return { id: u.id, email: u.email || '', created_at: u.created_at || null, last_sign_in_at: u.last_sign_in_at || null, email_confirmed_at: u.email_confirmed_at || u.confirmed_at || null, banned_until: u.banned_until || null, display_name: profile.display_name || '', profile_role: profile.role || 'user' };
     });
     return j({ users, page, per_page: perPage, total: Number(r.headers.get('x-total-count') || users.length), has_more: users.length === perPage });
-  }
-  if (a === 'communityQueue') {
-    const r = await rest('news_posts?select=id,title,body,author_id,author_name,status,created_at,updated_at&section=eq.community&status=eq.pending&order=created_at.desc&limit=100');
-    if (!r.ok) return j({ error: 'community_queue_read', message: 'Citizen reports could not be loaded (' + r.status + ').' }, 502);
-    return j({ reports: await r.json() });
-  }
-  if (a === 'moderateCommunityReport') {
-    const id = String(b.id || ''), decision = String(b.decision || '');
-    if (!/^[0-9a-f-]{36}$/i.test(id) || !['approve', 'reject'].includes(decision)) return j({ error: 'moderation_input' }, 400);
-    const status = decision === 'approve' ? 'published' : 'rejected';
-    const r = await rest('news_posts?id=eq.' + encodeURIComponent(id) + '&section=eq.community&status=eq.pending', { method: 'PATCH', body: JSON.stringify({ status, updated_at: new Date().toISOString() }), prefer: 'return=representation' });
-    if (!r.ok) return j({ error: 'moderation_write', message: 'The report status could not be updated (' + r.status + ').' }, 502);
-    const changed = await r.json();
-    if (!changed.length) return j({ error: 'report_not_pending', message: 'The report is no longer pending or does not exist.' }, 409);
-    return j({ ok: true, report: changed[0] });
   }
   if (a === 'change') {
     const nw = String(b.next || '');
