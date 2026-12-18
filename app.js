@@ -1037,7 +1037,7 @@
       var patch = { display_name: nm };
       var saveProfile = function () { return sb.from('news_profiles').update(patch).eq('id', state.user.id); };
       if (avatar && avatar.size) {
-        if (!/^image\\/(jpeg|png|webp)$/.test(avatar.type) || avatar.size > 3 * 1024 * 1024) { toast('Choose a JPG, PNG or WebP image up to 3 MB.'); return; }
+        if (!/^image\/(jpeg|png|webp)$/.test(avatar.type) || avatar.size > 3 * 1024 * 1024) { toast('Choose a JPG, PNG or WebP image up to 3 MB.'); return; }
         var avatarPath = state.user.id + '/avatar';
         sb.storage.from('member-avatars').upload(avatarPath, avatar, { contentType: avatar.type, upsert: true }).then(function (up) {
           if (up.error) throw up.error;
