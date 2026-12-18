@@ -760,7 +760,7 @@
       gpsSync();
       $('#pnote').textContent = (s === 'community' || s === 'classifieds' || isStaff()) ? 'Posts in this section go live right away.' : 'Stories are reviewed by an editor before they are published.';
       if (s === 'sports') $('#pnote').textContent += ' Youth sports: use first names only. Never post a child’s last name, address or where a child will be.';
-      if ($('#pv') && $('#pv').files && $('#pv').files.length) $('#pnote').textContent = 'Posts with a video are reviewed by an editor before they go live.';
+      if ($('#pv') && $('#pv').files && $('#pv').files.length) $('#pnote').textContent = s === 'community' ? 'Your Citizen Report, including attached media, publishes immediately. Only share media you have permission to post.' : 'Posts with a video are reviewed by an editor before they go live.';
     }
     sel.addEventListener('change', sync); sync();
   }
