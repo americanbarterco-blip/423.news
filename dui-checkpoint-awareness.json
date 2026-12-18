@@ -1,15 +1,15 @@
 {
-  "updated": "2026-12-18T05:17:50.372985+00:00",
+  "updated": "2026-12-18T14:59:47.218668+00:00",
   "source": "Tennessee Highway Patrol monthly checkpoint bulletins",
   "scope": "Statewide monthly count; no checkpoint dates or locations",
   "months": [
     {
-      "month": "2026-11",
+      "month": "2026-12",
       "announced_count": 25
     },
     {
-      "month": "2026-12",
-      "announced_count": 25
+      "month": "2027-01",
+      "announced_count": 22
     }
   ],
   "safety_note": "Never drive impaired. Arrange a sober ride. This summary is not a schedule or location list."
