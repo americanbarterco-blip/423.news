@@ -992,7 +992,7 @@
         if (r.error) throw r.error;
         closeModal();
         if (r.data.status === 'pending') { toast('Thanks! Your story was sent to an editor for review.'); location.hash = '#/profile'; }
-        else { toast('Posted'); location.hash = '#/story/' + encodeURIComponent(r.data.slug); }
+        else { toast(r.data.section === 'community' ? 'Posted to Citizen Reports' : 'Posted'); location.hash = '#/story/' + encodeURIComponent(r.data.slug); }
       }).catch(function (er) {
         submit.disabled = false; submit.textContent = 'Submit';
         perr.textContent = (er && er.message) || 'Could not post. Try again.';
