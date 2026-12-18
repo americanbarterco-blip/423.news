@@ -24,7 +24,7 @@
 .c-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:20px}
 .c-card{background:var(--s2,#0c1b2b);border:1px solid var(--line,#24384a);border-radius:12px;padding:16px}
 .c-card h3{margin:6px 0;font-size:17px}
-.c-card p{font-size:14px;color:var(--muted,#9eafc0);line-height:1.5}
+.c-card p{font-size:14px;color:var(--muted,#9eafc0);line-height:1.5}.member-byline{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted,#9eafc0)}.member-byline img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--line,#24384a)}
 .submit-btn{background:var(--accent,#ff5a0a);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer}
 </style>
 <script src="translate.js" defer></script></head>
@@ -47,26 +47,31 @@
   <div id="commList" class="c-grid"><p class="muted">Loading community submissions&hellip;</p></div>
 </div></main>
 
-<footer><div class="wrap">&copy; 423.news — Community submissions are moderated for privacy and public safety.</div></footer>
+<footer><div class="wrap">&copy; 423.news — Community posts are published by members. Please share responsibly.</div></footer>
 
 <script>
 var SUPA_URL='https://kdiwehqtezlhecxsoysj.supabase.co', SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
-fetch(SUPA_URL+'/rest/v1/news_posts?select=*&status=eq.published&order=created_at.desc&limit=15',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
+fetch(SUPA_URL+'/rest/v1/news_posts?select=*&section=eq.community&status=eq.published&order=created_at.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
 .then(function(r){return r.ok?r.json():Promise.reject()})
 .then(function(rows){
   var el=document.getElementById('commList');
   if(!rows||!rows.length){el.innerHTML='<p class="muted">No community submissions yet. Be the first to report!</p>';return}
-  el.innerHTML=rows.map(function(p){
-    var d=new Date(p.created_at).toLocaleDateString([],{month:'short',day:'numeric'});
-    return '<article class="c-card">'+
-      '<span style="font-size:12px;color:var(--muted)">'+(p.author_name||'Community Member')+' &bull; '+d+'</span>'+
-      '<h3>'+esc(p.title||'Community Update')+'</h3>'+
-      '<p>'+esc((p.body||'').slice(0,220))+'&hellip;</p>'+
-      '</article>';
-  }).join('');
-}).catch(function(){});
+  var ids=rows.map(function(p){return p.author_id}).filter(Boolean);
+  return fetch(SUPA_URL+'/rest/v1/news_profiles?select=id,display_name,avatar_url&id=in.('+ids.join(',')+')',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
+  .then(function(pr){return pr.ok?pr.json():[]}).then(function(profiles){
+    var byId={};(profiles||[]).forEach(function(x){byId[x.id]=x});
+    el.innerHTML=rows.map(function(p){
+      var d=new Date(p.created_at).toLocaleDateString([],{month:'short',day:'numeric'}),profile=byId[p.author_id]||{},name=profile.display_name||p.author_name||'Community Member';
+      return '<article class="c-card">'+
+        '<div class="member-byline">'+(profile.avatar_url?'<img src="'+esc(profile.avatar_url)+'" alt="">':'<span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel)">👤</span>')+'<span>'+esc(name)+' &bull; '+d+'</span></div>'+
+        '<h3>'+esc(p.title||'Community Update')+'</h3>'+
+        '<p>'+esc((p.body||'').slice(0,220))+'&hellip;</p>'+
+        '</article>';
+    }).join('');
+  });
+}).catch(function(){document.getElementById('commList').innerHTML='<p class="muted">Community reports are temporarily unavailable.</p>';});
 </script>
 </body>
 </html>
