@@ -2,71 +2,153 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>citizen423report • Community Voices &amp; News Tips</title>
+<title>Citizen Reports | 423.news</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050b12">
-<meta name="description" content="Local citizen reporting, neighborhood news, scanner clips, and community voices across the 423 area code.">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Citizen Reports from neighbors across the 423 region. Share local updates, photos, events and community information.">
 <link rel="canonical" href="https://423.news/community">
-<meta name="robots" content="index, follow">
-
 <meta property="og:site_name" content="423.news">
-<meta property="og:type" content="website">
-<meta property="og:title" content="citizen423report • Community Voices">
-<meta property="og:description" content="Report news, submit photos, and read grassroots neighborhood stories.">
-<meta property="og:url" content="https://423.news/community.html">
+<meta property="og:title" content="Citizen Reports | 423.news">
+<meta property="og:description" content="Real people. Local stories. Stronger communities.">
 <meta property="og:image" content="https://423.news/icon-512.png">
-
-<link rel="alternate" hreflang="en" href="https://423.news/community.html"><link rel="alternate" hreflang="es" href="https://423.news/es/comunidad.html"><link rel="alternate" hreflang="x-default" href="https://423.news/community.html">
 <link rel="stylesheet" href="site.css">
 <style>
-#nav{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}#nav a{flex:0 0 auto;white-space:nowrap}
-.c-box{background:var(--panel,#0f1d2c);border:1px solid var(--line,#24384a);border-radius:14px;padding:22px;margin:18px 0}
-.c-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:20px}
-.c-card{background:var(--s2,#0c1b2b);border:1px solid var(--line,#24384a);border-radius:12px;padding:16px}
-.c-card h3{margin:6px 0;font-size:17px}
-.c-card p{font-size:14px;color:var(--muted,#9eafc0);line-height:1.5}
-.submit-btn{background:var(--accent,#ff5a0a);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer}
+:root{--cr-bg:#071426;--cr-panel:#0d2037;--cr-panel2:#102844;--cr-line:#203d5b;--cr-blue:#168cff;--cr-yellow:#ffc928;--cr-muted:#9fb3ca}
+body{background:radial-gradient(ellipse at 50% -20%,#183b60 0,#071426 54%);color:#f4f8ff}
+.cr-wrap{width:min(1440px,100% - 32px);margin:auto}
+.cr-mast{min-height:168px;position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(4,14,28,.96),rgba(5,18,35,.62)),url('/fx-header.jpg') center 46%/cover;border-bottom:1px solid #294767}
+.cr-mast:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--cr-yellow),#168cff,var(--cr-yellow))}
+.cr-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:168px}
+.cr-brand{display:flex;align-items:center;gap:15px;text-decoration:none}
+.cr-logo{font-size:clamp(32px,5vw,54px);font-weight:950;letter-spacing:-3px;color:#fff;text-shadow:0 3px 16px #000}
+.cr-logo b{color:var(--cr-yellow)}
+.cr-brand small{display:block;font-size:11px;letter-spacing:3px;color:#d9e7f6;font-weight:800}
+.cr-tools{display:flex;align-items:center;gap:10px}.cr-search input{width:190px;margin:0;background:#081a2e;border:1px solid #345371;border-radius:22px;padding:9px 13px;color:#fff;font-size:12px}.cr-search input:focus{outline:2px solid #168cff;outline-offset:1px}
+.cr-weather,.cr-iconbtn,.cr-avatar{border:1px solid rgba(255,255,255,.22);background:rgba(5,17,32,.72);color:white;border-radius:12px;padding:10px 13px;font-weight:700}
+.cr-iconbtn{cursor:pointer;font-size:18px}
+.cr-avatar{display:flex;align-items:center;gap:9px;text-decoration:none}
+.cr-avatar img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.cr-nav{background:#08182b;border-bottom:1px solid #274565;box-shadow:0 8px 24px #0003}
+.cr-navin{display:flex;gap:4px;overflow:auto;white-space:nowrap}
+.cr-nav a{padding:15px 13px;color:#d3e0ef;text-decoration:none;font-size:13px;font-weight:800;border-bottom:3px solid transparent}
+.cr-nav a:hover,.cr-nav a.active{color:#fff;border-bottom-color:var(--cr-yellow);background:#102844}
+.cr-nav a.active{box-shadow:inset 0 -1px 0 var(--cr-blue)}
+.cr-layout{display:grid;grid-template-columns:245px minmax(0,1fr) 280px;gap:18px;padding:22px 0 54px;align-items:start}
+.cr-panel{background:linear-gradient(145deg,#102640,#0b1b30);border:1px solid var(--cr-line);border-radius:15px;box-shadow:0 12px 28px #0002;overflow:hidden}
+.cr-pad{padding:17px}
+.cr-panel h2,.cr-panel h3{margin:0 0 13px}
+.cr-side-title{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#a9bfd8}
+.cr-cats{display:grid;gap:4px}
+.cr-cats a{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:9px;color:#dbe8f6;text-decoration:none;font-size:13px;font-weight:700}
+.cr-cats a:hover,.cr-cats a.selected{background:#14385c;color:white}
+.cr-count{font-size:11px;color:#91aac5}
+.cr-photo{height:142px;background:url('/fx-footer.jpg') center/cover;position:relative}
+.cr-photo span{position:absolute;bottom:0;left:0;right:0;padding:28px 14px 12px;background:linear-gradient(transparent,#06172a);font-weight:900}
+.cr-join{margin-top:14px;background:linear-gradient(135deg,#102f50,#0c2037)}
+.cr-join p{font-size:13px;color:#b6c9dd}
+.cr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#168cff,#0871df);border:1px solid #3aa0ff;color:white!important;border-radius:10px;padding:11px 15px;text-decoration:none;font-size:13px;font-weight:900;cursor:pointer}
+.cr-btn.yellow{background:linear-gradient(135deg,#ffd84d,#f2ad09);border-color:#ffe27d;color:#172338!important}
+.cr-hero{height:205px;position:relative;overflow:hidden;border-radius:15px;border:1px solid #315477;background:linear-gradient(90deg,rgba(5,18,34,.94),rgba(5,18,34,.15)),url('/fx-header.jpg') center 48%/cover}
+.cr-hero-copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:24px 28px;max-width:590px}
+.cr-kicker{font-size:11px;letter-spacing:2.3px;color:var(--cr-yellow);font-weight:900}
+.cr-hero h1{font-size:clamp(26px,3.4vw,42px);line-height:1.04;margin:8px 0;color:white;letter-spacing:-1px}
+.cr-hero p{margin:0;color:#d4e4f4;font-size:14px}
+.cr-compose{display:flex;gap:12px;align-items:center;margin:16px 0;padding:14px}
+.cr-compose-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;background:#21496e}
+.cr-compose-link{flex:1;text-align:left;padding:13px 15px;background:#09192c;border:1px solid #284967;border-radius:10px;color:#a9bfd2;cursor:pointer;font:inherit}
+.cr-compose-link:hover{border-color:#168cff;color:white}
+.cr-feedhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:21px 0 12px}
+.cr-feedhead h2{font-size:19px;margin:0}
+.cr-tabs{display:flex;gap:7px;overflow:auto;padding-bottom:3px}
+.cr-tabs button{white-space:nowrap;border:1px solid #2b4968;border-radius:9px;background:#0c2036;color:#b9cde1;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.cr-tabs button.active{background:#087eea;border-color:#40a6ff;color:white}
+.cr-feed{display:grid;gap:13px}
+.cr-post{padding:16px}
+.cr-posttop{display:flex;align-items:center;gap:10px}
+.cr-posttop img,.cr-postfallback{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#1a4770;display:grid;place-items:center;font-weight:900}
+.cr-postmeta{min-width:0;flex:1}
+.cr-postmeta strong{display:block;font-size:14px}
+.cr-postmeta small{font-size:11px;color:var(--cr-muted)}
+.cr-tag{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#9ed0ff;background:#123a60;border:1px solid #205a8a;border-radius:20px;padding:5px 8px;font-weight:900}
+.cr-post h3{margin:13px 0 7px;font-size:18px;line-height:1.3}
+.cr-post p{margin:0;color:#bfd0e2;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.cr-postimg{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:11px;margin-top:13px;border:1px solid #284967}
+.cr-actions{display:flex;gap:17px;align-items:center;border-top:1px solid #203b57;margin-top:14px;padding-top:12px}
+.cr-actions a,.cr-actions button{border:0;background:none;color:#a9bfd3;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer;padding:0}
+.cr-actions a:hover,.cr-actions button:hover{color:#fff}
+.cr-trends{display:flex;flex-wrap:wrap;gap:7px}
+.cr-trends a{background:#102e4c;border:1px solid #245278;color:#cce4ff;border-radius:20px;padding:7px 10px;font-size:11px;text-decoration:none;font-weight:800}
+.cr-pop{display:grid;gap:12px}
+.cr-pop a{display:flex;gap:10px;align-items:flex-start;text-decoration:none;color:#e5effa}
+.cr-popnum{width:27px;height:27px;flex:0 0 27px;border-radius:8px;background:#123c62;color:#8fc9ff;display:grid;place-items:center;font-weight:900}
+.cr-pop strong{font-size:12px;display:block;line-height:1.4}
+.cr-pop small{font-size:10px;color:#8fa9c3}
+.cr-tile{height:155px;position:relative;overflow:hidden;background:linear-gradient(0deg,#06182b,transparent 70%),url('/fx-footer.jpg') center/cover;border-radius:13px;margin-top:15px}
+.cr-tile strong{position:absolute;left:14px;bottom:13px;font-size:17px;max-width:210px}
+.cr-empty{padding:28px;text-align:center;color:#a8bfd6}
+.cr-foot{border-top:1px solid #203d5b;padding:25px 0;color:#829bb5;font-size:12px}
+@media(max-width:1050px){.cr-layout{grid-template-columns:220px minmax(0,1fr)}.cr-right{display:none}}
+@media(max-width:720px){.cr-wrap{width:min(100% - 20px,1440px)}.cr-mast,.cr-top{min-height:112px}.cr-logo{font-size:36px}.cr-weather{display:none}.cr-brand small{letter-spacing:1.5px}.cr-avatar span{display:none}.cr-layout{display:block;padding-top:12px}.cr-left{display:none}.cr-hero{height:190px}.cr-hero-copy{padding:18px}.cr-compose{padding:11px}.cr-feedhead{display:block}.cr-tabs{margin-top:10px}.cr-post{padding:13px}}
 </style>
-<script src="translate.js" defer></script></head>
+<script src="translate.js" defer></script>
+</head>
 <body>
-<header><div class="wrap"><div class="bar">
-  <a href="index.html" class="logo" aria-label="423.news home"><span class="wm"><span><b>423</b>.news</span><small>COMMUNITY</small></span></a>
-</div><nav id="nav"><a href="index.html">Home</a><a href="news.html">News</a><a href="claudia-scanner.html">Claudia Green</a><a href="traffic.html">Traffic</a><a href="checkpoints.html">Checkpoints</a><a href="index.html#/sports">Local Sports</a><a href="events.html">Events</a><a href="hotspots.html">Hot Spots</a><a href="community.html" class="on">citizen423report</a></nav></div></header>
-
-<main><div class="wrap">
-  <h1>citizen423report</h1>
-  <p class="muted">Your voice, your neighborhood. Real reports from everyday residents across East Tennessee and North Georgia.</p>
-
-  <div class="c-box">
-    <h2>Submit a Community Report or Scanner Tip</h2>
-    <p class="muted">See something happening? Have photos of weather damage, a traffic backup, or a local milestone?</p>
-    <a href="index.html#/community" class="submit-btn" style="display:inline-block;text-decoration:none">Post a Report / Send Scanner Clip &rarr;</a>
-  </div>
-
-  <h2>Recent Community Reports</h2>
-  <div id="commList" class="c-grid"><p class="muted">Loading community submissions&hellip;</p></div>
+<div class="cr-mast"><div class="cr-wrap cr-top">
+<a class="cr-brand" href="/"><span class="cr-logo"><b>423</b>.NEWS</span><span><small>CITIZEN REPORTS</small><small>YOUR COMMUNITY. YOUR VOICE.</small></span></a>
+<div class="cr-tools"><form id="crSearch" class="cr-search"><input id="crQuery" type="search" placeholder="Search community…" aria-label="Search community reports"></form><span class="cr-weather">☀️ 423 Area</span><a class="cr-iconbtn" href="/alerts" aria-label="Alerts">♧</a><a class="cr-avatar" id="accountLink" href="/index.html#/profile"><img id="headerAvatar" src="/icon-192.png" alt=""><span id="accountLabel">Sign in</span></a></div>
+</div></div>
+<nav class="cr-nav"><div class="cr-wrap cr-navin">
+<a href="/">Home</a><a href="/news.html">News</a><a href="/events.html">Events</a><a href="/traffic">Traffic</a><a href="/index.html#/sports">Sports</a><a class="active" href="/community.html">Citizen Reports</a><a href="/outdoors.html">Outdoors</a><a href="/perks">Perks</a><a href="/index.html#/profile">My Profile</a>
+</div></nav>
+<main class="cr-wrap"><div class="cr-layout">
+<aside class="cr-left">
+<section class="cr-panel cr-pad"><h2 class="cr-side-title">Community</h2><div class="cr-cats" id="categoryLinks">
+<a class="selected" href="#all" data-topic="all">All Reports <span class="cr-count" id="countAll">—</span></a>
+<a href="#photos" data-topic="photos">📷 Photos <span class="cr-count" id="countPhotos">—</span></a>
+<a href="#events" data-topic="events">📅 Events</a><a href="#discussions" data-topic="discussions">💬 Discussions</a>
+<a href="#lost" data-topic="lost">🔎 Lost &amp; Found</a><a href="#announcements" data-topic="announcements">📣 Announcements</a>
+<a href="#checkpoint" data-topic="checkpoint">🚧 Checkpoints</a><a href="#accident" data-topic="accident">🚗 Accidents</a><a href="#roadblock" data-topic="roadblock">🛑 Roadblocks</a>
+</div></section>
+<div class="cr-panel" style="margin-top:14px"><div class="cr-photo"><span>Neighbors helping neighbors across the 423</span></div></div>
+<section class="cr-panel cr-pad cr-join"><h3>Be part of the conversation.</h3><p>Share a local update, a photo, or something your neighbors should know.</p><a class="cr-btn yellow" href="/index.html#/community">Join the community →</a></section>
+</aside>
+<section class="cr-center">
+<div class="cr-hero"><div class="cr-hero-copy"><span class="cr-kicker">423.NEWS • COMMUNITY POWERED</span><h1>Citizen Reports</h1><p>Real people. Local stories. Stronger communities.</p></div></div>
+<div class="cr-panel cr-compose"><img class="cr-compose-avatar" id="composeAvatar" src="/icon-192.png" alt=""><button class="cr-compose-link" id="composeButton" type="button">What's happening in your neighborhood?</button><a class="cr-btn" href="/index.html#/community">＋ Post</a></div>
+<div class="cr-feedhead"><h2 id="feedTitle">Latest Community Reports</h2><div class="cr-tabs" id="feedTabs"><button class="active" data-sort="latest">Latest</button><button data-sort="top">Top Posts</button><button data-sort="nearby">Nearby</button><button data-sort="mostliked" disabled title="Member likes are not available yet">Most Liked</button></div></div>
+<div id="feed" class="cr-feed"><div class="cr-panel cr-empty">Loading community reports…</div></div>
+</section>
+<aside class="cr-right">
+<section class="cr-panel cr-pad"><h2 class="cr-side-title">Trending Topics</h2><div class="cr-trends" id="trending"><a href="#weather" data-topic="weather">#Weather</a><a href="#traffic" data-topic="traffic">#Traffic</a><a href="#events" data-topic="events">#Events</a><a href="#schools" data-topic="schools">#Schools</a><a href="#community" data-topic="community">#Community</a></div></section>
+<section class="cr-panel cr-pad" style="margin-top:14px"><h2 class="cr-side-title">Popular This Week</h2><div class="cr-pop" id="popular"><div class="cr-empty">Community highlights will appear here.</div></div></section>
+<div class="cr-tile"><strong>Stronger Together. Stronger 423.</strong></div>
+</aside>
 </div></main>
-
-<footer><div class="wrap">&copy; 423.news — Community submissions are moderated for privacy and public safety.</div></footer>
-
+<footer class="cr-foot"><div class="cr-wrap">© 423.news · Citizen Reports · Share responsibly and respect your neighbors.</div></footer>
 <script>
-var SUPA_URL='https://kdiwehqtezlhecxsoysj.supabase.co', SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-
-fetch(SUPA_URL+'/rest/v1/news_posts?select=*&status=eq.published&order=created_at.desc&limit=15',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
-.then(function(r){return r.ok?r.json():Promise.reject()})
-.then(function(rows){
-  var el=document.getElementById('commList');
-  if(!rows||!rows.length){el.innerHTML='<p class="muted">No community submissions yet. Be the first to report!</p>';return}
-  el.innerHTML=rows.map(function(p){
-    var d=new Date(p.created_at).toLocaleDateString([],{month:'short',day:'numeric'});
-    return '<article class="c-card">'+
-      '<span style="font-size:12px;color:var(--muted)">'+(p.author_name||'Community Member')+' &bull; '+d+'</span>'+
-      '<h3>'+esc(p.title||'Community Update')+'</h3>'+
-      '<p>'+esc((p.body||'').slice(0,220))+'&hellip;</p>'+
-      '</article>';
-  }).join('');
-}).catch(function(){});
+(function(){
+'use strict';
+var URL_='https://kdiwehqtezlhecxsoysj.supabase.co';
+var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
+var rows=[],profiles={},commentCounts={},topic='all',sort='latest',query='';
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function headers(){return {apikey:KEY,Authorization:'Bearer '+KEY}}
+function ago(v){var n=Math.max(0,(Date.now()-new Date(v).getTime())/1000);if(n<60)return 'just now';if(n<3600)return Math.floor(n/60)+' min ago';if(n<86400)return Math.floor(n/3600)+' hr ago';return new Date(v).toLocaleDateString([],{month:'short',day:'numeric'})}
+function profile(p){return profiles[p.author_id]||{}}
+function postTopic(p){return p.topic||'general'}
+function filtered(){var list=rows.slice();if(topic==='photos')list=list.filter(function(p){return !!p.image_url});else if(topic!=='all')list=list.filter(function(p){return postTopic(p)===topic});if(sort==='nearby')list=list.filter(function(p){return /\\[\\[gps:/i.test(p.body||'')});if(query){var q=query.toLowerCase();list=list.filter(function(p){return ((p.title||'')+' '+(p.body||'')+' '+(p.author_name||'')).toLowerCase().indexOf(q)>=0})}list.sort(function(a,b){if(sort==='top'){var delta=(commentCounts[b.id]||0)-(commentCounts[a.id]||0);if(delta)return delta}return new Date(b.created_at)-new Date(a.created_at)});return list}
+function postCard(p){var pr=profile(p),name=pr.display_name||p.author_name||'Community Member',avatar=pr.avatar_url?'<img src="'+esc(pr.avatar_url)+'" alt="">':'<span class="cr-postfallback">'+esc(name.charAt(0).toUpperCase())+'</span>';var image=p.image_url&&/^https:\/\//i.test(p.image_url)?'<img class="cr-postimg" src="'+esc(p.image_url)+'" alt="Community photo" loading="lazy">':'';var url='/index.html#/story/'+encodeURIComponent(p.slug||'');return '<article class="cr-panel cr-post"><div class="cr-posttop">'+avatar+'<div class="cr-postmeta"><strong>'+esc(name)+'</strong><small>'+esc(p.author_name||'')+' · '+esc(ago(p.created_at))+'</small></div><span class="cr-tag">'+esc(postTopic(p))+'</span></div><h3>'+esc(p.title||'Community Update')+'</h3><p>'+esc((p.body||'').replace(/\n?\[\[gps:[^\]]+\]\]\s*$/,'').slice(0,650))+'</p>'+image+'<div class="cr-actions"><a href="'+url+'">💬 Read &amp; comment</a><button type="button" data-share="'+esc(p.slug||'')+'">↗ Share</button><a href="'+url+'">Open report →</a></div></article>'}
+function render(){var list=filtered(),feed=document.getElementById('feed');document.getElementById('feedTitle').textContent=topic==='all'?'Latest Community Reports':topic.charAt(0).toUpperCase()+topic.slice(1)+' Reports';document.getElementById('countAll').textContent=rows.length;document.getElementById('countPhotos').textContent=rows.filter(function(p){return !!p.image_url}).length;feed.innerHTML=list.length?list.map(postCard).join(''):'<div class="cr-panel cr-empty">No reports in this category yet. Be the first to share an update.</div>';var counts={};rows.forEach(function(p){var t=postTopic(p);counts[t]=(counts[t]||0)+1});var hot=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]}).slice(0,5);document.getElementById('trending').innerHTML=hot.length?hot.map(function(t){return '<a href="#'+esc(t)+'" data-topic="'+esc(t)+'">#'+esc(t)+' · '+counts[t]+'</a>'}).join(''):'<span class="cr-count">Topics will appear as members post.</span>';document.getElementById('popular').innerHTML=rows.slice(0,4).map(function(p,i){return '<a href="/index.html#/story/'+encodeURIComponent(p.slug||'')+'"><span class="cr-popnum">'+(i+1)+'</span><span><strong>'+esc(p.title||'Community update')+'</strong><small>'+esc(ago(p.created_at))+'</small></span></a>'}).join('')||'<div class="cr-empty">No community highlights yet.</div>'}
+function load(){fetch(URL_+'/rest/v1/news_posts?select=id,slug,title,body,image_url,author_id,author_name,topic,created_at&section=eq.community&status=eq.published&order=created_at.desc&limit=60',{headers:headers()}).then(function(r){if(!r.ok)throw Error('Feed request failed ('+r.status+')');return r.json()}).then(function(data){rows=data||[];var ids=rows.map(function(p){return p.author_id}).filter(Boolean);if(!ids.length){render();return}return fetch(URL_+'/rest/v1/news_profiles?select=id,display_name,avatar_url&id=in.('+ids.join(',')+')',{headers:headers()}).then(function(r){return r.ok?r.json():[]}).then(function(data){(data||[]).forEach(function(p){profiles[p.id]=p});return fetch(URL_+'/rest/v1/news_comments?select=post_id',{headers:headers()}).then(function(r){return r.ok?r.json():[]}).catch(function(){return []}).then(function(comments){(comments||[]).forEach(function(c){commentCounts[c.post_id]=(commentCounts[c.post_id]||0)+1});render()})})}).catch(function(){document.getElementById('feed').innerHTML='<div class="cr-panel cr-empty">Community reports are temporarily unavailable. Please refresh in a moment.</div>'})}
+document.getElementById('categoryLinks').addEventListener('click',function(e){var a=e.target.closest('[data-topic]');if(!a)return;e.preventDefault();topic=a.getAttribute('data-topic');document.querySelectorAll('#categoryLinks a').forEach(function(x){x.classList.toggle('selected',x===a)});render()});
+document.getElementById('trending').addEventListener('click',function(e){var a=e.target.closest('[data-topic]');if(!a)return;e.preventDefault();topic=a.getAttribute('data-topic');render()});
+document.getElementById('feedTabs').addEventListener('click',function(e){var b=e.target.closest('[data-sort]');if(!b||b.disabled)return;sort=b.getAttribute('data-sort');document.querySelectorAll('#feedTabs button').forEach(function(x){x.classList.toggle('active',x===b)});render()});\ndocument.getElementById('crSearch').addEventListener('submit',function(e){e.preventDefault();query=document.getElementById('crQuery').value.trim();render()});document.getElementById('crQuery').addEventListener('input',function(){query=this.value.trim();render()});
+function compose(){location.href='/index.html#/community'}
+document.getElementById('composeButton').addEventListener('click',compose);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-share]');if(!b)return;var url=location.origin+'/index.html#/story/'+encodeURIComponent(b.getAttribute('data-share'));if(navigator.share){navigator.share({title:'423.news Citizen Report',url:url}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(url);b.textContent='Link copied'}});
+var params=new URLSearchParams(location.search);if(params.get('topic'))topic=params.get('topic');
+load();
+})();
 </script>
 </body>
 </html>

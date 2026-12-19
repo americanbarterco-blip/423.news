@@ -461,7 +461,7 @@
       var r = all[0], tipsSection = all[1] || '';
       if (r.error) throw r.error;
       var mine = r.data || [];
-      return '<h1>Your profile</h1><div class="panel pad" style="max-width:520px"><form id="nameForm"><label for="dn">Display name (shown on your posts)</label>' +
+      return '<h1>Your profile</h1><div class="panel pad" style="max-width:520px"><form id="nameForm"><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><img id="profileAvatarPreview" src="' + esc(state.profile && state.profile.avatar_url || 'icon-192.png') + '" alt="Your profile picture" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--line)"><div><b>Profile picture</b><div class="muted">One picture per account. Uploading a new one replaces the old one.</div></div></div><label for="avatarFile">Change profile picture (JPG, PNG, WebP, up to 3 MB)</label><input id="avatarFile" name="avatar" type="file" accept="image/jpeg,image/png,image/webp"><label for="dn">Display name (shown on your posts)</label>' +
         '<input id="dn" name="name" maxlength="60" required value="' + esc(state.profile ? state.profile.display_name : '') + '"><div class="muted" style="margin-bottom:10px">' + esc(state.user.email || '') + (isStaff() ? ' · ' + esc(state.profile.role) : '') + '</div>' +
         '<div class="row-actions"><button class="btn" type="submit">Save</button><button class="btn dark" type="button" data-signout>Sign out</button></div></form></div>' +
         promoPanel() + pushPanel() + tipsSection + '<div class="sech" style="margin-top:26px"><h2>Your posts</h2></div>' +
@@ -760,7 +760,7 @@
       gpsSync();
       $('#pnote').textContent = (s === 'community' || s === 'classifieds' || isStaff()) ? 'Posts in this section go live right away.' : 'Stories are reviewed by an editor before they are published.';
       if (s === 'sports') $('#pnote').textContent += ' Youth sports: use first names only. Never post a child’s last name, address or where a child will be.';
-      if ($('#pv') && $('#pv').files && $('#pv').files.length) $('#pnote').textContent = 'Posts with a video are reviewed by an editor before they go live.';
+      if ($('#pv') && $('#pv').files && $('#pv').files.length) $('#pnote').textContent = s === 'community' ? 'Your Citizen Report, including attached media, publishes immediately. Only share media you have permission to post.' : 'Posts with a video are reviewed by an editor before they go live.';
     }
     sel.addEventListener('change', sync); sync();
   }
@@ -794,7 +794,7 @@
   /* ---------- auth state ---------- */
   function loadProfile() {
     if (!state.user) { state.profile = null; state.authReady = true; return Promise.resolve(); }
-    return sb.from('news_profiles').select('id,display_name,role,promo_optin').eq('id', state.user.id).maybeSingle().then(function (r) {
+    return sb.from('news_profiles').select('id,display_name,role,promo_optin,avatar_url').eq('id', state.user.id).maybeSingle().then(function (r) {
       state.profile = r.data || null; state.authReady = true;
     }, function () { state.authReady = true; });
   }
@@ -985,13 +985,14 @@
       }).then(function (up) {
         var imgUrl = up.img, section = d.get('section');
         var price = section === 'classifieds' && d.get('price') !== '' && d.get('price') != null ? Number(d.get('price')) : null;
-        var row = { section: section, topic: d.get('topic') || null, title: (d.get('title') || '').toString().trim(), body: (d.get('body') || '').toString().trim() + (up.gps ? '\n[[gps:' + up.gps.lat + ',' + up.gps.lng + ']]' : ''), image_url: imgUrl, video_url: up.vid, price: price };
+        var row = { section: section, topic: d.get('topic') || null, title: (d.get('title') || '').toString().trim(), body: (d.get('body') || '').toString().trim() + (up.gps ? '\n[[gps:' + up.gps.lat + ',' + up.gps.lng + ']]' : ''), image_url: imgUrl, video_url: up.vid, price: price, author_id: state.user.id, author_name: state.profile ? state.profile.display_name : 'Community Member' };
+        if (section === 'community') row.status = 'published';
         return sb.from('news_posts').insert(row).select('slug,status,section').single();
       }).then(function (r) {
         if (r.error) throw r.error;
         closeModal();
         if (r.data.status === 'pending') { toast('Thanks! Your story was sent to an editor for review.'); location.hash = '#/profile'; }
-        else { toast('Posted'); location.hash = '#/story/' + encodeURIComponent(r.data.slug); }
+        else { toast(r.data.section === 'community' ? 'Posted to Citizen Reports' : 'Posted'); location.hash = '#/story/' + encodeURIComponent(r.data.slug); }
       }).catch(function (er) {
         submit.disabled = false; submit.textContent = 'Submit';
         perr.textContent = (er && er.message) || 'Could not post. Try again.';
@@ -1031,11 +1032,27 @@
     }
 
     if (f.id === 'nameForm') {
-      var nm = (new FormData(f).get('name') || '').toString().trim(); if (!nm) return;
-      sb.from('news_profiles').update({ display_name: nm }).eq('id', state.user.id).then(function (r) {
-        if (r.error) { toast(r.error.message); return; }
-        state.profile.display_name = nm; paintAccount(); toast('Saved');
-      });
+      var fd = new FormData(f), nm = (fd.get('name') || '').toString().trim(), avatar = fd.get('avatar');
+      if (!nm) return;
+      var patch = { display_name: nm };
+      var saveProfile = function () { return sb.from('news_profiles').update(patch).eq('id', state.user.id); };
+      if (avatar && avatar.size) {
+        if (!/^image\/(jpeg|png|webp)$/.test(avatar.type) || avatar.size > 3 * 1024 * 1024) { toast('Choose a JPG, PNG or WebP image up to 3 MB.'); return; }
+        var avatarPath = state.user.id + '/avatar';
+        sb.storage.from('member-avatars').upload(avatarPath, avatar, { contentType: avatar.type, upsert: true }).then(function (up) {
+          if (up.error) throw up.error;
+          patch.avatar_url = sb.storage.from('member-avatars').getPublicUrl(avatarPath).data.publicUrl + '?v=' + Date.now();
+          return saveProfile();
+        }).then(function (r) {
+          if (r.error) throw r.error;
+          state.profile.display_name = nm; state.profile.avatar_url = patch.avatar_url; paintAccount(); toast('Profile saved'); scrollTop = false; render();
+        }).catch(function (er) { toast('Could not save profile: ' + (er.message || er)); });
+      } else {
+        saveProfile().then(function (r) {
+          if (r.error) { toast(r.error.message); return; }
+          state.profile.display_name = nm; paintAccount(); toast('Saved');
+        });
+      }
     }
   });
 
