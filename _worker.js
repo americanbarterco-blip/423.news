@@ -98,6 +98,16 @@ function escapeStoryHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
+function storyMetaDescription(body, title) {
+  const source = String(body || "").replace(/<!--[\\s\\S]*?-->/g, "");
+  for (const paragraph of source.split(/\\n\\s*\\n/)) {
+    const value = paragraph.split("\\n").map(line => line.trim())
+      .filter(line => line && !/^>?\\s*\\*\\*(?:Editorial status|Sensitivity flag|Image\\/source attribution|Image license)/i.test(line))
+      .join(" ").replace(/^>\\s*/gm, "").replace(/[*_#]/g, "").replace(/\\s+/g, " ").trim();
+    if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0, 180);
+  }
+  return (String(title || "Local reporting") + " | 423.news local coverage").slice(0, 180);
+}
 function storyBodyHtml(body, isSpanish) {
   return String(body || "").trim().split(/\n\s*\n/).map((paragraph) => {
     const value = paragraph.trim();
@@ -209,7 +219,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   }
   const title = String(isSpanish ? translated.title : post.title);
   const body = String(isSpanish ? translated.body : post.body);
-  const summary = String(isSpanish ? (translated.summary || translated.description || body) : body).replace(/\s+/g, " ").trim().slice(0, 180);
+  const summary = storyMetaDescription(isSpanish ? (translated.summary || translated.description || body) : body, title);
   const canonical = SITE_ORIGIN + (isSpanish ? "/es/historia.html" : "/story.html") + "?slug=" + encodeURIComponent(post.slug);
   const englishUrl = SITE_ORIGIN + "/story.html?slug=" + encodeURIComponent(post.slug);
   const spanishUrl = SITE_ORIGIN + "/es/historia.html?slug=" + encodeURIComponent(post.slug);
