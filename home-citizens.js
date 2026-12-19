@@ -47,8 +47,8 @@
       '#homeCitizenReports h2{margin:0;color:#fff;font-size:clamp(20px,3vw,26px)}' +
       '#homeCitizenReports .hcr-sub{margin:4px 0 0;color:#b9cce0;font-size:13px}' +
       '#homeCitizenReports .hcr-all{display:inline-flex;align-items:center;gap:7px;background:#ffd34e;color:#10243a;border-radius:10px;padding:9px 13px;font-weight:800;font-size:13px}' +
-      '#homeCitizenReports .hcr-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' +
-      '#homeCitizenReports .hcr-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#0b1726;border:1px solid #254563;border-radius:13px;color:#fff;text-decoration:none;transition:border-color .15s,transform .15s}' +
+      '#homeCitizenReports .hcr-list{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#4c83b2 #10263b;-webkit-overflow-scrolling:touch}' +
+      '#homeCitizenReports .hcr-card{display:flex;flex:0 0 270px;flex-direction:column;min-width:0;overflow:hidden;scroll-snap-align:start;background:#0b1726;border:1px solid #254563;border-radius:13px;color:#fff;text-decoration:none;transition:border-color .15s,transform .15s}' +
       '#homeCitizenReports .hcr-card:hover{border-color:#4ca5ff;transform:translateY(-2px)}' +
       '#homeCitizenReports .hcr-card img{width:100%;height:128px;object-fit:cover;display:block}' +
       '#homeCitizenReports .hcr-card-body{padding:12px;display:flex;flex:1;flex-direction:column}' +
@@ -57,8 +57,8 @@
       '#homeCitizenReports .hcr-card p{font-size:12px;line-height:1.45;color:#bdcbd9;margin:0 0 10px}' +
       '#homeCitizenReports .hcr-card small{margin-top:auto;color:#8faac4;font-size:11px}' +
       '#homeCitizenReports .hcr-empty{padding:18px;border:1px dashed #42617e;border-radius:12px;color:#b9cce0;font-size:13px}' +
-      '@media(max-width:900px){#homeCitizenReports .hcr-list{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
-      '@media(max-width:560px){#homeCitizenReports{padding:14px}#homeCitizenReports .hcr-list{display:flex;overflow-x:auto;gap:10px;padding-bottom:8px;scroll-snap-type:x mandatory}#homeCitizenReports .hcr-card{flex:0 0 78vw;scroll-snap-align:start}#homeCitizenReports .hcr-card img{height:145px}}' +
+      '@media(max-width:900px){#homeCitizenReports .hcr-card{flex-basis:245px}}' +
+      '@media(max-width:560px){#homeCitizenReports{padding:14px}#homeCitizenReports .hcr-list{gap:10px}#homeCitizenReports .hcr-card{flex-basis:78vw}#homeCitizenReports .hcr-card img{height:145px}}' +
       '</style><div class="hcr-head"><div><h2>👥 Citizen423Report</h2><p class="hcr-sub">Your neighbors. Your community. Reports from across the 423.</p></div>' +
       '<a class="hcr-all" href="/community.html">Explore community ↗</a></div>' +
       '<div class="hcr-list"><div class="hcr-empty">Loading recent community reports…</div></div>';
