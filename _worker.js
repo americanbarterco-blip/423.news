@@ -69,7 +69,7 @@ async function getPublishedStories(env) {
     stories.push(...rows);
     if (rows.length < PAGE_SIZE || stories.length >= MAX_STORIES) break;
   }
-  return stories.slice(0, MAX_STORIES);
+  return stories.filter(story => story && story.slug !== "tester-410563").slice(0, MAX_STORIES);
 }
 
 async function getApprovedSpanishSourceIds(env) {
@@ -99,11 +99,11 @@ function escapeStoryHtml(value) {
   })[char]);
 }
 function storyMetaDescription(body, title) {
-  const source = String(body || "").replace(/<!--[\\s\\S]*?-->/g, "");
-  for (const paragraph of source.split(/\\n\\s*\\n/)) {
-    const value = paragraph.split("\\n").map(line => line.trim())
-      .filter(line => line && !/^>?\\s*\\*\\*(?:Editorial status|Sensitivity flag|Image\\/source attribution|Image license)/i.test(line))
-      .join(" ").replace(/^>\\s*/gm, "").replace(/[*_#]/g, "").replace(/\\s+/g, " ").trim();
+  const source = String(body || "").replace(/<!--[\s\S]*?-->/g, "");
+  for (const paragraph of source.split(/\n\s*\n/)) {
+    const value = paragraph.split("\n").map(line => line.trim())
+      .filter(line => line && !/^>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license)/i.test(line))
+      .join(" ").replace(/^>\s*/gm, "").replace(/[*_#]/g, "").replace(/\s+/g, " ").trim();
     if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0, 180);
   }
   return (String(title || "Local reporting") + " | 423.news local coverage").slice(0, 180);
@@ -160,6 +160,7 @@ function safeStoryImage(value) {
 }
 async function renderStoryRequest(request, env, url, isSpanish) {
   const slug = url.searchParams.get("slug") || "";
+  if (slug === "tester-410563") return new Response("This test article is not published.", { status: 410, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
     return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
   }
