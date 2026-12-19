@@ -1052,7 +1052,7 @@ export default {
       "/polk-county-news": "/areas",
       "/whats-happening-now": "/live-wire"
     };
-    const legacyTarget = legacySeoRedirects[url.pathname.replace(/\\/+$/, "")];
+    const legacyTarget = legacySeoRedirects[url.pathname.replace(/\/+$/, "")];
     if (legacyTarget && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(null, {
         status: 301,
