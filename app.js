@@ -99,6 +99,7 @@
       return '<p>' + esc(value) + '</p>';
     }).filter(Boolean).join('');
   }
+  function isEmailVerified(user) { return !!(user && (user.email_confirmed_at || user.confirmed_at)); }
   function isStaff() { return !!(state.profile && (state.profile.role === 'editor' || state.profile.role === 'admin')); }
   window.News423 = { sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
   function toast(msg) {
@@ -522,6 +523,7 @@
       var mine = r.data || [];
       return '<h1>Your profile</h1><div class="panel pad" style="max-width:520px"><form id="nameForm"><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><img id="profileAvatarPreview" src="' + esc(state.profile && state.profile.avatar_url || 'icon-192.png') + '" alt="Your profile picture" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--line)"><div><b>Profile picture</b><div class="muted">One picture per account. Uploading a new one replaces the old one.</div></div></div><label for="avatarFile">Change profile picture (JPG, PNG, WebP, up to 3 MB)</label><input id="avatarFile" name="avatar" type="file" accept="image/jpeg,image/png,image/webp"><label for="dn">Display name (shown on your posts)</label>' +
         '<input id="dn" name="name" maxlength="60" required value="' + esc(state.profile ? state.profile.display_name : '') + '"><div class="muted" style="margin-bottom:10px">' + esc(state.user.email || '') + (isStaff() ? ' · ' + esc(state.profile.role) : '') + '</div>' +
+        '<div class="hint" style="margin:8px 0">' + (isEmailVerified(state.user) ? '✓ Email address verified' : 'Email address not verified. <button class="linkbtn" type="button" data-resend-confirm>Resend verification email</button>') + '</div>' +
         '<div class="row-actions"><button class="btn" type="submit">Save</button><button class="btn dark" type="button" data-signout>Sign out</button></div></form></div>' +
         promoPanel() + pushPanel() + tipsSection + '<div class="sech" style="margin-top:26px"><h2>Your posts</h2></div>' +
         (mine.length ? mine.map(function (p) {
@@ -793,6 +795,7 @@
 
   function openSubmit(section, topic) {
     if (!state.user) { toast('Sign in to post'); openAuth('signin'); return; }
+    if (!isEmailVerified(state.user)) { openModal('<h2 style="margin-top:0">Verify your email first</h2><p>Citizen reports can only be submitted from an account with a confirmed email address.</p><button class="btn" type="button" data-resend-confirm>Resend confirmation email</button><button class="btn dark" type="button" data-close>Close</button>'); return; }
     section = SECTIONS[section] ? section : 'news';
     var opts = Object.keys(SECTIONS).map(function (k) { return '<option value="' + k + '"' + (k === section ? ' selected' : '') + '>' + SECTIONS[k].label + '</option>'; }).join('');
     openModal('<h2 style="margin-top:0">Post to 423.news</h2><form id="postForm">' +
@@ -876,9 +879,17 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-resend-confirm],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
+    if (t.hasAttribute('data-resend-confirm')) {
+      var verifyEmail = (state.user && state.user.email) || t.getAttribute('data-email');
+      if (!verifyEmail) { toast('Sign in or enter the email address for this account.'); return; }
+      sb.auth.resend({ type: 'signup', email: verifyEmail, options: { emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
+        toast(r.error ? ('Could not resend verification: ' + r.error.message) : 'Verification email sent. Check your inbox and spam folder.');
+      });
+      return;
+    }
     if (t.hasAttribute('data-retry')) { render(); return; }
     if (t.hasAttribute('data-play')) {
       var st = state.streams[parseInt(t.getAttribute('data-play'), 10)];
@@ -1013,9 +1024,18 @@
         : sb.auth.signInWithPassword({ email: email, password: pw });
       run.then(function (r) {
         btn.disabled = false;
-        if (r.error) { err.textContent = r.error.message; return; }
-        if (mode === 'signup' && !r.data.session) {
-          openModal('<h2 style="margin-top:0">Check your email</h2><p>We sent a confirmation link to <b>' + esc(email) + '</b>. Open it, then come back and sign in.</p><button class="btn" data-close>OK</button>');
+        if (r.error) {
+          var authError = String(r.error.message || '');
+          if (mode === 'signin' && /email not confirmed|not confirmed/i.test(authError)) {
+            openModal('<h2 style="margin-top:0">Verify your email first</h2><p>Your email address has not been confirmed. Resend the confirmation link and open it before signing in.</p><button class="btn" type="button" data-resend-confirm data-email="' + esc(email) + '">Resend confirmation email</button><button class="btn dark" type="button" data-close>Close</button>');
+            return;
+          }
+          err.textContent = authError; return;
+        }
+        var authUser = r.data && r.data.user;
+        if (!isEmailVerified(authUser)) {
+          if (r.data && r.data.session) sb.auth.signOut();
+          openModal('<h2 style="margin-top:0">Check your email</h2><p>We sent a confirmation link to <b>' + esc(email) + '</b>. Your account remains unverified until you open that link.</p><button class="btn" type="button" data-resend-confirm data-email="' + esc(email) + '">Resend confirmation email</button><button class="btn dark" type="button" data-close>Close</button>');
           return;
         }
         closeModal(); toast(mode === 'signup' ? 'Welcome to 423.news!' : 'Signed in');
