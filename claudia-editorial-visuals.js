@@ -5,6 +5,10 @@
   if (window.__423EditorialVisuals) return;
   window.__423EditorialVisuals = true;
 
+  /* Editorial accuracy: a library picture is NEVER guessed from keywords for story cards or story pages.
+     Only CAD/incident data rows (which show a matching emergency-vehicle icon) may use the library.
+     Set to true only if stories carry verified image metadata. */
+  var STORY_LIBRARY_IMAGES = false;
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
   if (location.pathname === LIBRARY_URL) return;
   var CAPTION = 'Illustrative image — representative artwork, not a photograph of this specific event.';
@@ -106,8 +110,8 @@
 
   function categoryFor(text) {
     var s = String(text || '').toLowerCase();
-    if (/law|police|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
-    if (/fire|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
+    if (/\blaw\b|\bpolice\b|\bsheriff\b|\barrest|\bcrime|\bcourt\b|\bjudge\b|\blawsuit|\bcharged\b|law enforcement|\bdisorder\b/.test(s)) return 'law';
+    if (/\bfire\b|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
     if (/crash|traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
@@ -176,6 +180,17 @@
     return fig;
   }
 
+  /* Approved 423.news fallback: a neutral branded tile. It never claims to depict the story. */
+  var FALLBACK_SRC = '/assets/423-news-fallback.svg';
+  function fallbackFigure(className) {
+    var fig = document.createElement('figure');
+    fig.className = 'cg-editorial-figure cg-fallback ' + (className || '');
+    var img = document.createElement('img');
+    img.src = FALLBACK_SRC; img.alt = '423.news'; img.loading = 'lazy'; img.decoding = 'async';
+    fig.appendChild(img);
+    return fig;
+  }
+
   function textOf(el) {
     var title = el.getAttribute('data-editorial-title') || '';
     var section = el.getAttribute('data-editorial-section') || '';
@@ -191,6 +206,7 @@
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
     var txt = textOf(el), category = categoryFor(txt);
     var emergencyCad = (el.matches('.incident,.cg-item') || /\bCAD\b/i.test(txt)) && /^(law|fire|ems)$/.test(category);
+    if (!emergencyCad && !STORY_LIBRARY_IMAGES) return;
     var item = choose(rows, category, txt, emergencyCad);
     if (!item) return;
     var isLiveWireRow = type === 'wire' && !!el.querySelector('.cg-row');
@@ -237,11 +253,17 @@
 
     all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var txt = textOf(el);
-      var category = categoryFor(txt);
-      var item = choose(rows, category, txt);
-      if (!item || item.category !== category) return;
-      var image = figure(item, 'cg-editorial-card-image');
+      var image;
+      if (STORY_LIBRARY_IMAGES) {
+        var txt = textOf(el);
+        var category = categoryFor(txt);
+        var item = choose(rows, category, txt);
+        if (!item || item.category !== category) return;
+        image = figure(item, 'cg-editorial-card-image');
+      } else {
+        if (!el.querySelector('h1,h2,h3,h4,.title,.headline')) return; /* only real headline cards get the fallback tile */
+        image = fallbackFigure('cg-editorial-card-image');
+      }
       var placeholder = el.querySelector('[data-editorial-placeholder]');
       if (placeholder) placeholder.replaceWith(image);
       else {
@@ -257,11 +279,16 @@
     /* Full story pages only; do not add a second thumbnail to existing media. */
     all('#app .story, #story .story, article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var txt = textOf(el) + ' ' + (document.querySelector('h1') ? document.querySelector('h1').textContent : '');
-      var category = categoryFor(txt);
-      var item = choose(rows, category, txt);
-      if (!item || item.category !== category) return;
-      var image = figure(item, 'cg-editorial-story-image');
+      var image;
+      if (STORY_LIBRARY_IMAGES) {
+        var txt = textOf(el) + ' ' + (document.querySelector('h1') ? document.querySelector('h1').textContent : '');
+        var category = categoryFor(txt);
+        var item = choose(rows, category, txt);
+        if (!item || item.category !== category) return;
+        image = figure(item, 'cg-editorial-story-image');
+      } else {
+        image = fallbackFigure('cg-editorial-story-image');
+      }
       var heading = el.querySelector('h2,h3');
       if (heading) heading.parentNode.insertBefore(image, heading);
       else el.insertBefore(image, el.firstChild);
@@ -279,10 +306,10 @@
       if (!host) return;
       var content = textOf(host), category = categoryFor(content);
       var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
-      var item = choose(rows, category, content, emergencyCad);
-      if (!item) return;
+      var item = (emergencyCad || STORY_LIBRARY_IMAGES) ? choose(rows, category, content, emergencyCad) : null;
+      if (!item && (emergencyCad || STORY_LIBRARY_IMAGES)) return;
       failed.dataset.cgFallbackApplied = '1';
-      var fallback = figure(item, 'cg-editorial-card-image');
+      var fallback = item ? figure(item, 'cg-editorial-card-image') : fallbackFigure('cg-editorial-card-image');
       fallback.dataset.cgFallback = '1';
       (failed.closest('picture') || failed).replaceWith(fallback);
     }, true);
