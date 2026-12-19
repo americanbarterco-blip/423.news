@@ -1,0 +1,13 @@
+# Canonical clean URLs for static feature pages.
+# Keep the HTML files as the source of truth and route clean URLs to them.
+https://423.news/about https://423.news/about.html 301
+https://423.news/news https://423.news/news.html 301
+https://423.news/events https://423.news/events.html 301
+https://423.news/areas https://423.news/areas.html 301
+https://423.news/checkpoints https://423.news/checkpoints.html 301
+https://423.news/community https://423.news/community.html 301
+https://423.news/traffic https://423.news/traffic.html 301
+https://423.news/live-wire https://423.news/live-wire.html 301
+https://423.news/outdoors https://423.news/outdoors.html 301
+https://423.news/utility-watch https://423.news/utility-watch.html 301
+https://423.news/tennessee-lottery https://423.news/tennessee-lottery.html 301
