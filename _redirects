@@ -1,13 +1,24 @@
-# Canonical clean URLs for static feature pages.
-# Keep the HTML files as the source of truth and route clean URLs to them.
-https://423.news/about https://423.news/about.html 301
-https://423.news/news https://423.news/news.html 301
-https://423.news/events https://423.news/events.html 301
-https://423.news/areas https://423.news/areas.html 301
-https://423.news/checkpoints https://423.news/checkpoints.html 301
-https://423.news/community https://423.news/community.html 301
-https://423.news/traffic https://423.news/traffic.html 301
-https://423.news/live-wire https://423.news/live-wire.html 301
-https://423.news/outdoors https://423.news/outdoors.html 301
-https://423.news/utility-watch https://423.news/utility-watch.html 301
-https://423.news/tennessee-lottery https://423.news/tennessee-lottery.html 301
+# Clean canonical URLs are internally rewritten to their existing static HTML files.
+# The browser keeps the clean URL; each page's canonical tag remains authoritative.
+https://423.news/about /about.html 200
+https://423.news/news /news.html 200
+https://423.news/events /events.html 200
+https://423.news/areas /areas.html 200
+https://423.news/checkpoints /checkpoints.html 200
+https://423.news/community /community.html 200
+https://423.news/traffic /traffic.html 200
+https://423.news/live-wire /live-wire.html 200
+https://423.news/outdoors /outdoors.html 200
+https://423.news/utility-watch /utility-watch.html 200
+https://423.news/tennessee-lottery /tennessee-lottery.html 200
+https://423.news/es/ /es/index.html 200
+https://423.news/es/noticias /es/noticias.html 200
+https://423.news/es/trafico /es/trafico.html 200
+https://423.news/es/deportes /es/deportes.html 200
+https://423.news/es/comunidad /es/comunidad.html 200
+https://423.news/es/eventos /es/eventos.html 200
+https://423.news/es/claudia /es/claudia.html 200
+https://423.news/es/reportes /es/reportes.html 200
+https://423.news/es/outdoors /es/outdoors.html 200
+https://423.news/es/perks /es/perks.html 200
+https://423.news/es/loteria-tennessee /es/loteria-tennessee.html 200
