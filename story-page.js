@@ -91,7 +91,7 @@
         .join(' ').replace(/^>\s*/gm,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
       if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0,155);
     }
-    return (String(title || 'Local reporting') + ' | 423.news local coverage').slice(0,155);
+    return (String(title || 'Local reporting') + ' | Local reporting from the 423 region.').slice(0,155);
   }
   function render(post, translation) {
     var section = sectionNames[post.section];
