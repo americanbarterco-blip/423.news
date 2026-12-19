@@ -876,7 +876,7 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
     if (t.hasAttribute('data-retry')) { render(); return; }
@@ -929,11 +929,11 @@
     }
     if (t.hasAttribute('data-reply')) {
       var parent = t.getAttribute('data-reply'), parentInput = $('#cparent'), replyLabel = $('#replyingTo'), replyBox = $('#cbody');
-      if (parentInput && replyLabel && replyBox) { parentInput.value = parent; replyLabel.hidden = false; replyLabel.textContent = 'Replying to a comment · ' + '<button type="button" class="linkbtn" data-cancelreply>Cancel</button>'; replyBox.focus(); }
+      if (parentInput && replyLabel && replyBox) { parentInput.value = parent; replyLabel.hidden = false; replyLabel.innerHTML = 'Replying to a comment · <button type="button" class="linkbtn" data-cancelreply>Cancel</button>'; replyBox.focus(); }
       return;
     }
     if (t.hasAttribute('data-cancelreply')) {
-      var cp = $('#cparent'), rl = $('#replyingTo'); if (cp) cp.value = ''; if (rl) { rl.hidden = true; rl.textContent = ''; } return;
+      var cp = $('#cparent'), rl = $('#replyingTo'); if (cp) cp.value = ''; if (rl) { rl.hidden = true; rl.innerHTML = ''; } return;
     }
     if (t.hasAttribute('data-react')) {
       if (!state.user) { openAuth('signin'); return; }
