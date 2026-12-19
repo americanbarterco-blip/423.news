@@ -199,20 +199,15 @@
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://423.news/alerts.html</loc>
+    <loc>https://423.news/alerts</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://423.news/horoscopes.html</loc>
+    <loc>https://423.news/horoscopes</loc>
     <changefreq>daily</changefreq>
     <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://423.news/tennessee-lottery</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
   </url>
   <!-- DYNAMIC-STORIES:START -->
   <!-- DYNAMIC-STORIES:END -->
