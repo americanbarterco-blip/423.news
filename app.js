@@ -400,6 +400,9 @@
             var back = isCommunity ? '<a class="cr-report-back" href="/community.html">← Back to Citizen Reports</a>'
               : '<a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>';
             var actions = '<div class="cr-report-actions"><button class="cr-report-action primary" type="button" data-share="' + esc(p.slug) + '">↗ Share</button>' +
+              '<button class="cr-report-action" type="button" data-react="' + esc(p.id) + '">♥ Helpful <span data-reaction-count>0</span></button>' +
+              '<button class="cr-report-action" type="button" data-bookmark="' + esc(p.id) + '">☆ Save</button>' +
+              '<button class="cr-report-action" type="button" data-follow="' + esc(p.id) + '">＋ Follow updates</button>' +
               (canEdit ? '<button class="cr-report-action" type="button" data-editpost="' + esc(p.id) + '">✎ Edit report</button><button class="cr-report-action danger" type="button" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
               '</div>';
             var comments = '<section class="cr-report-comments"><div class="cr-report-sectionhead"><h2>Comments</h2><span>Join the conversation</span></div><div id="cmts" data-post="' + esc(p.id) + '"><p class="muted">Loading comments…</p></div><div id="cform"></div></section>';
@@ -437,23 +440,48 @@
     });
   };
 
+  function loadEngagement(pid) {
+    if (!pid) return;
+    Promise.all([
+      sb.from('news_post_reactions').select('user_id').eq('post_id', pid),
+      state.user ? sb.from('news_post_bookmarks').select('post_id').eq('post_id', pid).eq('user_id', state.user.id).maybeSingle() : Promise.resolve({data:null}),
+      state.user ? sb.from('news_post_follows').select('post_id').eq('post_id', pid).eq('user_id', state.user.id).maybeSingle() : Promise.resolve({data:null})
+    ]).then(function (r) {
+      if (r.some(function (x) { return x.error; })) { toast('Some report actions could not be loaded.'); return; }
+      var count = r[0].data ? r[0].data.length : 0;
+      var reactionBtn = $('[data-react="' + pid + '"]');
+      var bookmarkBtn = $('[data-bookmark="' + pid + '"]');
+      var followBtn = $('[data-follow="' + pid + '"]');
+      if (reactionBtn) { reactionBtn.innerHTML = '♥ Helpful <span data-reaction-count>' + count + '</span>'; reactionBtn.setAttribute('aria-pressed', String(!!(state.user && r[0].data.some(function (x) { return x.user_id === state.user.id; })))); }
+      if (bookmarkBtn) bookmarkBtn.textContent = r[1].data ? '★ Saved' : '☆ Save';
+      if (followBtn) followBtn.textContent = r[2].data ? '✓ Following updates' : '＋ Follow updates';
+    }).catch(function (e) { toast('Could not load report activity: ' + e.message); });
+  }
+
   function loadComments() {
     var box = $('#cmts'); if (!box) return;
     var pid = box.getAttribute('data-post');
-    sb.from('news_comments').select('id,author_id,author_name,body,created_at').eq('post_id', pid).order('created_at', { ascending: true }).then(function (r) {
+    sb.from('news_comments').select('id,author_id,author_name,body,created_at,parent_comment_id').eq('post_id', pid).order('created_at', { ascending: true }).then(function (r) {
       if (!$('#cmts')) return;
       if (r.error) { box.innerHTML = '<p class="muted">Could not load comments.</p>'; return; }
-      var rows = r.data || [];
-      box.innerHTML = rows.length ? rows.map(function (c) {
-        var mine = state.user && (state.user.id === c.author_id || isStaff());
-        return '<div class="cmt"><div class="byline"><b>' + esc(c.author_name) + '</b><span class="muted">' + esc(ago(c.created_at)) + '</span>' +
-          (mine ? ' <button class="linkbtn muted" data-delcmt="' + esc(c.id) + '">delete</button>' : '') + '</div><p>' + esc(c.body) + '</p></div>';
-      }).join('') : '<p class="muted">No comments yet.</p>';
+      var rows = r.data || [], children = {};
+      rows.forEach(function (c) { var k = c.parent_comment_id || 'root'; (children[k] = children[k] || []).push(c); });
+      function renderThread(parent, depth) {
+        return (children[parent] || []).map(function (c) {
+          var mine = state.user && (state.user.id === c.author_id || isStaff());
+          return '<div class="cmt" style="margin-left:' + Math.min(depth, 4) * 18 + 'px"><div class="byline"><b>' + esc(c.author_name) + '</b><span class="muted">' + esc(ago(c.created_at)) + '</span>' +
+            (mine ? ' <button class="linkbtn muted" data-delcmt="' + esc(c.id) + '">delete</button>' : '') +
+            (state.user ? ' <button class="linkbtn muted" data-reply="' + esc(c.id) + '">reply</button>' : '') +
+            '</div><p>' + esc(c.body) + '</p>' + renderThread(c.id, depth + 1) + '</div>';
+        }).join('');
+      }
+      box.innerHTML = rows.length ? renderThread('root', 0) : '<p class="muted">No comments yet.</p>';
     });
+    loadEngagement(pid);
     var cf = $('#cform');
     if (cf) {
       cf.innerHTML = state.user
-        ? '<form id="cmtForm"><label for="cbody">Add a comment</label><textarea id="cbody" rows="3" maxlength="2000" required></textarea><button class="btn" type="submit">Post comment</button></form>'
+        ? '<form id="cmtForm"><label for="cbody">Add a comment</label><div id="replyingTo" class="muted" hidden></div><input type="hidden" id="cparent" value=""><textarea id="cbody" rows="3" maxlength="2000" required></textarea><button class="btn" type="submit">Post comment</button></form>'
         : '<p class="muted"><button class="linkbtn" data-auth="signin">Sign in</button> to join the conversation.</p>';
     }
   }
@@ -848,7 +876,7 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-share],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
     if (t.hasAttribute('data-retry')) { render(); return; }
@@ -897,6 +925,32 @@
     if (t.hasAttribute('data-auth')) { openAuth(t.getAttribute('data-auth')); return; }
     if (t.hasAttribute('data-signout')) {
       sb.auth.signOut().then(function () { toast('Signed out'); location.hash = '#/home'; });
+      return;
+    }
+    if (t.hasAttribute('data-reply')) {
+      var parent = t.getAttribute('data-reply'), parentInput = $('#cparent'), replyLabel = $('#replyingTo'), replyBox = $('#cbody');
+      if (parentInput && replyLabel && replyBox) { parentInput.value = parent; replyLabel.hidden = false; replyLabel.textContent = 'Replying to a comment · ' + '<button type="button" class="linkbtn" data-cancelreply>Cancel</button>'; replyBox.focus(); }
+      return;
+    }
+    if (t.hasAttribute('data-cancelreply')) {
+      var cp = $('#cparent'), rl = $('#replyingTo'); if (cp) cp.value = ''; if (rl) { rl.hidden = true; rl.textContent = ''; } return;
+    }
+    if (t.hasAttribute('data-react')) {
+      if (!state.user) { openAuth('signin'); return; }
+      var rid = t.getAttribute('data-react');
+      sb.from('news_post_reactions').select('id').eq('post_id', rid).eq('user_id', state.user.id).maybeSingle().then(function (q) {
+        if (q.error) throw q.error;
+        return q.data ? sb.from('news_post_reactions').delete().eq('id', q.data.id) : sb.from('news_post_reactions').insert({post_id:rid,user_id:state.user.id,reaction:'helpful'});
+      }).then(function (q) { if (q.error) throw q.error; loadEngagement(rid); }).catch(function (er) { toast('Could not update reaction: ' + er.message); });
+      return;
+    }
+    if (t.hasAttribute('data-bookmark') || t.hasAttribute('data-follow')) {
+      if (!state.user) { openAuth('signin'); return; }
+      var isBookmark = t.hasAttribute('data-bookmark'), table = isBookmark ? 'news_post_bookmarks' : 'news_post_follows', key = isBookmark ? 'data-bookmark' : 'data-follow', targetId = t.getAttribute(key), button = t;
+      sb.from(table).select('post_id').eq('post_id', targetId).eq('user_id', state.user.id).maybeSingle().then(function (q) {
+        if (q.error) throw q.error;
+        return q.data ? sb.from(table).delete().eq('post_id', targetId).eq('user_id', state.user.id) : sb.from(table).insert({post_id:targetId,user_id:state.user.id});
+      }).then(function (q) { if (q.error) throw q.error; loadEngagement(targetId); }).catch(function (er) { toast('Could not update: ' + er.message); });
       return;
     }
     if (t.hasAttribute('data-share')) {
@@ -1054,10 +1108,11 @@
     if (f.id === 'cmtForm') {
       var ta = $('#cbody'), body = ta.value.trim(); if (!body) return;
       var pid = $('#cmts').getAttribute('data-post'); var cb = f.querySelector('button'); cb.disabled = true;
-      sb.from('news_comments').insert({ post_id: pid, body: body }).then(function (r) {
+      var parentComment = ($('#cparent') && $('#cparent').value) || null;
+      sb.from('news_comments').insert({ post_id: pid, body: body, parent_comment_id: parentComment }).then(function (r) {
         cb.disabled = false;
         if (r.error) { toast('Could not post comment: ' + r.error.message); return; }
-        ta.value = ''; loadComments();
+        ta.value = ''; if ($('#cparent')) $('#cparent').value = ''; if ($('#replyingTo')) { $('#replyingTo').hidden = true; $('#replyingTo').textContent = ''; } loadComments();
       });
       return;
     }
