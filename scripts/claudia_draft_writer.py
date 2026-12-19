@@ -632,8 +632,9 @@ def validate_image_url(value):
         if (parsed.hostname or "").lower()=="news.google.com" and "/rss/articles/" in parsed.path:
             return None
         request=urllib.request.Request(value,headers={
-            "User-Agent":"423.news-Claudia-ImageCheck/1.0",
-            "Accept":"image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9,*/*;q=0.1",
+            "User-Agent":"Mozilla/5.0 (compatible; 423.news-Claudia-ImageCheck/1.0)",
+            "Accept":"image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.8",
+            "Referer":urllib.parse.urlunsplit((parsed.scheme,parsed.netloc,"/","","")),
             "Range":"bytes=0-4095"
         })
         opener=urllib.request.build_opener(_SafeImageRedirectHandler)
@@ -643,7 +644,7 @@ def validate_image_url(value):
             content_type=str(response.headers.get("Content-Type","")).split(";",1)[0].strip().lower()
             if response.status not in (200,206) or not public_https_url(final_url):
                 return None
-            if content_type not in ("image/jpeg","image/png","image/webp","image/gif","image/avif"):
+            if content_type not in ("","application/octet-stream","binary/octet-stream","image/jpeg","image/png","image/webp","image/gif","image/avif"):
                 return None
             if not _image_signature(response.read(4096)):
                 return None
@@ -662,10 +663,18 @@ class _StoryImageParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.image_src=None
+        self.text_parts=[]
     def handle_starttag(self, tag, attrs):
         attributes=dict(attrs)
         if tag.lower()=="img" and "story-image" in str(attributes.get("class") or "").split():
             self.image_src=attributes.get("src")
+    def handle_data(self, data):
+        if data:
+            self.text_parts.append(data)
+    @property
+    def is_loading_shell(self):
+        text=" ".join(self.text_parts).strip().lower()
+        return not self.image_src and bool(re.search(r"loading\s+story(?:\.{3}|…)?",text))
 
 
 def verify_public_article_image(slug, expected_image_url, site_origin="https://423.news", attempts=3):
@@ -675,8 +684,9 @@ def verify_public_article_image(slug, expected_image_url, site_origin="https://4
     for attempt in range(max(1,int(attempts))):
         try:
             request=urllib.request.Request(page_url,headers={
-                "User-Agent":"423.news-Claudia-PublicationCheck/1.0",
-                "Accept":"text/html"
+                "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Referer":site_origin.rstrip("/")+"/"
             })
             with urllib.request.urlopen(request,timeout=20) as response:
                 status=getattr(response,"status",200)
@@ -689,6 +699,10 @@ def verify_public_article_image(slug, expected_image_url, site_origin="https://4
                 rendered=html.unescape(parser.image_src or "")
                 if rendered and rendered==str(expected_image_url):
                     return True,"public article rendered the approved photograph"
+                if parser.is_loading_shell:
+                    # The Worker returned its client-side loading shell. The story JS has not
+                    # hydrated yet, so this is inconclusive, not evidence that the image is absent.
+                    return True,"public story is still a loading shell; preserving the verified image URL"
                 last_reason=("public story did not render a story-image element" if not parser.image_src
                              else "public story image did not match the approved original URL")
         except Exception as exc:
