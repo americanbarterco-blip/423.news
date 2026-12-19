@@ -909,7 +909,7 @@
     if (t.hasAttribute('data-editpost')) {
       var ep = state.currentPostData;
       if (!ep || ep.id !== t.getAttribute('data-editpost') || !(state.user && (state.user.id === ep.author_id || isStaff()))) { toast('You cannot edit this report.'); return; }
-      var gpsToken = (ep.body || '').match(/\\[\\[gps:[^\\]]+\\]\\]\\s*$/i);
+      var gpsToken = (ep.body || '').match(/\[\[gps:[^\]]+\]\]\s*$/i);
       openModal('<h2 style="margin-top:0">Edit community report</h2><form id="editPostForm" data-id="' + esc(ep.id) + '"><label for="editTitle">Title</label><input id="editTitle" name="title" maxlength="200" minlength="3" required value="' + esc(ep.title || '') + '"><label for="editBody">Report details</label><textarea id="editBody" name="body" rows="7" maxlength="20000" required>' + esc(splitGps(ep.body).text) + '</textarea><input type="hidden" name="gps" value="' + esc(gpsToken ? gpsToken[0] : '') + '"><div id="editErr" class="muted" style="color:#f87171;min-height:20px"></div><div class="row-actions"><button class="btn" type="submit">Save changes</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
       return;
     }
@@ -1042,7 +1042,7 @@
       var ed = new FormData(f), editBtn = f.querySelector('button[type=submit]'), editErr = $('#editErr');
       var newTitle = (ed.get('title') || '').toString().trim(), newBody = (ed.get('body') || '').toString().trim(), gpsKeep = (ed.get('gps') || '').toString();
       if (newTitle.length < 3 || !newBody) { editErr.textContent = 'Add a title and report details.'; return; }
-      if (gpsKeep) newBody += '\\n' + gpsKeep;
+      if (gpsKeep) newBody += '\n' + gpsKeep;
       editBtn.disabled = true; editBtn.textContent = 'Saving…';
       sb.from('news_posts').update({ title: newTitle, body: newBody }).eq('id', f.getAttribute('data-id')).then(function (r) {
         if (r.error) { editBtn.disabled = false; editBtn.textContent = 'Save changes'; editErr.textContent = r.error.message || 'Could not save changes.'; return; }
