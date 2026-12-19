@@ -104,9 +104,9 @@ function storyMetaDescription(body, title) {
     const value = paragraph.split("\n").map(line => line.trim())
       .filter(line => line && !/^>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license)/i.test(line))
       .join(" ").replace(/^>\s*/gm, "").replace(/[*_#]/g, "").replace(/\s+/g, " ").trim();
-    if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0, 180);
+    if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0, 155);
   }
-  return (String(title || "Local reporting") + " | 423.news local coverage").slice(0, 180);
+  return (String(title || "Local reporting") + " | 423.news local coverage").slice(0, 155);
 }
 function storyBodyHtml(body, isSpanish) {
   return String(body || "").trim().split(/\n\s*\n/).map((paragraph) => {
@@ -1044,6 +1044,22 @@ export default {
       });
     }
 
+    // Retired county landing URLs now lead to the regional coverage grid.
+    // The old happenings shortcut now leads to Claudia's current Live Wire.
+    const legacySeoRedirects = {
+      "/cleveland-news": "/areas",
+      "/bradley-county-news": "/areas",
+      "/polk-county-news": "/areas",
+      "/whats-happening-now": "/live-wire"
+    };
+    const legacyTarget = legacySeoRedirects[url.pathname.replace(/\\/+$/, "")];
+    if (legacyTarget && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: new URL(legacyTarget, url.origin).toString(), "Cache-Control": "public, max-age=3600" }
+      });
+    }
+
     // Serve Arcade .html files at their published URLs. wrangler.jsonc sets
     // assets.html_handling to "none", so the asset binding does not redirect
     // these requests to extensionless clean URLs and re-enter this Worker.
@@ -1324,6 +1340,11 @@ export default {
     // while serving clean, crawlable URLs without redirects or query-string loss.
     const seoPageAssets = {
       "/news": "/news.html",
+      "/events": "/events.html",
+      "/areas": "/areas.html",
+      "/community": "/community.html",
+      "/alerts": "/alerts.html",
+      "/horoscopes": "/horoscopes.html",
       "/outdoors": "/outdoors.html",
       "/perks": "/perks.html",
       "/es/perks": "/es/perks.html",
