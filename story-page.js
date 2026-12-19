@@ -99,7 +99,7 @@
     var spanishUrl = ROOT + '/es/historia.html?slug=' + encodeURIComponent(post.slug);
     var description = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     var image = safeImage(post.image_url);
-    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0;
+    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1;
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
     var imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title;
     var imageCreditMatch = String(body || '').match(/^\*Image\/source attribution:\s*(.*?)\*$/im);
