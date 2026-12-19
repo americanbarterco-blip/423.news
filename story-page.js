@@ -89,9 +89,9 @@
       var value = paragraphs[i].split('\n').map(function(line){return line.trim();})
         .filter(function(line){return line && !/^>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license)/i.test(line);})
         .join(' ').replace(/^>\s*/gm,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
-      if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0,180);
+      if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0,155);
     }
-    return (String(title || 'Local reporting') + ' | 423.news local coverage').slice(0,180);
+    return (String(title || 'Local reporting') + ' | 423.news local coverage').slice(0,155);
   }
   function render(post, translation) {
     var section = sectionNames[post.section];
