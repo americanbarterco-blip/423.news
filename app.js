@@ -382,28 +382,59 @@
   views.story = function (slug) {
     return retryRead(function () {
       return sb.from('news_posts').select(POST_COLS).eq('slug', slug).maybeSingle().then(function (r) {
-      if (r.error) throw r.error;
-      var p = r.data;
-      if (!p) return empty('Story not found', 'It may have been removed or is still awaiting review.', '<a class="btn" href="#/home">Back to home</a>');
-      document.title = p.title + ' • 423.news';
-      var canEdit = state.user && (state.user.id === p.author_id || isStaff());
-      var html = '<article class="article"><a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>' +
-        '<div style="margin-top:10px"><span class="badge">' + esc(label(p)) + '</span> ' +
-        (p.status !== 'published' ? '<span class="st ' + esc(p.status) + '">' + esc(p.status) + '</span>' : '') + '</div>' +
-        '<h1>' + esc(p.title) + '</h1>' +
-        '<div class="muted">' + esc(p.author_name) + ' · ' + esc(ago(p.created_at)) + '</div>' +
-        (p.price != null ? '<div class="price" style="margin-top:8px">' + esc(money(p.price)) + '</div>' : '') +
-        (safeImg(p.image_url) ? '<img class="hero-img" src="' + esc(safeImg(p.image_url)) + '" alt="">' : '') + vid(p) +
-        '<div class="body">' + renderStorySources(splitGps(p.body).text) + '</div>' + gpsLink(p.body) +
-        '<div class="row-actions"><button class="btn dark sm" data-share="' + esc(p.slug) + '">↗ Share</button>' +
-        (canEdit ? '<button class="btn danger sm" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
-        (!(state.user && state.user.id === p.author_id) ? '<button class="btn dark sm" data-flagpost="' + esc(p.id) + '">🚩 Flag</button>' : '') + '</div>' +
-        '<h2 class="sm" style="margin-top:30px">Comments</h2><div id="cmts" data-post="' + esc(p.id) + '"><p class="muted">Loading…</p></div>' +
-        '<div id="cform"></div></article>';
-      state.currentPost = p.id;
-      return html;
+        if (r.error) throw r.error;
+        var p = r.data;
+        if (!p) return empty('Story not found', 'It may have been removed or is still awaiting review.', '<a class="btn" href="#/home">Back to home</a>');
+        return sb.from('news_profiles').select('id,display_name,avatar_url').eq('id', p.author_id).maybeSingle()
+          .then(function (pr) {
+            var member = pr && pr.data || {};
+            var authorName = member.display_name || p.author_name || 'Community Member';
+            var avatar = member.avatar_url
+              ? '<img class="cr-report-avatar" src="' + esc(member.avatar_url) + '" alt="">'
+              : '<span class="cr-report-avatar cr-report-initial">' + esc(authorName.charAt(0).toUpperCase()) + '</span>';
+            document.title = p.title + ' • 423.news';
+            var canEdit = state.user && (state.user.id === p.author_id || isStaff());
+            var isCommunity = p.section === 'community';
+            var gps = splitGps(p.body);
+            var exactDate = new Date(p.created_at).toLocaleString([], { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            var back = isCommunity ? '<a class="cr-report-back" href="/community.html">← Back to Citizen Reports</a>'
+              : '<a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>';
+            var actions = '<div class="cr-report-actions"><button class="cr-report-action primary" type="button" data-share="' + esc(p.slug) + '">↗ Share</button>' +
+              (canEdit ? '<button class="cr-report-action" type="button" data-editpost="' + esc(p.id) + '">✎ Edit report</button><button class="cr-report-action danger" type="button" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
+              (!(state.user && state.user.id === p.author_id) ? '<button class="cr-report-action" type="button" data-flagpost="' + esc(p.id) + '">⚑ Report post</button>' : '') + '</div>';
+            var comments = '<section class="cr-report-comments"><div class="cr-report-sectionhead"><h2>Comments</h2><span>Join the conversation</span></div><div id="cmts" data-post="' + esc(p.id) + '"><p class="muted">Loading comments…</p></div><div id="cform"></div></section>';
+            var article = '<article class="article cr-report-detail"><div class="cr-report-topline">' + back + '<span class="cr-report-category">' + esc(p.topic || label(p)) + '</span></div>' +
+              '<h1>' + esc(p.title) + '</h1>' +
+              '<div class="cr-report-author">' + avatar + '<div><a href="#/member/' + encodeURIComponent(p.author_id || '') + '" class="cr-report-authorname">' + esc(authorName) + '</a><span>' + esc(exactDate) + ' · ' + esc(ago(p.created_at)) + '</span></div></div>' +
+              (p.price != null ? '<div class="price" style="margin-top:8px">' + esc(money(p.price)) + '</div>' : '') +
+              (safeImg(p.image_url) ? '<img class="hero-img cr-report-image" src="' + esc(safeImg(p.image_url)) + '" alt="Photo attached to this community report">' : '') + vid(p) +
+              '<div class="body cr-report-body">' + renderStorySources(gps.text) + '</div>' +
+              (gps.lat != null ? '<div class="cr-report-location">📍 <strong>Location shared by the contributor</strong>' + gpsLink(p.body) + '</div>' : '') +
+              actions + comments + '</article>';
+            state.currentPost = p.id; state.currentPostData = p;
+            if (!isCommunity) return article;
+            return '<div class="cr-report-layout">' +
+              '<aside class="cr-report-rail"><section class="cr-report-panel cr-report-pad"><h2>Community</h2><a href="/community.html">◎ All Reports</a><a href="/community.html?topic=photos">▧ Photos &amp; Videos</a><a href="/community.html?topic=events">▦ Events &amp; Activities</a><a href="/community.html?topic=discussions">☷ Discussions</a></section><section class="cr-report-panel cr-report-region"><strong>Our 423 Region</strong><span>Neighbors helping neighbors.</span></section><section class="cr-report-panel cr-report-pad"><h3>Join the Community</h3><p>Share local updates, photos, and useful information with your neighbors.</p><a class="cr-report-signin" href="#/community">＋ Create a report</a></section></aside>' +
+              '<section class="cr-report-center"><div class="cr-report-hero"><span>423.NEWS · COMMUNITY POWERED</span><strong>Citizen Reports</strong><small>Real People. Local Voices. Our Community.</small></div>' + article + '</section>' +
+              '<aside class="cr-report-rail"><section class="cr-report-panel cr-report-pad"><h2>Report Details</h2><dl class="cr-report-facts"><dt>Category</dt><dd>' + esc(p.topic || 'General') + '</dd><dt>Submitted</dt><dd>' + esc(exactDate) + '</dd><dt>Contributor</dt><dd>' + esc(authorName) + '</dd><dt>Visibility</dt><dd>Published community report</dd>' + (gps.lat != null ? '<dt>Location</dt><dd>Contributor shared a map location</dd>' : '') + '</dl></section><section class="cr-report-panel cr-report-pad cr-report-note"><strong>Community reminder</strong><p>Share information respectfully. If this concerns an emergency, call 911.</p></section><a class="cr-report-return" href="/community.html">← Explore more community reports</a></aside></div>';
+          });
       });
     }, 3);
+  };
+
+  views.member = function (id) {
+    if (!id) return Promise.resolve(empty('Contributor not found', 'This public profile is unavailable.', '<a class="btn" href="/community.html">Back to Citizen Reports</a>'));
+    return sb.from('news_profiles').select('id,display_name,avatar_url').eq('id', id).maybeSingle().then(function (pr) {
+      if (pr.error) throw pr.error;
+      if (!pr.data) return empty('Contributor not found', 'This public profile is unavailable.', '<a class="btn" href="/community.html">Back to Citizen Reports</a>');
+      var m = pr.data, name = m.display_name || 'Community Member';
+      return sb.from('news_posts').select(POST_COLS).eq('author_id', id).eq('section', 'community').eq('status', 'published').order('created_at', { ascending: false }).limit(40).then(function (posts) {
+        if (posts.error) throw posts.error;
+        var avatar = m.avatar_url ? '<img class="cr-member-avatar" src="' + esc(m.avatar_url) + '" alt="">' : '<span class="cr-member-avatar">' + esc(name.charAt(0).toUpperCase()) + '</span>';
+        return '<div class="cr-member-page"><a class="cr-report-back" href="/community.html">← Citizen Reports</a><section class="cr-report-panel cr-member-head">' + avatar + '<div><span class="cr-report-category">COMMUNITY CONTRIBUTOR</span><h1>' + esc(name) + '</h1><p>Public community reports by this contributor.</p></div></section><h2 class="cr-member-posttitle">Community Reports</h2>' +
+          (posts.data.length ? '<div class="cr-member-posts">' + posts.data.map(card).join('') + '</div>' : '<div class="cr-report-panel cr-report-pad">No public community reports yet.</div>') + '</div>';
+      });
+    });
   };
 
   function loadComments() {
@@ -695,7 +726,7 @@
       else if (rt.name === 'yardsales') { p = views.yardsales(rt.a); }
       else if (rt.name === 'perks') { p = views.perks(rt.a); }
       else if (rt.name === 'scores') { p = views.scores(rt.a); document.title = 'Scores & Live • 423.news'; }
-      else if (views[rt.name]) p = views[rt.name]();
+      else if (views[rt.name]) p = views[rt.name](rt.a, rt.b);
       else p = views.home();
     } catch (e) { p = Promise.reject(e); }
     Promise.resolve(p).then(function (html) {
@@ -817,7 +848,7 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-share],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-share],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
     if (t.hasAttribute('data-retry')) { render(); return; }
@@ -873,6 +904,13 @@
       if (navigator.share) { navigator.share({ title: '423.news', url: url }).catch(function () {}); }
       else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { toast(url); }); }
       else toast(url);
+      return;
+    }
+    if (t.hasAttribute('data-editpost')) {
+      var ep = state.currentPostData;
+      if (!ep || ep.id !== t.getAttribute('data-editpost') || !(state.user && (state.user.id === ep.author_id || isStaff()))) { toast('You cannot edit this report.'); return; }
+      var gpsToken = (ep.body || '').match(/\\[\\[gps:[^\\]]+\\]\\]\\s*$/i);
+      openModal('<h2 style="margin-top:0">Edit community report</h2><form id="editPostForm" data-id="' + esc(ep.id) + '"><label for="editTitle">Title</label><input id="editTitle" name="title" maxlength="200" minlength="3" required value="' + esc(ep.title || '') + '"><label for="editBody">Report details</label><textarea id="editBody" name="body" rows="7" maxlength="20000" required>' + esc(splitGps(ep.body).text) + '</textarea><input type="hidden" name="gps" value="' + esc(gpsToken ? gpsToken[0] : '') + '"><div id="editErr" class="muted" style="color:#f87171;min-height:20px"></div><div class="row-actions"><button class="btn" type="submit">Save changes</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
       return;
     }
     if (t.hasAttribute('data-delpost')) {
@@ -997,6 +1035,19 @@
         submit.disabled = false; submit.textContent = 'Submit';
         perr.textContent = (er && er.message) || 'Could not post. Try again.';
       });
+      return;
+    }
+
+    if (f.id === 'editPostForm') {
+      var ed = new FormData(f), editBtn = f.querySelector('button[type=submit]'), editErr = $('#editErr');
+      var newTitle = (ed.get('title') || '').toString().trim(), newBody = (ed.get('body') || '').toString().trim(), gpsKeep = (ed.get('gps') || '').toString();
+      if (newTitle.length < 3 || !newBody) { editErr.textContent = 'Add a title and report details.'; return; }
+      if (gpsKeep) newBody += '\\n' + gpsKeep;
+      editBtn.disabled = true; editBtn.textContent = 'Saving…';
+      sb.from('news_posts').update({ title: newTitle, body: newBody }).eq('id', f.getAttribute('data-id')).then(function (r) {
+        if (r.error) { editBtn.disabled = false; editBtn.textContent = 'Save changes'; editErr.textContent = r.error.message || 'Could not save changes.'; return; }
+        closeModal(); toast('Report updated'); scrollTop = false; render();
+      }).catch(function (er) { editBtn.disabled = false; editBtn.textContent = 'Save changes'; editErr.textContent = er.message || 'Could not save changes.'; });
       return;
     }
 
