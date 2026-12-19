@@ -354,9 +354,9 @@ export async function handleUtilityWaterTerritories(request) {
     }));
     return json({
       source: "Tennessee public water-system service-area boundary layer",
-      source_url: "https://services5.arcgis.com/bPacKTm9cauMXVfn/ArcGIS/rest/services/TN_Public_Water_System_Service_Area_Boundaries_Emergency_Status/FeatureServer/0",
+      source_url: "https://services5.arcgis.com/bPacKTm9cauMXVfn/ArcGIS/rest/services/TN_Public_Water_System_Service_Area_Boundaries_WFL1/FeatureServer/0",
       fetched_at: new Date().toISOString(),
-      data_vintage: "Tennessee public water-system boundary reference dataset; source vintage may vary.",
+      data_vintage: "2024-09-29",
       source_available: true,
       coverage: "Indicative public water-system service-area boundaries intersecting the 423-area map extent.",
       caveat: "Boundary polygons are reference data, not a legal service guarantee. Some areas may overlap or be missing. Confirm the exact address with the provider.",
