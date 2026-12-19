@@ -678,12 +678,14 @@ async function handleTennesseeLottery(request) {
   // The official homepage and results archive are both maintained by the Tennessee Education Lottery.
   // Try them concurrently: the old sequential 3 x 6-second loop routinely outlived the browser timeout.
   const sources = [
-    // Tennessee's official page is sometimes blocked from server-side requests.
-    // Jina Reader retrieves a text rendering of that exact official page, not a third-party results feed.
-    "https://r.jina.ai/http://tnlottery.com/winning-numbers/",
-    "https://r.jina.ai/https://tnlottery.com/winning-numbers/",
+    // Prefer the official Tennessee Lottery all-games results page.
     "https://tnlottery.com/winning-numbers/",
+    // Official Powerball archive is a second Tennessee Lottery-hosted fallback.
+    "https://tnlottery.com/winning-numbers/powerball/",
     "https://www.tnlottery.com/winning-numbers/",
+    // Jina Reader is only a text-rendering fallback of the official Tennessee Lottery page.
+    "https://r.jina.ai/https://tnlottery.com/winning-numbers/",
+    "https://r.jina.ai/http://tnlottery.com/winning-numbers/",
     "https://www.powerball.com/previous-results?gc=powerball"
   ];
   const attempts = await Promise.allSettled(sources.map(async (sourceUrl) => {
