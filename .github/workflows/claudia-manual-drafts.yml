@@ -26,6 +26,10 @@ jobs:
         run: |
           python -m py_compile scripts/claudia_draft_writer.py scripts/test_claudia_draft_writer.py
           python -m unittest scripts.test_claudia_draft_writer
+      - name: Install headless browser for original-image capture
+        run: |
+          python -m pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
       - name: Generate private review drafts
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

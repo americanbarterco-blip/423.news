@@ -101,6 +101,11 @@ jobs:
       CLAUDIA_TRANSCRIBE_MODEL: ${{ secrets.CLAUDIA_TRANSCRIBE_MODEL }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GOOGLE_GEMINI_API_KEY: ${{ secrets.GOOGLE_GEMINI_API_KEY }}
+      CLAUDIA_GEMINI_MODELS: ${{ vars.CLAUDIA_GEMINI_MODELS }}
+      CLAUDIA_FACT_CHECK: ${{ vars.CLAUDIA_FACT_CHECK }}
+      CLAUDIA_HOLD_SENSITIVE: ${{ vars.CLAUDIA_HOLD_SENSITIVE }}
+      CLAUDIA_SOURCE_IMAGE_POLICY: ${{ vars.CLAUDIA_SOURCE_IMAGE_POLICY }}
+      CLAUDIA_IMAGE_COPY: ${{ vars.CLAUDIA_IMAGE_COPY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -120,6 +125,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y antiword catdoc
       - name: Install pinned document and media extraction tools
         run: python -m pip install google-genai==1.52.0 yt-dlp==2025.11.12 pypdf==6.4.1 python-docx==1.2.0 Pillow==12.0.0 openpyxl==3.1.5 xlrd==2.0.1 python-pptx==1.0.2 odfpy==1.4.1 striprtf==0.0.29
+      - name: Install headless browser for original-image capture
+        run: |
+          python -m pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
       - name: Transcribe manually staged media inbox (optional)
         run: |
           mkdir -p scripts/media-inbox claudia-transcripts
