@@ -383,6 +383,10 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         mocked_open.return_value.__enter__.return_value=response
         ok,reason=verify_public_article_image("claudia-auto-test","https://cdn.example/photo.jpg?x=1&y=2",attempts=1)
         self.assertTrue(ok,reason)
+        response.read.return_value=b'<html><body><main>Loading story...</main><script src="story-page.js"></script></body></html>'
+        ok,reason=verify_public_article_image("claudia-auto-test","https://cdn.example/photo.jpg?x=1&y=2",attempts=1)
+        self.assertTrue(ok)
+        self.assertIn("loading shell",reason)
         response.read.return_value=b'<article id="story"><p>No image here</p></article>'
         ok,reason=verify_public_article_image("claudia-auto-test","https://cdn.example/photo.jpg?x=1&y=2",attempts=1)
         self.assertFalse(ok)
