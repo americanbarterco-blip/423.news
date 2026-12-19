@@ -674,7 +674,7 @@ class _StoryImageParser(HTMLParser):
     @property
     def is_loading_shell(self):
         text=" ".join(self.text_parts).strip().lower()
-        return not self.image_src and bool(re.search(r"loading\\s+story(?:\\.{3}|…)?",text))
+        return not self.image_src and bool(re.search(r"loading\s+story(?:\.{3}|…)?",text))
 
 
 def verify_public_article_image(slug, expected_image_url, site_origin="https://423.news", attempts=3):
