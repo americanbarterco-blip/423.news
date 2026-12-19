@@ -82,6 +82,17 @@
     var retryButton = root.querySelector('[data-story-retry]');
     if (retryButton) retryButton.addEventListener('click', function () { location.reload(); });
   }
+  function storyMetaDescription(body, title) {
+    var source = String(body || '').replace(/<!--[\\s\\S]*?-->/g, '');
+    var paragraphs = source.split(/\\n\\s*\\n/);
+    for (var i = 0; i < paragraphs.length; i++) {
+      var value = paragraphs[i].split('\\n').map(function(line){return line.trim();})
+        .filter(function(line){return line && !/^>?\\s*\\*\\*(?:Editorial status|Sensitivity flag|Image\\/source attribution|Image license)/i.test(line);})
+        .join(' ').replace(/^>\\s*/gm,'').replace(/[*_#]/g,'').replace(/\\s+/g,' ').trim();
+      if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0,180);
+    }
+    return (String(title || 'Local reporting') + ' | 423.news local coverage').slice(0,180);
+  }
   function render(post, translation) {
     var section = sectionNames[post.section];
     if (!section) { showError(isSpanish ? 'Artículo no disponible' : 'Story unavailable', isSpanish ? 'Este contenido no está disponible como reportaje.' : 'This content is not published as a news article.'); return; }
@@ -97,7 +108,7 @@
     var canonical = ROOT + (isSpanish ? '/es/historia.html' : '/story.html') + '?slug=' + encodeURIComponent(post.slug);
     var englishUrl = ROOT + '/story.html?slug=' + encodeURIComponent(post.slug);
     var spanishUrl = ROOT + '/es/historia.html?slug=' + encodeURIComponent(post.slug);
-    var description = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    var description = storyMetaDescription(summary || body, title);
     var image = safeImage(post.image_url);
     var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1;
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
