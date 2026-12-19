@@ -885,7 +885,7 @@
     if (t.hasAttribute('data-resend-confirm')) {
       var verifyEmail = (state.user && state.user.email) || t.getAttribute('data-email');
       if (!verifyEmail) { toast('Sign in or enter the email address for this account.'); return; }
-      sb.auth.resend({ type: 'signup', email: verifyEmail, options: { emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
+      sb.auth.resend({ type: 'signup', email: verifyEmail, options: { emailRedirectTo: location.origin + '/community.html' } }).then(function (r) {
         toast(r.error ? ('Could not resend verification: ' + r.error.message) : 'Verification email sent. Check your inbox and spam folder.');
       });
       return;
@@ -1020,7 +1020,7 @@
       var email = fd.get('email'), pw = fd.get('password'), btn = f.querySelector('button[type=submit]');
       var err = $('#aerr'); err.textContent = ''; btn.disabled = true;
       var run = mode === 'signup'
-        ? sb.auth.signUp({ email: email, password: pw, options: { data: { name: (fd.get('name') || '').toString().trim(), promo: fd.get('promo') ? 'true' : 'false' }, emailRedirectTo: location.origin + location.pathname } })
+        ? sb.auth.signUp({ email: email, password: pw, options: { data: { name: (fd.get('name') || '').toString().trim(), promo: fd.get('promo') ? 'true' : 'false' }, emailRedirectTo: location.origin + '/community.html' } })
         : sb.auth.signInWithPassword({ email: email, password: pw });
       run.then(function (r) {
         btn.disabled = false;
