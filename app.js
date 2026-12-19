@@ -401,7 +401,7 @@
               : '<a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>';
             var actions = '<div class="cr-report-actions"><button class="cr-report-action primary" type="button" data-share="' + esc(p.slug) + '">↗ Share</button>' +
               (canEdit ? '<button class="cr-report-action" type="button" data-editpost="' + esc(p.id) + '">✎ Edit report</button><button class="cr-report-action danger" type="button" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
-              (!(state.user && state.user.id === p.author_id) ? '<button class="cr-report-action" type="button" data-flagpost="' + esc(p.id) + '">⚑ Report post</button>' : '') + '</div>';
+              '</div>';
             var comments = '<section class="cr-report-comments"><div class="cr-report-sectionhead"><h2>Comments</h2><span>Join the conversation</span></div><div id="cmts" data-post="' + esc(p.id) + '"><p class="muted">Loading comments…</p></div><div id="cform"></div></section>';
             var article = '<article class="article cr-report-detail"><div class="cr-report-topline">' + back + '<span class="cr-report-category">' + esc(p.topic || label(p)) + '</span></div>' +
               '<h1>' + esc(p.title) + '</h1>' +
