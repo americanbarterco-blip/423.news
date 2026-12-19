@@ -83,12 +83,12 @@
     if (retryButton) retryButton.addEventListener('click', function () { location.reload(); });
   }
   function storyMetaDescription(body, title) {
-    var source = String(body || '').replace(/<!--[\\s\\S]*?-->/g, '');
-    var paragraphs = source.split(/\\n\\s*\\n/);
+    var source = String(body || '').replace(/<!--[\s\S]*?-->/g, '');
+    var paragraphs = source.split(/\n\s*\n/);
     for (var i = 0; i < paragraphs.length; i++) {
-      var value = paragraphs[i].split('\\n').map(function(line){return line.trim();})
-        .filter(function(line){return line && !/^>?\\s*\\*\\*(?:Editorial status|Sensitivity flag|Image\\/source attribution|Image license)/i.test(line);})
-        .join(' ').replace(/^>\\s*/gm,'').replace(/[*_#]/g,'').replace(/\\s+/g,' ').trim();
+      var value = paragraphs[i].split('\n').map(function(line){return line.trim();})
+        .filter(function(line){return line && !/^>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license)/i.test(line);})
+        .join(' ').replace(/^>\s*/gm,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
       if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0,180);
     }
     return (String(title || 'Local reporting') + ' | 423.news local coverage').slice(0,180);
