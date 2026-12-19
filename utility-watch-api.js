@@ -142,10 +142,10 @@ export async function handleUtilityPower(request) {
         summary.utility_details.push({
           name: name.slice(0, 120),
           customers_out: customers,
-          estimated_restoration: row.est_restoration || null
+          estimated_restoration: row.etr || row.est_restoration || null
         });
       }
-      const ert = Date.parse(String(row.est_restoration || ""));
+      const ert = Date.parse(String(row.etr || row.est_restoration || ""));
       if (Number.isFinite(ert) && (!summary.estimated_restoration || ert > Date.parse(summary.estimated_restoration))) {
         summary.estimated_restoration = new Date(ert).toISOString();
       }
