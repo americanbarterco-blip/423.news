@@ -80,7 +80,7 @@ async function getApprovedSpanishSourceIds(env) {
         select: "source_id",
         source_table: "eq.news_posts",
         locale: "eq.es",
-        status: "in.(approved,auto_published)"
+        status: "eq.approved"
       }, offset, env);
       for (const row of rows) if (row && row.source_id) ids.add(String(row.source_id));
       if (rows.length < PAGE_SIZE || ids.size >= MAX_STORIES) break;
@@ -1418,12 +1418,15 @@ export default {
       await cache.put(cacheKey, response.clone());
       return response;
     } catch (error) {
-      // Preserve the known-good static sitemap if the database is temporarily unavailable.
-      return new Response(staticXml, {
-        status: 200,
+      // Do not return a partial sitemap as a successful response. Let crawlers retry;
+      // a previously cached complete sitemap is served before this generation path.
+      console.error("Dynamic sitemap generation failed", String(error && error.message || error));
+      return new Response("Sitemap temporarily unavailable. Please retry.", {
+        status: 503,
         headers: {
-          "Content-Type": "application/xml; charset=utf-8",
-          "Cache-Control": "public, max-age=120",
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": "300",
           "X-Sitemap-Story-Feed": "temporarily-unavailable",
           "X-Content-Type-Options": "nosniff"
         }
