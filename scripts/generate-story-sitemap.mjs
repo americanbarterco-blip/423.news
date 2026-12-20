@@ -84,7 +84,7 @@ async function main() {
     select: "source_id",
     source_table: "eq.news_posts",
     locale: "eq.es",
-    status: "in.(approved,auto_published)"
+    status: "eq.approved"
   });
 
   const spanishIds = new Set(translations.map(row => String(row.source_id)));
