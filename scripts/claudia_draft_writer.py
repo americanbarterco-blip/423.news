@@ -943,7 +943,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             # from preview rather than claiming it is visible to readers.
             api(base,key,"rest/v1/news_posts?slug=eq."+urllib.parse.quote(row["slug"],safe=""),
                 "PATCH",json.dumps({"image_url":None,"updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-            print("IMAGE OMITTED AFTER PUBLIC RENDER CHECK FAILED; story remains published: %s — %s"%(draft["title"],render_reason))
+            image=None
+            image_failure=render_reason
+            print("IMAGE OMITTED AFTER PUBLIC RENDER CHECK FAILED; image retry remains queued: %s — %s"%(draft["title"],render_reason))
     lead_notes=str(lead.get("notes") or "")
     retry_match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\d+)",lead_notes)
     retry_count=int(retry_match.group(1)) if retry_match else 0
