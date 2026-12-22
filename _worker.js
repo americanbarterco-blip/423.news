@@ -499,6 +499,70 @@ async function hamiltonCad(request) {
 }
 
 
+
+async function claudiaPublicIncidents(request) {
+  if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
+  const counties = ["Hamilton","Bradley","Polk","Rhea","Grundy","McMinn","Meigs","Bledsoe","Marion","Sequatchie"];
+  const retrievedAt = new Date().toISOString(), sources = [], items = [];
+  const outcomes = await Promise.allSettled([
+    (async () => {
+      const response = await hamiltonCad(new Request("https://423.news/api/hamilton-cad", { method: "GET" }));
+      const data = await response.json();
+      if (!response.ok || !data.source_available) throw new Error(data.message || "Hamilton CAD unavailable");
+      sources.push({ name: "Hamilton County 9-1-1 public CAD", status: "available", checked_at: data.fetched_at, coverage: "Hamilton County only", url: data.source_url });
+      for (const row of (data.incidents || [])) {
+        const type = String(row.type || "Public safety"), agency = String(row.agency || "Hamilton County 9-1-1");
+        const event = String(row.event || "").trim(), statusText = String(row.status || "Status not listed");
+        const area = String(row.area || "Hamilton County");
+        const category = /fire/i.test(type) ? "Fire" : /ems|medical|ambulance/i.test(type) ? "EMS" :
+          /police|sheriff|law/i.test(type) ? "Police" : /traffic|road|crash|wreck/i.test(type) ? "Traffic" : "Community";
+        const identity = [agency,type,event,area,String(row.created || "")].join("|").toLowerCase();
+        items.push({ id:"public-hamilton-"+encodeURIComponent(identity).slice(0,150), sourceKind:"PUBLIC",
+          sourceName:"Hamilton County 9-1-1 public CAD", sourceUrl:data.source_url, category,
+          status:/closed|cleared|cancelled|canceled|resolved/i.test(statusText)?"resolved":"developing",
+          headline:(event||type+" activity listed by Hamilton County 9-1-1").slice(0,180),
+          zone:"Hamilton / Chattanooga", location:area,
+          details:"Official public CAD listing. Agency: "+agency+". Source status: "+statusText+". This is a public snapshot, not a complete dispatch feed.",
+          createdAt:row.created&&!Number.isNaN(Date.parse(row.created))?new Date(row.created).toISOString():data.fetched_at,lat:null,lng:null });
+      }
+    })(),
+    (async () => {
+      const response = await fetch("https://api.weather.gov/alerts/active?area=TN", {
+        headers:{Accept:"application/geo+json","User-Agent":"423.news Claudia public incident monitor (https://423.news)"},
+        signal:AbortSignal.timeout(9000)
+      });
+      if(!response.ok) throw new Error("NWS HTTP "+response.status);
+      const payload=await response.json();
+      const alerts=(payload.features||[]).filter(feature=>{
+        const area=String(feature.properties&&feature.properties.areaDesc||"").toLowerCase();
+        return counties.some(county=>area.includes(county.toLowerCase()));
+      });
+      sources.push({name:"National Weather Service",status:"available",checked_at:retrievedAt,coverage:counties.join(", "),url:"https://api.weather.gov/alerts/active?area=TN"});
+      for(const feature of alerts){
+        const p=feature.properties||{},id=String(feature.id||p.id||p.headline||crypto.randomUUID());
+        items.push({id:"public-nws-"+id.replace(/[^a-z0-9]/gi,"").slice(-90),sourceKind:"PUBLIC",
+          sourceName:"National Weather Service",sourceUrl:String(p.web||feature.id||"https://www.weather.gov/"),
+          category:"Weather",status:"verified",headline:String(p.headline||p.event||"NWS active alert").slice(0,180),
+          zone:String(p.areaDesc||"423 Region").split(";")[0].slice(0,90),location:String(p.areaDesc||"423 Region").slice(0,180),
+          details:String(p.description||p.instruction||p.event||"Official active National Weather Service alert.").slice(0,1800),
+          createdAt:p.sent||p.effective||retrievedAt,lat:null,lng:null});
+      }
+    })()
+  ]);
+  const failed=outcomes.map((result,index)=>result.status==="rejected"?({
+    name:index===0?"Hamilton County 9-1-1 public CAD":"National Weather Service",status:"unavailable",
+    message:String(result.reason&&result.reason.message||"Source unavailable").slice(0,220)
+  }):null).filter(Boolean);
+  sources.push(...failed);
+  if(!sources.some(source=>source.status==="available")) return jsonResponse({ok:false,retrieved_at:retrievedAt,items:[],sources,
+    message:"All configured public incident sources are unavailable. No all-clear is implied."},503);
+  items.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+  return new Response(JSON.stringify({ok:true,retrieved_at:retrievedAt,count:items.length,items,sources,
+    coverage_note:"Live public-source monitoring currently includes NWS alerts for selected Southeast Tennessee counties and Hamilton County public CAD. It is not a complete 423-area police, fire, EMS, or dispatch feed. Empty results are not an all-clear."
+  }),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=45, s-maxage=60","X-Content-Type-Options":"nosniff"}});
+}
+
+
 const CLAUDIA_PUBLIC_SCANNER_FEEDS = [
   { id: "44571", name: "Hamilton County Public Safety", county: "Hamilton", scope: "Hamilton County law dispatch" },
   { id: "21572", name: "Hamilton County Fire Departments", county: "Hamilton", scope: "Hamilton County fire dispatch, fireground and tone-outs" },
@@ -1312,6 +1376,7 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    if (url.pathname === "/api/claudia/public-incidents") return claudiaPublicIncidents(request);
     // Claudia source rack: public provider-listing health only; scanner audio is not transcribed here.
     if (url.pathname === "/api/claudia/scanner-status") return claudiaScannerStatus(request);
     if (url.pathname === "/api/tennessee-lottery") return handleTennesseeLottery(request);
