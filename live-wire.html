@@ -3563,7 +3563,7 @@ async function loadReports(limit) {
         location: row.location || row.dateline || '',
         sources: Array.isArray(row.sources) ? row.sources : [],
         imageUrl: row.image_url || row.imageUrl || '',
-        imageSource: row.image_source || row.image_credit || ((String(row.body || '').match(/Image\\/source attribution:\\s*([^\\n*]+)/i) || [])[1] || '')
+        imageSource: row.image_source || row.image_credit || ((String(row.body || '').match(/Image\/source attribution:\s*([^\n*]+)/i) || [])[1] || '')
       };
     });
     return mergeUnique(filterLocal([...(results[0] || []), ...publishedStories]));
@@ -3997,18 +3997,18 @@ function renderAll() {
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
 function reportVisual(i) {
-  if (i.imageUrl) return `<span class="cg-row-visual"><img class="cg-row-image" src="${esc(i.imageUrl)}" alt="${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.cg-row-visual').replaceWith(document.createElement('span'))">${i.imageSource ? '<span class="cg-row-image-credit">Photo: '+esc(i.imageSource)+'</span>' : ''}</span>`;
+  if (i.imageUrl) return \`<span class="cg-row-visual"><img class="cg-row-image" src="\${esc(i.imageUrl)}" alt="\${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.cg-row-visual').replaceWith(document.createElement('span'))">\${i.imageSource ? '<span class="cg-row-image-credit">Photo: '+esc(i.imageSource)+'</span>' : ''}</span>\`;
   const text=(String(i.headline||'')+' '+String(i.details||'')).toLowerCase();
   let file='community-aid.svg';
-  if (/\\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\\b/.test(text)) file='local-sports.svg';
-  else if (/\\b(power|outage|electric|utility|water main|water service)\\b/.test(text)) file='utility-repair.svg';
-  else if (/\\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\\b/.test(text)) file='government-civic.svg';
-  else if (/\\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\\b/.test(text)) file='police-response.svg';
-  else if (/\\b(fire|blaze|burning|smoke)\\b/.test(text)) file='fire-response.svg';
-  else if (/\\b(ems|ambulance|medical|hospital|rescue|injured)\\b/.test(text)) file='ems-response.svg';
-  else if (/\\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\\b/.test(text)) file='traffic-crash.svg';
-  else if (/\\b(weather|storm|tornado|rain|wind|flood|snow|ice)\\b/.test(text)) file='severe-weather.svg';
-  return `<span class="cg-row-visual"><img class="cg-row-image" src="assets/live-wire/${file}" alt="Illustrative Live Wire artwork, not a photograph of this event" loading="lazy" decoding="async"><span class="cg-row-illustrative">Illustrative</span></span>`;
+  if (/\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\b/.test(text)) file='local-sports.svg';
+  else if (/\b(power|outage|electric|utility|water main|water service)\b/.test(text)) file='utility-repair.svg';
+  else if (/\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\b/.test(text)) file='government-civic.svg';
+  else if (/\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\b/.test(text)) file='police-response.svg';
+  else if (/\b(fire|blaze|burning|smoke)\b/.test(text)) file='fire-response.svg';
+  else if (/\b(ems|ambulance|medical|hospital|rescue|injured)\b/.test(text)) file='ems-response.svg';
+  else if (/\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\b/.test(text)) file='traffic-crash.svg';
+  else if (/\b(weather|storm|tornado|rain|wind|flood|snow|ice)\b/.test(text)) file='severe-weather.svg';
+  return \`<span class="cg-row-visual"><img class="cg-row-image" src="assets/live-wire/\${file}" alt="Illustrative Live Wire artwork, not a photograph of this event" loading="lazy" decoding="async"><span class="cg-row-illustrative">Illustrative</span></span>\`;
 }
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
