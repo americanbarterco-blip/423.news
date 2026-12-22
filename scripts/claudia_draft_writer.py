@@ -945,15 +945,15 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 "PATCH",json.dumps({"image_url":None,"updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
             print("IMAGE OMITTED AFTER PUBLIC RENDER CHECK FAILED; story remains published: %s — %s"%(draft["title"],render_reason))
     lead_notes=str(lead.get("notes") or "")
-    retry_match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\\d+)",lead_notes)
+    retry_match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\d+)",lead_notes)
     retry_count=int(retry_match.group(1)) if retry_match else 0
-    lead_notes=re.sub(r"CLAUDIA_IMAGE_RETRY_COUNT:\\d+","",lead_notes).strip()
+    lead_notes=re.sub(r"CLAUDIA_IMAGE_RETRY_COUNT:\d+","",lead_notes).strip()
     if image:
         lead_status="drafted"
-        lead_notes=(lead_notes+"\\nCLAUDIA_IMAGE_RETRY_COUNT:0").strip()[-2000:]
+        lead_notes=(lead_notes+"\nCLAUDIA_IMAGE_RETRY_COUNT:0").strip()[-2000:]
     else:
         lead_status="researching"
-        lead_notes=(lead_notes+"\\nCLAUDIA_IMAGE_RETRY_COUNT:"+str(retry_count+1)+"\\nCLAUDIA_IMAGE_RETRY_REASON:"+str(image_failure or "No validated publisher image or matching illustration was available.")[:240]).strip()[-2000:]
+        lead_notes=(lead_notes+"\nCLAUDIA_IMAGE_RETRY_COUNT:"+str(retry_count+1)+"\nCLAUDIA_IMAGE_RETRY_REASON:"+str(image_failure or "No validated publisher image or matching illustration was available.")[:240]).strip()[-2000:]
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":lead_status,"notes":lead_notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
     image_status="with an image" if image else "without an image; image retry remains queued"
