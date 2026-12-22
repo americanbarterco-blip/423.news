@@ -1505,6 +1505,33 @@ body.cg-page .cg-panel a{color:#155b91!important}
  body.cg-page .cg-item{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
+
+<style id="423-live-wire-photo-first-cards">
+/* Photo-first story cards. Actual report images remain first priority. */
+body.cg-page .cg-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;overflow:visible!important;border:0!important}
+body.cg-page .cg-item{display:flex!important;flex-direction:column!important;min-width:0!important;padding:0!important;overflow:hidden!important;border:1px solid #d9e1e8!important;border-radius:12px!important;background:#fff!important;box-shadow:0 4px 16px #14283a10!important}
+body.cg-page .cg-row{display:grid!important;grid-template-columns:1fr!important;grid-template-rows:auto 1fr!important;gap:0!important;padding:0!important}
+body.cg-page .cg-row-visual{width:100%!important;height:190px!important;min-width:0!important;position:relative!important;display:block!important;overflow:hidden!important;border-radius:0!important;background:#e7edf2!important}
+body.cg-page .cg-row-image{width:100%!important;height:100%!important;object-fit:cover!important;border:0!important;border-radius:0!important}
+body.cg-page .cg-row-main{padding:13px 15px 16px!important}
+body.cg-page .cg-row .t{font-size:19px!important;line-height:1.25!important}
+body.cg-page .cg-row .desc{font-size:13px!important;line-height:1.5!important}
+body.cg-page .cg-row-image-credit,body.cg-page .cg-row-illustrative{position:absolute!important;left:0!important;bottom:0!important;max-width:none!important;width:100%!important;padding:5px 8px!important;background:#101f31d9!important;color:#fff!important;font-size:10px!important;text-align:left!important}
+body.cg-page .cg-more{align-self:flex-end!important;margin:0 10px 10px!important}
+body.cg-page .cg-item:first-child{grid-column:1/-1!important}
+body.cg-page .cg-item:first-child .cg-row{grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr)!important;grid-template-rows:1fr!important;min-height:270px!important}
+body.cg-page .cg-item:first-child .cg-row-visual{height:100%!important;min-height:270px!important}
+body.cg-page .cg-item:first-child .cg-row-main{align-self:center!important;padding:22px!important}
+body.cg-page .cg-item:first-child .cg-row .t{font-size:clamp(22px,2.5vw,31px)!important}
+body.cg-page .cg-row-visual.is-placeholder{background:linear-gradient(135deg,#172f49,#304f69)!important}
+@media(max-width:760px){
+ body.cg-page .cg-list{grid-template-columns:1fr!important}
+ body.cg-page .cg-item:first-child{grid-column:auto!important}
+ body.cg-page .cg-item:first-child .cg-row{grid-template-columns:1fr!important;grid-template-rows:auto 1fr!important}
+ body.cg-page .cg-item:first-child .cg-row-visual{height:220px!important;min-height:220px!important}
+ body.cg-page .cg-row-visual{height:190px!important}
+}
+</style>
 </head>
 <body>
 <main id="radarStandalone" hidden><div class="radar-embed-note">Crime radar · Selected area · Source labels distinguish official public datasets from newsroom leads. No coordinates are invented.</div><div id="radarStandaloneMount" aria-live="polite"></div></main>
@@ -4103,22 +4130,25 @@ function renderAll() {
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
 function reportVisual(i) {
-  if (i.imageUrl) {
-    const illustrative=/illustrative/i.test(String(i.imageSource||''));
-    const credit=i.imageSource ? '<span class="cg-row-image-credit">'+(illustrative?'Illustrative artwork':'Photo: '+esc(i.imageSource))+'</span>' : '';
-    return `<span class="cg-row-visual"><img class="cg-row-image" src="${esc(i.imageUrl)}" alt="${illustrative?'Illustrative artwork for ':''}${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.cg-row-visual').replaceWith(document.createElement('span'))">${credit}</span>`;
-  }
   const text=(String(i.headline||'')+' '+String(i.details||'')).toLowerCase();
-  let file='community-aid.svg';
-  if (/\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\b/.test(text)) file='local-sports.svg';
-  else if (/\b(power|outage|electric|utility|water main|water service)\b/.test(text)) file='utility-repair.svg';
-  else if (/\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\b/.test(text)) file='government-civic.svg';
-  else if (/\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\b/.test(text)) file='police-response.svg';
-  else if (/\b(fire|blaze|burning|smoke)\b/.test(text)) file='fire-response.svg';
-  else if (/\b(ems|ambulance|medical|hospital|rescue|injured)\b/.test(text)) file='ems-response.svg';
-  else if (/\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\b/.test(text)) file='traffic-crash.svg';
-  else if (/\b(weather|storm|tornado|rain|wind|flood|snow|ice)\b/.test(text)) file='severe-weather.svg';
-  return `<span class="cg-row-visual"><img class="cg-row-image" src="assets/live-wire/${file}" alt="Illustrative Live Wire artwork, not a photograph of this event" loading="lazy" decoding="async"><span class="cg-row-illustrative">Illustrative</span></span>`;
+  let category='community-aid';
+  if (/\\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\\b/.test(text)) category='local-sports';
+  else if (/\\b(power|outage|electric|utility|water main|water service)\\b/.test(text)) category='utility-repair';
+  else if (/\\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\\b/.test(text)) category='government-civic';
+  else if (/\\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\\b/.test(text)) category='police-response';
+  else if (/\\b(fire|blaze|burning|smoke)\\b/.test(text)) category='fire-response';
+  else if (/\\b(ems|ambulance|medical|hospital|rescue|injured)\\b/.test(text)) category='ems-response';
+  else if (/\\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\\b/.test(text)) category='traffic-crash';
+  else if (/\\b(weather|storm|tornado|rain|wind|flood|snow|ice)\\b/.test(text)) category='severe-weather';
+  const categoryPhoto='assets/live-wire/423-live-wire-'+category+'.jpg';
+  const legacyFallback='assets/live-wire/'+category+'.svg';
+  const original=i.imageUrl ? String(i.imageUrl) : '';
+  const illustrative=/illustrative|category/i.test(String(i.imageSource||''));
+  const alt=esc((illustrative?'Illustrative category image for ':'')+String(i.headline||'423.news Live Wire report'));
+  const credit=i.imageSource ? '<span class="cg-row-image-credit">'+(illustrative?'Illustrative category image':'Photo: '+esc(i.imageSource))+'</span>' : '<span class="cg-row-illustrative">Illustrative category image</span>';
+  const fallback=original ? categoryPhoto : legacyFallback;
+  const src=original || categoryPhoto;
+  return '<span class="cg-row-visual"><img class="cg-row-image" src="'+esc(src)+'" data-category-fallback="'+esc(fallback)+'" data-legacy-fallback="'+esc(legacyFallback)+'" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.legacyFallback&&this.src.indexOf(this.dataset.legacyFallback)<0){this.src=this.dataset.legacyFallback;this.closest(\'.cg-row-visual\').classList.add(\'is-illustrative\')}else{this.closest(\'.cg-row-visual\').classList.add(\'is-placeholder\');this.remove()}">'+credit+'</span>';
 }
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
