@@ -884,6 +884,8 @@ body.cg-page #nav a.on, body.cg-page #nav a:hover { border-bottom-color: var(--c
 .cg-item[data-sel="true"] { background: var(--cg-panel2); box-shadow: inset 3px 0 0 var(--cg-cyan); }
 .cg-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c); color: #fff; flex: 0 0 auto; }
 .cg-ico svg { width: 22px; height: 22px; }
+.cg-row-image{display:block;width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,178,204,.28);background:#0b1927;flex:none;}
+@media(max-width:520px){.cg-row-image{width:58px;height:58px;}}
 .cg-row-main { min-width: 0; }
 .cg-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--cg-muted); }
 .cg-row-main, .cg-row .t, .cg-row .loc, .cg-row .desc { display: block; }
@@ -3553,7 +3555,9 @@ async function loadReports(limit) {
         tags: [row.section, row.topic, auto ? 'auto-published' : 'editorially-published'].filter(Boolean),
         category: row.section || 'news',
         location: row.location || row.dateline || '',
-        sources: []
+        sources: Array.isArray(row.sources) ? row.sources : [],
+        imageUrl: row.image_url || row.imageUrl || '',
+        imageSource: row.image_source || row.image_credit || ''
       };
     });
     return mergeUnique(filterLocal([...(results[0] || []), ...publishedStories]));
@@ -3698,7 +3702,10 @@ function norm(r, demo) {
     id: String(r.id), sourceKind: String(r.sourceKind || '').toUpperCase(), headline: String(r.headline).slice(0, 200), zone: String(r.zone || ''), category: CAT[r.category] ? r.category : 'Community',
     status: STATUS[r.status] ? r.status : 'unverified', location: String(r.location || ''), units: String(r.units || ''), talkgroup: String(r.talkgroup || ''),
     details: String(r.details || ''), lat: num(r.lat, -90, 90), lng: num(r.lng, -180, 180), createdAt: r.createdAt || new Date().toISOString(),
-    author: String(r.authorName || ''), demo: !!demo
+    author: String(r.authorName || ''),
+    imageUrl: /^https:\/\//i.test(String(r.imageUrl || r.image_url || '')) ? String(r.imageUrl || r.image_url) : '',
+    imageSource: String(r.imageSource || r.image_source || r.image_credit || ''),
+    demo: !!demo
   };
 }
 function demoItems() {
@@ -3983,6 +3990,10 @@ function renderAll() {
 }
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
+function reportVisual(i) {
+  if (i.imageUrl) return `<img class="cg-row-image" src="${esc(i.imageUrl)}" alt="Editorial image for ${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cg-ico',innerHTML:${JSON.stringify(ico('people'))}}))">`;
+  return iconBadge(i.category);
+}
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
   if (S.status === 'loading' && !S.items.length) { ul.innerHTML = stateBlock('<strong>Loading reports</strong><span>Contacting the 423.news wire.</span>'); return; }
@@ -3996,7 +4007,7 @@ function renderFeed() {
   }
   if (!rows.length) { ul.innerHTML = banner + stateBlock('<strong>No reports match your filters</strong><button class="cg-btn sec" id="cgClear">Clear filters</button>'); announce('No reports match the filters.'); return; }
   ul.innerHTML = banner + rows.map(i => `<li class="cg-item" data-id="${esc(i.id)}" data-sel="${S.sel === i.id}">
-<button class="cg-row" data-pick="${esc(i.id)}" aria-pressed="${S.sel === i.id}">${iconBadge(i.category)}<span class="cg-row-main"><span class="cg-row-top"><time datetime="${esc(N().dt(i.createdAt).toISOString())}">${esc(tm(i.createdAt))}</time>${catTag(i.category)}${i.sourceKind.includes('FIELD') ? '<span class="cg-tag" style="--c:#39d98a">FIELD</span>' : ''}${stTag(i.status)}${demoTag(i)}</span>
+<button class="cg-row" data-pick="${esc(i.id)}" aria-pressed="${S.sel === i.id}">${reportVisual(i)}<span class="cg-row-main"><span class="cg-row-top"><time datetime="${esc(N().dt(i.createdAt).toISOString())}">${esc(tm(i.createdAt))}</time>${catTag(i.category)}${i.sourceKind.includes('FIELD') ? '<span class="cg-tag" style="--c:#39d98a">FIELD</span>' : ''}${stTag(i.status)}${demoTag(i)}</span>
 <span class="t">${esc(i.headline)}</span><span class="loc">${esc(i.location)}${i.lat == null ? ' \u00b7 not on map' : ''}</span><span class="desc">${esc(i.details)}</span></span></button>
 <button class="cg-more" data-open="${esc(i.id)}" aria-label="Details for ${esc(i.headline)}">Details</button></li>`).join('');
   announce(rows.length + (rows.length === 1 ? ' report shown.' : ' reports shown.'));
