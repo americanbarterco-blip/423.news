@@ -718,9 +718,13 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         print("Received lead without an ID; cannot safely apply publishing idempotency.")
         return False
     existing=existing_post(base,key,lead_id)
-    if existing:
-        print("Already published lead %s; idempotency guard." % lead_id)
+    if existing and existing.get("image_url"):
+        print("Already published lead %s with an image; idempotency guard." % lead_id)
         return False
+    if existing:
+        # A published story with no image is not a completed media job. Re-enter the
+        # image workflow on later scheduled runs instead of permanently abandoning it.
+        print("Published lead %s has no image; retrying publisher-image acquisition." % lead_id)
     reviewed_media=None
     if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
         # Human-approved media reopens its held lead automatically. Until approval,
@@ -940,9 +944,20 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             api(base,key,"rest/v1/news_posts?slug=eq."+urllib.parse.quote(row["slug"],safe=""),
                 "PATCH",json.dumps({"image_url":None,"updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
             print("IMAGE OMITTED AFTER PUBLIC RENDER CHECK FAILED; story remains published: %s — %s"%(draft["title"],render_reason))
+    lead_notes=str(lead.get("notes") or "")
+    retry_match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\\d+)",lead_notes)
+    retry_count=int(retry_match.group(1)) if retry_match else 0
+    lead_notes=re.sub(r"CLAUDIA_IMAGE_RETRY_COUNT:\\d+","",lead_notes).strip()
+    if image:
+        lead_status="drafted"
+        lead_notes=(lead_notes+"\\nCLAUDIA_IMAGE_RETRY_COUNT:0").strip()[-2000:]
+    else:
+        lead_status="researching"
+        lead_notes=(lead_notes+"\\nCLAUDIA_IMAGE_RETRY_COUNT:"+str(retry_count+1)+"\\nCLAUDIA_IMAGE_RETRY_REASON:"+str(image_failure or "No validated publisher image or matching illustration was available.")[:240]).strip()[-2000:]
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
-        "PATCH",json.dumps({"status":"drafted","reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-    print("AUTOPUBLISHED %s story with verified rendered original image (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing","yes" if sensitive else "no",draft["title"]))
+        "PATCH",json.dumps({"status":lead_status,"notes":lead_notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
+    image_status="with an image" if image else "without an image; image retry remains queued"
+    print("AUTOPUBLISHED %s story %s (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing",image_status,"yes" if sensitive else "no",draft["title"]))
     return True
 
 def main():
