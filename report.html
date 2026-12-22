@@ -161,6 +161,14 @@ ul.pts li{background:#f5f7f9!important;border-color:#dce3ea!important;color:#293
 a{color:#155b91!important}
 @media(max-width:600px){.wrap{padding:0 13px!important}main{padding-top:16px!important}.story p{font-size:16.5px!important;line-height:1.75!important}}
 </style>
+
+<style id="423-report-photo-led">
+.report-photo{margin:18px 0 24px;overflow:hidden;border:1px solid #dce3ea;border-radius:14px;background:#e9eef2;box-shadow:0 8px 24px #172b3d12}
+.report-photo img{display:block;width:100%;max-height:540px;min-height:220px;object-fit:cover}
+.report-photo figcaption{padding:8px 12px;color:#5c6d7e;background:#fff;font-size:12px;line-height:1.45}
+.report-photo.illustrative figcaption{font-weight:700;color:#7a5200;background:#fff8e8}
+@media(max-width:600px){.report-photo img{min-height:190px;max-height:340px}}
+</style>
 </head>
 <body>
 <header class="top"><div class="wrap top-in">
@@ -396,6 +404,26 @@ function render(r, all, full) {
   document.getElementById('twDesc').setAttribute('content', desc);
   injectStructuredData(r, canonUrl);
 
+  var headlineText = String(r.headline || '') + ' ' + String(r.summary || '');
+  var imageCategory = 'community-aid';
+  if (/\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\b/i.test(headlineText)) imageCategory = 'local-sports';
+  else if (/\b(power|outage|electric|utility|water main|water service)\b/i.test(headlineText)) imageCategory = 'utility-repair';
+  else if (/\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\b/i.test(headlineText)) imageCategory = 'government-civic';
+  else if (/\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\b/i.test(headlineText)) imageCategory = 'police-response';
+  else if (/\b(fire|blaze|burning|smoke)\b/i.test(headlineText)) imageCategory = 'fire-response';
+  else if (/\b(ems|ambulance|medical|hospital|rescue|injured)\b/i.test(headlineText)) imageCategory = 'ems-response';
+  else if (/\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\b/i.test(headlineText)) imageCategory = 'traffic-crash';
+  else if (/\b(weather|storm|tornado|rain|wind|flood|snow|ice)\b/i.test(headlineText)) imageCategory = 'severe-weather';
+  var reportImage = String(r.image_url || r.imageUrl || r.image || '').trim();
+  var categoryImage = '/assets/live-wire/423-live-wire-' + imageCategory + '.jpg';
+  var legacyImage = '/assets/live-wire/' + imageCategory + '.svg';
+  var imageCredit = reportImage ? String(r.image_source || r.imageSource || r.image_credit || '').trim() : '';
+  var imageMarkup = '<figure class="report-photo"><img src="' + esc(reportImage || categoryImage) + '" alt="' + esc((reportImage ? '' : 'Illustrative category image for ') + r.headline) + '" loading="eager" decoding="async" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)<0){this.src=this.dataset.fallback;this.closest(\'.report-photo\').classList.add(\'illustrative\')}else{this.closest(\'.report-photo\').hidden=true}" data-fallback="' + esc(legacyImage) + '"><figcaption>' + (imageCredit ? 'Photo: ' + esc(imageCredit) : (reportImage ? '' : 'Illustrative category image, not a photograph of this specific event')) + '</figcaption></figure>';
+  var ogImage = document.getElementById('ogImage');
+  if (ogImage) ogImage.setAttribute('content', reportImage || ('https://423.news' + categoryImage));
+  var twImage = document.getElementById('twImage');
+  if (twImage) twImage.setAttribute('content', reportImage || ('https://423.news' + categoryImage));
+
   var fullParas = full ? storyParagraphs(full.body) : [];
   var paras = (fullParas.length ? fullParas : paragraphs(r.summary)).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
   var fullLink = full ? '<p><a class="btn" href="/story.html?slug=' + encodeURIComponent(full.slug) + '">Open the permanent story page</a></p>' : '';
@@ -411,7 +439,7 @@ function render(r, all, full) {
 
   app.innerHTML =
     '<div class="badges">' + labels(r) + '<a class="badge" href="#/' + esc(sectionKey) + '">' + esc(sectionName) + ' section</a></div>' +
-    '<h1>' + esc(r.headline) + '</h1>' +
+    '<h1>' + esc(r.headline) + '</h1>' + imageMarkup +
     '<div class="meta">' +
       '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>' + esc(t.abs) + '</strong>' + (t.rel ? '<span>· ' + esc(t.rel) + '</span>' : '') + '</div>' +
       (r.dateline ? '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><strong>' + esc(r.dateline) + '</strong>' +
