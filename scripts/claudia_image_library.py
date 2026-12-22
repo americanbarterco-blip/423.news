@@ -129,18 +129,19 @@ def _matched_category(lead, classification, body=""):
 def category_for(lead, classification):
     return _matched_category(lead, classification) or "community"
 
-def _best_file(category, lead, body, seed):
-    choices = CATALOG.get(category) or []
+def _best_file(category, lead, body, seed, available=None):
+    choices = [n for n in CATALOG.get(category) or [] if available is None or n in available]
     if not choices: return None
     text = " ".join(str(lead.get(k) or "") for k in ("title", "summary")).lower() + " " + str(body or "").lower()
     def score(name):
         tokens = [t for t in re.split(r"[^a-z0-9]+", name.lower().rsplit(".", 1)[0]) if t not in ("set", "b", "c")]
         hits = 0
         for token in tokens:
-            for term in FILE_HINTS.get(token, [token]):
+            for term in FILE_HINTS.get(token, []):
                 if _count(text, term): hits += 1
         return hits
     best = max(score(n) for n in choices)
+    if best == 0: return None
     top = [n for n in choices if score(n) == best]
     return top[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(top)]
 
@@ -149,19 +150,14 @@ def match_library_image(lead, classification, body="", supabase_url=None):
     category = _matched_category(lead, classification, body)
     if not category or not LIBRARY_PATH.is_file(): return None
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
-    filename = _best_file(category, lead, body, seed)
-    if not filename: return None
     try:
         source = LIBRARY_PATH.read_text(encoding="utf-8")
         match = re.search(r'<script id="claudia-image-data" type="application/json">(.*?)</script>', source, re.S)
         if not match: return None
         records = json.loads(match.group(1))
+        filename = _best_file(category, lead, body, seed, {i.get("filename") for i in records if i.get("category") == category})
+        if not filename: return None
         selected = next((i for i in records if i.get("category") == category and i.get("filename") == filename), None)
-        if selected is None:
-            alternatives = [i for i in records if i.get("category") == category]
-            if alternatives:
-                selected = alternatives[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(alternatives)]
-                filename = str(selected.get("filename") or filename)
         if selected is None or not str(selected.get("data", "")).startswith("data:image/jpeg;base64,"): return None
         if supabase_url:
             path = "/".join(urllib.parse.quote(part, safe="") for part in (category, filename))
