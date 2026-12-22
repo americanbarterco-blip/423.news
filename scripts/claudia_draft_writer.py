@@ -409,7 +409,7 @@ def eligible_evidence(items, min_domains=1):
 def existing_post(base,key,lead_id):
     """Return the existing autonomous post so legacy image failures can be repaired."""
     _,raw=api(base,key,"rest/v1/news_posts?slug=eq.claudia-auto-"+urllib.parse.quote(str(lead_id),safe="")+
-        "&select=id,slug,title,status,image_url&limit=1")
+        "&select=id,slug,title,status,image_url,body,section,topic&limit=1")
     rows=json.loads(raw)
     return rows[0] if rows else None
 
@@ -725,6 +725,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         # A published story with no image is not a completed media job. Re-enter the
         # image workflow on later scheduled runs instead of permanently abandoning it.
         print("Published lead %s has no image; retrying publisher-image acquisition." % lead_id)
+        # Do not rewrite an already-published article during a media-only repair.
+        ai_key=""
     reviewed_media=None
     if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
         # Human-approved media reopens its held lead automatically. Until approval,
@@ -785,6 +787,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             detail=verification.get("result") or {}
             print("Publishing lead %s as developing; check notes: %s"%(lead_id,str(detail.get("reason") or "not fully corroborated")[:220]))
         draft=fallback_draft(lead,evidence,classification)
+    if existing:
+        # Keep the published wording intact; this pass exists only to repair its image.
+        draft={"title":str(existing.get("title") or draft["title"]),
+               "summary":draft.get("summary",""),
+               "body_markdown":str(existing.get("body") or draft["body_markdown"])}
     independently_checked=bool(verification and verification.get("passed"))
     editorial_status=("Claudia checked the supplied excerpts and found the material claims supported." if independently_checked
                       else "Developing/source-attributed item. 423.news has not independently confirmed every detail.")
@@ -912,11 +919,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         print("PUBLISHING WITHOUT IMAGE (editorial preview): %s — %s"%(draft.get("title") or lead.get("title"),reason))
 
     editorial_meta=editorial_content_type(draft["body_markdown"])
-    row={"slug":"claudia-auto-"+str(lead_id),"section":classification["section"],"topic":classification["topic"],
-         "title":draft["title"],"body":status_block+draft["body_markdown"]+source_links+
+    preserved_body=re.sub(r"\n\n\*Image note: [^\n]*\*","",str(existing.get("body") or "")) if existing else ""
+    row={"slug":"claudia-auto-"+str(lead_id),"section":(existing.get("section") or classification["section"]) if existing else classification["section"],"topic":existing.get("topic") if existing else classification["topic"],
+         "title":draft["title"],"body":preserved_body or (status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
          "; sensitivity_flag="+("true" if sensitive else "false")+
-         "; content_type="+editorial_meta["type"]+"; body_words="+str(editorial_meta["word_count"])+" -->",
+         "; content_type="+editorial_meta["type"]+"; body_words="+str(editorial_meta["word_count"])+" -->"),
          "author_name":"Claudia Green","status":"published"}
     if image:
         row["image_url"]=image["url"]
@@ -989,6 +997,23 @@ def main():
     by_id={str(item.get("id")):item for item in queued}
     for item in json.loads(review_raw):
         by_id.setdefault(str(item.get("id")),item)
+    # Backfill already-published autonomous stories whose image_url is still empty.
+    # Limit this repair scan to one batch so the scheduled run remains bounded.
+    try:
+        _, missing_posts_raw=api(base,key,"rest/v1/news_posts?select=slug,image_url,status&status=eq.published&slug=like.claudia-auto-*&order=created_at.desc&limit=100")
+        missing_ids=[]
+        for post in json.loads(missing_posts_raw):
+            slug=str(post.get("slug") or "")
+            if slug.startswith("claudia-auto-") and not str(post.get("image_url") or "").strip():
+                missing_ids.append(slug[len("claudia-auto-"):])
+            if len(missing_ids)>=batch_size:break
+        if missing_ids:
+            id_filter=",".join(urllib.parse.quote(value,safe="") for value in missing_ids)
+            _, missing_leads_raw=api(base,key,"rest/v1/claudia_story_leads?select=id,title,summary,url,source_name,discovered_at,notes&id=in.("+id_filter+")")
+            for item in json.loads(missing_leads_raw):
+                by_id.setdefault(str(item.get("id")),item)
+    except Exception as repair_queue_error:
+        print("Legacy missing-image repair scan unavailable: "+str(repair_queue_error)[:180])
     leads=leads_with_evidence(base,key,list(by_id.values()))
     print("Writer selected oldest queued batch: %s lead(s) (batch limit %s)" % (len(leads), batch_size))
     lessons=load_flag_lessons(base,key)
