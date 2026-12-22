@@ -266,6 +266,21 @@ def parse_feed(xml, source):
                     vals.setdefault("link",child.text.strip())
             if name in {"title","description","summary","content","pubdate","published","updated","guid","id"} and child.text:
                 vals.setdefault(name,child.text.strip())
+        # Media RSS publishers sometimes nest media:content inside media:group.
+        # Walk the full item subtree so those original image enclosures are not lost.
+        for media_node in node.iter():
+            if media_node is node:continue
+            media_name=local_name(media_node.tag)
+            if media_name not in {"enclosure","content","thumbnail"}:continue
+            media_attrs=media_node.attrib or {}
+            candidate=media_attrs.get("url") or media_attrs.get("href") or ""
+            mime=(media_attrs.get("type") or "").lower()
+            medium=(media_attrs.get("medium") or "").lower()
+            path=urllib.parse.urlsplit(candidate).path.lower() if candidate else ""
+            looks_like_image=bool(re.search(r"\\.(?:jpe?g|png|webp|gif|avif)(?:$|/)",path))
+            if candidate and (medium=="image" or mime.startswith("image/") or media_name=="thumbnail" or looks_like_image):
+                image_candidates.append(candidate)
+        image_candidates=list(dict.fromkeys(image_candidates))
         title=vals.get("title","").strip()
         link=vals.get("link") or vals.get("guid") or vals.get("id")
         if link and link.startswith("http") and title:
