@@ -3997,7 +3997,11 @@ function renderAll() {
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
 function reportVisual(i) {
-  if (i.imageUrl) return `<span class="cg-row-visual"><img class="cg-row-image" src="${esc(i.imageUrl)}" alt="${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.cg-row-visual').replaceWith(document.createElement('span'))">${i.imageSource ? '<span class="cg-row-image-credit">Photo: '+esc(i.imageSource)+'</span>' : ''}</span>`;
+  if (i.imageUrl) {
+    const illustrative=/illustrative/i.test(String(i.imageSource||''));
+    const credit=i.imageSource ? '<span class="cg-row-image-credit">'+(illustrative?'Illustrative artwork':'Photo: '+esc(i.imageSource))+'</span>' : '';
+    return `<span class="cg-row-visual"><img class="cg-row-image" src="${esc(i.imageUrl)}" alt="${illustrative?'Illustrative artwork for ':''}${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.cg-row-visual').replaceWith(document.createElement('span'))">${credit}</span>`;
+  }
   const text=(String(i.headline||'')+' '+String(i.details||'')).toLowerCase();
   let file='community-aid.svg';
   if (/\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\b/.test(text)) file='local-sports.svg';
