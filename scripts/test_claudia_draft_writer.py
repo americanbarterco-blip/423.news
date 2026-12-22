@@ -130,7 +130,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
             calls.append((path,method,body))
             if path.startswith("rest/v1/news_posts?slug="):
                 return 200,json.dumps([{"id":"post-legacy-1","slug":"claudia-auto-legacy-1",
-                    "title":"PHOTOS: Snow falls across East Tennessee","status":"published","image_url":None}])
+                    "title":"PHOTOS: Snow falls across East Tennessee","status":"published","image_url":None,
+                    "body":"Original published story copy.","section":"news","topic":"weather"}])
             if path.startswith("rest/v1/claudia_story_evidence?"):
                 return 200,"[]"
             if path.startswith("rest/v1/claudia_story_drafts?"):
@@ -143,6 +144,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"weather"})
         self.assertTrue(result)
         self.assertTrue(any(path=="rest/v1/news_posts?id=eq.post-legacy-1" and method=="PATCH" for path,method,_ in calls))
+        patched_post=next(json.loads(body.decode()) for path,method,body in calls if path=="rest/v1/news_posts?id=eq.post-legacy-1" and method=="PATCH")
+        self.assertIn("Original published story copy.",patched_post["body"])
         lead_update=next(json.loads(body.decode()) for path,method,body in calls if path.startswith("rest/v1/claudia_story_leads") and method=="PATCH")
         self.assertEqual(lead_update["status"],"researching")
         self.assertIn("CLAUDIA_IMAGE_RETRY_COUNT:1",lead_update["notes"])
