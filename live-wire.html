@@ -884,8 +884,12 @@ body.cg-page #nav a.on, body.cg-page #nav a:hover { border-bottom-color: var(--c
 .cg-item[data-sel="true"] { background: var(--cg-panel2); box-shadow: inset 3px 0 0 var(--cg-cyan); }
 .cg-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c); color: #fff; flex: 0 0 auto; }
 .cg-ico svg { width: 22px; height: 22px; }
+.cg-row-visual{display:flex;flex-direction:column;gap:3px;width:68px;min-width:68px;align-self:start;}
 .cg-row-image{display:block;width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,178,204,.28);background:#0b1927;flex:none;}
-@media(max-width:520px){.cg-row-image{width:58px;height:58px;}}
+.cg-row-image-credit{font-size:8px;line-height:1.2;color:var(--cg-muted);max-width:68px;overflow-wrap:anywhere;}
+.cg-row-illustrative{font-size:8px;line-height:1.2;color:#91a8bd;text-align:center;}
+.cg-row{grid-template-columns:68px minmax(0,1fr);}
+@media(max-width:520px){.cg-row-visual{width:58px;min-width:58px}.cg-row-image{width:58px;height:58px}.cg-row-image-credit{max-width:58px;}}
 .cg-row-main { min-width: 0; }
 .cg-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--cg-muted); }
 .cg-row-main, .cg-row .t, .cg-row .loc, .cg-row .desc { display: block; }
@@ -3559,7 +3563,7 @@ async function loadReports(limit) {
         location: row.location || row.dateline || '',
         sources: Array.isArray(row.sources) ? row.sources : [],
         imageUrl: row.image_url || row.imageUrl || '',
-        imageSource: row.image_source || row.image_credit || ''
+        imageSource: row.image_source || row.image_credit || ((String(row.body || '').match(/Image\\/source attribution:\\s*([^\\n*]+)/i) || [])[1] || '')
       };
     });
     return mergeUnique(filterLocal([...(results[0] || []), ...publishedStories]));
@@ -3993,8 +3997,18 @@ function renderAll() {
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
 function reportVisual(i) {
-  if (i.imageUrl) return `<img class="cg-row-image" src="${esc(i.imageUrl)}" alt="Editorial image for ${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
-  return iconBadge(i.category);
+  if (i.imageUrl) return `<span class="cg-row-visual"><img class="cg-row-image" src="${esc(i.imageUrl)}" alt="${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.cg-row-visual').replaceWith(document.createElement('span'))">${i.imageSource ? '<span class="cg-row-image-credit">Photo: '+esc(i.imageSource)+'</span>' : ''}</span>`;
+  const text=(String(i.headline||'')+' '+String(i.details||'')).toLowerCase();
+  let file='community-aid.svg';
+  if (/\\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\\b/.test(text)) file='local-sports.svg';
+  else if (/\\b(power|outage|electric|utility|water main|water service)\\b/.test(text)) file='utility-repair.svg';
+  else if (/\\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\\b/.test(text)) file='government-civic.svg';
+  else if (/\\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\\b/.test(text)) file='police-response.svg';
+  else if (/\\b(fire|blaze|burning|smoke)\\b/.test(text)) file='fire-response.svg';
+  else if (/\\b(ems|ambulance|medical|hospital|rescue|injured)\\b/.test(text)) file='ems-response.svg';
+  else if (/\\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\\b/.test(text)) file='traffic-crash.svg';
+  else if (/\\b(weather|storm|tornado|rain|wind|flood|snow|ice)\\b/.test(text)) file='severe-weather.svg';
+  return `<span class="cg-row-visual"><img class="cg-row-image" src="assets/live-wire/${file}" alt="Illustrative Live Wire artwork, not a photograph of this event" loading="lazy" decoding="async"><span class="cg-row-illustrative">Illustrative</span></span>`;
 }
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
