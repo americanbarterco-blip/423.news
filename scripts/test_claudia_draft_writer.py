@@ -403,6 +403,42 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         from scripts.claudia_draft_writer import validate_image_url
         self.assertIsNone(validate_image_url("https://news.google.com/rss/articles/encoded-story-token?oc=5"))
 
+    @patch("scripts.claudia_draft_writer.urllib.request.build_opener")
+    @patch("scripts.claudia_draft_writer.public_https_url", return_value=True)
+    def test_image_validator_uses_publisher_friendly_headers_and_accepts_octet_stream(self, mocked_https, mocked_build_opener):
+        from scripts.claudia_draft_writer import validate_image_url
+        response=unittest.mock.MagicMock()
+        response.status=200
+        response.geturl.return_value="https://cdn.publisher.example/photo.jpg"
+        response.headers={"Content-Type":"application/octet-stream"}
+        response.read.return_value=bytes.fromhex("ffd8ff")+"publisher-photo".encode()
+        opener=unittest.mock.MagicMock()
+        opener.open.return_value.__enter__.return_value=response
+        mocked_build_opener.return_value=opener
+
+        result=validate_image_url("https://cdn.publisher.example/photo.jpg")
+        self.assertEqual(result,"https://cdn.publisher.example/photo.jpg")
+        request=opener.open.call_args.args[0]
+        self.assertIn("Mozilla/5.0",request.get_header("User-agent"))
+        self.assertIn("image/",request.get_header("Accept"))
+        self.assertEqual(request.get_header("Referer"),"https://cdn.publisher.example/")
+        self.assertEqual(request.get_header("Range"),"bytes=0-4095")
+
+    @patch("scripts.claudia_draft_writer.urllib.request.build_opener")
+    @patch("scripts.claudia_draft_writer.public_https_url", return_value=True)
+    def test_image_validator_rejects_html_even_when_server_sends_octet_stream(self, mocked_https, mocked_build_opener):
+        from scripts.claudia_draft_writer import validate_image_url
+        response=unittest.mock.MagicMock()
+        response.status=200
+        response.geturl.return_value="https://cdn.publisher.example/photo.jpg"
+        response.headers={"Content-Type":"application/octet-stream"}
+        response.read.return_value=b"<!doctype html><html>blocked</html>"
+        opener=unittest.mock.MagicMock()
+        opener.open.return_value.__enter__.return_value=response
+        mocked_build_opener.return_value=opener
+
+        self.assertIsNone(validate_image_url("https://cdn.publisher.example/photo.jpg"))
+
     def test_image_signature_accepts_raster_and_rejects_html(self):
         from scripts.claudia_draft_writer import _image_signature
         self.assertTrue(_image_signature(bytes.fromhex("ffd8ff") + b"jpeg"))
