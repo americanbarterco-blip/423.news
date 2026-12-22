@@ -3524,7 +3524,9 @@ function toIncident(r) {
   const safety = (r.safety || []).length ? '\n\nWhat it means for you:\n- ' + r.safety.join('\n- ') : '';
   const unc = (r.uncertain || []).length ? '\n\nStill unconfirmed:\n- ' + r.uncertain.join('\n- ') : '';
   return { id: r.id, headline: r.headline, zone: r.zone || r.county || '', category: category(r), categoryLabel: categoryLabel(category(r)), sourceKind: String(r.kind || r.type || '').toUpperCase(), status, location: r.dateline || r.location || r.area || '',
-    units: '', talkgroup: '', details: String(r.summary || '') + safety + unc, lat: null, lng: null, createdAt: r.ts, authorName: 'Claudia Green' };
+    units: '', talkgroup: '', details: String(r.summary || '') + safety + unc, lat: null, lng: null, createdAt: r.ts, authorName: 'Claudia Green',
+    imageUrl: r.image_url || r.imageUrl || r.original_image_url || r.thumbnail_url || r.image || '',
+    imageSource: r.image_source || r.image_credit || r.image_attribution || r.source_name || '' };
 }
 async function loadReports(limit) {
   const sb = CFG.supabase || {};
