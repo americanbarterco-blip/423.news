@@ -277,7 +277,7 @@ def parse_feed(xml, source):
             mime=(media_attrs.get("type") or "").lower()
             medium=(media_attrs.get("medium") or "").lower()
             path=urllib.parse.urlsplit(candidate).path.lower() if candidate else ""
-            looks_like_image=bool(re.search(r"\\.(?:jpe?g|png|webp|gif|avif)(?:$|/)",path))
+            looks_like_image=bool(re.search(r"\.(?:jpe?g|png|webp|gif|avif)(?:$|/)",path))
             if candidate and (medium=="image" or mime.startswith("image/") or media_name=="thumbnail" or looks_like_image):
                 image_candidates.append(candidate)
         image_candidates=list(dict.fromkeys(image_candidates))
