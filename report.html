@@ -169,7 +169,7 @@ a{color:#155b91!important}
 .report-photo.illustrative figcaption{font-weight:700;color:#7a5200;background:#fff8e8}
 @media(max-width:600px){.report-photo img{min-height:190px;max-height:340px}}
 </style>
-</head>
+<style id="423-report-photo-placeholder">.report-photo-placeholder{display:flex;align-items:center;justify-content:center;min-height:220px;padding:24px;border-radius:14px;background:linear-gradient(135deg,#172f49,#31516e);color:#fff;font-weight:800;text-align:center;letter-spacing:.04em}</style></head>
 <body>
 <header class="top"><div class="wrap top-in">
   <a class="brand" href="index.html">423<b>.</b>news</a>
@@ -416,9 +416,9 @@ function render(r, all, full) {
   else if (/\b(weather|storm|tornado|rain|wind|flood|snow|ice)\b/i.test(headlineText)) imageCategory = 'severe-weather';
   var reportImage = String(r.image_url || r.imageUrl || r.image || '').trim();
   var categoryImage = '/assets/live-wire/423-live-wire-' + imageCategory + '.jpg';
-  var legacyImage = '/assets/live-wire/' + imageCategory + '.svg';
+  var legacyImage = '';
   var imageCredit = reportImage ? String(r.image_source || r.imageSource || r.image_credit || '').trim() : '';
-  var imageMarkup = '<figure class="report-photo"><img src="' + esc(reportImage || categoryImage) + '" alt="' + esc((reportImage ? '' : 'Illustrative category image for ') + r.headline) + '" loading="eager" decoding="async" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)<0){this.src=this.dataset.fallback;this.closest(\'.report-photo\').classList.add(\'illustrative\')}else{this.closest(\'.report-photo\').hidden=true}" data-fallback="' + esc(legacyImage) + '"><figcaption>' + (imageCredit ? 'Photo: ' + esc(imageCredit) : (reportImage ? '' : 'Illustrative category image, not a photograph of this specific event')) + '</figcaption></figure>';
+  var imageMarkup = '<figure class="report-photo"><img src="' + esc(reportImage || categoryImage) + '" alt="' + esc((reportImage ? '' : 'Illustrative category image for ') + r.headline) + '" loading="eager" decoding="async" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)<0){this.src=this.dataset.fallback;this.closest(\'.report-photo\').classList.add(\'illustrative\')}else{var p=document.createElement(\'div\');p.className=\'report-photo-placeholder\';p.textContent=\'423.news · Image unavailable\';this.closest(\'.report-photo\').replaceWith(p)}" data-fallback="' + esc(legacyImage) + '"><figcaption>' + (imageCredit ? 'Photo: ' + esc(imageCredit) : (reportImage ? '' : 'Illustrative category image, not a photograph of this specific event')) + '</figcaption></figure>';
   var ogImage = document.getElementById('ogImage');
   if (ogImage) ogImage.setAttribute('content', reportImage || ('https://423.news' + categoryImage));
   var twImage = document.getElementById('twImage');
