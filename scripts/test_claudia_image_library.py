@@ -63,4 +63,12 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
         self.assertIn("gavel",_best_file("law",{"title":"Judge sentences man","summary":""},"","x"))
         self.assertIn("tornado",_best_file("weather",{"title":"Tornado warning issued","summary":""},"","x"))
 
+    def test_crash_story_never_gets_the_excavator(self):
+        from scripts.claudia_image_library import _best_file, match_library_image
+        lead={"id":"c1","title":"Fatal multi-vehicle crash on I-75","summary":""}
+        for seed in ("1","2","3","4","5","6","7","8"):
+            self.assertNotIn("excavator",_best_file("transportation",lead,"",seed) or "")
+        self.assertIsNone(_best_file("transportation",{"title":"Fatal crash","summary":""},"","x"))
+        self.assertIsNone(match_library_image({"title":"Fatal crash","summary":""},{"section":"news","topic":"traffic"}))
+
 if __name__ == "__main__": unittest.main()
