@@ -4147,7 +4147,7 @@ function reportVisual(i) {
   const alt=esc((illustrative?'Illustrative category image for ':'')+String(i.headline||'423.news Live Wire report'));
   const credit=i.imageSource ? '<span class="cg-row-image-credit">'+(illustrative?'Illustrative category image':'Photo: '+esc(i.imageSource))+'</span>' : '<span class="cg-row-illustrative">Illustrative category image</span>';
   const src=original || categoryPhoto;
-  return '<span class="cg-row-visual"><img class="cg-row-image" src="'+esc(src)+'" data-category-fallback="'+esc(categoryPhoto)+'" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.categoryFallback&&this.src.indexOf(this.dataset.categoryFallback)<0){this.src=this.dataset.categoryFallback;this.closest(\'.cg-row-visual\').classList.add(\'is-illustrative\')}else{var p=document.createElement(\'span\');p.className=\'cg-photo-placeholder\';p.textContent=\'423.news · Image unavailable\';this.replaceWith(p)}">'+credit+'</span>';
+  return '<span class="cg-row-visual"><img class="cg-row-image" src="'+esc(src)+'" data-category-fallback="'+esc(categoryPhoto)+'" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.categoryFallback&&this.getAttribute('src')!==this.dataset.categoryFallback){this.src=this.dataset.categoryFallback;this.closest(\'.cg-row-visual\').classList.add(\'is-illustrative\')}else{var p=document.createElement(\'span\');p.className=\'cg-photo-placeholder\';p.textContent=\'423.news · Image unavailable\';this.replaceWith(p)}">'+credit+'</span>';
 }
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
