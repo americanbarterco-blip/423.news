@@ -5,15 +5,15 @@
 <style>.radar-embed body{margin:0;background:#07111b}.radar-embed body>*:not(#radarStandalone){display:none!important}.radar-embed #radarStandalone{display:block!important;max-width:1100px;margin:0 auto;padding:10px}.radar-embed .radar-embed-note{color:#9cb1c5;font:12px/1.5 system-ui,sans-serif;padding:8px 4px}.radar-embed .radar{width:100%}@media(max-width:650px){.radar-embed .radar-body{grid-template-columns:1fr}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Scanner Reports for the 423 Area | Claudia Green</title>
-<meta name="description" content="Follow Claudia Green’s public-safety updates for Chattanooga, Cleveland and the 423 region, with developing and verified reports clearly labeled.">
+<title>Claudia’s Live Wire | Public Incident Updates for the 423 Area</title>
+<meta name="description" content="Live public incident updates from official sources across Southeast Tennessee, with source status and coverage limitations clearly labeled.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:site_name" content="423.news">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_US">
 <meta property="og:title" content="Live Scanner Reports for the 423 Area | Claudia Green">
-<meta property="og:description" content="Scanner-informed public-safety reports for Chattanooga, Cleveland and the 423 area, with clear developing and verified status labels.">
+<meta property="og:description" content="Public incident updates from official sources across Chattanooga, Cleveland and the 423 area, with clear source labels.">
 <meta property="og:url" content="https://423.news/live-wire">
 <meta property="og:image" content="https://423.news/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -1565,7 +1565,53 @@ body.cg-page .cg-row-visual.is-placeholder{background:linear-gradient(135deg,#17
     </div>
   </div>
 </header>
-<main class="wrap page-pad"><div id="app"><noscript><h1>Claudia Green Live Wire — 423.news</h1><p>Public-safety reports across Chattanooga, Cleveland, and the 423 region. Scanner information is not official dispatch and is not an emergency service.</p></noscript></div><section aria-labelledby="hamiltonCadHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden"><div style="padding:18px 20px;border-bottom:1px solid var(--line)"><div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--signal)">Supplemental public-safety source</div><h2 id="hamiltonCadHeading" style="font-size:clamp(20px,3vw,28px);margin:6px 0">Hamilton County 9-1-1 · Active CAD Monitor</h2><p style="color:var(--paper-dim);font-size:13px;margin:0">A separate read-only view of public CAD status. It supplements scanner listening; it does not replace radio audio or confirm incident details.</p></div><iframe title="Hamilton County 911 public CAD monitor" src="/hamilton-cad-monitor.html" loading="lazy" style="display:block;width:100%;height:700px;border:0;background:#07111b"></iframe></section>
+<main class="wrap page-pad"><div id="app"><noscript><h1>Claudia Green Live Wire — 423.news</h1><p>Public-safety reports across Chattanooga, Cleveland, and the 423 region. Scanner information is not official dispatch and is not an emergency service.</p></noscript></div><section aria-labelledby="publicIncidentHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden">
+ <div style="padding:18px 20px;border-bottom:1px solid var(--line)">
+  <div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--verify)">Official public-source monitor</div>
+  <h2 id="publicIncidentHeading" style="font-size:clamp(20px,3vw,28px);margin:6px 0">Live Public Incident Feed</h2>
+  <p style="color:var(--paper-dim);font-size:13px;margin:0">Claudia checks official public incident and emergency sources. This is not scanner audio or a complete dispatch feed.</p>
+ </div>
+ <div style="padding:14px 18px">
+  <div id="publicIncidentStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--paper-dim);margin-bottom:12px">Connecting to official public sources…</div>
+  <div id="publicIncidentList" style="display:grid;gap:10px"><div style="padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--paper-dim)">Loading source records…</div></div>
+  <div id="publicIncidentSources" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
+  <p id="publicIncidentCoverage" style="font-size:11px;line-height:1.6;color:var(--muted);margin:12px 0 0">Source coverage and outages will be shown here. No reports does not mean no incidents.</p>
+ </div>
+</section>
+<script>
+(function(){
+ var status=document.getElementById("publicIncidentStatus"),list=document.getElementById("publicIncidentList"),sources=document.getElementById("publicIncidentSources"),coverage=document.getElementById("publicIncidentCoverage");
+ if(!status||!list)return;
+ function node(tag,text){var el=document.createElement(tag);el.textContent=text;return el;}
+ function load(){
+  fetch("/api/claudia/public-incidents",{cache:"no-store",headers:{Accept:"application/json"}})
+   .then(function(r){return r.json().then(function(data){if(!r.ok)throw new Error(data.message||"Public source request failed (HTTP "+r.status+")");return data;});})
+   .then(function(data){
+    list.textContent="";
+    if(data.items&&data.items.length){
+     data.items.forEach(function(item){
+      var card=document.createElement("article");card.style.cssText="border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel-2,#0d1a27)";
+      var top=node("div",(item.category||"Public safety")+" · "+(item.status||"source listing").toUpperCase());top.style.cssText="font:10px var(--mono);letter-spacing:.1em;color:var(--signal);margin-bottom:7px";
+      var heading=node("h3",item.headline||"Public incident update");heading.style.cssText="font-size:17px;margin:0 0 6px";
+      var where=node("div",item.location||item.zone||"Location not specified");where.style.cssText="font-size:12px;color:var(--paper-dim);margin-bottom:7px";
+      var detail=node("p",item.details||"No additional details provided by source.");detail.style.cssText="font-size:12px;line-height:1.6;color:var(--paper-dim);margin:0 0 8px";
+      var foot=node("div","Source: "+(item.sourceName||"Official public source")+" · "+(item.createdAt?new Date(item.createdAt).toLocaleString():"Time not provided"));foot.style.cssText="font-size:10px;color:var(--muted);margin-bottom:7px";
+      card.appendChild(top);card.appendChild(heading);card.appendChild(where);card.appendChild(detail);card.appendChild(foot);
+      if(item.sourceUrl){var a=node("a","Open original source ↗");a.href=item.sourceUrl;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="font-size:11px;color:var(--signal)";card.appendChild(a);}
+      list.appendChild(card);
+     });
+    }else{var empty=node("div","No active records were returned by the sources that responded. This is not an all-clear.");empty.style.cssText="padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--paper-dim)";list.appendChild(empty);}
+    sources.textContent="";
+    (data.sources||[]).forEach(function(source){var chip=node("span",source.name+": "+source.status+(source.message?" · "+source.message:""));chip.style.cssText="font-size:10px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:"+(source.status==="available"?"var(--verify)":"var(--signal)");sources.appendChild(chip);});
+    status.textContent="Checked "+new Date(data.retrieved_at||Date.now()).toLocaleString()+" · "+Number(data.count||0)+" public record(s) · refreshes every 60 seconds.";
+    coverage.textContent=data.coverage_note||"Source coverage is limited. No reports does not mean no incidents.";
+   })
+   .catch(function(error){status.textContent="Public incident sources unavailable: "+String(error.message||error)+". The feed is not live right now.";list.textContent="No source records can be displayed until an official source responds. This is not an all-clear.";sources.textContent="";});
+ }
+ load();setInterval(load,60000);
+})();
+</script>
+<section aria-labelledby="hamiltonCadHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden"><div style="padding:18px 20px;border-bottom:1px solid var(--line)"><div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--signal)">Supplemental public-safety source</div><h2 id="hamiltonCadHeading" style="font-size:clamp(20px,3vw,28px);margin:6px 0">Hamilton County 9-1-1 · Active CAD Monitor</h2><p style="color:var(--paper-dim);font-size:13px;margin:0">A separate read-only view of public CAD status. It supplements scanner listening; it does not replace radio audio or confirm incident details.</p></div><iframe title="Hamilton County 911 public CAD monitor" src="/hamilton-cad-monitor.html" loading="lazy" style="display:block;width:100%;height:700px;border:0;background:#07111b"></iframe></section>
 <section aria-labelledby="regionalSourcesHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden">
  <div style="padding:18px 20px;border-bottom:1px solid var(--line)">
   <div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--signal)">Regional source network · public links</div>
