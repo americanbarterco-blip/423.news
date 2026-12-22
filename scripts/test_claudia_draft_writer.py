@@ -103,8 +103,9 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("no image"))
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
+    @patch("scripts.claudia_draft_writer.match_library_image",return_value=None)
     @patch("scripts.claudia_draft_writer.api")
-    def test_missing_original_image_does_not_block_editorial_preview_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
+    def test_missing_original_image_does_not_block_editorial_preview_publication(self,mocked_api,mocked_library,mocked_media,mocked_robots,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"lead-2","title":"Unverified item","summary":"A source says a new project was announced.","url":"https://source.example/item","source_name":"Example News"}
@@ -122,8 +123,9 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", side_effect=LookupError("publisher image missing"))
     @patch("scripts.claudia_draft_writer.approved_media_rows", return_value=[])
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
+    @patch("scripts.claudia_draft_writer.match_library_image",return_value=None)
     @patch("scripts.claudia_draft_writer.api")
-    def test_legacy_published_photos_post_without_image_is_left_published(self,mocked_api,mocked_robots,mocked_media,mocked_image):
+    def test_legacy_published_photos_post_without_image_is_left_published(self,mocked_api,mocked_library,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         calls=[]
         def api_side_effect(base,key,path,method="GET",body=None,prefer=None):
