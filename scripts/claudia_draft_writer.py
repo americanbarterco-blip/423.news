@@ -779,7 +779,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
     ai_draft=draft
-    if fact_check_enabled() and os.getenv("CLAUDIA_HOLD_SENSITIVE","").strip().lower() in ("1","true","yes") and requires_editor_approval(lead,evidence) and not (verification and verification.get("passed")):
+    if not existing and fact_check_enabled() and os.getenv("CLAUDIA_HOLD_SENSITIVE","").strip().lower() in ("1","true","yes") and requires_editor_approval(lead,evidence) and not (verification and verification.get("passed")):
         why="no AI draft was produced" if not ai_draft else "no source text to check against" if verification is None else str((verification.get("result") or {}).get("reason") or "unsupported or conflicting claims after retries")
         return save_fact_review_draft(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
     if not draft or (verification is not None and not verification.get("passed")):
@@ -919,7 +919,10 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         print("PUBLISHING WITHOUT IMAGE (editorial preview): %s — %s"%(draft.get("title") or lead.get("title"),reason))
 
     editorial_meta=editorial_content_type(draft["body_markdown"])
-    preserved_body=re.sub(r"\n\n\*Image note: [^\n]*\*","",str(existing.get("body") or "")) if existing else ""
+    preserved_body=str(existing.get("body") or "") if existing else ""
+    if existing:
+        for stale_media_note in (r"\n\n\*Image note: [^\n]*\*",r"\n\n\*Image/source attribution: [^\n]*\*",r"\n\n\*Original image source: [^\n]*\*",r"\n\n\*Image license / rights basis: [^\n]*\*",r"\n\n<!-- CLAUDIA_IMAGE_ALT: [\s\S]*? -->"):
+            preserved_body=re.sub(stale_media_note,"",preserved_body)
     row={"slug":"claudia-auto-"+str(lead_id),"section":(existing.get("section") or classification["section"]) if existing else classification["section"],"topic":existing.get("topic") if existing else classification["topic"],
          "title":draft["title"],"body":preserved_body or (status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
