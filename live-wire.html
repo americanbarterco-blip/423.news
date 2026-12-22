@@ -3991,7 +3991,7 @@ function renderAll() {
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
 function reportVisual(i) {
-  if (i.imageUrl) return `<img class="cg-row-image" src="${esc(i.imageUrl)}" alt="Editorial image for ${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cg-ico',innerHTML:${JSON.stringify(ico('people'))}}))">`;
+  if (i.imageUrl) return `<img class="cg-row-image" src="${esc(i.imageUrl)}" alt="Editorial image for ${esc(i.headline)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
   return iconBadge(i.category);
 }
 function renderFeed() {
