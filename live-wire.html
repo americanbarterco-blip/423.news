@@ -4179,24 +4179,14 @@ function renderAll() {
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
 function reportVisual(i) {
-  const text=(String(i.headline||'')+' '+String(i.details||'')).toLowerCase();
-  let category='community-aid';
-  if (/\\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\\b/.test(text)) category='local-sports';
-  else if (/\\b(power|outage|electric|utility|water main|water service)\\b/.test(text)) category='utility-repair';
-  else if (/\\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\\b/.test(text)) category='government-civic';
-  else if (/\\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\\b/.test(text)) category='police-response';
-  else if (/\\b(fire|blaze|burning|smoke)\\b/.test(text)) category='fire-response';
-  else if (/\\b(ems|ambulance|medical|hospital|rescue|injured)\\b/.test(text)) category='ems-response';
-  else if (/\\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\\b/.test(text)) category='traffic-crash';
-  else if (/\\b(weather|storm|tornado|rain|wind|flood|snow|ice)\\b/.test(text)) category='severe-weather';
-  const categoryPhoto='assets/live-wire/423-live-wire-'+category+'.jpg';
-  const legacyFallback='';
+  /* Original publisher imagery wins. If none exists, leave the visual slot empty so
+     ClaudiaImageLibraryReady can add a clearly captioned category illustration.
+     Never point at a guessed /assets/live-wire path: that directory is not installed. */
   const original=i.imageUrl ? String(i.imageUrl) : '';
-  const illustrative=/illustrative|category/i.test(String(i.imageSource||''));
-  const alt=esc((illustrative?'Illustrative category image for ':'')+String(i.headline||'423.news Live Wire report'));
-  const credit=i.imageSource ? '<span class="cg-row-image-credit">'+(illustrative?'Illustrative category image':'Photo: '+esc(i.imageSource))+'</span>' : '<span class="cg-row-illustrative">Illustrative category image</span>';
-  const src=original || categoryPhoto;
-  return '<span class="cg-row-visual"><img class="cg-row-image" src="'+esc(src)+'" data-category-fallback="'+esc(categoryPhoto)+'" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.categoryFallback&&this.getAttribute('src')!==this.dataset.categoryFallback){this.src=this.dataset.categoryFallback;this.closest(\'.cg-row-visual\').classList.add(\'is-illustrative\')}else{var p=document.createElement(\'span\');p.className=\'cg-photo-placeholder\';p.textContent=\'423.news · Image unavailable\';this.replaceWith(p)}">'+credit+'</span>';
+  if (!original) return '';
+  const alt=esc(String(i.headline||'423.news Live Wire report'));
+  const credit=i.imageSource ? '<span class="cg-row-image-credit">Photo: '+esc(i.imageSource)+'</span>' : '';
+  return '<span class="cg-row-visual"><img class="cg-row-image" src="'+esc(original)+'" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+credit+'</span>';
 }
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
