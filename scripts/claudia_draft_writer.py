@@ -12,6 +12,10 @@ except ModuleNotFoundError:
     from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from scripts.claudia_image_library import match_library_image
     from scripts.claudia_image_tools import acquire_and_copy
+try:
+    from claudia_article_fetch import resolve_source_page, fetch_article
+except ModuleNotFoundError:
+    from scripts.claudia_article_fetch import resolve_source_page, fetch_article
 
 DEFAULT_BATCH_SIZE = 8
 MAX_BATCH_SIZE = 25
@@ -179,6 +183,43 @@ def is_google_news_rss_url(value):
         return host in ("news.google.com","google.com") and parsed.path.lower().startswith("/rss/")
     except Exception:
         return False
+
+
+def enrich_google_news_lead(lead,evidence):
+    """Replace opaque Google News redirects with the actual publisher article when resolvable."""
+    updated=dict(lead or {})
+    rows=list(evidence or [])
+    google_link=is_google_news_rss_url(updated.get("url")) or any(is_google_news_rss_url(item.get("url")) for item in rows)
+    if not google_link:
+        return updated,rows,None
+    try:
+        publisher_url=resolve_source_page(updated,rows)
+        if not publisher_url:
+            print("Google News publisher URL could not be resolved; retaining the original source attribution.")
+            return updated,rows,None
+        article=fetch_article(publisher_url)
+        if not article:
+            print("Resolved publisher URL could not be fetched; retaining the original source attribution.")
+            return updated,rows,None
+        updated["url"]=publisher_url
+        publisher=domain(publisher_url) or str(updated.get("source_name") or "Publisher")
+        text=str(article.get("text") or "").strip()
+        retained=[item for item in rows if not is_google_news_rss_url(item.get("url"))]
+        if text:
+            canonical={"evidence_type":"source","url":publisher_url,"source_name":publisher,
+                       "excerpt":text[:MAX_EXCERPT],
+                       "reliability_notes":"Publisher article text retrieved from its public page; no paywall or access control bypass."}
+            prior=next((i for i,item in enumerate(retained) if item.get("url")==publisher_url),None)
+            if prior is None:
+                retained.insert(0,canonical)
+            elif len(text)>len(str(retained[prior].get("excerpt") or "")):
+                retained[prior]={**retained[prior],**canonical}
+        updated["source_name"]=publisher
+        print("Resolved Google News lead to publisher article: "+publisher_url)
+        return updated,retained,article
+    except Exception as exc:
+        print("Google News publisher resolution failed; retaining original source: %s: %s"%(type(exc).__name__,str(exc)[:180]))
+        return updated,rows,None
 
 
 def domain(url):
@@ -759,6 +800,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             evidence=[{"evidence_type":"source","url":source_url,"source_name":source_name,
                        "excerpt":summary or str(lead.get("title") or "Source item received"),
                        "reliability_notes":"Original ingested lead; not independently corroborated."}]
+    lead,evidence,publisher_article=enrich_google_news_lead(lead,evidence)
     sensitive=requires_strong_verification(lead,evidence)
     # Source count is metadata, never a publication gate. One source is enough to carry an attributed report.
     verification=None
@@ -826,7 +868,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if is_google_news_rss_url(source_page):
         source_page=next((str(item.get("url") or "").strip() for item in evidence
                           if item.get("url") and not is_google_news_rss_url(item.get("url"))),"")
-    found_source_image=""
+    found_source_image=str((publisher_article or {}).get("image_url") or "").strip()
     if not image and source_page:
         for attempt in range(3):
             try:
@@ -869,6 +911,19 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                 print("Source-image retrieval failed (attempt %s/3): %s"%(attempt+1,image_failure))
             if attempt < 2:time.sleep(0.5*(attempt+1))
 
+    if not image and found_source_image and source_image_policy()=="credited":
+        try:
+            if robots_allowed(found_source_image):
+                validated=validate_image_url(found_source_image)
+                if validated:
+                    publisher=domain(source_page) or str(lead.get("source_name") or "publisher")
+                    image={"url":validated,"source":source_page,"from_source":True,"orig_url":found_source_image,
+                           "credit":"Publisher-supplied image; photographer not identified by publisher",
+                           "license":"Publisher-supplied image shown with credit and a link to the original; rights remain with the publisher",
+                           "alt":""}
+                    print("Using the publisher image extracted from the resolved article.")
+        except Exception as article_image_error:
+            print("Resolved publisher image candidate failed: "+str(article_image_error)[:160])
     if not image and source_image_policy()=="credited":
         # The image the publisher's own feed offered for this item (syndication preview).
         feed_match=re.search(r"CLAUDIA_SOURCE_IMAGE_URL:(\S+)",str(lead.get("notes") or ""))
