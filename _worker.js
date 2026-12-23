@@ -562,6 +562,42 @@ async function claudiaPublicIncidents(request) {
   }),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=45, s-maxage=60","X-Content-Type-Options":"nosniff"}});
 }
 
+// Regional public CAD source discovery. These probes verify official page reachability
+// only; they deliberately do not turn page availability into incident data.
+async function regionalCadSourceChecks() {
+  const targets = [
+    { county: "Carter", name: "Carter County 911 public active incidents", url: "https://carterco911.org/index.php/?page=live" },
+    { county: "Washington", name: "Washington County 911 public Live CAD", url: "https://www.wc911.org/" }
+  ];
+  return await Promise.all(targets.map(async source => {
+    try {
+      const response = await fetch(source.url, {
+        method: "GET", redirect: "follow", signal: AbortSignal.timeout(10000),
+        headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; 423NewsClaudia/1.0; +https://423.news)" }
+      });
+      const html = await response.text();
+      const reachable = response.ok && html.length > 0;
+      return {
+        county: source.county, name: source.name, url: source.url,
+        status: reachable ? "reachable_parser_needed" : "unavailable",
+        http_status: response.status, checked_at: new Date().toISOString(),
+        incident_ingestion: false,
+        note: reachable
+          ? "Official source page is reachable. Its live incident data format has not yet been verified and parsed; no incidents are inferred from this page check."
+          : "Official source page could not be retrieved. No zero-incident result is implied."
+      };
+    } catch (error) {
+      return {
+        county: source.county, name: source.name, url: source.url,
+        status: "unavailable", checked_at: new Date().toISOString(),
+        incident_ingestion: false,
+        note: "Source check failed: " + String(error && error.message || error).slice(0, 180) + ". No zero-incident result is implied."
+      };
+    }
+  }));
+}
+
+
 
 const CLAUDIA_PUBLIC_SCANNER_FEEDS = [
   { id: "44571", name: "Hamilton County Public Safety", county: "Hamilton", scope: "Hamilton County law dispatch" },
@@ -1376,6 +1412,12 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    if (url.pathname === "/api/claudia/regional-cad-sources") {
+      if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
+      const sources = await regionalCadSourceChecks();
+      return jsonResponse({ ok: true, checked_at: new Date().toISOString(), sources,
+        note: "Reachability checks are not CAD ingestion. Only sources with verified parsers may contribute incident records." });
+    }
     if (url.pathname === "/api/claudia/public-incidents") return claudiaPublicIncidents(request);
     // Claudia source rack: public provider-listing health only; scanner audio is not transcribed here.
     if (url.pathname === "/api/claudia/scanner-status") return claudiaScannerStatus(request);
