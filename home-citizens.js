@@ -21,11 +21,11 @@
   }
   function card(p) {
     var href = '#/story/' + encodeURIComponent(p.slug || p.id);
-    var image = p.image_url && /^https:///i.test(p.image_url)
+    var image = p.image_url && /^https:\/\//i.test(p.image_url)
       ? '<img src="' + esc(p.image_url) + '" alt="" loading="lazy" onerror="storyImgFallback(this)">'
       : '';
     var title = p.title || 'Community report';
-    var body = String(p.body || '').replace(/s+/g, ' ').trim();
+    var body = String(p.body || '').replace(/\s+/g, ' ').trim();
     if (body.length > 132) body = body.slice(0, 129) + '…';
     return '<a class="hcr-card" href="' + href + '">' + image +
       '<div class="hcr-card-body"><span class="hcr-tag">' + esc(p.topic || 'Community') +
