@@ -2924,7 +2924,10 @@ window.CLAUDIA_CONFIG = {
   function loadHamiltonCad() {
     return fetch('/api/hamilton-cad', { cache: 'no-store', headers: { Accept: 'application/json' } })
       .then(function (r) {
-        return r.json().then(function (data) {
+        return r.text().then(function (body) {
+          var data;
+          try { data = JSON.parse(body); }
+          catch (_) { throw new Error('CAD endpoint returned an empty or non-JSON response (HTTP ' + r.status + ').'); }
           if (!r.ok || !data || !data.source_available) throw new Error((data && data.message) || 'CAD source unavailable');
           var rows = Array.isArray(data.incidents) ? data.incidents : [];
           return {
