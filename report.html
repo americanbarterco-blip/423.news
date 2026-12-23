@@ -404,27 +404,20 @@ function render(r, all, full) {
   document.getElementById('twDesc').setAttribute('content', desc);
   injectStructuredData(r, canonUrl);
 
-  var headlineText = String(r.headline || '') + ' ' + String(r.summary || '');
-  var imageCategory = 'community-aid';
-  if (/\b(sport|football|basketball|baseball|soccer|vols|tournament|coach|team)\b/i.test(headlineText)) imageCategory = 'local-sports';
-  else if (/\b(power|outage|electric|utility|water main|water service)\b/i.test(headlineText)) imageCategory = 'utility-repair';
-  else if (/\b(council|commission|government|ordinance|legislation|public hearing|vote|election)\b/i.test(headlineText)) imageCategory = 'government-civic';
-  else if (/\b(police|sheriff|arrest|suspect|standoff|shooting|investigation|crime)\b/i.test(headlineText)) imageCategory = 'police-response';
-  else if (/\b(fire|blaze|burning|smoke)\b/i.test(headlineText)) imageCategory = 'fire-response';
-  else if (/\b(ems|ambulance|medical|hospital|rescue|injured)\b/i.test(headlineText)) imageCategory = 'ems-response';
-  else if (/\b(traffic|crash|collision|road|highway|vehicle|closure|detour)\b/i.test(headlineText)) imageCategory = 'traffic-crash';
-  else if (/\b(weather|storm|tornado|rain|wind|flood|snow|ice)\b/i.test(headlineText)) imageCategory = 'severe-weather';
   var reportImage = String(r.image_url || r.imageUrl || r.image || '').trim();
-  var categoryImage = '/assets/live-wire/423-live-wire-' + imageCategory + '.jpg';
-  var legacyImage = '';
   var imageCredit = reportImage ? String(r.image_credit || r.image_source || r.imageSource || '').trim() : '';
   var imageSource = reportImage ? safeUrl(r.image_source || '') : '';
-  var imageAlt = reportImage ? String(r.image_alt || r.headline || '423.news report photograph') : 'Illustrative category image for ' + r.headline;
-  var imageMarkup = '<figure class="report-photo"><img src="' + esc(reportImage || categoryImage) + '" alt="' + esc(imageAlt) + '" loading="eager" decoding="async" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)<0){this.src=this.dataset.fallback;this.closest(\\'.report-photo\\').classList.add(\\'illustrative\\')}else{var p=document.createElement(\\'div\\');p.className=\\'report-photo-placeholder\\';p.textContent=\\'423.news · Image unavailable\\';this.closest(\\'.report-photo\\').replaceWith(p)}" data-fallback="' + esc(legacyImage) + '"><figcaption>' + (imageCredit ? 'Photo: ' + esc(imageCredit) + '. ' : (reportImage ? '' : 'Illustrative category image, not a photograph of this specific event')) + (imageSource ? '<a href="' + esc(imageSource) + '" target="_blank" rel="noopener noreferrer">Original image source</a>' : '') + '</figcaption></figure>';
+  var imageAlt = reportImage ? String(r.image_alt || r.headline || '423.news report photograph') : '';
+  var imageMarkup = reportImage
+    ? '<figure class="report-photo"><img src="' + esc(reportImage) + '" alt="' + esc(imageAlt) + '" loading="eager" decoding="async" onerror="storyImgFallback(this)"><figcaption>' +
+      (imageCredit ? 'Photo: ' + esc(imageCredit) + '. ' : '') +
+      (imageSource ? '<a href="' + esc(imageSource) + '" target="_blank" rel="noopener noreferrer">Original image source</a>' : '') +
+      '</figcaption></figure>'
+    : '';
   var ogImage = document.getElementById('ogImage');
-  if (ogImage) ogImage.setAttribute('content', reportImage || ('https://423.news' + categoryImage));
+  if (ogImage && reportImage) ogImage.setAttribute('content', reportImage);
   var twImage = document.getElementById('twImage');
-  if (twImage) twImage.setAttribute('content', reportImage || ('https://423.news' + categoryImage));
+  if (twImage && reportImage) twImage.setAttribute('content', reportImage);
 
   var fullParas = full ? storyParagraphs(full.body) : [];
   var paras = (fullParas.length ? fullParas : paragraphs(r.summary)).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
