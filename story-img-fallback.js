@@ -1,6 +1,11 @@
-/* Shared fallback for story photos. Changes only what is on screen; never writes to the database. */
+/* Shared failed-image handler. Remove broken media instead of inventing a replacement graphic. */
 window.storyImgFallback = function (img) {
-  img.onerror = null; // once only: if the placeholder fails too, stop
-  img.alt = '423.news';
-  img.src = '/423-news-fallback.svg';
+  if (!img) return;
+  img.onerror = null;
+  var media = img.closest ? img.closest('picture,figure') : null;
+  if (media && media.parentNode) {
+    media.parentNode.removeChild(media);
+  } else if (img.parentNode) {
+    img.parentNode.removeChild(img);
+  }
 };
