@@ -558,7 +558,7 @@ async function claudiaPublicIncidents(request) {
     message:"All configured public incident sources are unavailable. No all-clear is implied."},503);
   items.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
   return new Response(JSON.stringify({ok:true,retrieved_at:retrievedAt,count:items.length,items,sources,
-    coverage_note:"Live public-source monitoring currently includes NWS alerts for selected Southeast Tennessee counties and Hamilton County public CAD. It is not a complete 423-area police, fire, EMS, or dispatch feed. Empty results are not an all-clear."
+    coverage_note:"NWS active alerts are filtered across the 24 counties in the 423 area-code footprint plus Grundy County. Public CAD ingestion remains Hamilton County only; scanner links are supplemental and are not ingested or transcribed. This is not a complete regional police, fire, EMS, or dispatch feed. Empty results are not an all-clear."
   }),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=45, s-maxage=60","X-Content-Type-Options":"nosniff"}});
 }
 
