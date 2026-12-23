@@ -502,7 +502,7 @@ async function hamiltonCad(request) {
 
 async function claudiaPublicIncidents(request) {
   if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
-  const counties = ["Hamilton","Bradley","Polk","Rhea","Grundy","McMinn","Meigs","Bledsoe","Marion","Sequatchie"];
+  const counties = ["Bledsoe","Bradley","Campbell","Carter","Claiborne","Cocke","Greene","Grundy","Hamblen","Hamilton","Hancock","Hawkins","Johnson","Marion","McMinn","Meigs","Monroe","Morgan","Polk","Rhea","Scott","Sequatchie","Sullivan","Unicoi","Washington"];
   const retrievedAt = new Date().toISOString(), sources = [], items = [];
   const outcomes = await Promise.allSettled([
     (async () => {
