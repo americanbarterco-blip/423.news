@@ -63,33 +63,39 @@
 var SUPA_URL='https://kdiwehqtezlhecxsoysj.supabase.co', SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
-fetch(SUPA_URL+'/rest/v1/news_reports?select=*&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
-.then(function(r){return r.ok?r.json():Promise.reject(r.status)})
+function plainText(value){
+  return String(value||'').replace(/<!--[\s\S]*?-->/g,' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,'$1')
+    .replace(/<[^>]*>/g,' ').replace(/https?:\/\/\S+/g,' ')
+    .replace(/[\#>*_~]/g,' ').replace(/\s+/g,' ').trim();
+}
+function storyCard(r){
+  var title=r.title||'423.news report', body=plainText(r.body||'');
+  var excerpt=body.length>230?body.slice(0,227)+'…':body;
+  var d=r.created_at?new Date(r.created_at).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'';
+  var slug=String(r.slug||''), link=slug?'story.html?slug='+encodeURIComponent(slug):'index.html#/story/'+encodeURIComponent(r.id||'');
+  var image=/^https:\/\//i.test(String(r.image_url||''))?String(r.image_url):'';
+  var imageHtml=image?'<img src="'+esc(image)+'" alt="" loading="lazy" onerror="this.remove()">':'';
+  var section=(r.section||'news').replace(/_/g,' ');
+  return '<article class="ncard">'+imageHtml+'<div class="npad"><div class="nmeta"><span>'+esc(section)+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(title)+'</a></h3><p>'+esc(excerpt||'Open the complete report for details and source links.')+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full story →</a></div></article>';
+}
+function reportCard(r){
+  var d=r.ts?new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  var link='report.html?id='+encodeURIComponent(r.id);
+  return '<article class="ncard"><div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(r.headline||'Developing report')+'</a></h3><p>'+esc(plainText(r.summary||'')).slice(0,230)+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Open developing report →</a></div></article>';
+}
+var list=document.getElementById('newsList');
+function showMessage(message){list.innerHTML='<p class="muted">'+esc(message)+'</p>';}
+fetch(SUPA_URL+'/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,created_at&status=eq.published&section=in.(news,government,schools,sports,outdoors)&order=created_at.desc&limit=40',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
+.then(function(r){if(!r.ok)throw new Error('Published story feed returned HTTP '+r.status);return r.json();})
 .then(function(rows){
-  var el=document.getElementById('newsList');
-  if(!rows||!rows.length){el.innerHTML='<p class="muted">No reports filed yet today. Check back shortly.</p>';return}
-  el.innerHTML=rows.map(function(r){
-    var d=new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    var link='report.html?id='+encodeURIComponent(r.id);
-    var image = /^https:\/\//i.test(String(r.image_url || '')) ? String(r.image_url) : '';
-    return '<article class="ncard">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy" onerror="storyImgFallback(this)">' : '') + '<div class="npad">'+
-      '<div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div>'+
-      '<h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3>'+
-      '<p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p>'+
-      '<a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full report &rarr;</a>'+
-      '</div></article>';
-  }).join('');
-}).catch(function(){
-  fetch('feed.json').then(function(r){return r.json()}).then(function(d){
-    var rows=(d.reports||[]);
-    var el=document.getElementById('newsList');
-    el.innerHTML=rows.map(function(r){
-      var link='report.html?id='+encodeURIComponent(r.id);
-      var image = /^https:\/\//i.test(String(r.image_url || '')) ? String(r.image_url) : '';
-      return '<article class="ncard">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy" onerror="storyImgFallback(this)">' : '') + '<div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423')+'</span></div><h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3><p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full report &rarr;</a></div></article>';
-    }).join('');
-  });
-});
+  if(rows&&rows.length){list.innerHTML=rows.map(storyCard).join('');return;}
+  return fetch(SUPA_URL+'/rest/v1/news_reports?select=id,ts,dateline,headline,summary,published&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('Developing report feed returned HTTP '+r.status);return r.json();})
+    .then(function(reports){list.innerHTML=reports&&reports.length?reports.map(reportCard).join(''):'<p class="muted">No published stories or developing reports are available yet.</p>';});
+})
+.catch(function(error){console.error('423.news story feed:',error);showMessage('The story feed is temporarily unavailable. Please refresh shortly.');});
 </script>
 </body>
 </html>
