@@ -557,6 +557,15 @@ Deno.serve(async (req) => {
     console.warn('Claudia image review required: no public original-image candidate found for report', String(report.id || ''));
     return { url: '', source: '', credit: '', license: '', alt: '', illustrative: false };
   };
+  const syncClaudiaReportImage = async (reportId: string, image: any) => {
+    if (!reportId || !image?.url) return false;
+    const payload = { image_url: String(image.url), image_source: String(image.source || ''),
+      image_credit: String(image.credit || ''), image_alt: String(image.alt || '') };
+    const syncR = await rest('news_reports?id=eq.' + encodeURIComponent(reportId), {
+      method: 'PATCH', body: JSON.stringify(payload), prefer: 'return=minimal'
+    });
+    return syncR.ok;
+  };
   const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string, candidate: any = null) => {
     const slug = 'claudia-image-review-' + claudiaSlug(String(report.headline || 'story'), String(report.id || 'unknown'));
     const sources = Array.isArray(report.sources) ? report.sources : [];
@@ -610,6 +619,7 @@ Deno.serve(async (req) => {
     if (!reportsR.ok) return j({ error: 'claudia_archive_read' }, 500);
     const reports = await reportsR.json();
     if (!reports.length) return j({ ok: true, offset, scanned: 0, created: 0, skipped: 0, done: true });
+    const imageByReport = new Map<string, any>();
     const candidates = reports.filter((r: any) => r && r.id && String(r.headline || '').trim().length >= 3)
       .map(async (report: any) => {
         const category = claudiaCategory(report);
@@ -622,6 +632,7 @@ Deno.serve(async (req) => {
           return null;
         }
         const alt = String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
+        imageByReport.set(String(report.id), { url: art.url, source: art.source, credit: art.credit, alt });
         const imageNote = '\n\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Image license / rights basis: ' + art.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
@@ -671,6 +682,13 @@ Deno.serve(async (req) => {
       }
       created = (await saveR.json()).length;
     }
+    for (const report of reports) {
+      const image = imageByReport.get(String(report.id));
+      if (!image) continue;
+      if (!await syncClaudiaReportImage(String(report.id), image)) {
+        return j({ error: 'claudia_report_image_sync', report_id: report.id }, 400);
+      }
+    }
     return j({ ok: true, offset, scanned: reports.length, created, recategorized, skipped: reports.length - created, done: reports.length < limit, next_offset: offset + reports.length });
   }
   if (a === 'publishClaudiaStory') {
@@ -703,6 +721,14 @@ Deno.serve(async (req) => {
       const priorR = await rest('news_posts?select=id,image_url,body&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
       if (priorR.ok) {
         const prior = (await priorR.json())[0];
+        if (prior && prior.image_url) {
+          const bodyText = String(prior.body || '');
+          const credit = (bodyText.match(/\*Image\/source attribution:\s*([^*]+)\*/i) || [])[1] || '';
+          const source = (bodyText.match(/\*Original image source:\s*\[[^\]]+\]\((https:\/\/[^)]+)\)\*/i) || [])[1] || '';
+          const alt = (bodyText.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i) || [])[1] || '';
+          const synced = await syncClaudiaReportImage(reportId, { url: prior.image_url, source, credit, alt });
+          if (!synced) return j({ error: 'story_report_image_sync' }, 400);
+        }
         if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
           if (!repairImage.url || !reusableImageLicense(repairImage.license)) {
@@ -717,6 +743,7 @@ Deno.serve(async (req) => {
             method: 'PATCH', body: JSON.stringify({ image_url: repairImage.url, body: repairedBody, updated_at: new Date().toISOString() }), prefer: 'return=minimal'
           });
           if (!patchR.ok) return j({ error: 'story_image_repair' }, 400);
+          if (!await syncClaudiaReportImage(reportId, repairImage)) return j({ error: 'story_report_image_sync' }, 400);
           return j({ ok: true, alreadyPublished: true, imageRepaired: true, slug: existing.slug, story_id: existing.id });
         }
       }
@@ -740,6 +767,7 @@ Deno.serve(async (req) => {
     const saveR = await rest('news_posts', { method: 'POST', body: JSON.stringify(post), prefer: 'return=representation' });
     if (!saveR.ok) return j({ error: 'story_create' }, 400);
     const saved = (await saveR.json())[0] || {};
+    if (!await syncClaudiaReportImage(reportId, image)) return j({ error: 'story_report_image_sync', story_id: saved.id || null }, 400);
     return j({ ok: true, slug: saved.slug || slug, story_id: saved.id || null });
   }
 

@@ -220,7 +220,7 @@
       listPosts({ sections: ['news', 'sports', 'schools', 'outdoors', 'government'], limit: 40 }),
       listPosts({ section: 'community', limit: 5 }),
       listPosts({ section: 'classifieds', limit: 4 }),
-      sb.from('news_reports').select('id,kind,dateline,headline,ts').eq('published', true).order('ts', { ascending: false }).limit(4),
+      sb.from('news_reports').select('id,kind,dateline,headline,ts,image_url').eq('published', true).order('ts', { ascending: false }).limit(4),
       sb.from('news_scores').select('*').in('status', ['in', 'pre']).gte('start_time', new Date(Date.now() - 12 * 3600e3).toISOString()).lte('start_time', new Date(Date.now() + 3 * 86400e3).toISOString()).order('start_time', { ascending: true }).limit(12)
     ]).then(function (r) {
       var news = r[0], comm = r[1], cls = r[2], wire = (r[3] && r[3].data) || [];
@@ -270,20 +270,21 @@
       });
       var recentField = wire.filter(function (report) {
         if (String(report.kind || '').trim().toUpperCase() !== 'FIELD') return false;
+        if (/(^|[^a-z0-9])photos?($|[^a-z0-9])/i.test(String(report.headline || '')) && !safeImg(report.image_url)) return false;
         var suffix = String(report.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(-16);
-        return !suffix || !archivedSlugs.some(function (slug) {
-          return slug.slice(-suffix.length - 1) === '-' + suffix;
-        });
+        return !suffix || !archivedSlugs.some(function (slug) { return slug.slice(-suffix.length - 1) === '-' + suffix; });
       }).map(function (report) {
         var stamp = new Date(report.ts || 0).getTime() || 0;
         var title = esc(report.headline || '423 area field report');
         var url = 'report.html?id=' + encodeURIComponent(report.id);
         var when = esc(ago(report.ts));
         var place = esc(report.dateline || '423 Area');
+        var image = safeImg(report.image_url);
+        var photo = image ? '<img src="' + esc(image) + '" alt="" loading="lazy" onerror="storyImgFallback(this)">' : '';
         return {
           stamp: stamp,
-          tile: '<a class="tile" href="' + url + '"><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
-          mini: '<a class="mini" href="' + url + '"><div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
+          tile: '<a class="tile" href="' + url + '">' + photo + '<span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
+          mini: '<a class="mini" href="' + url + '">' + photo + '<div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
         };
       });
       latestItems = latestItems.concat(recentField).sort(function (x, y) { return y.stamp - x.stamp; });
@@ -341,7 +342,7 @@
     var includeFieldWire = sec === 'news' && topic === 'all';
     var vidP = includeFieldWire ? newsVideos() : Promise.resolve('');
     var fieldP = includeFieldWire ? Promise.all([
-      sb.from('news_reports').select('id,kind,dateline,confidence,headline,summary,ts').eq('published', true).order('ts', { ascending: false }).limit(80),
+      sb.from('news_reports').select('id,kind,dateline,confidence,headline,summary,ts,image_url').eq('published', true).order('ts', { ascending: false }).limit(80),
       sb.from('news_posts').select('slug').like('slug', 'claudia-%').limit(1000)
     ]) : Promise.resolve(null);
     return Promise.all([listPosts(opts), vidP, fieldP]).then(function (rr) {

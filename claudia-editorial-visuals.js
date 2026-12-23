@@ -180,17 +180,6 @@
     return fig;
   }
 
-  /* Approved 423.news fallback: a neutral branded tile. It never claims to depict the story. */
-  var FALLBACK_SRC = '/assets/423-news-fallback.svg';
-  function fallbackFigure(className) {
-    var fig = document.createElement('figure');
-    fig.className = 'cg-editorial-figure cg-fallback ' + (className || '');
-    var img = document.createElement('img');
-    img.src = FALLBACK_SRC; img.alt = '423.news'; img.loading = 'lazy'; img.decoding = 'async';
-    fig.appendChild(img);
-    return fig;
-  }
-
   function textOf(el) {
     var title = el.getAttribute('data-editorial-title') || '';
     var section = el.getAttribute('data-editorial-section') || '';
