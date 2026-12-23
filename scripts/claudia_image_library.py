@@ -141,8 +141,15 @@ def _best_file(category, lead, body, seed, available=None):
                 if _count(text, term): hits += 1
         return hits
     best = max(score(n) for n in choices)
-    if best == 0: return None
-    top = [n for n in choices if score(n) == best]
+    if best == 0:
+        # Broad community and civic categories often have no literal headline
+        # token (for example, "volunteers open a center"). Use a deterministic
+        # image from that same approved category, never from a neighboring one.
+        if category not in {"community", "government", "business", "education", "health", "agriculture", "real_estate", "technology", "general"}:
+            return None
+        top = choices
+    else:
+        top = [n for n in choices if score(n) == best]
     return top[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(top)]
 
 def match_library_image(lead, classification, body="", supabase_url=None):
