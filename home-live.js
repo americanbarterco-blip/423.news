@@ -85,7 +85,8 @@
     '.hl-h h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}' +
     '.hl-dot{width:9px;height:9px;border-radius:50%;background:#9eafc0}' +
     '.hl-dot.on{background:#ef4444;animation:wpulse 2s infinite}' +
-    '.hl-video{position:relative;aspect-ratio:16/9;background:#000}' +
+    '.hl-video{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}' +
+    '#homeLive .hl-side .hl-video img{object-fit:contain!important;object-position:center bottom!important}' +
     '.hl-video iframe,.hl-video video{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.hl-empty{display:grid;place-items:center;text-align:center;height:100%;padding:20px;color:var(--muted);font-size:14px}' +
     '.hl-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 0}' +
