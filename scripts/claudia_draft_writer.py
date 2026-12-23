@@ -938,22 +938,22 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         credit=str(image.get("credit") or "Photographer not identified by publisher").strip()
         license_text=str(image.get("license") or "").strip()
         alt=str(image.get("alt") or ("Photograph accompanying "+draft["title"]+" from "+str(lead.get("source_name") or "the verified source"))).strip()
-        alt=re.sub(r"[\\r\\n]+"," ",alt).replace("--","-").replace(">"," ")
-        row["body"] += "\\n\\n*Image/source attribution: "+credit[:300]+"*"
+        alt=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")
+        row["body"] += "\n\n*Image/source attribution: "+credit[:300]+"*"
         if image.get("illustrative"):
-            row["body"] += "\\n\\n*Illustrative image: representative artwork, not a photograph of this event.*"
+            row["body"] += "\n\n*Illustrative image: representative artwork, not a photograph of this event.*"
         else:
             source_url=str(image.get("source") or "").strip()
             if source_url:
-                row["body"] += "\\n\\n*Original image source: ["+source_url+"]("+source_url+")*"
+                row["body"] += "\n\n*Original image source: ["+source_url+"]("+source_url+")*"
         if license_text:
-            row["body"] += "\\n\\n*Image license / rights basis: "+license_text[:500]+"*"
-        row["body"] += "\\n\\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
+            row["body"] += "\n\n*Image license / rights basis: "+license_text[:500]+"*"
+        row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
     else:
         if existing:
             # Clear a stale or broken URL without dereferencing an absent image.
             row["image_url"]=None
-        row["body"] += "\\n\\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
+        row["body"] += "\n\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
     if existing:
         api(base,key,"rest/v1/news_posts?id=eq."+urllib.parse.quote(str(existing.get("id")),safe=""),
             "PATCH",json.dumps(row).encode(),"return=representation")
@@ -965,9 +965,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             # Keep the image-specific integrity check: a broken image is omitted
             # from preview rather than claiming it is visible to readers.
             cleaned_body=str(row.get("body") or "")
-            for stale_media_note in (r"\\n\\n\\*Image/source attribution: [^\\n]*\\*",r"\\n\\n\\*Original image source: [^\\n]*\\*",r"\\n\\n\\*Image license / rights basis: [^\\n]*\\*",r"\\n\\n\\*Illustrative image: [^\\n]*\\*",r"\\n\\n<!-- CLAUDIA_IMAGE_ALT: [\\s\\S]*? -->"):
+            for stale_media_note in (r"\n\n\*Image/source attribution: [^\n]*\*",r"\n\n\*Original image source: [^\n]*\*",r"\n\n\*Image license / rights basis: [^\n]*\*",r"\n\n\*Illustrative image: [^\n]*\*",r"\n\n<!-- CLAUDIA_IMAGE_ALT: [\s\S]*? -->"):
                 cleaned_body=re.sub(stale_media_note,"",cleaned_body)
-            cleaned_body += "\\n\\n*Image note: The selected image failed the public render check and was removed. Image acquisition remains queued for retry.*"
+            cleaned_body += "\n\n*Image note: The selected image failed the public render check and was removed. Image acquisition remains queued for retry.*"
             api(base,key,"rest/v1/news_posts?slug=eq."+urllib.parse.quote(row["slug"],safe=""),
                 "PATCH",json.dumps({"image_url":None,"body":cleaned_body,"updated_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
             row["body"]=cleaned_body
