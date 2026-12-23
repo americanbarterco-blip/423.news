@@ -546,5 +546,36 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("Original image source",row["body"])
         self.assertIn("Publisher photo desk",row["body"])
 
+
+    @patch("scripts.claudia_draft_writer.fetch_article",return_value={
+        "url":"https://publisher.example/local/story","title":"Publisher headline",
+        "text":"Verified publisher article paragraph with useful local reporting and factual context. "*18,
+        "image_url":"https://publisher.example/images/original.jpg","thin":False})
+    @patch("scripts.claudia_draft_writer.resolve_source_page",return_value="https://publisher.example/local/story")
+    def test_google_news_lead_is_enriched_from_the_actual_publisher_page(self,mock_resolve,mock_fetch):
+        from scripts.claudia_draft_writer import enrich_google_news_lead
+        lead={"id":"google-lead-1","title":"Local story","summary":"Short feed summary",
+              "url":"https://news.google.com/rss/articles/CBMiExample?oc=5","source_name":"Google News feed"}
+        evidence=[{"evidence_type":"source","url":lead["url"],"source_name":"Google News feed","excerpt":"Short feed"}]
+        updated,rows,article=enrich_google_news_lead(lead,evidence)
+        self.assertEqual(updated["url"],"https://publisher.example/local/story")
+        self.assertEqual(updated["source_name"],"publisher.example")
+        self.assertEqual(rows[0]["url"],"https://publisher.example/local/story")
+        self.assertGreater(len(rows[0]["excerpt"]),500)
+        self.assertFalse(any("news.google.com" in item["url"] for item in rows))
+        self.assertEqual(article["image_url"],"https://publisher.example/images/original.jpg")
+        mock_resolve.assert_called_once()
+        mock_fetch.assert_called_once_with("https://publisher.example/local/story")
+
+    @patch("scripts.claudia_draft_writer.resolve_source_page",return_value="")
+    def test_unresolved_google_news_link_keeps_original_evidence(self,mock_resolve):
+        from scripts.claudia_draft_writer import enrich_google_news_lead
+        lead={"id":"google-lead-2","title":"Local story","url":"https://news.google.com/rss/articles/CBMiExample?oc=5"}
+        evidence=[{"evidence_type":"source","url":lead["url"],"excerpt":"Original feed summary"}]
+        updated,rows,article=enrich_google_news_lead(lead,evidence)
+        self.assertEqual(updated["url"],lead["url"])
+        self.assertEqual(rows,evidence)
+        self.assertIsNone(article)
+
 if __name__=="__main__":
     unittest.main()
