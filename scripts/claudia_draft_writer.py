@@ -616,7 +616,7 @@ class _SafeImageRedirectHandler(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request,response,code,message,headers,new_url)
 
 
-def validate_image_url(value):
+def validate_image_url(value, timeout=12):
     """Return a directly loadable HTTPS raster-image URL, or None."""
     value=str(value or "").strip()
     if value.startswith("data:image/jpeg;base64,"):
@@ -638,7 +638,7 @@ def validate_image_url(value):
             "Range":"bytes=0-4095"
         })
         opener=urllib.request.build_opener(_SafeImageRedirectHandler)
-        with opener.open(request,timeout=12) as response:
+        with opener.open(request,timeout=max(2,min(20,float(timeout)))) as response:
             final_url=response.geturl()
             final=urllib.parse.urlsplit(final_url)
             content_type=str(response.headers.get("Content-Type","")).split(";",1)[0].strip().lower()
@@ -1010,11 +1010,15 @@ def main():
     # Backfill already-published autonomous stories whose image_url is still empty.
     # Limit this repair scan to one batch so the scheduled run remains bounded.
     try:
-        _, missing_posts_raw=api(base,key,"rest/v1/news_posts?select=slug,image_url,status&status=eq.published&slug=like.claudia-auto-*&order=created_at.desc&limit=100")
+        _, missing_posts_raw=api(base,key,"rest/v1/news_posts?select=slug,image_url,status&status=eq.published&slug=like.claudia-auto-*&order=created_at.desc&limit=20")
         missing_ids=[]
         for post in json.loads(missing_posts_raw):
             slug=str(post.get("slug") or "")
-            if slug.startswith("claudia-auto-") and not str(post.get("image_url") or "").strip():
+            image_url=str(post.get("image_url") or "").strip()
+            # Recheck a bounded window of recent published stories. A URL stored
+            # months ago is not proof that the publisher still serves the image.
+            image_ok=bool(image_url and validate_image_url(image_url,timeout=6))
+            if slug.startswith("claudia-auto-") and not image_ok:
                 missing_ids.append(slug[len("claudia-auto-"):])
             if len(missing_ids)>=batch_size:break
         if missing_ids:
