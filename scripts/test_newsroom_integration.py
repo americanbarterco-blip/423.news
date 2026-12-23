@@ -37,6 +37,15 @@ class NewsroomIntegrationTests(unittest.TestCase):
         self.assertIn("claudia_report_image_sync", admin)
         self.assertIn("story_report_image_sync", admin)
 
+    def test_live_wire_uses_approved_library_and_never_guesses_missing_asset_paths(self):
+        wire = self.read("live-wire.html")
+        visuals = self.read("claudia-editorial-visuals.js")
+        self.assertIn("if (!original) return '';", wire)
+        self.assertNotIn("assets/live-wire/423-live-wire-", wire)
+        self.assertIn("var WIRE_LIBRARY_IMAGES = true;", visuals)
+        self.assertIn("type === 'wire' && WIRE_LIBRARY_IMAGES", visuals)
+        self.assertIn("Illustrative image — representative artwork", visuals)
+
     def test_live_wire_image_columns_are_declared_in_a_migration(self):
         migration = self.read("supabase/migrations/202612230001_news_reports_image_metadata.sql")
         for column in ("image_url", "image_source", "image_credit", "image_alt"):

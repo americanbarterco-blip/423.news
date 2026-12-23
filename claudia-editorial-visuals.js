@@ -9,6 +9,7 @@
      Only CAD/incident data rows (which show a matching emergency-vehicle icon) may use the library.
      Set to true only if stories carry verified image metadata. */
   var STORY_LIBRARY_IMAGES = false;
+  var WIRE_LIBRARY_IMAGES = true;
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
   if (location.pathname === LIBRARY_URL) return;
   var CAPTION = 'Illustrative image — representative artwork, not a photograph of this specific event.';
@@ -195,7 +196,7 @@
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
     var txt = textOf(el), category = categoryFor(txt);
     var emergencyCad = (el.matches('.incident,.cg-item') || /\bCAD\b/i.test(txt)) && /^(law|fire|ems)$/.test(category);
-    if (!emergencyCad && !STORY_LIBRARY_IMAGES) return;
+    if (!emergencyCad && !(type === 'wire' && WIRE_LIBRARY_IMAGES) && !STORY_LIBRARY_IMAGES) return;
     var item = choose(rows, category, txt, emergencyCad);
     if (!item) return;
     var isLiveWireRow = type === 'wire' && !!el.querySelector('.cg-row');
@@ -301,7 +302,7 @@
       if (!host) return;
       var content = textOf(host), category = categoryFor(content);
       var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
-      var item = emergencyCad ? choose(rows, category, content, true) : null;
+      var item = (emergencyCad || (host.matches('.cg-item') && WIRE_LIBRARY_IMAGES)) ? choose(rows, category, content, emergencyCad) : null;
       failed.dataset.cgFallbackApplied = '1';
       if (item) {
         var replacement = figure(item, 'cg-editorial-card-image');
