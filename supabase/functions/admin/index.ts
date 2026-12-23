@@ -721,6 +721,14 @@ Deno.serve(async (req) => {
       const priorR = await rest('news_posts?select=id,image_url,body&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
       if (priorR.ok) {
         const prior = (await priorR.json())[0];
+        if (prior && prior.image_url) {
+          const bodyText = String(prior.body || '');
+          const credit = (bodyText.match(/\\*Image\\/source attribution:\\s*([^*]+)\\*/i) || [])[1] || '';
+          const source = (bodyText.match(/\\*Original image source:\\s*\\[[^\\]]+\\]\\((https:\\/\\/[^)]+)\\)\\*/i) || [])[1] || '';
+          const alt = (bodyText.match(/<!--\\s*CLAUDIA_IMAGE_ALT:\\s*([\\s\\S]*?)\\s*-->/i) || [])[1] || '';
+          const synced = await syncClaudiaReportImage(reportId, { url: prior.image_url, source, credit, alt });
+          if (!synced) return j({ error: 'story_report_image_sync' }, 400);
+        }
         if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
           if (!repairImage.url || !reusableImageLicense(repairImage.license)) {
