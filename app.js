@@ -231,7 +231,13 @@
         }).join('') + '<a href="#/news/weather">☀️ Weather</a><a href="#/news/traffic">🚗 Traffic</a></div>';
 
       if (news.length) {
-        var lead = news[0], rail = news.slice(1, 4);
+        /* Keep the newest reports in the headline rail, but make the lead visual
+           use the newest post that actually has a stored, permitted photograph.
+           Never pair a story with an unrelated image just to fill the frame. */
+        var leadIndex = news.findIndex(function (post) { return !!safeImg(post.image_url); });
+        if (leadIndex < 0) leadIndex = 0;
+        var lead = news[leadIndex];
+        var rail = news.filter(function (_, index) { return index !== leadIndex; }).slice(0, 3);
         out += '<div class="hero"><a class="lead" href="' + href(lead) + '">' + media(lead) +
           '<div class="lc"><span class="badge">' + esc(label(lead)) + '</span><h1>' + esc(lead.title) + '</h1>' +
           '<p>' + esc(excerpt(splitGps(lead.body).text, 160)) + '</p><p class="muted">' + esc(lead.author_name) + ' · ' + esc(ago(lead.created_at)) + '</p></div></a>' +
@@ -254,7 +260,8 @@
 
       /* Claudia Green's reports now live in the merged card at the top of the home page (home-live.js). */
       var archivedSlugs = news.map(function (p) { return String(p.slug || ''); });
-      var latestItems = news.slice(4, 16).map(function (post) {
+      var topStorySlugs = [lead && lead.slug].concat(rail.map(function (p) { return p.slug; }));
+      var latestItems = news.filter(function (post) { return topStorySlugs.indexOf(post.slug) < 0; }).slice(0, 12).map(function (post) {
         return {
           stamp: new Date(post.created_at || 0).getTime() || 0,
           tile: tile(post),
