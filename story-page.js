@@ -77,18 +77,18 @@
       /* Keep internal publishing labels out of the public article and render
          the basic Markdown Claudia uses for headings and emphasis. */
       var publicLines = lines.filter(function (line) {
-        return !/^\\s*>?\\s*\\*\\*(?:Editorial status|Sensitivity flag|Image\\/source attribution|Image license \\/ rights basis)\\s*:/i.test(line.trim());
+        return !/^\s*>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license \/ rights basis)\s*:/i.test(line.trim());
       });
-      var publicText = publicLines.join(' ').replace(/^\\s*>\\s*/,'').trim();
+      var publicText = publicLines.join(' ').replace(/^\s*>\s*/,'').trim();
       if (!publicText) return '';
-      if (/^#{1,3}\\s+/.test(publicText)) {
+      if (/^#{1,3}\s+/.test(publicText)) {
         var level = Math.min(3, (publicText.match(/^#+/) || ['#'])[0].length);
-        var heading = publicText.replace(/^#{1,3}\\s+/, '');
-        return '<h' + level + '>' + esc(heading).replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>') + '</h' + level + '>';
+        var heading = publicText.replace(/^#{1,3}\s+/, '');
+        return '<h' + level + '>' + esc(heading).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</h' + level + '>';
       }
       var formatted = esc(publicText)
-        .replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>')
-        .replace(/\\*(.+?)\\*/g, '<em>$1</em>');
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>');
       return '<p>' + formatted + '</p>';
     }).filter(Boolean).join('');
   }
