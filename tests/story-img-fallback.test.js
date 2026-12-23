@@ -8,45 +8,44 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 const window = {};
 vm.runInNewContext(read('story-img-fallback.js'), { window });
-const BAD = 'https://bad.example/missing.jpg';
-const esc = s => String(s);
 
-// Turn the <img> in real markup into a stand-in element and fire its error event.
-function fireError(html) {
-  const tag = html.match(/<img [^>]*>/)[0];
-  assert.match(tag, /onerror="storyImgFallback\(this\)"/);
-  const img = { src: tag.match(/src="([^"]*)"/)[1], alt: '' };
-  img.onerror = () => window.storyImgFallback(img);
-  assert.equal(img.src, BAD);
-  img.onerror();
-  return img;
-}
-function check(img) {
-  assert.equal(img.src, '/423-news-fallback.svg');
-  assert.equal(img.alt, '423.news');
-  assert.equal(img.onerror, null); // a failing placeholder cannot loop
+function makeImage(ancestor) {
+  const parent = {
+    removed: [],
+    removeChild(node) { this.removed.push(node); node.parentNode = null; }
+  };
+  if (ancestor) ancestor.parentNode = parent;
+  const img = {
+    onerror: function () {},
+    parentNode: parent,
+    closest(selector) { return selector === 'picture,figure' ? ancestor : null; }
+  };
+  return { img, parent, ancestor };
 }
 
-test('feed card falls back', () => {
-  const fn = read('app.js').match(/function media\(p, cls\) \{[\s\S]*?\n  \}/)[0];
-  const media = vm.runInNewContext('(' + fn + ')', { safeImg: u => u, esc, secEmoji: () => '' });
-  check(fireError(media({ image_url: BAD })));
+test('failed image inside a figure removes the complete media frame', () => {
+  const x = makeImage({ tagName: 'FIGURE', parentNode: null });
+  window.storyImgFallback(x.img);
+  assert.deepEqual(x.parent.removed, [x.ancestor]);
+  assert.equal(x.img.onerror, null);
 });
 
-test('server-rendered article image falls back', () => {
-  const expr = read('_worker.js').match(/const figure = ([\s\S]*?);\n  const actions/)[1];
-  check(fireError(vm.runInNewContext(expr, { image: BAD, escapeStoryHtml: esc, imageAlt: '', title: 't', illustration: false })));
+test('failed image inside picture removes the picture element', () => {
+  const x = makeImage({ tagName: 'PICTURE', parentNode: null });
+  window.storyImgFallback(x.img);
+  assert.deepEqual(x.parent.removed, [x.ancestor]);
 });
 
-test('every story image site uses the handler', () => {
-  for (const f of ['story-page.js', 'home-citizens.js', 'news.html', 'community.html'])
-    assert.match(read(f), /storyImgFallback\(this\)/, f);
-  for (const f of ['index.html', 'story.html', 'es/historia.html', 'es/index.html', 'news.html', 'community.html'])
-    assert.match(read(f), /src="\/story-img-fallback\.js"/, f);
+test('failed standalone image removes only that image', () => {
+  const x = makeImage(null);
+  window.storyImgFallback(x.img);
+  assert.deepEqual(x.parent.removed, [x.img]);
+  assert.equal(x.img.onerror, null);
 });
 
-test('the placeholder exists and the handler never writes image_url', () => {
-  assert.ok(fs.existsSync(path.join(__dirname, '..', '423-news-fallback.svg')));
-  assert.doesNotMatch(read('story-img-fallback.js'), /image_url|fetch|supabase/i);
-  assert.match(read('claudia-editorial-visuals.js'), /FALLBACK_SRC = '\/423-news-fallback\.svg'/);
+test('newsroom does not substitute the generic SVG fallback', () => {
+  for (const file of ['story-img-fallback.js', 'claudia-editorial-visuals.js', 'report.html'])
+    assert.doesNotMatch(read(file), /423-news-fallback\.svg|FALLBACK_SRC/);
+  assert.doesNotMatch(read('report.html'), /assets\/live-wire\/423-live-wire-/);
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', '423-news-fallback.svg')));
 });
