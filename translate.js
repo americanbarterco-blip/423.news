@@ -58,6 +58,9 @@
   document.head.appendChild(css);
   function boot() {
     if (document.getElementById('t423')) return;
+    /* The main site navigation already has an Español link. Avoid a second
+       fixed button covering article cards on the homepage and other full-nav pages. */
+    if (document.querySelector('#nav a[lang="es"], #nav a[href="/es/"]')) return;
     var btn=document.createElement('a');
     btn.id='t423';
     var articleEnglish = location.pathname === '/es/reporte.html' ? document.querySelector('.es-english-link a[lang="en"]') : null;

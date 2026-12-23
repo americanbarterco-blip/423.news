@@ -261,8 +261,12 @@
         if (!item || item.category !== category) return;
         image = figure(item, 'cg-editorial-card-image');
       } else {
-        if (!el.querySelector('h1,h2,h3,h4,.title,.headline')) return; /* only real headline cards get the fallback tile */
-        image = fallbackFigure('cg-editorial-card-image');
+        /* No invented SVG or unrelated category art on a news story card.
+           Keep the card compact until a real publisher/approved image is available. */
+        var emptyPlaceholder = el.querySelector('[data-editorial-placeholder]');
+        if (emptyPlaceholder) emptyPlaceholder.remove();
+        el.dataset.cgEditorialDone = '1';
+        return;
       }
       var placeholder = el.querySelector('[data-editorial-placeholder]');
       if (placeholder) placeholder.replaceWith(image);
@@ -287,7 +291,9 @@
         if (!item || item.category !== category) return;
         image = figure(item, 'cg-editorial-story-image');
       } else {
-        image = fallbackFigure('cg-editorial-story-image');
+        /* A missing article photo is better shown as missing than as a broken SVG. */
+        el.dataset.cgEditorialDone = '1';
+        return;
       }
       var heading = el.querySelector('h2,h3');
       if (heading) heading.parentNode.insertBefore(image, heading);
@@ -302,16 +308,22 @@
     document.addEventListener('error', function (event) {
       var failed = event.target;
       if (!failed || failed.tagName !== 'IMG' || failed.dataset.cgFallbackApplied === '1') return;
-      var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story');
+      var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead');
       if (!host) return;
       var content = textOf(host), category = categoryFor(content);
       var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
-      var item = (emergencyCad || STORY_LIBRARY_IMAGES) ? choose(rows, category, content, emergencyCad) : null;
-      if (!item && (emergencyCad || STORY_LIBRARY_IMAGES)) return;
+      var item = emergencyCad ? choose(rows, category, content, true) : null;
       failed.dataset.cgFallbackApplied = '1';
-      var fallback = item ? figure(item, 'cg-editorial-card-image') : fallbackFigure('cg-editorial-card-image');
-      fallback.dataset.cgFallback = '1';
-      (failed.closest('picture') || failed).replaceWith(fallback);
+      if (item) {
+        var replacement = figure(item, 'cg-editorial-card-image');
+        replacement.dataset.cgFallback = '1';
+        (failed.closest('picture') || failed).replaceWith(replacement);
+      } else {
+        /* Collapse failed media instead of leaving a blank 16:9 box or broken logo. */
+        var failedFigure = failed.closest('figure.cg-editorial-figure');
+        if (failedFigure) failedFigure.remove();
+        else failed.remove();
+      }
     }, true);
     enhance(document, rows);
     var observer = new MutationObserver(function (mutations) {

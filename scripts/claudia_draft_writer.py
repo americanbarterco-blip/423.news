@@ -719,8 +719,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         return False
     existing=existing_post(base,key,lead_id)
     if existing and existing.get("image_url"):
-        print("Already published lead %s with an image; idempotency guard." % lead_id)
-        return False
+        current_image=validate_image_url(existing.get("image_url"))
+        if current_image:
+            print("Already published lead %s with a reachable image; idempotency guard." % lead_id)
+            return False
+        print("Published lead %s has a broken/unreachable image; retrying image acquisition." % lead_id)
+        existing["image_url"]=None
     if existing:
         # A published story with no image is not a completed media job. Re-enter the
         # image workflow on later scheduled runs instead of permanently abandoning it.
@@ -931,6 +935,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
          "author_name":"Claudia Green","status":"published"}
     if image:
         row["image_url"]=image["url"]
+    elif existing:
+        # Explicitly clear a stale URL when no replacement could be verified.
+        row["image_url"]=None
         row["body"] += "\n\n*Image/source attribution: "+image["credit"]+"*"
         if image.get("illustrative"):
             row["body"] += "\n\n*Illustrative image: representative artwork, not a photograph of this event.*"
