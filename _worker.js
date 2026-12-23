@@ -401,7 +401,7 @@ function parseHamiltonCad(html) {
   const incidents = [];
   const headerKey = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const statusMap = {
-    R: "Reported", REPORTED: "Reported",
+    R: "Reported", REPORTED: "Reported", QUEUED: "Queued", STACKED: "Stacked",
     E: "Enroute", ENROUTE: "Enroute", "EN ROUTE": "Enroute",
     OS: "On Scene", ONSCENE: "On Scene", "ON SCENE": "On Scene",
     T: "Transporting", TRANSPORTING: "Transporting",
@@ -451,7 +451,7 @@ function parseHamiltonCad(html) {
 }
 async function hamiltonCad(request) {
   if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
-  const sourceUrl = "https://www.hamiltontn911.gov/active-incidents";
+  const sourceUrl = "https://www.hamiltontn911.gov/active-incidents.php";
   try {
     // Read the public CAD page itself. Do not depend on the undocumented hc911server
     // endpoint or a placeholder frontend token: either can return an empty-looking
