@@ -209,7 +209,7 @@ function claudiaSlug(title, id) {
 // Full article filed for this wire report, if an editor-approved or auto-published one exists.
 function fetchFullStory(r) {
   var slug = claudiaSlug(r.headline, r.id);
-  return fetch(SB_URL + '/rest/v1/news_posts?select=slug,title,body&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', {
+  return fetch(SB_URL + '/rest/v1/news_posts?select=slug,title,body,image_url&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', {
     headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store'
   }).then(function (res) { return res.ok ? res.json() : []; }).then(function (rows) { return rows && rows[0] || null; }).catch(function () { return null; });
 }
@@ -417,8 +417,10 @@ function render(r, all, full) {
   var reportImage = String(r.image_url || r.imageUrl || r.image || '').trim();
   var categoryImage = '/assets/live-wire/423-live-wire-' + imageCategory + '.jpg';
   var legacyImage = '';
-  var imageCredit = reportImage ? String(r.image_source || r.imageSource || r.image_credit || '').trim() : '';
-  var imageMarkup = '<figure class="report-photo"><img src="' + esc(reportImage || categoryImage) + '" alt="' + esc((reportImage ? '' : 'Illustrative category image for ') + r.headline) + '" loading="eager" decoding="async" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)<0){this.src=this.dataset.fallback;this.closest(\'.report-photo\').classList.add(\'illustrative\')}else{var p=document.createElement(\'div\');p.className=\'report-photo-placeholder\';p.textContent=\'423.news · Image unavailable\';this.closest(\'.report-photo\').replaceWith(p)}" data-fallback="' + esc(legacyImage) + '"><figcaption>' + (imageCredit ? 'Photo: ' + esc(imageCredit) : (reportImage ? '' : 'Illustrative category image, not a photograph of this specific event')) + '</figcaption></figure>';
+  var imageCredit = reportImage ? String(r.image_credit || r.image_source || r.imageSource || '').trim() : '';
+  var imageSource = reportImage ? safeUrl(r.image_source || '') : '';
+  var imageAlt = reportImage ? String(r.image_alt || r.headline || '423.news report photograph') : 'Illustrative category image for ' + r.headline;
+  var imageMarkup = '<figure class="report-photo"><img src="' + esc(reportImage || categoryImage) + '" alt="' + esc(imageAlt) + '" loading="eager" decoding="async" onerror="if(this.dataset.fallback&&this.src.indexOf(this.dataset.fallback)<0){this.src=this.dataset.fallback;this.closest(\\'.report-photo\\').classList.add(\\'illustrative\\')}else{var p=document.createElement(\\'div\\');p.className=\\'report-photo-placeholder\\';p.textContent=\\'423.news · Image unavailable\\';this.closest(\\'.report-photo\\').replaceWith(p)}" data-fallback="' + esc(legacyImage) + '"><figcaption>' + (imageCredit ? 'Photo: ' + esc(imageCredit) + '. ' : (reportImage ? '' : 'Illustrative category image, not a photograph of this specific event')) + (imageSource ? '<a href="' + esc(imageSource) + '" target="_blank" rel="noopener noreferrer">Original image source</a>' : '') + '</figcaption></figure>';
   var ogImage = document.getElementById('ogImage');
   if (ogImage) ogImage.setAttribute('content', reportImage || ('https://423.news' + categoryImage));
   var twImage = document.getElementById('twImage');
@@ -510,7 +512,19 @@ if (id) {
       document.title = 'Report not found — 423.news';
       return;
     }
-    return fetchFullStory(r).then(function (full) { render(r, all, full); });
+    return fetchFullStory(r).then(function (full) {
+      if (full) {
+        if (!r.image_url && full.image_url) r.image_url = full.image_url;
+        var body = String(full.body || '');
+        var credit = (body.match(/\*Image\/source attribution:\s*([^*]+)\*/i) || [])[1] || '';
+        var source = (body.match(/\*Original image source:\s*\[[^\]]+\]\((https:\/\/[^)]+)\)\*/i) || [])[1] || '';
+        var alt = (body.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i) || [])[1] || '';
+        if (!r.image_credit && credit) r.image_credit = credit.trim();
+        if (!r.image_source && source) r.image_source = source.trim();
+        if (!r.image_alt && alt) r.image_alt = alt.trim();
+      }
+      render(r, all, full);
+    });
   }).catch(function () {
     app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 423.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
   });
