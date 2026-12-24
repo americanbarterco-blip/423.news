@@ -36,7 +36,8 @@ def lead_query_path(cutoff):
 def main():
  base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
  if not base or not key:print("Queue intake skipped: Supabase secrets unavailable.");return
- cutoff=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)).isoformat()\n _,raw=api(base,key,lead_query_path(cutoff))
+ cutoff=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)).isoformat()
+ _,raw=api(base,key,lead_query_path(cutoff))
  leads=json.loads(raw)
  existing=fetch_existing_task_lead_ids(base,key,leads)
  missing=filter_unqueued(leads,existing)
