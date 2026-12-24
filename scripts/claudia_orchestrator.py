@@ -27,7 +27,8 @@ class Task:
     command: list[str]
     depends_on: tuple[str, ...] = ()
     priority: int = 50
-    max_attempts: int = 2
+    max_attempts: int = 1
+    timeout_seconds: int = 180
     enabled: bool = True
     failure_is_nonfatal: bool = False
     status: str = "waiting"
@@ -46,26 +47,26 @@ def now() -> str:
 def task_plan(supabase_configured: bool) -> list[Task]:
     """Return the newsroom DAG; independent discovery tasks can run together."""
     tasks = [
-        Task("public_discovery", [sys.executable, "scripts/claudia_discovery.py"], priority=100),
-        Task("community_discovery", [sys.executable, "scripts/claudia_community_discovery.py"], priority=90),
+        Task("public_discovery", [sys.executable, "scripts/claudia_discovery.py"], priority=100, timeout_seconds=150),
+        Task("community_discovery", [sys.executable, "scripts/claudia_community_discovery.py"], priority=90, timeout_seconds=150),
         Task("transcribe_discovered_media",
              [sys.executable, "scripts/claudia_discovered_media_transcribe.py",
               "--discovery", "claudia-discovery.json", "--community", "claudia-community-discovery.json",
               "--out", "claudia-transcripts", "--limit", "3"],
-             ("public_discovery", "community_discovery"), priority=80, max_attempts=1,
+             ("public_discovery", "community_discovery"), priority=80, max_attempts=1, timeout_seconds=90,
              failure_is_nonfatal=True),
     ]
     if supabase_configured:
         tasks.extend([
             Task("queue_discoveries", [sys.executable, "scripts/claudia_workloop.py"],
-                 ("public_discovery", "community_discovery"), priority=85),
+                 ("public_discovery", "community_discovery"), priority=85, max_attempts=1, timeout_seconds=120),
             Task("process_submissions", [sys.executable, "scripts/claudia_intake_processor.py"],
-                 ("queue_discoveries",), priority=75),
+                 ("queue_discoveries",), priority=75, max_attempts=1, timeout_seconds=120),
             Task("research_batch", [sys.executable, "scripts/claudia_research_executor.py"],
-                 ("queue_discoveries",), priority=70),
+                 ("queue_discoveries",), priority=70, max_attempts=1, timeout_seconds=150),
             Task("draft_and_publish", [sys.executable, "scripts/claudia_draft_writer.py"],
                  ("process_submissions", "research_batch", "transcribe_discovered_media"),
-                 priority=95),
+                 priority=95, max_attempts=1, timeout_seconds=180),
         ])
     return tasks
 
@@ -78,7 +79,7 @@ def _run_task(task: Task, runner: Callable) -> None:
     for attempt in range(1, attempts_allowed + 1):
         task.attempts = attempt
         try:
-            result = runner(task.command, capture_output=True, text=True, check=False)
+            result = runner(task.command, capture_output=True, text=True, check=False, timeout=max(30, int(task.timeout_seconds)))
             task.exit_code = getattr(result, "returncode", 1)
             stdout = str(getattr(result, "stdout", "") or "")
             stderr = str(getattr(result, "stderr", "") or "")
@@ -89,6 +90,10 @@ def _run_task(task: Task, runner: Callable) -> None:
                 break
             task.last_error = (stderr.strip() or stdout.strip() or
                                "Command exited with status " + str(task.exit_code))[-2000:]
+        except subprocess.TimeoutExpired as error:
+            task.exit_code = None
+            task.last_error = "Task exceeded its %s-second timeout; it will be retried on the next scheduled run." % task.timeout_seconds
+            task.output_tail = task.last_error
         except Exception as error:  # worker launch errors are recorded and retried
             task.exit_code = None
             task.last_error = (type(error).__name__ + ": " + str(error))[-2000:]
