@@ -1,7 +1,10 @@
 import unittest
 import subprocess
+import os
+import sys
+import time
 from unittest.mock import patch
-from scripts.claudia_orchestrator import Task, dispatch, task_plan
+from scripts.claudia_orchestrator import Task, dispatch, task_plan, run_command
 
 
 class OrchestratorTests(unittest.TestCase):
@@ -75,6 +78,17 @@ class OrchestratorTests(unittest.TestCase):
         self.assertIn("optional transcription unavailable", result[0].last_error)
         self.assertEqual(result[1].status, "completed")
 
+
+
+    @unittest.skipUnless(os.name == "posix","process-group timeout test requires POSIX")
+    def test_run_command_kills_child_processes_on_timeout(self):
+        script=("import subprocess,sys,time; "
+                "subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)']); "
+                "time.sleep(30)")
+        started=time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            run_command([sys.executable,"-c",script],timeout=0.5)
+        self.assertLess(time.monotonic()-started,5)
 
     def test_tasks_have_bounded_execution_timeouts(self):
         captured={}
