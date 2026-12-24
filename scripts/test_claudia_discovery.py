@@ -1,7 +1,16 @@
 import unittest
-from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, parse_feature_image_details, fingerprint, table_for_edition
+from unittest.mock import patch
+from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, parse_feature_image_details, fingerprint, table_for_edition, discover_source
 
 class DiscoveryTests(unittest.TestCase):
+
+    @patch("scripts.claudia_discovery.fetch",return_value=('<rss><channel><item><title>County park opens</title><link>https://example.org/park</link></item></channel></rss>',"application/rss+xml"))
+    def test_discover_source_returns_feed_type_and_edition(self,mock_fetch):
+        rows,source_type=discover_source({"name":"Example","url":"https://example.org/feed","type":"feed","edition":"423"})
+        self.assertEqual(source_type,"feed")
+        self.assertEqual(rows[0]["edition"],"423")
+        self.assertNotIn("source_type",rows[0])
+
     def test_feed_rss_item(self):
         xml='<rss><channel><item><title>County opens new public park</title><link>https://example.org/park</link><description>Park information</description><pubDate>Sat, 21 Nov 2026 12:00:00 GMT</pubDate></item></channel></rss>'
         source={"name":"Example","url":"https://example.org/feed","type":"feed"}
