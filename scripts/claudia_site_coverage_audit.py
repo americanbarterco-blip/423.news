@@ -77,7 +77,7 @@ def audit(root):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--root',default='.');ap.add_argument('--json-out',default='claudia-site-coverage.json');args=ap.parse_args()
-    result=audit(args.root);Path(args.json_out).write_text(json.dumps(result,indent=2)+'\\n',encoding='utf-8')
+    result=audit(args.root);Path(args.json_out).write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(f"423.news coverage audit: {result['status']} | local links checked: {result['checked_local_links']} | broken: {len(result['missing_local_links'])}")
     for issue in result['issues']:print('ISSUE:',issue)
     for item in result['missing_local_links']:print('BROKEN:',item['href'],'->',item['target'])
