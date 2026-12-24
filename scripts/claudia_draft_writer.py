@@ -91,8 +91,8 @@ HOLD_SIGNALS = (
 )
 
 def fact_check_enabled():
-    """The AI fact-check is off unless CLAUDIA_FACT_CHECK is set to 1/true/yes."""
-    return os.getenv("CLAUDIA_FACT_CHECK","").strip().lower() in ("1","true","yes")
+    """Fact-check AI-written copy by default; only an explicit emergency override disables it."""
+    return os.getenv("CLAUDIA_FACT_CHECK","1").strip().lower() not in ("0","false","no","off")
 
 def source_image_policy():
     """'credited' (default): use the publisher's own lead image with credit and a link to the original.
@@ -543,37 +543,26 @@ def save_intake_review_draft(base,key,lead,classification,evidence,reason,verifi
         return False
 
 def save_fact_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
-    """Hold a crime/people story that did not pass fact-check; never creates a public news_posts row."""
+    """Record a safety escalation without creating a human-approval draft."""
     lead_id=lead.get("id")
     if not lead_id:return False
     res=(verification or {}).get("result") or {}
     problems=[str(v) for k in ("unsupported_claims","conflicting_claims","missing_attribution") for v in (res.get(k) or [])]
-    notes="Held for editor approval (fact-check did not pass): "+str(reason)
-    if problems:notes+=" | Checker findings: "+"; ".join(problems)
-    row={
-        "lead_id":lead_id,"title":str(draft.get("title") or lead.get("title") or "Story awaiting fact review")[:300],
-        "slug":"claudia-fact-review-"+str(lead_id),
-        "body_markdown":str(draft.get("body_markdown") or "")+source_list(evidence),
-        "summary":str(draft.get("summary") or lead.get("summary") or "")[:1600],"status":"needs_review",
-        "verification_status":"in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
-        "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
-        "editor_notes":notes[:2000],
-        "section":classification.get("section","news"),"topic":classification.get("topic")
-    }
+    note="CLAUDIA_SAFETY_ESCALATION: publication withheld because a high-risk claim did not pass source verification. "+str(reason)
+    if problems:note+=" | Findings: "+"; ".join(problems)
     try:
-        _,raw=api(base,key,"rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1")
-        found=json.loads(raw)
-        if found:
-            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(found[0]["id"],safe=""),"PATCH",json.dumps(row).encode(),"return=minimal")
-        else:
-            api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
-        lead_notes=(str(lead.get("notes") or "")+"\nCLAUDIA_FACT_REVIEW: "+str(reason)).strip()[-2000:]
-        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),"PATCH",
-            json.dumps({"status":"reviewed","notes":lead_notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-        print("FACT REVIEW REQUIRED (story not published): %s — %s"%(lead.get("title","Untitled"),reason))
-        return True
+        # Close any legacy pending draft for this lead so it no longer appears as an approval task.
+        _,raw=api(base,key,"rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&status=eq.needs_review&select=id")
+        for item in json.loads(raw):
+            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(str(item["id"]),safe=""),
+                "PATCH",json.dumps({"status":"rejected","editor_notes":note[:2000]}).encode(),"return=minimal")
+        lead_notes=(str(lead.get("notes") or "")+"\\n"+note).strip()[-2000:]
+        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
+            "PATCH",json.dumps({"status":"researching","notes":lead_notes}).encode(),"return=minimal")
+        print("SAFETY ESCALATION (not published; no editor approval task created): %s — %s"%(lead.get("title","Untitled"),reason))
+        return False
     except Exception as exc:
-        print("Could not persist fact review for lead %s: %s: %s"%(lead_id,type(exc).__name__,str(exc)[:240]))
+        print("Could not persist safety escalation for lead %s: %s: %s"%(lead_id,type(exc).__name__,str(exc)[:240]))
         return False
 
 def image_retry_count(notes):
@@ -772,18 +761,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         print("Published lead %s has no image; retrying publisher-image acquisition." % lead_id)
         # Do not rewrite an already-published article during a media-only repair.
         ai_key=""
+    # Image rights and availability are a separate media workflow; they never hold article publication.
     reviewed_media=None
-    if "CLAUDIA_IMAGE_REVIEW:" in str(lead.get("notes") or ""):
-        # Human-approved media reopens its held lead automatically. Until approval,
-        # leave the private review item untouched instead of cycling it every 15 minutes.
-        try:
-            reviewed_media=approved_media_rows(base,key,lead_id)
-        except Exception as exc:
-            print("Approved-media review lookup failed for held lead %s: %s"%(lead_id,str(exc)[:160]))
-            return False
-        if not any(media_source_url(base,item) for item in reviewed_media):
-            print("Lead %s remains held until an editor approves an original image and rights basis."%lead_id)
-            return False
     intake=is_intake_lead(lead)
     try:
         _, raw = api(base,key,"rest/v1/claudia_story_evidence?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+
@@ -825,7 +804,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
     ai_draft=draft
-    if not existing and fact_check_enabled() and os.getenv("CLAUDIA_HOLD_SENSITIVE","").strip().lower() in ("1","true","yes") and requires_editor_approval(lead,evidence) and not (verification and verification.get("passed")):
+    if not existing and requires_editor_approval(lead,evidence) and not (verification and verification.get("passed")):
         why="no AI draft was produced" if not ai_draft else "no source text to check against" if verification is None else str((verification.get("result") or {}).get("reason") or "unsupported or conflicting claims after retries")
         return save_fact_review_draft(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
     if not draft or (verification is not None and not verification.get("passed")):
@@ -1067,11 +1046,8 @@ def main():
     # schedule continues the queue; new arrivals cannot starve older items.
     _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
     queued=json.loads(raw)
-    # Revisit private image-review leads only after a human approves the original media.
-    _, review_raw = api(base,key,"rest/v1/claudia_story_leads?status=eq.reviewed&notes=like.*CLAUDIA_IMAGE_REVIEW:*&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
+    # Every eligible lead stays in the automated research/publishing queue; image review is independent.
     by_id={str(item.get("id")):item for item in queued}
-    for item in json.loads(review_raw):
-        by_id.setdefault(str(item.get("id")),item)
     # Backfill already-published autonomous stories whose image_url is still empty.
     # Limit this repair scan to one batch so the scheduled run remains bounded.
     try:
