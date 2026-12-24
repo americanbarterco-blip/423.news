@@ -58,7 +58,7 @@ def fetch_raw(url,accept="text/html,application/xhtml+xml,application/rss+xml,ap
                 if len(data)>MAX_BYTES: raise ValueError("page exceeds size cap")
                 return data.decode("utf-8","replace"),r.headers.get("Content-Type","").lower(),r.geturl()
         except urllib.error.HTTPError as exc:
-            if not retryable_http_status(exc.code) or attempt==2:
+            if not retryable_http_status(exc.code) or attempt==1:
                 raise RuntimeError(f"Fetch failed HTTP {exc.code} for {url}") from exc
             delay=min(8,max(1,int(exc.headers.get("Retry-After","0")))) if exc.headers else 2**attempt
             print(f"Retrying HTTP {exc.code} for {urllib.parse.urlparse(url).netloc} in {delay}s")
@@ -260,7 +260,7 @@ def serper_candidates(task):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=25) as response:
+        with urllib.request.urlopen(req, timeout=8) as response:
             data = json.loads(response.read().decode("utf-8"))
         rows = []
         lead_tokens = tokens(title + " " + summary)
