@@ -10,31 +10,57 @@ META_DESCRIPTION=re.compile(r'<meta[^>]+name=["\']description["\'][^>]+content=[
 TITLE=re.compile(r'<title>(.*?)</title>',re.I|re.S)
 CANONICAL=re.compile(r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']',re.I)
 
+
 def classify_link(value):
     v=value.strip()
     if not v or v.startswith(('#','javascript:','mailto:','tel:','data:')): return None
     parsed=urlparse(v)
     if parsed.scheme or parsed.netloc:return None
-    path=parsed.path
-    if not path:return None
-    return path
+    return parsed.path or None
 
-def resolve_target(root,href):
+
+def read_internal_rewrites(root):
+    """Read Cloudflare Pages _redirects so clean URLs are checked against their real files."""
+    rules={}
+    redirects=root/'_redirects'
+    if not redirects.exists():return rules
+    for line in redirects.read_text(encoding='utf-8',errors='replace').splitlines():
+        line=line.strip()
+        if not line or line.startswith('#'):continue
+        parts=line.split()
+        if len(parts)<3:continue
+        source,target,status=parts[:3]
+        if source.startswith('/') and target.startswith('/') and status in {'200','301','302','307','308'}:
+            rules[source]=target
+    return rules
+
+
+def resolve_target(root,href,rewrites=None):
     path=classify_link(href)
     if path is None:return None
+    rewrites=rewrites or {}
+    seen=set()
+    for _ in range(8):
+        if path in seen: return root/'__redirect_cycle__'
+        seen.add(path)
+        target=rewrites.get(path)
+        if not target:break
+        path=target
     candidate=(root/path.lstrip('/')) if path.startswith('/') else (root/path)
     candidate=candidate.resolve()
     if root.resolve() not in (candidate,*candidate.parents):return None
     if candidate.is_dir():candidate=candidate/'index.html'
     return candidate
 
+
 def audit(root):
     root=Path(root).resolve(); entry=root/'index.html'
     if not entry.exists(): raise FileNotFoundError(f'Missing site entry: {entry}')
     source=entry.read_text(encoding='utf-8',errors='replace')
+    rewrites=read_internal_rewrites(root)
     links=HTML_LINK.findall(source); checked=[]; missing=[]
     for href in sorted(set(links)):
-        target=resolve_target(root,href)
+        target=resolve_target(root,href,rewrites)
         if target is None:continue
         row={'href':href,'target':str(target.relative_to(root))}
         if target.exists():checked.append(row)
@@ -47,6 +73,7 @@ def audit(root):
     if missing:issues.append(f'{len(missing)} broken local links found in index.html')
     report={'site_root':str(root),'entrypoint':'index.html','checked_local_links':len(checked),'missing_local_links':missing,'metadata_checks':checks,'issues':issues,'status':'needs_attention' if issues else 'pass'}
     return report
+
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--root',default='.');ap.add_argument('--json-out',default='claudia-site-coverage.json');args=ap.parse_args()
