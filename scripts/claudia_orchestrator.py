@@ -119,7 +119,7 @@ def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
             raise ValueError(f"{task.task_id} has unknown dependencies: {sorted(missing)}")
 
     workers = max(1, min(4, int(max_parallel)))
-    pending = {task.task_id for task in tasks if task.enabled}
+    pending = [task.task_id for task in tasks if task.enabled]
     for task in tasks:
         if not task.enabled:
             task.status = "skipped"
@@ -129,6 +129,7 @@ def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
         running = {}
         while pending or running:
             # A failed prerequisite is a terminal escalation, not a silent skip.
+            escalated_any = False
             for task_id in list(pending):
                 task = by_id[task_id]
                 dependencies = [by_id[item] for item in task.depends_on]
@@ -139,6 +140,12 @@ def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
                         if dep.status in {"failed", "escalated", "skipped"})
                     task.finished_at = now()
                     pending.remove(task_id)
+                    escalated_any = True
+
+            # Propagate dependency failures through the whole DAG before
+            # deciding that remaining tasks are cyclic or unresolved.
+            if escalated_any:
+                continue
 
             ready = [
                 by_id[task_id] for task_id in pending
