@@ -12,6 +12,9 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(tasks["draft_and_publish"].depends_on,
                          ("process_submissions", "research_batch", "transcribe_discovered_media"))
         self.assertTrue(tasks["transcribe_discovered_media"].failure_is_nonfatal)
+        for task_id in ("public_discovery","community_discovery","queue_discoveries","process_submissions","research_batch"):
+            self.assertTrue(tasks[task_id].failure_is_nonfatal,task_id)
+        self.assertFalse(tasks["draft_and_publish"].failure_is_nonfatal)
         self.assertEqual(tasks["public_discovery"].depends_on, ())
 
     def test_supabase_tasks_are_omitted_without_credentials(self):
