@@ -52,7 +52,7 @@ concurrency:
   # Keep scheduled newsroom runs independent from code-test runs. A newer push
   # supersedes older push tests, but never cancels a live scheduled publication run.
   group: claudia-public-discovery-${{ github.event_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   tests:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
