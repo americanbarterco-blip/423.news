@@ -80,9 +80,8 @@ SENSITIVE_SIGNALS = (
     "flood", "school threat", "hazmat", "overdose"
 )
 
-# Stories about crime, deaths or named people are held for an editor when the fact-check does not pass.
-# Weather, fire, crash and other alert-style items are not held: they publish as source-attributed
-# developing briefs, because speed matters and the brief carries only what the source states.
+# High-risk stories are withheld only when source verification fails; routine coverage publishes autonomously.
+# Developing briefs retain attribution and uncertainty rather than presenting unconfirmed details as fact.
 HOLD_SIGNALS = (
     "murder", "homicide", "shooting", "shot and", "killed", "fatal", "death", "died",
     "missing person", "sexual assault", "child abuse", "domestic violence", "officer involved",
@@ -103,7 +102,7 @@ def image_copy_enabled():
     """Copy the story's original image into 423.news storage (download, else page capture). On by default."""
     return os.getenv("CLAUDIA_IMAGE_COPY","1").strip().lower() not in ("0","false","no","off")
 
-def requires_editor_approval(lead,evidence=()):
+def requires_safety_hold(lead,evidence=()):
     text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))+" "+" ".join(str(item.get("excerpt","")) for item in evidence)).lower()
     return any(term in text for term in HOLD_SIGNALS)
 
@@ -512,35 +511,6 @@ def fallback_draft(lead,evidence,classification):
 def is_intake_lead(lead):
     return "CLAUDIA_INTAKE:" in str(lead.get("notes") or "")
 
-def save_intake_review_draft(base,key,lead,classification,evidence,reason,verification=None):
-    """Persist a review draft; never create a public news_posts row."""
-    lead_id=lead.get("id")
-    if not lead_id:return False
-    checked=bool(verification and verification.get("passed"))
-    row={
-        "lead_id":lead_id,"title":str(lead.get("title") or "Submitted source")[:300],
-        "slug":"claudia-intake-review-"+str(lead_id),
-        "body_markdown":fallback_draft(lead,evidence,classification)["body_markdown"]+source_list(evidence),
-        "summary":str(lead.get("summary") or "")[:1600],"status":"needs_review",
-        "verification_status":"verified" if checked else "in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
-        "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
-        "editor_notes":("Multimedia intake held from auto-publication: "+str(reason))[:2000],
-        "section":classification.get("section","news"),"topic":classification.get("topic")
-    }
-    try:
-        _,raw=api(base,key,"rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1")
-        found=json.loads(raw)
-        if found:
-            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(found[0]["id"],safe=""),"PATCH",json.dumps(row).encode(),"return=minimal")
-        else:
-            api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
-        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),"PATCH",
-            json.dumps({"status":"researching","notes":(str(lead.get("notes") or "")+"\nCLAUDIA_INTAKE_REVIEW: "+str(reason))[-2000:]}).encode(),"return=minimal")
-        print("INTAKE HELD FOR EDITORIAL REVIEW (not published): %s — %s"%(lead.get("title","Untitled"),reason))
-        return True
-    except Exception as exc:
-        print("Could not save intake review draft for %s: %s"%(lead_id,str(exc)[:240]))
-        return False
 
 def save_fact_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
     """Record a safety escalation without creating a human-approval draft."""
@@ -569,39 +539,6 @@ def image_retry_count(notes):
     match=re.search(r"CLAUDIA_IMAGE_RETRY_COUNT:(\d+)",str(notes or ""))
     return int(match.group(1)) if match else 0
 
-def save_image_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
-    """Keep the story private for review when no permitted original image is available."""
-    lead_id=lead.get("id")
-    if not lead_id:return False
-    checked=bool(verification and verification.get("passed"))
-    row={
-        "lead_id":lead_id,"title":str(draft.get("title") or lead.get("title") or "Story awaiting image review")[:300],
-        "slug":"claudia-image-review-"+str(lead_id),
-        "body_markdown":str(draft.get("body_markdown") or "")+source_list(evidence),
-        "summary":str(draft.get("summary") or lead.get("summary") or "")[:1600],"status":"needs_review",
-        "verification_status":"verified" if checked else "in_progress" if len(distinct_domains(evidence))>=2 else "unverified",
-        "source_count":len(distinct_domains(evidence)),"author_agent":"Claudia Green",
-        "editor_notes":("Original-image rights/retrieval review required: "+str(reason))[:2000],
-        "section":classification.get("section","news"),"topic":classification.get("topic")
-    }
-    try:
-        path="rest/v1/claudia_story_drafts?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id&limit=1"
-        _,raw=api(base,key,path)
-        found=json.loads(raw)
-        if found:
-            api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(found[0]["id"],safe=""),
-                "PATCH",json.dumps(row).encode(),"return=minimal")
-        else:
-            api(base,key,"rest/v1/claudia_story_drafts","POST",json.dumps(row).encode(),"return=minimal")
-        notes=str(lead.get("notes") or "")
-        notes=(notes+"\nCLAUDIA_IMAGE_REVIEW: "+str(reason)).strip()[-2000:]
-        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
-            "PATCH",json.dumps({"status":"reviewed","notes":notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
-        print("IMAGE REVIEW REQUIRED (story not published): %s — %s"%(lead.get("title","Untitled"),reason))
-        return True
-    except Exception as exc:
-        print("Could not persist image review for lead %s: %s: %s"%(lead_id,type(exc).__name__,str(exc)[:240]))
-        return False
 
 def approved_media_rows(base,key,lead_id):
     _,raw=api(base,key,"rest/v1/claudia_story_media?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id,bucket,object_path,media_type,size_bytes,sha256,caption,alt_text,credit,source_url,rights_basis,status&order=created_at.asc")
@@ -804,7 +741,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
     ai_draft=draft
-    if not existing and requires_editor_approval(lead,evidence) and not (verification and verification.get("passed")):
+    if not existing and requires_safety_hold(lead,evidence) and not (verification and verification.get("passed")):
         why="no AI draft was produced" if not ai_draft else "no source text to check against" if verification is None else str((verification.get("result") or {}).get("reason") or "unsupported or conflicting claims after retries")
         return save_fact_review_draft(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
     if not draft or (verification is not None and not verification.get("passed")):
