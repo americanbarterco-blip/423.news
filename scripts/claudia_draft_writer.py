@@ -556,7 +556,7 @@ def save_fact_review_draft(base,key,lead,classification,evidence,draft,reason,ve
         for item in json.loads(raw):
             api(base,key,"rest/v1/claudia_story_drafts?id=eq."+urllib.parse.quote(str(item["id"]),safe=""),
                 "PATCH",json.dumps({"status":"rejected","editor_notes":note[:2000]}).encode(),"return=minimal")
-        lead_notes=(str(lead.get("notes") or "")+"\\n"+note).strip()[-2000:]
+        lead_notes=(str(lead.get("notes") or "")+"\n"+note).strip()[-2000:]
         api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
             "PATCH",json.dumps({"status":"researching","notes":lead_notes}).encode(),"return=minimal")
         print("SAFETY ESCALATION (not published; no editor approval task created): %s — %s"%(lead.get("title","Untitled"),reason))
