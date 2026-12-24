@@ -149,7 +149,7 @@ def source_evidence_is_substantive(evidence):
     for item in evidence or []:
         url=str(item.get("url") or "").strip()
         excerpt=" ".join(str(item.get("excerpt") or "").split())
-        if not url or is_google_news_rss_url(url):
+        if not url.lower().startswith("https://") or is_google_news_rss_url(url):
             continue
         if len(excerpt)>=120:
             return True
@@ -1078,7 +1078,7 @@ def main():
             if len(missing_ids)>=batch_size:break
         if missing_ids:
             id_filter=",".join(urllib.parse.quote(value,safe="") for value in missing_ids)
-            _, missing_leads_raw=api(base,key,"rest/v1/claudia_story_leads?select=id,title,summary,url,source_name,discovered_at,notes&id=in.("+id_filter+")")
+            _, missing_leads_raw=api(base,key,"rest/v1/claudia_story_leads?select=id,title,summary,url,source_name,discovered_at,published,notes&id=in.("+id_filter+")")
             for item in json.loads(missing_leads_raw):
                 by_id.setdefault(str(item.get("id")),item)
     except Exception as repair_queue_error:
