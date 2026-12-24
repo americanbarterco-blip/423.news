@@ -12,7 +12,11 @@ from xml.etree import ElementTree as ET
 CONFIG = Path(__file__).resolve().parent / "claudia_sources.json"
 UA = "423.news-Claudia-Discovery/1.0 (+https://423.news/)"
 MAX_BYTES = 2_000_000
-TIMEOUT = 15
+TIMEOUT = 12
+MAX_HTML_LINKS_PER_SOURCE = 30
+MAX_FEED_ITEMS_PER_SOURCE = 60
+MAX_TOTAL_LEADS = 250
+INGEST_BATCH_SIZE = 100
 _ROBOTS_CACHE = {}
 
 def stamp(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -298,7 +302,7 @@ def parse_feed(xml, source):
             lead={"title":title[:300],"url":link,"summary":" ".join(summary.split())[:1600],"published":vals.get("published") or vals.get("updated") or vals.get("pubdate"),"source_name":source["name"],"source_url":source["url"],"source_type":source.get("type","feed")}
             if image_url: lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image_url+"\nCLAUDIA_SOURCE_IMAGE_KIND:feed-preview"
             rows.append(lead)
-    return rows
+    return rows[:MAX_FEED_ITEMS_PER_SOURCE]
 
 class Links(HTMLParser):
     def __init__(self): super().__init__(); self.items=[]; self.href=None; self.text=[]
@@ -312,20 +316,54 @@ class Links(HTMLParser):
             title=" ".join("".join(self.text).split())
             self.items.append((self.href,title)); self.href=None; self.text=[]
 
+
+GENERIC_TITLES = {
+    "home", "news", "breaking news", "latest news", "local news",
+    "our district", "about us", "board information", "board policies",
+    "school websites", "department directory", "contact us", "events",
+    "calendar", "video archive", "public documents", "local obituaries",
+    "submit an obituary", "legal notices", "student scene", "chattanooga podcasts",
+    "podcasts", "sports", "weather", "traffic", "classifieds",
+}
+GENERIC_PATH_SEGMENTS = {
+    "about", "contact", "events", "calendar", "schools",
+    "department-directory", "board-policies", "video-archive",
+    "public-documents", "breaking-news", "obituaries",
+    "legal-notices", "student-scene", "podcasts", "category",
+    "tag", "author", "search", "page", "feed",
+}
+
+def _host_key(host):
+    return (host or "").lower().removeprefix("www.")
+
+def is_article_candidate(url, title, base_url):
+    parsed=urllib.parse.urlsplit(url);base=urllib.parse.urlsplit(base_url)
+    if parsed.scheme!="https" or not parsed.hostname or _host_key(parsed.hostname)!=_host_key(base.hostname):return False
+    path=urllib.parse.unquote(parsed.path or "/").lower().rstrip("/")
+    segments=[part for part in path.split("/") if part]
+    if not segments or any(part in GENERIC_PATH_SEGMENTS for part in segments):return False
+    if any(key in urllib.parse.parse_qs(parsed.query) for key in ("page","paged","s","search","tag","category")):return False
+    normalized=" ".join(re.findall(r"[a-z0-9]+",(title or "").lower()))
+    if len(normalized)<20 or normalized in GENERIC_TITLES:return False
+    slug=segments[-1];slug_words=re.findall(r"[a-z0-9]+",slug)
+    has_date=bool(re.search(r"/20\\d{2}/(?:0?[1-9]|1[0-2])(?:/(?:0?[1-9]|[12]\\d|3[01]))?",path))
+    article_slug=len(slug)>=18 and len(slug_words)>=3
+    nested_story=len(segments)>=2 and len(slug)>=14 and len(slug_words)>=2
+    return has_date or article_slug or nested_story
+
 def parse_html(html, source):
     p=Links(); p.feed(html); base=source["url"]; rows=[]
     for href,title in p.items:
         url=urllib.parse.urljoin(base,href)
-        parsed=urllib.parse.urlparse(url)
-        if parsed.scheme not in {"http","https"} or not title or len(title)<12: continue
         if url.split("#")[0].rstrip("/") == base.split("#")[0].rstrip("/"): continue
+        if not is_article_candidate(url,title,base): continue
         rows.append({"title":title[:300],"url":url,"summary":"","published":None,"source_name":source["name"],"source_url":base,"source_type":source.get("type","web")})
-    return rows[:60]
+    return rows[:MAX_HTML_LINKS_PER_SOURCE]
 
 def discover(config):
     leads=[]; errors=[]
     # Bound HTML enrichment across the entire run so discovery cannot stall on slow publishers.
-    feature_image_budget=30
+    feature_image_budget=12
     for source in config.get("sources",[]):
         if not source.get("enabled",True): continue
         try:
@@ -353,7 +391,17 @@ def discover(config):
     for lead in leads:
         lead["fingerprint"]=fingerprint(lead["url"])
         dedup.setdefault(lead["fingerprint"],lead)
-    return {"generated_at":stamp(),"sources_checked":sum(bool(s.get("enabled",True)) for s in config.get("sources",[])),"lead_count":len(dedup),"leads":list(dedup.values()),"errors":errors}
+    def date_key(lead):
+        raw=str(lead.get("published") or "").strip()
+        if not raw:return (0,0)
+        try:dt=parsedate_to_datetime(raw)
+        except Exception:
+            try:dt=datetime.fromisoformat(raw.replace("Z","+00:00"))
+            except Exception:return (0,0)
+        if dt.tzinfo is None:dt=dt.replace(tzinfo=timezone.utc)
+        return (1,dt.timestamp())
+    ordered=sorted(dedup.values(),key=date_key,reverse=True)[:MAX_TOTAL_LEADS]
+    return {"generated_at":stamp(),"sources_checked":sum(bool(s.get("enabled",True)) for s in config.get("sources",[])),"lead_count":len(ordered),"leads":ordered,"errors":errors}
 
 def table_for_edition(edition):
     slug=str(edition or "423").lower()
@@ -367,22 +415,28 @@ def ingest(payload):
     key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
     if not url or not key: raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for database ingestion")
     headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=minimal"}
-    accepted=0
-    failed=0
+    grouped={}
     for lead in payload["leads"]:
         table=table_for_edition(lead.get("edition"))
-        record={k:v for k,v in lead.items() if k!="edition"}
+        grouped.setdefault(table,[]).append({k:v for k,v in lead.items() if k!="edition"})
+    accepted=0;failed=0
+    for table,records in grouped.items():
         endpoint=url+"/rest/v1/"+table+"?on_conflict=fingerprint"
-        req=urllib.request.Request(endpoint,data=json.dumps(record).encode(),headers=headers,method="POST")
-        try:
-            with urllib.request.urlopen(req,timeout=20) as res:
-                if res.status in (200,201,204): accepted+=1
-        except urllib.error.HTTPError as exc:
-            failed+=1
-            try: detail=exc.read().decode("utf-8","replace")[:500]
-            except Exception: detail="(error body unavailable)"
-            print(f"Supabase ingest failed for {lead.get('url','unknown URL')}: HTTP {exc.code}: {detail}",file=sys.stderr)
-    print(f"Database ingestion: {accepted} accepted/processed, {failed} failed records.")
+        for offset in range(0,len(records),INGEST_BATCH_SIZE):
+            chunk=records[offset:offset+INGEST_BATCH_SIZE]
+            req=urllib.request.Request(endpoint,data=json.dumps(chunk).encode(),headers=headers,method="POST")
+            try:
+                with urllib.request.urlopen(req,timeout=30) as res:
+                    if res.status in (200,201,204):accepted+=len(chunk)
+            except urllib.error.HTTPError as exc:
+                failed+=len(chunk)
+                try:detail=exc.read().decode("utf-8","replace")[:500]
+                except Exception:detail="(error body unavailable)"
+                print(f"Supabase batch ingest failed for {table} rows {offset}-{offset+len(chunk)}: HTTP {exc.code}: {detail}",file=sys.stderr)
+            except Exception as exc:
+                failed+=len(chunk)
+                print(f"Supabase batch ingest failed for {table} rows {offset}-{offset+len(chunk)}: {type(exc).__name__}: {str(exc)[:300]}",file=sys.stderr)
+    print(f"Database ingestion: {accepted} accepted/processed, {failed} failed records across {len(grouped)} edition tables.")
     return accepted
 
 def main():
