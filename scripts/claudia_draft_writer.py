@@ -130,6 +130,11 @@ def parse_source_published_date(value):
     return parsed.astimezone(timezone.utc)
 
 
+def source_date_is_known(lead,publisher_article=None):
+    raw=(publisher_article or {}).get("published") or (lead or {}).get("published")
+    return parse_source_published_date(raw) is not None
+
+
 def stale_source_reason(lead,publisher_article=None):
     """Reject old feed items before they can be presented as current local news."""
     raw=(publisher_article or {}).get("published") or (lead or {}).get("published")
@@ -249,12 +254,33 @@ def is_google_news_rss_url(value):
         return False
 
 
-def enrich_google_news_lead(lead,evidence):
-    """Replace opaque Google News redirects with the actual publisher article when resolvable."""
+def enrich_google_news_lead(lead,evidence,fetch_undated_direct=True):
+    """Resolve Google News redirects and fetch undated direct publisher pages for date metadata."""
     updated=dict(lead or {})
     rows=list(evidence or [])
     google_link=is_google_news_rss_url(updated.get("url")) or any(is_google_news_rss_url(item.get("url")) for item in rows)
     if not google_link:
+        direct_url=str(updated.get("url") or "").strip()
+        if fetch_undated_direct and not parse_source_published_date(updated.get("published")) and direct_url.lower().startswith("https://"):
+            try:
+                article=fetch_article(direct_url)
+                if article:
+                    if article.get("published"):
+                        updated["published"]=article.get("published")
+                    text=str(article.get("text") or "").strip()
+                    if text:
+                        publisher=domain(article.get("canonical_url") or direct_url) or str(updated.get("source_name") or "Publisher")
+                        canonical_url=str(article.get("canonical_url") or direct_url)
+                        retained=[item for item in rows if item.get("url")!=canonical_url]
+                        retained.insert(0,{"evidence_type":"source","url":canonical_url,"source_name":publisher,
+                                           "excerpt":text[:MAX_EXCERPT],
+                                           "reliability_notes":"Publisher article text retrieved from its public page; no paywall or access control bypass."})
+                        rows=retained
+                        updated["url"]=canonical_url
+                        updated["source_name"]=publisher
+                    return updated,rows,article
+            except Exception as exc:
+                print("Direct publisher date lookup failed; source remains in automated research: %s: %s"%(type(exc).__name__,str(exc)[:160]))
         return updated,rows,None
     try:
         publisher_url=resolve_source_page(updated,rows)
@@ -266,6 +292,8 @@ def enrich_google_news_lead(lead,evidence):
             print("Resolved publisher URL could not be fetched; retaining the original source attribution.")
             return updated,rows,None
         updated["url"]=publisher_url
+        if article.get("published"):
+            updated["published"]=article.get("published")
         publisher=domain(publisher_url) or str(updated.get("source_name") or "Publisher")
         text=str(article.get("text") or "").strip()
         retained=[item for item in rows if not is_google_news_rss_url(item.get("url"))]
@@ -786,11 +814,16 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             evidence=[{"evidence_type":"source","url":source_url,"source_name":source_name,
                        "excerpt":summary or str(lead.get("title") or "Source item received"),
                        "reliability_notes":"Original ingested lead; not independently corroborated."}]
-    lead,evidence,publisher_article=enrich_google_news_lead(lead,evidence)
+    lead,evidence,publisher_article=enrich_google_news_lead(lead,evidence,fetch_undated_direct=not existing)
     if not existing:
         stale_reason=stale_source_reason(lead,publisher_article)
         if stale_reason:
             return flag_lead(base,key,lead,stale_reason)
+        if not source_date_is_known(lead,publisher_article):
+            reason="publisher publication date could not be verified; retry instead of presenting an undated item as current"
+            if requires_safety_hold(lead,evidence):
+                return record_safety_escalation(base,key,lead,classification,evidence,fallback_draft(lead,evidence,classification),reason,None)
+            return record_source_retry(base,key,lead,reason)
         if not source_evidence_is_substantive(evidence):
             reason="no readable direct publisher excerpt of at least 120 characters; Google News redirects and profile-only stubs do not qualify"
             if requires_safety_hold(lead,evidence):
