@@ -58,7 +58,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         items=[{"evidence_type":"media","url":"https://a.com","excerpt":"image"}]
         self.assertEqual(eligible_evidence(items),[])
 
-    def test_claudia_editorial_length_guidance_is_format_based_not_a_quota(self):
+    def test_claudia_editorial_length_guidance_sets_a_minimum(self):
         from scripts.claudia_draft_writer import build_prompt
         prompt=build_prompt({"title":"Road closure update","summary":"Officials announced a closure."},
             [{"source_name":"County","url":"https://county.example","excerpt":"The road closes Monday."}],
@@ -223,7 +223,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":"crime"},None,"https://ai.example/v1"))
         mocked_verify.assert_called_once()
         posts=[c for c in mocked_api.call_args_list if c.args[2]=="rest/v1/news_posts" and len(c.args)>3 and c.args[3]=="POST"]
-        self.assertIn("Seven men were arrested.",json.loads(posts[0].args[4].decode())["body"])
+        self.assertIn("publisher report describes",json.loads(posts[0].args[4].decode())["body"])
 
     def _library_run(self,title,summary,body):
         from scripts.claudia_draft_writer import process_lead
@@ -489,7 +489,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_unlicensed_original_falls_back_to_matching_library_image(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
-        lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
+        lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":LONG_SUMMARY,"url":"https://publisher.example/story","source_name":"Publisher"}
         result=process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"})
         self.assertTrue(result)
         self.assertEqual(mocked_page.call_count,1)
@@ -511,7 +511,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_publisher_feature_image_publishes_with_provenance(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
-        lead={"id":"image-source-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
+        lead={"id":"image-source-1","title":"Community volunteers open new center","summary":LONG_SUMMARY,"url":"https://publisher.example/story","source_name":"Publisher"}
         self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
         mocked_page.assert_called_once_with("https://publisher.example/story")
         published=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST"]
@@ -532,7 +532,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         """A keyword-matched stock picture is never published unless CLAUDIA_LIBRARY_FALLBACK is on."""
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
-        lead={"id":"no-stock-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
+        lead={"id":"no-stock-1","title":"Community volunteers open new center","summary":LONG_SUMMARY,"url":"https://publisher.example/story","source_name":"Publisher"}
         self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
         post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
         row=json.loads(post.args[4].decode())
