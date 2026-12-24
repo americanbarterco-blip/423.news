@@ -73,8 +73,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
 
 
     def test_published_story_word_floor_excludes_source_boilerplate(self):
-        self.assertFalse(_draft_meets_minimum_words("word " * 120 + "\\n\\n### Sources\\n- [Source](https://example.com)"))
-        self.assertTrue(_draft_meets_minimum_words("word " * 121 + "\\n\\n### Sources\\n- [Source](https://example.com)"))
+        self.assertFalse(_draft_meets_minimum_words("word " * 120 + "\n\n### Sources\n- [Source](https://example.com)"))
+        self.assertTrue(_draft_meets_minimum_words("word " * 121 + "\n\n### Sources\n- [Source](https://example.com)"))
 
     def test_source_quality_requires_direct_substantive_publisher_text(self):
         long_excerpt="A detailed publisher report with verified facts about the event, location, timeline, agencies involved, and confirmed next steps for the community. " * 2
