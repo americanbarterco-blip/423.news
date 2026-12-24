@@ -556,7 +556,7 @@ def eligible_evidence(items, min_domains=1):
 def existing_post(base,key,lead_id):
     """Return the existing autonomous post so legacy image failures can be repaired."""
     _,raw=api(base,key,"rest/v1/news_posts?slug=eq.claudia-auto-"+urllib.parse.quote(str(lead_id),safe="")+
-        "&select=id,slug,title,status,image_url,body,section,topic&limit=1")
+        "&status=eq.published&select=id,slug,title,status,image_url,body,section,topic&limit=1")
     rows=json.loads(raw)
     return rows[0] if rows else None
 
