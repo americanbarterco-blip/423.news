@@ -52,7 +52,7 @@ concurrency:
   # Keep scheduled newsroom runs independent from code-test runs. A newer push
   # supersedes older push tests, but never cancels a live scheduled publication run.
   group: claudia-public-discovery-${{ github.event_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   tests:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -84,6 +84,7 @@ jobs:
       contents: write
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-claudia]'))
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     env:
       SUPABASE_URL: https://kdiwehqtezlhecxsoysj.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
