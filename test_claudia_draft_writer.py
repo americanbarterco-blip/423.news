@@ -108,7 +108,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.api")
     def test_missing_original_image_does_not_block_editorial_preview_publication(self,mocked_api, mocked_media, mocked_robots, mocked_image):
         from scripts.claudia_draft_writer import process_lead
-        mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
+        mocked_api.side_effect=[(200,"[]"),(200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/snow","source_name":"Publisher","excerpt":"Snow conditions were reported across East Tennessee. Local agencies provided additional information about road conditions, school schedules, and public safety guidance for residents in the affected communities."}])),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"lead-2","title":"Unverified item","summary":"A source says a new project was announced.","url":"https://source.example/item","source_name":"Example News"}
         result=process_lead("https://db.example","service-key"," ","",lead,{"section":"news","topic":"general"})
         self.assertTrue(result)
@@ -169,7 +169,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_failed_factcheck_on_crime_story_is_held_when_hold_enabled(self,mocked_api,mocked_call,mocked_verify):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
-            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested in a predator operation."}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested in a predator operation. Investigators confirmed the operation involved several agencies, described the charges filed, and identified the court process that will follow as the case moves forward."}])
             if method=="GET":return 200,"[]"
             return 204,""
         mocked_api.side_effect=side
@@ -213,7 +213,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_default_skips_factcheck_and_publishes_ai_article(self,mocked_api,mocked_call,mocked_verify,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
-            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested."}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested. Authorities described the operation, confirmed the charges filed, and outlined the next steps in the court process. The source report provides these details directly from the investigating agency."}])
             if method=="GET":return 200,"[]"
             return 201,"[]"
         mocked_api.side_effect=side
@@ -236,7 +236,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
                 if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":body_text}])
                 if method=="GET":return 200,"[]"
                 return 201,"[]"
-            body_text=body
+            body_text=body+" The publisher report includes additional details about the location, timing, and confirmed information available to readers."
             mocked_api.side_effect=side
             lead={"id":"img-1","title":title,"summary":summary,"url":"https://pub.example/a","source_name":"Pub"}
             self.assertTrue(process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":None},None,"https://ai.example/v1"))
@@ -353,7 +353,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_single_source_unverified_intake_publishes_with_licensed_original(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_image, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[
-            (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report."}])),
+            (200,"[]"), (200,json.dumps([{"evidence_type":"source","url":"https://publisher.example/story","source_name":"Publisher","excerpt":"One sourced report. The publisher provides additional details about the location, timing, people affected, and the official information released for this community update."}])),
             (200,"[]"), (201,"[]"), (204,"")
         ]
         lead={"id":"intake-1","title":"Submitted local report","summary":"Details from a submitted file.","url":"https://publisher.example/story","source_name":"Publisher","notes":"CLAUDIA_INTAKE:source-1"}
@@ -569,6 +569,21 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("Deputies said the shots were fired",sent_evidence[0]["excerpt"])
         self.assertEqual(sent_evidence[0]["url"],"https://www.wrcbtv.com/news/story")
         self.assertFalse(any("news.google.com" in str(e.get("url")) for e in sent_evidence))
+
+
+    def test_source_freshness_gate_rejects_old_feed_items(self):
+        from scripts.claudia_draft_writer import stale_source_reason
+        old={"published":"Tue, 07 Nov 2023 08:00:00 GMT"}
+        self.assertIn("days old",stale_source_reason(old))
+        recent={"published":"2026-12-20T12:00:00Z"}
+        self.assertEqual(stale_source_reason(recent),"")
+
+    def test_source_quality_requires_direct_substantive_publisher_text(self):
+        from scripts.claudia_draft_writer import source_evidence_is_substantive
+        long_excerpt="A detailed publisher report with verified facts about the event, location, timeline, agencies involved, and confirmed next steps for the community. "*2
+        self.assertFalse(source_evidence_is_substantive([{"url":"https://news.google.com/rss/articles/abc","excerpt":long_excerpt}]))
+        self.assertFalse(source_evidence_is_substantive([{"url":"https://www.facebook.com/higginsfuneral/","excerpt":"Higgins Funeral Home of Benton | Benton TN"}]))
+        self.assertTrue(source_evidence_is_substantive([{"url":"https://publisher.example/story","excerpt":long_excerpt}]))
 
     def test_reader_versions_parse_and_encode(self):
         from scripts.claudia_draft_writer import parse_model_json, reader_versions, encode_reader_versions
