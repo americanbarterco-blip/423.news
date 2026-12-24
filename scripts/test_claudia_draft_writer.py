@@ -1,22 +1,27 @@
 import json
 import unittest
 from unittest.mock import patch
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known
 
 _copy_patch=None
+_fetch_patch=None
 _gate_patches=[]
 def setUpModule():
-    global _copy_patch,_gate_patches
+    global _copy_patch,_fetch_patch,_gate_patches
     _copy_patch=patch("scripts.claudia_draft_writer.acquire_and_copy",return_value=None)
     _copy_patch.start()
+    _fetch_patch=patch("scripts.claudia_draft_writer.fetch_article",return_value=None)
+    _fetch_patch.start()
     # Publishing-flow tests isolate their target behavior; the gates have dedicated unit tests below.
     _gate_patches=[
         patch("scripts.claudia_draft_writer.source_evidence_is_substantive",return_value=True),
         patch("scripts.claudia_draft_writer.draft_meets_minimum_words",return_value=True),
+        patch("scripts.claudia_draft_writer.source_date_is_known",return_value=True),
     ]
     for item in _gate_patches:item.start()
 def tearDownModule():
     _copy_patch.stop()
+    _fetch_patch.stop()
     for item in _gate_patches:item.stop()
 
 class ClaudiaAutoPublisherTests(unittest.TestCase):
@@ -81,6 +86,11 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertFalse(_source_evidence_is_substantive([{"url":"https://news.google.com/rss/articles/abc","excerpt":long_excerpt}]))
         self.assertFalse(_source_evidence_is_substantive([{"url":"https://www.facebook.com/higginsfuneral/","excerpt":"Higgins Funeral Home of Benton | Benton TN"}]))
         self.assertTrue(_source_evidence_is_substantive([{"url":"https://publisher.example/story","excerpt":long_excerpt}]))
+
+    def test_source_date_is_required_for_current_news(self):
+        self.assertFalse(_source_date_is_known({"published":None},None))
+        self.assertTrue(_source_date_is_known({"published":"Thu, 24 Dec 2026 20:43:10 GMT"},None))
+        self.assertTrue(_source_date_is_known({"published":None},{"published":"2026-12-24T20:43:10Z"}))
 
     def test_stale_feed_date_is_rejected(self):
         from scripts.claudia_draft_writer import stale_source_reason
