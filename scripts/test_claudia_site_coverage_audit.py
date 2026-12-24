@@ -12,7 +12,7 @@ class CoverageAuditTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);(root/'index.html').write_text('<title>Home</title><meta name="description" content="desc"><link rel="canonical" href="https://example.test/"><a href="/news">news</a>')
    (root/'news.html').write_text('<title>News</title>')
-   (root/'_redirects').write_text('/news /news.html 200\\n')
+   (root/'_redirects').write_text('/news /news.html 200\n')
    report=audit(root)
    self.assertEqual(report['missing_local_links'],[])
    self.assertEqual(report['checked_local_links'],1)
@@ -31,7 +31,7 @@ class CoverageAuditTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);(root/'index.html').write_text('<title>Home</title><meta name="description" content="desc"><link rel="canonical" href="https://example.test/"><a href="/old">old</a><a href="/perks">perks</a>')
    (root/'areas.html').write_text('<title>Areas</title>')
-   (root/'_redirects').write_text('/old /areas 301\\n/areas /areas.html 200\\n')
+   (root/'_redirects').write_text('/old /areas 301\n/areas /areas.html 200\\n')
    report=audit(root)
    self.assertEqual(report['missing_local_links'],[{'href':'/perks','target':'perks'}])
    self.assertEqual(report['checked_local_links'],1)
