@@ -257,14 +257,13 @@
     return bd <= 60 ? best.name : null;
   }
   function pickStartHub(root) {
+    /* Never request precise location automatically during page load.
+       Visitors can choose a regional hub, or explicitly tap “My location”
+       in the map controls when they want nearby traffic information. */
     var saved = hubLoad();
-    if (saved && CFG.hubs.some(function (h) { return h.name === saved; })) { hubFilter = saved; hubChosen = true; return; }
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(function (p) {
-        if (hubChosen) return;
-        var n = nearestHub(p.coords.latitude, p.coords.longitude);
-        if (n) { hubFilter = n; hubChosen = true; hubSave(n); paintTraffic(root); }
-      }, function () {}, { maximumAge: 600000, timeout: 6000 });
+    if (saved && CFG.hubs.some(function (h) { return h.name === saved; })) {
+      hubFilter = saved;
+      hubChosen = true;
     }
   }
   function sevClass(t) {
