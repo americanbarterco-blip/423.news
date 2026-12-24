@@ -97,6 +97,26 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(result[0].attempts,1)
 
 
+
+    def test_failed_dependency_cascades_when_dependents_are_listed_first(self):
+        calls=[]
+        def runner(command, **kwargs):
+            calls.append(command[0])
+            class Result:
+                stdout=""
+                stderr=""
+                def __init__(self,code): self.returncode=code
+            return Result(1 if command[0]=="discovery" else 0)
+        tasks=[
+            Task("research",["research"],depends_on=("queue",)),
+            Task("queue",["queue"],depends_on=("discovery",)),
+            Task("discovery",["discovery"],max_attempts=1),
+        ]
+        result=dispatch(tasks,runner=runner,max_parallel=1)
+        statuses={task.task_id:task.status for task in result}
+        self.assertEqual(statuses,{"research":"escalated","queue":"escalated","discovery":"failed"})
+        self.assertEqual(calls,["discovery"])
+
     def test_dependency_cycle_is_recorded_as_escalation(self):
         def runner(command, **kwargs):
             raise AssertionError("cyclic tasks must never be launched")
