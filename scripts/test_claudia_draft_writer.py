@@ -172,20 +172,23 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.verify_article",return_value={"passed":False,"confidence":0.4,"result":{"reason":"invented detail","unsupported_claims":["commissioner attended"]}})
     @patch("scripts.claudia_draft_writer.call_openai",return_value={"title":"Arrests","summary":"s","body_markdown":"Seven men were arrested."})
     @patch("scripts.claudia_draft_writer.api")
-    @patch.dict("os.environ",{"CLAUDIA_FACT_CHECK":"1","CLAUDIA_HOLD_SENSITIVE":"1"})
-    def test_failed_factcheck_on_crime_story_is_held_when_hold_enabled(self,mocked_api,mocked_call,mocked_verify):
+    @patch.dict("os.environ",{"CLAUDIA_FACT_CHECK":"1"})
+    def test_failed_factcheck_on_high_risk_story_is_safety_escalated_not_sent_to_approval_queue(self,mocked_api,mocked_call,mocked_verify):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
-            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested in a predator operation."}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"The library announced updated opening hours."}])
             if method=="GET":return 200,"[]"
             return 204,""
         mocked_api.side_effect=side
         lead={"id":"crime-1","title":"Seven arrested in Bristol operation","summary":"Seven men arrested.","url":"https://pub.example/a","source_name":"Pub"}
         result=process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":"crime"},None,"https://ai.example/v1")
-        self.assertTrue(result)
-        paths=[(c.args[2],c.args[3] if len(c.args)>3 else "GET") for c in mocked_api.call_args_list]
-        self.assertFalse(any(p=="rest/v1/news_posts" and m=="POST" for p,m in paths))
-        self.assertTrue(any(p=="rest/v1/claudia_story_drafts" and m=="POST" for p,m in paths))
+        self.assertFalse(result)
+        paths=[(call.args[2],call.args[3] if len(call.args)>3 else "GET") for call in mocked_api.call_args_list]
+        self.assertFalse(any(path=="rest/v1/news_posts" and method=="POST" for path,method in paths))
+        self.assertFalse(any(path=="rest/v1/claudia_story_drafts" and method=="POST" for path,method in paths))
+        lead_patch=next(json.loads(call.args[4].decode()) for call in mocked_api.call_args_list if call.args[2].startswith("rest/v1/claudia_story_leads") and call.args[3]=="PATCH")
+        self.assertEqual(lead_patch["status"],"researching")
+        self.assertIn("CLAUDIA_SAFETY_ESCALATION",lead_patch["notes"])
         self.assertEqual(mocked_call.call_count,3)  # first draft plus two rewrites
 
     @patch.dict("os.environ",{"CLAUDIA_FACT_CHECK":"1"})
@@ -193,7 +196,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.approved_media_rows",return_value=[])
     @patch("scripts.claudia_draft_writer.robots_allowed",return_value=True)
     @patch("scripts.claudia_draft_writer.verify_article",return_value={"passed":False,"confidence":0.4,"result":{"reason":"invented detail","unsupported_claims":["commissioner attended"]}})
-    @patch("scripts.claudia_draft_writer.call_openai",return_value={"title":"Arrests","summary":"s","body_markdown":"The commissioner attended. Seven men were arrested."})
+    @patch("scripts.claudia_draft_writer.call_openai",return_value={"title":"Library hours","summary":"s","body_markdown":"The commissioner attended. The library will open at nine."})
     @patch("scripts.claudia_draft_writer.api")
     def test_failed_factcheck_publishes_safe_brief_when_check_enabled(self,mocked_api,mocked_call,mocked_verify,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
@@ -202,7 +205,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
             if method=="GET":return 200,"[]"
             return 201,"[]"
         mocked_api.side_effect=side
-        lead={"id":"crime-2","title":"Seven arrested in Bristol operation","summary":"Seven men arrested.","url":"https://pub.example/a","source_name":"Pub"}
+        lead={"id":"routine-2","title":"Library announces updated hours","summary":"New opening hours were announced.","url":"https://pub.example/a","source_name":"Pub"}
         result=process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":"crime"},None,"https://ai.example/v1")
         self.assertTrue(result)
         posts=[c for c in mocked_api.call_args_list if c.args[2]=="rest/v1/news_posts" and len(c.args)>3 and c.args[3]=="POST"]
@@ -214,19 +217,19 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details",side_effect=LookupError("none"))
     @patch("scripts.claudia_draft_writer.approved_media_rows",return_value=[])
     @patch("scripts.claudia_draft_writer.robots_allowed",return_value=True)
-    @patch("scripts.claudia_draft_writer.verify_article")
-    @patch("scripts.claudia_draft_writer.call_openai",return_value={"title":"Arrests","summary":"s","body_markdown":"Seven men were arrested."})
+    @patch("scripts.claudia_draft_writer.verify_article",return_value={"passed":True,"confidence":0.99,"result":{}})
+    @patch("scripts.claudia_draft_writer.call_openai",return_value={"title":"Library hours","summary":"s","body_markdown":"The library will open at nine."})
     @patch("scripts.claudia_draft_writer.api")
-    def test_default_skips_factcheck_and_publishes_ai_article(self,mocked_api,mocked_call,mocked_verify,mocked_robots,mocked_media,mocked_image):
+    def test_default_runs_factcheck_and_publishes_verified_ai_article(self,mocked_api,mocked_call,mocked_verify,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
             if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested."}])
             if method=="GET":return 200,"[]"
             return 201,"[]"
         mocked_api.side_effect=side
-        lead={"id":"crime-3","title":"Seven arrested","summary":"Seven men arrested.","url":"https://pub.example/a","source_name":"Pub"}
+        lead={"id":"routine-3","title":"Library hours announced","summary":"New hours announced.","url":"https://pub.example/a","source_name":"Pub"}
         self.assertTrue(process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":"crime"},None,"https://ai.example/v1"))
-        mocked_verify.assert_not_called()
+        mocked_verify.assert_called_once()
         posts=[c for c in mocked_api.call_args_list if c.args[2]=="rest/v1/news_posts" and len(c.args)>3 and c.args[3]=="POST"]
         self.assertIn("Seven men were arrested.",json.loads(posts[0].args[4].decode())["body"])
 
