@@ -958,8 +958,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":lead_status,"notes":lead_notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
     image_status="with an image" if image else "without an image; image retry remains queued"
+    if existing:
+        outcome="image_repaired" if image else "image_retry"
+        print("EXISTING STORY IMAGE %s (sensitivity_flag=%s): %s"%(outcome,"yes" if sensitive else "no",draft["title"]))
+        return outcome
     print("AUTOPUBLISHED %s story %s (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing",image_status,"yes" if sensitive else "no",draft["title"]))
-    return True
+    return "published_new"
 
 def main():
     base = os.getenv("SUPABASE_URL","").strip()
@@ -1014,11 +1018,19 @@ def main():
     classified.sort(key=lambda pair:(pair[0]["priority_score"],pair[0]["location_priority"],pair[1].get("discovered_at","")),reverse=True)
     # Every ingested lead is processed; ranking controls order, not eligibility.
     selected=classified
-    created = 0
+    processed = 0
+    newly_published = 0
+    image_repaired = 0
+    image_retry = 0
     for index,(classification,lead) in enumerate(selected,1):
         print("Processing batch item %s/%s: %s"%(index,len(selected),str(lead.get("title") or "Untitled")[:180]), flush=True)
         try:
-            if process_lead(base,key,ai_key,model,lead,classification,lessons,ai_base_url): created += 1
+            outcome=process_lead(base,key,ai_key,model,lead,classification,lessons,ai_base_url)
+            if outcome:
+                processed += 1
+                if outcome=="published_new":newly_published += 1
+                elif outcome=="image_repaired":image_repaired += 1
+                elif outcome=="image_retry":image_retry += 1
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8","replace")[:500]
             print("AI/Supabase HTTP %s: %s" % (exc.code,detail))
@@ -1026,7 +1038,7 @@ def main():
         except Exception as exc:
             print("Lead processing failed: %s: %s" % (type(exc).__name__,exc))
         time.sleep(0.25)
-    print("Writer run complete. AI provider: %s. Auto-published %s items; source status and sensitivity flags are visible in each story." % (model if ai_key else "unavailable; source-brief fallback",created))
+    print("Writer run complete. AI provider: %s. Processed %s leads: %s new publications, %s image repairs, %s image retries. Image-only work is never counted as a new story." % (model if ai_key else "unavailable; source-brief fallback",processed,newly_published,image_repaired,image_retry))
 
 
 if __name__ == "__main__":
