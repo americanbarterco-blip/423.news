@@ -25,6 +25,7 @@ MIN_DOMAINS = 1
 MAX_EVIDENCE = 8
 MAX_EXCERPT = 12000
 MAX_SOURCE_AGE_DAYS = 30
+MIN_PUBLISHED_WORDS = 121
 
 # Route stories by explicit subject signals, not incidental keyword matches.
 # Community-interest stories remain in the News feed (section=news, topic=community).
@@ -331,7 +332,7 @@ def build_prompt(lead, evidence, classification, lessons=None):
         "or uncertainty when facts are clear.\n"
         "9. topic-neutral: sensitive coverage (crime, tragedy, emergencies, courts, politics, etc.) is not "
         "disqualifying. Use proportionate evidence, restrained wording, and privacy care.\n"
-        "10. Match the format to the news value and available evidence; never pad, repeat, or invent context to hit a word count. A short verified alert or developing update may be 80-180 words and should clearly say what is known, what is not yet confirmed, when the information was updated, and where readers can verify it. A concise news brief may be 180-300 words. A standard standalone report should normally aim for 350-650 words when the evidence supports that depth. A major feature, investigation, explainer, or consequential public-interest report may run 650-1,000+ words when the sources genuinely support it. These are editorial guides, not minimums or quotas. If evidence is thin, publish a clearly labelled brief rather than padding; if more reporting is needed, say what remains unknown and identify the next verification step. Add original synthesis, local context, chronology, practical impact, and reader takeaways only when supported."
+        "10. Match the format to the news value and available evidence; never pad, repeat, or invent context to hit a word count. A published story must contain at least 121 substantive article-body words, excluding source lists and newsroom labels. Never pad or repeat to reach that floor. If the available evidence cannot support 121 words, leave the lead in automated research and retry when better source material is available. A standard standalone report should normally aim for 350-650 words when the evidence supports that depth. A major feature, investigation, explainer, or consequential public-interest report may run 650-1,000+ words when the sources genuinely support it. These are editorial guides, not minimums or quotas. If evidence is thin, publish a clearly labelled brief rather than padding; if more reporting is needed, say what remains unknown and identify the next verification step. Add original synthesis, local context, chronology, practical impact, and reader takeaways only when supported."
     )
     apex_standards = (
         "APEX CLAUDIA — NEWSROOM INTELLIGENCE STANDARD\\n"
@@ -375,6 +376,11 @@ def article_word_count(markdown):
     text=re.sub(r"\[([^]]+)\]\([^)]*\)",r"\1",text)
     text=re.sub(r"https?://\S+"," ",text)
     return len(re.findall(r"\b[\w’'-]+\b",text,flags=re.UNICODE))
+
+
+def draft_meets_minimum_words(markdown):
+    """Require the user's 121-word minimum without counting source lists or boilerplate."""
+    return article_word_count(markdown) >= MIN_PUBLISHED_WORDS
 
 
 def editorial_content_type(markdown):
@@ -827,6 +833,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         draft={"title":str(existing.get("title") or draft["title"]),
                "summary":draft.get("summary",""),
                "body_markdown":str(existing.get("body") or draft["body_markdown"])}
+    if not existing and not draft_meets_minimum_words(draft.get("body_markdown","")):
+        word_count=article_word_count(draft.get("body_markdown",""))
+        reason="draft contains only %s substantive words; minimum required is %s"%(word_count,MIN_PUBLISHED_WORDS)
+        if requires_safety_hold(lead,evidence):
+            return record_safety_escalation(base,key,lead,classification,evidence,draft,reason,verification)
+        return record_source_retry(base,key,lead,reason)
     independently_checked=bool(verification and verification.get("passed"))
     editorial_status=("Claudia checked the supplied excerpts and found the material claims supported." if independently_checked
                       else "Developing/source-attributed item. 423.news has not independently confirmed every detail.")
