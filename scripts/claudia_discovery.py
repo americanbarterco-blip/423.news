@@ -346,7 +346,7 @@ def is_article_candidate(url, title, base_url):
     normalized=" ".join(re.findall(r"[a-z0-9]+",(title or "").lower()))
     if len(normalized)<20 or normalized in GENERIC_TITLES:return False
     slug=segments[-1];slug_words=re.findall(r"[a-z0-9]+",slug)
-    has_date=bool(re.search(r"/20\\d{2}/(?:0?[1-9]|1[0-2])(?:/(?:0?[1-9]|[12]\\d|3[01]))?",path))
+    has_date=bool(re.search(r"/20\d{2}/(?:0?[1-9]|1[0-2])(?:/(?:0?[1-9]|[12]\d|3[01]))?",path))
     article_slug=len(slug)>=18 and len(slug_words)>=3
     nested_story=len(segments)>=2 and len(slug)>=14 and len(slug_words)>=2
     return has_date or article_slug or nested_story
