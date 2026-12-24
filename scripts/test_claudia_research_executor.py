@@ -1,7 +1,11 @@
 import unittest
 from unittest.mock import patch
-from scripts.claudia_research_executor import tokens, similarity, safe_url, feed_items, PageParser, retry_patch, evidence_insert_path, google_news_candidates, url_domain, retryable_http_status
+from scripts.claudia_research_executor import tokens, similarity, safe_url, feed_items, PageParser, retry_patch, evidence_insert_path, google_news_candidates, url_domain, retryable_http_status, MAX_CANDIDATES, TIMEOUT
 class ResearchExecutorTests(unittest.TestCase):
+    def test_research_fetch_budget_is_bounded(self):
+        self.assertEqual(MAX_CANDIDATES,2)
+        self.assertEqual(TIMEOUT,8)
+
     def test_evidence_insert_targets_unique_constraint(self):
         self.assertEqual(evidence_insert_path(), "rest/v1/claudia_story_evidence?on_conflict=lead_id,evidence_type,url")
 
