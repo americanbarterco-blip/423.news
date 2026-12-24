@@ -78,7 +78,7 @@ jobs:
           name: claudia-site-coverage
           path: claudia-site-coverage.json
           retention-days: 14
-  # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run uses the bounded task graph.
+  # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run uses bounded process-group timeouts.
   scheduled-discovery:
     permissions:
       contents: write
