@@ -1,7 +1,13 @@
 import unittest
-from scripts.claudia_workloop import filter_unqueued
+from scripts.claudia_workloop import filter_unqueued, lead_query_path
 
 class QueueSmokeTest(unittest.TestCase):
+ def test_queue_query_excludes_leads_older_than_window(self):
+  query=lead_query_path('2026-11-24T00:00:00+00:00')
+  self.assertIn('status=eq.new',query)
+  self.assertIn('discovered_at=gte.2026-11-24T00%3A00%3A00%2B00%3A00',query)
+  self.assertIn('order=discovered_at.desc',query)
+
  def test_module_import(self):
   import scripts.claudia_workloop as module
   self.assertTrue(callable(module.main))
