@@ -10,6 +10,7 @@ import concurrent.futures
 import json
 import os
 import subprocess
+import signal
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -71,6 +72,36 @@ def task_plan(supabase_configured: bool) -> list[Task]:
     return tasks
 
 
+def run_command(command, capture_output=True, text=True, check=False, timeout=180):
+    """Run a task in its own process group so timeouts also kill browser/media children."""
+    kwargs = {
+        "stdout": subprocess.PIPE if capture_output else None,
+        "stderr": subprocess.PIPE if capture_output else None,
+        "text": text,
+    }
+    if os.name == "posix":
+        kwargs["start_new_session"] = True
+    elif hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
+        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    process = subprocess.Popen(command, **kwargs)
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as error:
+        try:
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+        except ProcessLookupError:
+            pass
+        stdout, stderr = process.communicate()
+        raise subprocess.TimeoutExpired(command, timeout, output=stdout, stderr=stderr) from error
+    result = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+    if check and result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, command, output=stdout, stderr=stderr)
+    return result
+
+
 def _run_task(task: Task, runner: Callable) -> None:
     """Run one task with bounded retries and retain diagnostic output."""
     task.status = "running"
@@ -107,7 +138,7 @@ def _run_task(task: Task, runner: Callable) -> None:
     task.finished_at = now()
 
 
-def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
+def dispatch(tasks: list[Task], runner: Callable = run_command,
              max_parallel: int = MAX_PARALLEL) -> list[Task]:
     """Execute ready DAG nodes concurrently; failed dependencies are escalated."""
     by_id = {task.task_id: task for task in tasks}
