@@ -13,8 +13,8 @@ from xml.etree import ElementTree as ET
 CONFIG=Path(__file__).resolve().parent/"claudia_sources.json"
 UA="423.news-Claudia-Research/1.0 (+https://423.news/)"
 MAX_BYTES=1_200_000
-TIMEOUT=12
-MAX_CANDIDATES=4
+TIMEOUT=8
+MAX_CANDIDATES=2
 STOP=set("the a an and or to in on for of with from by is are was were be this that local news story article city county school today".split())
 
 def safe_url(url):
@@ -51,7 +51,7 @@ def fetch_raw(url,accept="text/html,application/xhtml+xml,application/rss+xml,ap
     safe_url(url)
     opener=urllib.request.build_opener(SafeRedirect())
     req=urllib.request.Request(url,headers={"User-Agent":UA,"Accept":accept})
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             with opener.open(req,timeout=TIMEOUT) as r:
                 data=r.read(MAX_BYTES+1)
@@ -311,7 +311,7 @@ def process(task,base,key,cfg):
         candidate_map.setdefault(item["url"],item)
     seen_domains={lead_host} if lead_host else set()
     ranked=sorted(candidate_map.values(),key=lambda x:x.get("score",0),reverse=True)
-    for item in ranked[:MAX_CANDIDATES*3]:
+    for item in ranked[:MAX_CANDIDATES*2]:
         try:
             raw,final_url=fetch(item["url"]);parser=PageParser();parser.feed(raw);data=parser.result()
             actual_score=similarity(task.get("title","")+" "+(result.get("summary","") or ""),data["title"]+" "+data["summary"]+" "+data["excerpt"])
@@ -354,7 +354,7 @@ def main():
     base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
     if not base or not key:print("Research executor skipped: Supabase credentials missing.");return
     cfg=json.loads(CONFIG.read_text());worker=os.environ.get("CLAUDIA_RESEARCH_WORKER","github-actions")
-    for _ in range(int(os.environ.get("CLAUDIA_RESEARCH_BATCH","3"))):
+    for _ in range(int(os.environ.get("CLAUDIA_RESEARCH_BATCH","1"))):
         task=claim(base,key,worker)
         if not task:print("Research queue empty.");break
         try:process(task,base,key,cfg)
