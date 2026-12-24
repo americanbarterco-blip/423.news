@@ -173,15 +173,19 @@
       if (!room) throw new Error("Text chat is not connected.");
       addScriptReply("You: " + answer);
       showThinking();
-      setStatus("Message sent. Claudia is thinking…");
-      await room.localParticipant.sendText(answer, { topic: "lk.chat" });
-      scriptEntry.value = "";
+      setStatus("Sending to Claudia…");
       clearTimeout(replyWaitTimer);
       replyWaitTimer = setTimeout(function () {
         removeThinking();
         setStatus("Your message was sent, but Claudia has not replied yet. The assistant service may be delayed or disconnected.");
       }, 45000);
-    } catch (error) { setStatus(error && error.message ? error.message : "Message could not be sent."); }
+      await room.localParticipant.sendText(answer, { topic: "lk.chat" });
+      scriptEntry.value = "";
+      setStatus("Message sent. Claudia is thinking…");
+    } catch (error) {
+      clearTimeout(replyWaitTimer); replyWaitTimer = null; removeThinking();
+      setStatus(error && error.message ? error.message : "Message could not be sent.");
+    }
     finally { scriptEntry.disabled = false; scriptSend.disabled = false; scriptEntry.focus(); }
   }
   textToggle.addEventListener("click", function () {
