@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Idempotent lead-to-task queue intake. Does not conduct research or publish."""
-import json, os, urllib.parse, urllib.request, urllib.error
+import datetime, json, os, urllib.parse, urllib.request, urllib.error
 
 def api(base,key,path,method="GET",body=None,prefer=None):
  h={"apikey":key,"Authorization":"Bearer "+key}
@@ -33,7 +33,7 @@ def fetch_existing_task_lead_ids(base,key,leads):
 def main():
  base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
  if not base or not key:print("Queue intake skipped: Supabase secrets unavailable.");return
- _,raw=api(base,key,"rest/v1/claudia_story_leads?status=eq.new&select=id,title,url,source_name,summary&order=discovered_at.desc&limit=1000")
+ cutoff=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)).isoformat()\n _,raw=api(base,key,"rest/v1/claudia_story_leads?status=eq.new&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary&order=discovered_at.desc&limit=1000")
  leads=json.loads(raw)
  existing=fetch_existing_task_lead_ids(base,key,leads)
  missing=filter_unqueued(leads,existing)
