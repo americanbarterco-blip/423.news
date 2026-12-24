@@ -624,16 +624,16 @@ Deno.serve(async (req) => {
       .map(async (report: any) => {
         const category = claudiaCategory(report);
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
-        // Only publish a source image with explicit reuse rights; never use stock art.
+        // Image discovery is best-effort. Missing or unlicensed imagery never blocks the article.
         const art = await resolveClaudiaStoryImage(report);
-        if (!art.url || !reusableImageLicense(art.license)) {
-          await holdClaudiaImageReview(report, category.section, category.topic,
-            art.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', art);
-          return null;
-        }
-        const alt = String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
-        imageByReport.set(String(report.id), { url: art.url, source: art.source, credit: art.credit, alt });
-        const imageNote = '\n\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Image license / rights basis: ' + art.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
+        const imageApproved = Boolean(art.url && reusableImageLicense(art.license));
+        const alt = imageApproved
+          ? String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\\r\\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500)
+          : '';
+        if (imageApproved) imageByReport.set(String(report.id), { url: art.url, source: art.source, credit: art.credit, alt });
+        const imageNote = imageApproved
+          ? '\\n\\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\\n\\n*Original image source: [' + art.source + '](' + art.source + ')*\\n\\n*Image license / rights basis: ' + art.license + '*\\n\\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->'
+          : '\\n\\n*Image note: No original image with verified reuse permission was available. The article is published without a photograph; image review and acquisition continue separately.*';
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
           section: category.section,
@@ -643,7 +643,7 @@ Deno.serve(async (req) => {
           author_name: 'Claudia Green',
           author_id: null,
           status: 'published',
-          image_url: art.url,
+          image_url: imageApproved ? art.url : null,
           created_at: stamp,
           updated_at: new Date().toISOString()
         };
