@@ -512,7 +512,7 @@ def is_intake_lead(lead):
     return "CLAUDIA_INTAKE:" in str(lead.get("notes") or "")
 
 
-def save_fact_review_draft(base,key,lead,classification,evidence,draft,reason,verification=None):
+def record_safety_escalation(base,key,lead,classification,evidence,draft,reason,verification=None):
     """Record a safety escalation without creating a human-approval draft."""
     lead_id=lead.get("id")
     if not lead_id:return False
@@ -743,7 +743,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     ai_draft=draft
     if not existing and requires_safety_hold(lead,evidence) and not (verification and verification.get("passed")):
         why="no AI draft was produced" if not ai_draft else "no source text to check against" if verification is None else str((verification.get("result") or {}).get("reason") or "unsupported or conflicting claims after retries")
-        return save_fact_review_draft(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
+        return record_safety_escalation(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
     if not draft or (verification is not None and not verification.get("passed")):
         if verification is not None and not verification.get("passed"):
             detail=verification.get("result") or {}
