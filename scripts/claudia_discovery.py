@@ -369,10 +369,10 @@ def discover_source(source):
         found=parse_html(body,source)
     for lead in found:
         lead["edition"] = str(source.get("edition") or "423").lower()
-    return found
+    return found, source.get("type")
 
 def discover(config):
-    leads=[]; errors=[]
+    leads=[]; errors=[]; feature_candidates=[]
     enabled=[source for source in config.get("sources",[]) if source.get("enabled",True)]
     # Forty-seven sequential 12-second publisher requests can exceed the entire
     # workflow window. Fetch sources concurrently, while keeping a modest cap.
@@ -382,14 +382,16 @@ def discover(config):
         for future in concurrent.futures.as_completed(futures):
             source=futures[future]
             try:
-                leads.extend(future.result())
+                found,source_type=future.result()
+                leads.extend(found)
+                if source_type=="feed":
+                    feature_candidates.extend(lead for lead in found
+                        if "CLAUDIA_SOURCE_IMAGE_URL:" not in str(lead.get("notes") or ""))
             except Exception as e:
                 errors.append({"source":source.get("name","unknown"),"error":type(e).__name__+": "+str(e)[:180]})
     # RSS thumbnails take priority. Inspect only a bounded set of article pages
     # without thumbnails, concurrently, so image enrichment cannot stall discovery.
-    feature_candidates=[lead for lead in leads
-        if lead.get("source_type")=="feed"
-        and "CLAUDIA_SOURCE_IMAGE_URL:" not in str(lead.get("notes") or "")][:12]
+    feature_candidates=feature_candidates[:12]
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         image_futures={pool.submit(fetch_feature_image,lead["url"]):lead for lead in feature_candidates}
         for future in concurrent.futures.as_completed(image_futures):
