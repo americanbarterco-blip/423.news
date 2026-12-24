@@ -1,4 +1,5 @@
 import unittest
+import subprocess
 from unittest.mock import patch
 from scripts.claudia_orchestrator import Task, dispatch, task_plan
 
@@ -70,6 +71,30 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(result[0].status, "completed_with_warning")
         self.assertIn("optional transcription unavailable", result[0].last_error)
         self.assertEqual(result[1].status, "completed")
+
+
+    def test_tasks_have_bounded_execution_timeouts(self):
+        captured={}
+        def runner(command, **kwargs):
+            captured["timeout"]=kwargs["timeout"]
+            class Result:
+                returncode=0
+                stdout="ok"
+                stderr=""
+            return Result()
+        task=Task("bounded",["bounded"],timeout_seconds=42)
+        result=dispatch([task],runner=runner,max_parallel=1)
+        self.assertEqual(result[0].status,"completed")
+        self.assertEqual(captured["timeout"],42)
+
+    def test_timed_out_task_is_recorded_for_next_scheduled_retry(self):
+        def runner(command, **kwargs):
+            raise subprocess.TimeoutExpired(command,kwargs["timeout"])
+        task=Task("slow",["slow"],max_attempts=1,timeout_seconds=30)
+        result=dispatch([task],runner=runner,max_parallel=1)
+        self.assertEqual(result[0].status,"failed")
+        self.assertIn("30-second timeout",result[0].last_error)
+        self.assertEqual(result[0].attempts,1)
 
     def test_retries_before_failure(self):
         calls = []
