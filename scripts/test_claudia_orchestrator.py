@@ -96,6 +96,15 @@ class OrchestratorTests(unittest.TestCase):
         self.assertIn("30-second timeout",result[0].last_error)
         self.assertEqual(result[0].attempts,1)
 
+
+    def test_dependency_cycle_is_recorded_as_escalation(self):
+        def runner(command, **kwargs):
+            raise AssertionError("cyclic tasks must never be launched")
+        tasks=[Task("a",["a"],depends_on=("b",)),Task("b",["b"],depends_on=("a",))]
+        result=dispatch(tasks,runner=runner,max_parallel=1)
+        self.assertEqual({task.status for task in result},{"escalated"})
+        self.assertIn("Unresolved dependency state",result[0].last_error)
+
     def test_retries_before_failure(self):
         calls = []
         def runner(command, **kwargs):
