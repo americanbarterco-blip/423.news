@@ -47,8 +47,8 @@ def now() -> str:
 def task_plan(supabase_configured: bool) -> list[Task]:
     """Return the newsroom DAG; independent discovery tasks can run together."""
     tasks = [
-        Task("public_discovery", [sys.executable, "scripts/claudia_discovery.py"], priority=100, timeout_seconds=150),
-        Task("community_discovery", [sys.executable, "scripts/claudia_community_discovery.py"], priority=90, timeout_seconds=150),
+        Task("public_discovery", [sys.executable, "scripts/claudia_discovery.py"], priority=100, timeout_seconds=150, failure_is_nonfatal=True),
+        Task("community_discovery", [sys.executable, "scripts/claudia_community_discovery.py"], priority=90, timeout_seconds=150, failure_is_nonfatal=True),
         Task("transcribe_discovered_media",
              [sys.executable, "scripts/claudia_discovered_media_transcribe.py",
               "--discovery", "claudia-discovery.json", "--community", "claudia-community-discovery.json",
@@ -59,11 +59,11 @@ def task_plan(supabase_configured: bool) -> list[Task]:
     if supabase_configured:
         tasks.extend([
             Task("queue_discoveries", [sys.executable, "scripts/claudia_workloop.py"],
-                 ("public_discovery", "community_discovery"), priority=85, max_attempts=1, timeout_seconds=120),
+                 ("public_discovery", "community_discovery"), priority=85, max_attempts=1, timeout_seconds=120, failure_is_nonfatal=True),
             Task("process_submissions", [sys.executable, "scripts/claudia_intake_processor.py"],
-                 ("queue_discoveries",), priority=75, max_attempts=1, timeout_seconds=120),
+                 ("queue_discoveries",), priority=75, max_attempts=1, timeout_seconds=120, failure_is_nonfatal=True),
             Task("research_batch", [sys.executable, "scripts/claudia_research_executor.py"],
-                 ("queue_discoveries",), priority=70, max_attempts=1, timeout_seconds=150),
+                 ("queue_discoveries",), priority=70, max_attempts=1, timeout_seconds=150, failure_is_nonfatal=True),
             Task("draft_and_publish", [sys.executable, "scripts/claudia_draft_writer.py"],
                  ("process_submissions", "research_batch", "transcribe_discovered_media"),
                  priority=95, max_attempts=1, timeout_seconds=180),
