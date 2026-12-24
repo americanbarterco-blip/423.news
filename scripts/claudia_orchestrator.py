@@ -158,10 +158,16 @@ def dispatch(tasks: list[Task], runner: Callable = subprocess.run,
                     task = running.pop(future)
                     future.result()
             elif pending:
-                # Remaining nodes can only be waiting on a cycle or disabled prerequisite.
-                unresolved = sorted(pending)
-                raise ValueError("Task dependency cycle or unresolved dependency: " +
-                                 ", ".join(unresolved))
+                # Preserve the execution report when a dependency graph cannot advance.
+                # Escalate with the exact blocked dependency states instead of aborting
+                # before the report artifact is written.
+                for task_id in sorted(pending):
+                    task = by_id[task_id]
+                    states = [item + "=" + by_id[item].status for item in task.depends_on]
+                    task.status = "escalated"
+                    task.last_error = "Unresolved dependency state: " + ", ".join(states or ["no ready task"])
+                    task.finished_at = now()
+                    pending.remove(task_id)
 
     return tasks
 
