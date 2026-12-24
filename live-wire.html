@@ -1532,7 +1532,37 @@ body.cg-page .cg-row-visual.is-placeholder{background:linear-gradient(135deg,#17
  body.cg-page .cg-row-visual{height:190px!important}
 }
 </style>
-<style id="423-live-wire-image-placeholder">body.cg-page .cg-photo-placeholder{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:120px;padding:16px;background:linear-gradient(135deg,#152f49,#2d4e69);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-align:center}body.cg-page .cg-row-visual:has(.cg-photo-placeholder){height:auto!important;min-height:120px}</style></head>
+<style id="423-live-wire-image-placeholder">body.cg-page .cg-photo-placeholder{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:120px;padding:16px;background:linear-gradient(135deg,#152f49,#2d4e69);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-align:center}body.cg-page .cg-row-visual:has(.cg-photo-placeholder){height:auto!important;min-height:120px}</style>
+<style id="423-live-wire-mobile-final">
+/* One compact newsroom header on phones. Keep every section reachable without a six-row nav. */
+@media(max-width:760px){
+  body.cg-page .topbar{position:sticky!important;top:0!important;z-index:80!important}
+  body.cg-page .topbar-in{display:flex!important;flex-wrap:wrap!important;gap:8px!important;min-height:0!important;padding:9px 0 7px!important}
+  body.cg-page .brand{flex:1 0 auto!important;min-width:0!important}
+  body.cg-page .brand-mark{font-size:25px!important}
+  body.cg-page .brand-sub{font-size:9px!important;letter-spacing:.12em!important}
+  body.cg-page .topbar-right{margin-left:auto!important;gap:6px!important}
+  body.cg-page .clock{display:none!important}
+  body.cg-page .nav{order:5!important;display:flex!important;flex:0 0 100%!important;width:100%!important;max-width:100%!important;gap:6px!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;margin:0!important;padding:2px 0 5px!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
+  body.cg-page .nav::-webkit-scrollbar{display:none!important}
+  body.cg-page .nav a{flex:0 0 auto!important;white-space:nowrap!important;padding:7px 10px!important;font-size:10px!important}
+  body.cg-page .page-pad{width:calc(100% - 20px)!important;padding:12px 0 28px!important}
+  body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side" "latest"!important;gap:12px!important}
+  body.cg-page .cg-map{display:flex!important;min-width:0!important;width:100%!important}
+  body.cg-page .cg-map-box{position:relative!important;width:100%!important;height:clamp(280px,55vh,420px)!important;min-height:280px!important;flex:1 1 auto!important}
+  body.cg-page .cg-leaf,body.cg-page .cg-fb{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
+  body.cg-page .cg-map-tools{display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-width:100%!important}
+  body.cg-page .cg-map-tools button{min-width:42px!important;min-height:40px!important;padding:7px 10px!important}
+  body.cg-page .cg-hero{grid-template-columns:88px minmax(0,1fr)!important;gap:11px!important;padding:12px!important;min-height:0!important}
+  body.cg-page .cg-hero-portrait{display:block!important;width:88px!important;height:112px!important;min-height:0!important}
+  body.cg-page .cg-hero-room{display:none!important}
+  body.cg-page .cg-hero-copy h1{font-size:clamp(23px,7vw,32px)!important}
+  body.cg-page .cg-hero-tag{font-size:9px!important;line-height:1.45!important}
+  body.cg-page .cg-list{grid-template-columns:minmax(0,1fr)!important}
+  body.cg-page .cg-item:first-child .cg-row{grid-template-columns:minmax(0,1fr)!important}
+  body.cg-page .cg-item:first-child .cg-row-visual{height:190px!important;min-height:0!important}
+}
+</style></head>
 <body>
 <main id="radarStandalone" hidden><div class="radar-embed-note">Crime radar · Selected area · Source labels distinguish official public datasets from newsroom leads. No coordinates are invented.</div><div id="radarStandaloneMount" aria-live="polite"></div></main>
 <header class="topbar">
@@ -3709,8 +3739,14 @@ function toIncident(r) {
     : String(r.confidence || '').toLowerCase() === 'developing' ? 'developing' : 'unverified';
   const safety = (r.safety || []).length ? '\n\nWhat it means for you:\n- ' + r.safety.join('\n- ') : '';
   const unc = (r.uncertain || []).length ? '\n\nStill unconfirmed:\n- ' + r.uncertain.join('\n- ') : '';
+  const coords = r.coordinates || r.geometry?.coordinates || r.geo?.coordinates || null;
+  const latValue = r.lat ?? r.latitude ?? r.latitude_deg ?? r.location_lat ?? (Array.isArray(coords) ? coords[1] : coords?.lat);
+  const lngValue = r.lng ?? r.lon ?? r.longitude ?? r.longitude_deg ?? r.location_lng ?? (Array.isArray(coords) ? coords[0] : coords?.lng ?? coords?.lon);
+  const lat = latValue == null || latValue === '' ? null : Number(latValue);
+  const lng = lngValue == null || lngValue === '' ? null : Number(lngValue);
+  const validPoint = Number.isFinite(lat) && Number.isFinite(lng) && lat >= 34.4 && lat <= 37.2 && lng >= -86.2 && lng <= -81.4;
   return { id: r.id, headline: r.headline, zone: r.zone || r.county || '', category: category(r), categoryLabel: categoryLabel(category(r)), sourceKind: String(r.kind || r.type || '').toUpperCase(), status, location: r.dateline || r.location || r.area || '',
-    units: '', talkgroup: '', details: String(r.summary || '') + safety + unc, lat: null, lng: null, createdAt: r.ts, authorName: 'Claudia Green',
+    units: '', talkgroup: '', details: String(r.summary || '') + safety + unc, lat: validPoint ? lat : null, lng: validPoint ? lng : null, createdAt: r.ts, authorName: 'Claudia Green',
     imageUrl: r.image_url || r.imageUrl || r.original_image_url || r.thumbnail_url || r.image || '',
     imageSource: r.image_source || r.image_credit || r.image_attribution || r.source_name || '' };
 }
