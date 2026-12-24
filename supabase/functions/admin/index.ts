@@ -628,12 +628,12 @@ Deno.serve(async (req) => {
         const art = await resolveClaudiaStoryImage(report);
         const imageApproved = Boolean(art.url && reusableImageLicense(art.license));
         const alt = imageApproved
-          ? String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\\r\\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500)
+          ? String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500)
           : '';
         if (imageApproved) imageByReport.set(String(report.id), { url: art.url, source: art.source, credit: art.credit, alt });
         const imageNote = imageApproved
-          ? '\\n\\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\\n\\n*Original image source: [' + art.source + '](' + art.source + ')*\\n\\n*Image license / rights basis: ' + art.license + '*\\n\\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->'
-          : '\\n\\n*Image note: No original image with verified reuse permission was available. The article is published without a photograph; image review and acquisition continue separately.*';
+          ? '\n\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Image license / rights basis: ' + art.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->'
+          : '\n\n*Image note: No original image with verified reuse permission was available. The article is published without a photograph; image review and acquisition continue separately.*';
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
           section: category.section,
