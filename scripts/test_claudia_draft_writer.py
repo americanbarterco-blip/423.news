@@ -77,6 +77,14 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("leave the lead in automated research and retry",prompt)
 
 
+
+    @patch("scripts.claudia_draft_writer.api",return_value=(200,"[]"))
+    def test_existing_post_lookup_ignores_rejected_records(self,mocked_api):
+        from scripts.claudia_draft_writer import existing_post
+        self.assertIsNone(existing_post("https://db.example","service-key","lead-123"))
+        path=mocked_api.call_args.args[2]
+        self.assertIn("status=eq.published",path)
+
     def test_published_story_word_floor_excludes_source_boilerplate(self):
         self.assertFalse(_draft_meets_minimum_words("word " * 120 + "\n\n### Sources\n- [Source](https://example.com)"))
         self.assertTrue(_draft_meets_minimum_words("word " * 121 + "\n\n### Sources\n- [Source](https://example.com)"))
