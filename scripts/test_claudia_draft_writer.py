@@ -87,6 +87,17 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertFalse(_source_evidence_is_substantive([{"url":"https://www.facebook.com/higginsfuneral/","excerpt":"Higgins Funeral Home of Benton | Benton TN"}]))
         self.assertTrue(_source_evidence_is_substantive([{"url":"https://publisher.example/story","excerpt":long_excerpt}]))
 
+    @patch("scripts.claudia_draft_writer.fetch_article")
+    def test_undated_direct_source_is_enriched_with_publisher_date(self,mock_fetch):
+        from scripts.claudia_draft_writer import enrich_google_news_lead
+        mock_fetch.return_value={"published":"2026-12-24T20:43:10Z","canonical_url":"https://publisher.example/current-story","text":"A direct publisher article with enough readable text to establish the source and date. "*4}
+        lead={"id":"date-lookup-1","title":"Current local update","url":"https://publisher.example/current-story","published":None,"source_name":"Publisher"}
+        updated,evidence,article=enrich_google_news_lead(lead,[])
+        self.assertEqual(updated["published"],"2026-12-24T20:43:10Z")
+        self.assertTrue(evidence)
+        self.assertEqual(evidence[0]["url"],"https://publisher.example/current-story")
+        self.assertIsNotNone(article)
+
     def test_source_date_is_required_for_current_news(self):
         self.assertFalse(_source_date_is_known({"published":None},None))
         self.assertTrue(_source_date_is_known({"published":"Thu, 24 Dec 2026 20:43:10 GMT"},None))
