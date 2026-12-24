@@ -64,7 +64,7 @@ def fetch_raw(url,accept="text/html,application/xhtml+xml,application/rss+xml,ap
             print(f"Retrying HTTP {exc.code} for {urllib.parse.urlparse(url).netloc} in {delay}s")
             time.sleep(delay)
         except (urllib.error.URLError,TimeoutError) as exc:
-            if attempt==2:raise RuntimeError(f"Fetch network failure for {url}: {type(exc).__name__}") from exc
+            if attempt==1:raise RuntimeError(f"Fetch network failure for {url}: {type(exc).__name__}") from exc
             delay=2**attempt
             print(f"Retrying network error for {urllib.parse.urlparse(url).netloc} in {delay}s")
             time.sleep(delay)
@@ -350,17 +350,29 @@ def retry_patch(task,error):
     common["status"]="blocked"
     return common,None
 
+def process_one_task(base,key,cfg,worker):
+    task=claim(base,key,worker)
+    if not task:return "Research queue empty."
+    try:
+        process(task,base,key,cfg)
+        return "Research completed for lead "+str(task.get("lead_id","unknown"))+"."
+    except Exception as e:
+        patch,delay=retry_patch(task,e)
+        if delay is None:message=f"Task blocked after {task.get('attempt_count',1)} attempts: {patch['last_error']}"
+        else:message=f"Task retry scheduled in {delay}s: {patch['last_error']}"
+        request_supabase(base,key,"rest/v1/claudia_research_tasks?id=eq."+urllib.parse.quote(task["id"],safe=""),"PATCH",json.dumps(patch).encode(),"return=minimal")
+        return message
+
 def main():
     base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
     if not base or not key:print("Research executor skipped: Supabase credentials missing.");return
     cfg=json.loads(CONFIG.read_text());worker=os.environ.get("CLAUDIA_RESEARCH_WORKER","github-actions")
-    for _ in range(int(os.environ.get("CLAUDIA_RESEARCH_BATCH","1"))):
-        task=claim(base,key,worker)
-        if not task:print("Research queue empty.");break
-        try:process(task,base,key,cfg)
-        except Exception as e:
-            patch,delay=retry_patch(task,e)
-            if delay is None:print(f"Task blocked after {task.get('attempt_count',1)} attempts: {patch['last_error']}")
-            else:print(f"Task retry scheduled in {delay}s: {patch['last_error']}")
-            request_supabase(base,key,"rest/v1/claudia_research_tasks?id=eq."+urllib.parse.quote(task["id"],safe=""),"PATCH",json.dumps(patch).encode(),"return=minimal")
+    batch=max(1,min(6,int(os.environ.get("CLAUDIA_RESEARCH_BATCH","6"))))
+    # Claim independent leads concurrently. The database claim RPC uses
+    # FOR UPDATE SKIP LOCKED, so workers cannot take the same lead task.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=batch) as pool:
+        futures=[pool.submit(process_one_task,base,key,cfg,f"{worker}-{index+1}") for index in range(batch)]
+        for future in concurrent.futures.as_completed(futures):
+            try:print(future.result())
+            except Exception as error:print(f"Research worker failed: {type(error).__name__}: {str(error)[:300]}")
 if __name__=="__main__":main()
