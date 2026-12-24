@@ -2,6 +2,8 @@
 """Provider-independent evidence-gated auto-publishing for Claudia Green."""
 from __future__ import annotations
 import json, os, re, time, io, html, urllib.parse, urllib.request, urllib.error
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from difflib import SequenceMatcher
 try:
@@ -22,6 +24,7 @@ MAX_BATCH_SIZE = 25
 MIN_DOMAINS = 1
 MAX_EVIDENCE = 8
 MAX_EXCERPT = 12000
+MAX_SOURCE_AGE_DAYS = 30
 
 # Route stories by explicit subject signals, not incidental keyword matches.
 # Community-interest stories remain in the News feed (section=news, topic=community).
@@ -109,6 +112,67 @@ def requires_safety_hold(lead,evidence=()):
 def requires_strong_verification(lead,evidence=()):
     text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))+" "+" ".join(str(item.get("excerpt","")) for item in evidence)).lower()
     return any(term in text for term in SENSITIVE_SIGNALS)
+
+def parse_source_published_date(value):
+    """Parse RSS/Atom dates and ISO timestamps without guessing from discovery time."""
+    raw=str(value or "").strip()
+    if not raw:return None
+    try:
+        parsed=parsedate_to_datetime(raw)
+    except (TypeError,ValueError,OverflowError):
+        try:
+            parsed=datetime.fromisoformat(raw.replace("Z","+00:00"))
+        except (TypeError,ValueError,OverflowError):
+            return None
+    if parsed.tzinfo is None:
+        parsed=parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def stale_source_reason(lead,publisher_article=None):
+    """Reject old feed items before they can be presented as current local news."""
+    raw=(publisher_article or {}).get("published") or (lead or {}).get("published")
+    published=parse_source_published_date(raw)
+    if not published:return ""
+    try:
+        max_age=max(1,int(os.getenv("CLAUDIA_MAX_SOURCE_AGE_DAYS",str(MAX_SOURCE_AGE_DAYS))))
+    except (TypeError,ValueError):
+        max_age=MAX_SOURCE_AGE_DAYS
+    age_days=(datetime.now(timezone.utc)-published).total_seconds()/86400
+    if age_days>max_age:
+        return "source publication date is %s days old (maximum allowed for current coverage: %s days)"%(int(age_days),max_age)
+    return ""
+
+
+def source_evidence_is_substantive(evidence):
+    """Require readable direct publisher text; Google News redirects and profile stubs are not sources."""
+    for item in evidence or []:
+        url=str(item.get("url") or "").strip()
+        excerpt=" ".join(str(item.get("excerpt") or "").split())
+        if not url or is_google_news_rss_url(url):
+            continue
+        if len(excerpt)>=120:
+            return True
+    return False
+
+
+def record_source_retry(base,key,lead,reason):
+    """Keep a weak-source lead in automated research without creating an editor approval task."""
+    lead_id=lead.get("id")
+    if not lead_id:return False
+    prior=str(lead.get("notes") or "").strip()
+    marker="CLAUDIA_SOURCE_QUALITY_RETRY:"
+    line=marker+" "+str(reason).strip()
+    if line not in prior:
+        prior=(prior+"\\n"+line).strip()
+    patch={"status":"researching","notes":prior[-2000:],"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}
+    try:
+        api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
+            "PATCH",json.dumps(patch).encode(),"return=minimal")
+        print("SOURCE QUALITY RETRY (no article published; no editor approval task created): %s — %s"%(lead.get("title","Untitled"),reason))
+    except Exception as exc:
+        print("Could not persist source-quality retry for lead %s: %s"%(lead_id,str(exc)[:180]))
+    return False
 
 def normalized_title(value):
     text=re.sub(r"[^a-z0-9]+"," ",str(value or "").lower()).strip()
@@ -717,6 +781,15 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                        "excerpt":summary or str(lead.get("title") or "Source item received"),
                        "reliability_notes":"Original ingested lead; not independently corroborated."}]
     lead,evidence,publisher_article=enrich_google_news_lead(lead,evidence)
+    if not existing:
+        stale_reason=stale_source_reason(lead,publisher_article)
+        if stale_reason:
+            return flag_lead(base,key,lead,stale_reason)
+        if not source_evidence_is_substantive(evidence):
+            reason="no readable direct publisher excerpt of at least 120 characters; Google News redirects and profile-only stubs do not qualify"
+            if requires_safety_hold(lead,evidence):
+                return record_safety_escalation(base,key,lead,classification,evidence,fallback_draft(lead,evidence,classification),reason,None)
+            return record_source_retry(base,key,lead,reason)
     sensitive=requires_strong_verification(lead,evidence)
     # Source count is metadata, never a publication gate. One source is enough to carry an attributed report.
     verification=None
@@ -985,7 +1058,7 @@ def main():
     batch_size = max(1, min(batch_size, MAX_BATCH_SIZE))
     # Drain the oldest queued leads first in small batches. The next 15-minute
     # schedule continues the queue; new arrivals cannot starve older items.
-    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,notes&order=discovered_at.asc&limit="+str(batch_size))
+    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,published,notes&order=reviewed_at.asc.nullsfirst,discovered_at.asc&limit="+str(batch_size))
     queued=json.loads(raw)
     # Every eligible lead stays in the automated research/publishing queue; image review is independent.
     by_id={str(item.get("id")):item for item in queued}
