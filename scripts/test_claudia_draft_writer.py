@@ -223,7 +223,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_default_runs_factcheck_and_publishes_verified_ai_article(self,mocked_api,mocked_call,mocked_verify,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
-            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested."}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"The library announced updated opening hours."}])
             if method=="GET":return 200,"[]"
             return 201,"[]"
         mocked_api.side_effect=side
@@ -231,7 +231,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":"crime"},None,"https://ai.example/v1"))
         mocked_verify.assert_called_once()
         posts=[c for c in mocked_api.call_args_list if c.args[2]=="rest/v1/news_posts" and len(c.args)>3 and c.args[3]=="POST"]
-        self.assertIn("Seven men were arrested.",json.loads(posts[0].args[4].decode())["body"])
+        self.assertIn("The library will open at nine.",json.loads(posts[0].args[4].decode())["body"])
 
     def _library_run(self,title,summary,body):
         from scripts.claudia_draft_writer import process_lead
