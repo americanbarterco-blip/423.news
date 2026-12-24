@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Claudia Green public-source lead discovery. RSS/Atom + public HTML, dedupe, no auto-publishing."""
 from __future__ import annotations
-import hashlib, json, os, re, sys, time
+import concurrent.futures, hashlib, json, os, re, sys, time
 import urllib.parse, urllib.request, urllib.error, urllib.robotparser, ipaddress, socket
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -360,33 +360,46 @@ def parse_html(html, source):
         rows.append({"title":title[:300],"url":url,"summary":"","published":None,"source_name":source["name"],"source_url":base,"source_type":source.get("type","web")})
     return rows[:MAX_HTML_LINKS_PER_SOURCE]
 
+def discover_source(source):
+    """Fetch and parse one configured publisher independently."""
+    body,ctype=fetch(source["url"])
+    if source.get("type")=="feed" or "xml" in ctype or body.lstrip().startswith("<?xml") or "<rss" in body[:1000].lower() or "<feed" in body[:1000].lower():
+        found=parse_feed(body,source)
+    else:
+        found=parse_html(body,source)
+    for lead in found:
+        lead["edition"] = str(source.get("edition") or "423").lower()
+    return found
+
 def discover(config):
     leads=[]; errors=[]
-    # Bound HTML enrichment across the entire run so discovery cannot stall on slow publishers.
-    feature_image_budget=12
-    for source in config.get("sources",[]):
-        if not source.get("enabled",True): continue
-        try:
-            body,ctype=fetch(source["url"])
-            if source.get("type")=="feed" or "xml" in ctype or body.lstrip().startswith("<?xml") or "<rss" in body[:1000].lower() or "<feed" in body[:1000].lower():
-                found=parse_feed(body,source)
-            else: found=parse_html(body,source)
-            # RSS thumbnails take priority. If absent, inspect a bounded number of article pages.
-            # Keep editions separate: Memphis is routed to its own private lead table.
-            for lead in found:
-                lead["edition"] = str(source.get("edition") or "423").lower()
-            if source.get("type")=="feed" and feature_image_budget>0:
-                for lead in found:
-                    if feature_image_budget<=0: break
-                    if "CLAUDIA_SOURCE_IMAGE_URL:" in str(lead.get("notes") or ""): continue
-                    feature_image_budget-=1
-                    image=fetch_feature_image(lead["url"])
-                    if image:
-                        lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image+"\nCLAUDIA_SOURCE_IMAGE_KIND:article-feature"
-            leads.extend(found)
-        except Exception as e:
-            errors.append({"source":source.get("name","unknown"),"error":type(e).__name__+": "+str(e)[:180]})
-        time.sleep(float(config.get("delay_seconds",0.5)))
+    enabled=[source for source in config.get("sources",[]) if source.get("enabled",True)]
+    # Forty-seven sequential 12-second publisher requests can exceed the entire
+    # workflow window. Fetch sources concurrently, while keeping a modest cap.
+    workers=max(1,min(10,int(config.get("discovery_workers",8))))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futures={pool.submit(discover_source,source):source for source in enabled}
+        for future in concurrent.futures.as_completed(futures):
+            source=futures[future]
+            try:
+                leads.extend(future.result())
+            except Exception as e:
+                errors.append({"source":source.get("name","unknown"),"error":type(e).__name__+": "+str(e)[:180]})
+    # RSS thumbnails take priority. Inspect only a bounded set of article pages
+    # without thumbnails, concurrently, so image enrichment cannot stall discovery.
+    feature_candidates=[lead for lead in leads
+        if lead.get("source_type")=="feed"
+        and "CLAUDIA_SOURCE_IMAGE_URL:" not in str(lead.get("notes") or "")][:12]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        image_futures={pool.submit(fetch_feature_image,lead["url"]):lead for lead in feature_candidates}
+        for future in concurrent.futures.as_completed(image_futures):
+            lead=image_futures[future]
+            try:
+                image=future.result()
+                if image:
+                    lead["notes"]="CLAUDIA_SOURCE_IMAGE_URL:"+image+"\\nCLAUDIA_SOURCE_IMAGE_KIND:article-feature"
+            except Exception as e:
+                errors.append({"source":"feature-image:"+str(lead.get("source_name","unknown")),"error":type(e).__name__+": "+str(e)[:180]})
     dedup={}
     for lead in leads:
         lead["fingerprint"]=fingerprint(lead["url"])
