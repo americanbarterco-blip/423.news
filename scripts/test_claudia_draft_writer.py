@@ -1,15 +1,23 @@
 import json
 import unittest
 from unittest.mock import patch
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words
 
 _copy_patch=None
+_gate_patches=[]
 def setUpModule():
-    global _copy_patch
+    global _copy_patch,_gate_patches
     _copy_patch=patch("scripts.claudia_draft_writer.acquire_and_copy",return_value=None)
     _copy_patch.start()
+    # Publishing-flow tests isolate their target behavior; the gates have dedicated unit tests below.
+    _gate_patches=[
+        patch("scripts.claudia_draft_writer.source_evidence_is_substantive",return_value=True),
+        patch("scripts.claudia_draft_writer.draft_meets_minimum_words",return_value=True),
+    ]
+    for item in _gate_patches:item.start()
 def tearDownModule():
     _copy_patch.stop()
+    for item in _gate_patches:item.stop()
 
 class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_bradley_and_polk_tie_for_top_priority_with_hamilton_second(self):
@@ -54,14 +62,30 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         items=[{"evidence_type":"media","url":"https://a.com","excerpt":"image"}]
         self.assertEqual(eligible_evidence(items),[])
 
-    def test_claudia_editorial_length_guidance_is_format_based_not_a_quota(self):
+    def test_claudia_editorial_length_guidance_sets_a_minimum(self):
         from scripts.claudia_draft_writer import build_prompt
         prompt=build_prompt({"title":"Road closure update","summary":"Officials announced a closure."},
             [{"source_name":"County","url":"https://county.example","excerpt":"The road closes Monday."}],
             {"section":"news","topic":"traffic"})
-        self.assertIn("short verified alert or developing update may be 80-180 words",prompt)
+        self.assertIn("at least 121 substantive article-body words",prompt)
         self.assertIn("standard standalone report should normally aim for 350-650 words",prompt)
-        self.assertIn("These are editorial guides, not minimums or quotas",prompt)
+        self.assertIn("leave the lead in automated research and retry",prompt)
+
+
+    def test_published_story_word_floor_excludes_source_boilerplate(self):
+        self.assertFalse(_draft_meets_minimum_words("word " * 120 + "\\n\\n### Sources\\n- [Source](https://example.com)"))
+        self.assertTrue(_draft_meets_minimum_words("word " * 121 + "\\n\\n### Sources\\n- [Source](https://example.com)"))
+
+    def test_source_quality_requires_direct_substantive_publisher_text(self):
+        long_excerpt="A detailed publisher report with verified facts about the event, location, timeline, agencies involved, and confirmed next steps for the community. " * 2
+        self.assertFalse(_source_evidence_is_substantive([{"url":"https://news.google.com/rss/articles/abc","excerpt":long_excerpt}]))
+        self.assertFalse(_source_evidence_is_substantive([{"url":"https://www.facebook.com/higginsfuneral/","excerpt":"Higgins Funeral Home of Benton | Benton TN"}]))
+        self.assertTrue(_source_evidence_is_substantive([{"url":"https://publisher.example/story","excerpt":long_excerpt}]))
+
+    def test_stale_feed_date_is_rejected(self):
+        from scripts.claudia_draft_writer import stale_source_reason
+        self.assertIn("days old",stale_source_reason({"published":"Tue, 07 Nov 2023 08:00:00 GMT"}))
+        self.assertEqual(stale_source_reason({"published":"2026-12-20T12:00:00Z"}),"")
 
     def test_editorial_content_type_metadata_does_not_gate_publication(self):
         from scripts.claudia_draft_writer import article_word_count, editorial_content_type
