@@ -240,6 +240,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
              patch("scripts.claudia_draft_writer.robots_allowed",return_value=True), \
              patch("scripts.claudia_draft_writer.validate_image_url",side_effect=lambda v:v), \
              patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(True,"ok")), \
+             patch("scripts.claudia_draft_writer.verify_article",return_value={"passed":True,"confidence":0.99,"result":{}}), \
              patch("scripts.claudia_draft_writer.call_openai",return_value={"title":title,"summary":summary,"body_markdown":body}), \
              patch("scripts.claudia_draft_writer.api") as mocked_api:
             def side(base,key,path,method="GET",body=None,prefer=None):
