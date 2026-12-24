@@ -149,7 +149,9 @@ jobs:
                           choices=body.get("choices") or []
                           content=(choices[0].get("message") or {}).get("content","") if choices else ""
                           if not isinstance(content,str) or not content.strip():
-                              results.append(f"{name}: FAIL (HTTP {r.status}; response had no non-empty choices[0].message.content)")
+                              message=(choices[0].get("message") or {}) if choices else {}
+                              detail={"top_level_keys":list(body.keys()),"success":body.get("success"),"choices":len(choices),"message_keys":list(message.keys())}
+                              results.append(f"{name}: FAIL (HTTP {r.status}; no non-empty message content; diagnostics={detail})")
                           else:
                               results.append(f"{name}: PASS (HTTP {r.status}; model returned {len(content.strip())} characters)")
                       else:
@@ -173,7 +175,7 @@ jobs:
           account=os.getenv("CLOUDFLARE_ACCOUNT_ID","").strip()
           model=os.getenv("CLAUDIA_WRITER_MODEL","@cf/zai-org/glm-4.7-flash").strip()
           if k and account:
-              payload={"model":model,"max_tokens":8,"temperature":0,"messages":[{"role":"user","content":"Reply only OK."}]}
+              payload={"model":model,"max_tokens":64,"temperature":0,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"user","content":"Reply only OK."}]}
               endpoint="https://api.cloudflare.com/client/v4/accounts/"+account+"/ai/v1/chat/completions"
               check("Cloudflare Workers AI",urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+k,"Content-Type":"application/json"},method="POST"))
           else: results.append("Cloudflare Workers AI: SKIP (account ID or API token secret missing)")
