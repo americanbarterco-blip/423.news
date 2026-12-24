@@ -751,24 +751,28 @@ Deno.serve(async (req) => {
     }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report);
-    if (!image.url || !reusableImageLicense(image.license)) {
-      await holdClaudiaImageReview(report, section, topic,
+    const imageApproved = Boolean(image.url && reusableImageLicense(image.license));
+    let imageReviewRequired = false;
+    if (!imageApproved) {
+      const queued = await holdClaudiaImageReview(report, section, topic,
         image.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', image);
-      return j({ error: 'image_review_required', reviewQueued: true }, 409);
+      if (!queued) return j({ error: 'image_review_queue_failed', message: 'The article was not published because its image-review record could not be saved.' }, 500);
+      imageReviewRequired = true;
     }
-    const alt = String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
-    const imageNote = '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + image.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
+    const imageNote = imageApproved
+      ? '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + image.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500) + ' -->'
+      : '';
     const post = {
       slug, section, topic, title,
       body: body + '\n\n' + claudiaBody(report) + imageNote,
       author_name: 'Claudia Green', author_id: null, status: 'published',
-      image_url: image.url, created_at: stamp, updated_at: new Date().toISOString()
+      image_url: imageApproved ? image.url : null, created_at: stamp, updated_at: new Date().toISOString()
     };
     const saveR = await rest('news_posts', { method: 'POST', body: JSON.stringify(post), prefer: 'return=representation' });
     if (!saveR.ok) return j({ error: 'story_create' }, 400);
     const saved = (await saveR.json())[0] || {};
-    if (!await syncClaudiaReportImage(reportId, image)) return j({ error: 'story_report_image_sync', story_id: saved.id || null }, 400);
-    return j({ ok: true, slug: saved.slug || slug, story_id: saved.id || null });
+    if (imageApproved && !await syncClaudiaReportImage(reportId, image)) return j({ error: 'story_report_image_sync', story_id: saved.id || null }, 400);
+    return j({ ok: true, slug: saved.slug || slug, story_id: saved.id || null, imageReviewRequired });
   }
 
   const t = String(b.table || '');
