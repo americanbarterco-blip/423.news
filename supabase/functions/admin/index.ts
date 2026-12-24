@@ -754,10 +754,9 @@ Deno.serve(async (req) => {
     const imageApproved = Boolean(image.url && reusableImageLicense(image.license));
     let imageReviewRequired = false;
     if (!imageApproved) {
-      const queued = await holdClaudiaImageReview(report, section, topic,
+      // Image review is best-effort and must never block the text article.
+      imageReviewRequired = await holdClaudiaImageReview(report, section, topic,
         image.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', image);
-      if (!queued) return j({ error: 'image_review_queue_failed', message: 'The article was not published because its image-review record could not be saved.' }, 500);
-      imageReviewRequired = true;
     }
     const imageNote = imageApproved
       ? '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + image.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500) + ' -->'
