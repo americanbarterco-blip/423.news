@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 CONFIG=Path(__file__).resolve().parent/"claudia_sources.json"
 UA="423.news-Claudia-Research/1.0 (+https://423.news/)"
 MAX_BYTES=1_200_000
-TIMEOUT=8
+TIMEOUT=6
 MAX_CANDIDATES=2
 STOP=set("the a an and or to in on for of with from by is are was were be this that local news story article city county school today".split())
 
@@ -135,29 +135,40 @@ def similarity(a,b):
     x,y=tokens(a),tokens(b)
     return len(x&y)/len(x|y) if x and y else 0.0
 
-def source_pages(cfg,lead):
+def _source_page_candidates(source,lead,query):
+    if not source.get("enabled"):return []
     results=[]
+    try:
+        raw,ctype,final=fetch_raw(source["url"])
+        if source.get("type")=="feed" or "xml" in ctype:
+            for item in feed_items(raw,final):
+                score=similarity(query,item["title"]+" "+item.get("summary",""))
+                if score>=0.12 and item["url"]!=lead.get("url"):
+                    results.append({"url":item["url"],"source_name":source["name"],"source_url":final,"score":round(score,3)})
+        else:
+            parser=PageParser();parser.feed(raw);data=parser.result()
+            for href in parser.links:
+                candidate=urllib.parse.urljoin(final,href)
+                try:safe_url(candidate)
+                except ValueError:continue
+                score=similarity(query,candidate+" "+data["title"]+" "+data["excerpt"])
+                if candidate.split("#")[0]!=lead.get("url","").split("#")[0] and score>=0.12:
+                    results.append({"url":candidate,"source_name":source["name"],"source_url":final,"score":round(score,3)})
+    except Exception as e:
+        print(f"Source skipped: {source.get('name','?')} ({type(e).__name__})")
+    return results
+
+def source_pages(cfg,lead):
     query=lead.get("title","")+" "+lead.get("summary","")
-    for source in cfg.get("sources",[]):
-        if not source.get("enabled"):continue
-        try:
-            raw,ctype,final=fetch_raw(source["url"])
-            if source.get("type")=="feed" or "xml" in ctype:
-                for item in feed_items(raw,final):
-                    score=similarity(query,item["title"]+" "+item.get("summary",""))
-                    if score>=0.12 and item["url"]!=lead.get("url"):
-                        results.append({"url":item["url"],"source_name":source["name"],"source_url":final,"score":round(score,3)})
-            else:
-                parser=PageParser();parser.feed(raw);data=parser.result()
-                for href in parser.links:
-                    candidate=urllib.parse.urljoin(final,href)
-                    try:safe_url(candidate)
-                    except ValueError:continue
-                    score=similarity(query,candidate+" "+data["title"]+" "+data["excerpt"])
-                    if candidate.split("#")[0]!=lead.get("url","").split("#")[0] and score>=0.12:
-                        results.append({"url":candidate,"source_name":source["name"],"source_url":final,"score":round(score,3)})
-            time.sleep(float(cfg.get("delay_seconds",0.5)))
-        except Exception as e: print(f"Source skipped: {source.get('name','?')} ({type(e).__name__})")
+    sources=[source for source in cfg.get("sources",[]) if source.get("enabled")]
+    # Search the configured publisher rack concurrently. Sequentially walking 47
+    # sources consumed the entire task timeout before a lead could be researched.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8,max(1,len(sources)))) as pool:
+        futures=[pool.submit(_source_page_candidates,source,lead,query) for source in sources]
+        results=[]
+        for future in concurrent.futures.as_completed(futures):
+            try:results.extend(future.result())
+            except Exception as error:print(f"Source worker failed: {type(error).__name__}: {str(error)[:180]}")
     unique={}
     for item in results:unique.setdefault(item["url"],item)
     return sorted(unique.values(),key=lambda x:x["score"],reverse=True)[:MAX_CANDIDATES]
@@ -214,7 +225,7 @@ def tavily_candidates(task):
     req=urllib.request.Request("https://api.tavily.com/search",data=json.dumps(payload).encode(),
         headers={"Authorization":"Bearer "+api_key,"Content-Type":"application/json"},method="POST")
     try:
-        with urllib.request.urlopen(req,timeout=25) as response:
+        with urllib.request.urlopen(req,timeout=8) as response:
             data=json.loads(response.read().decode("utf-8"))
         rows=[]
         lead_tokens=tokens(title+" "+summary)
@@ -311,7 +322,7 @@ def process(task,base,key,cfg):
         candidate_map.setdefault(item["url"],item)
     seen_domains={lead_host} if lead_host else set()
     ranked=sorted(candidate_map.values(),key=lambda x:x.get("score",0),reverse=True)
-    for item in ranked[:MAX_CANDIDATES*2]:
+    for item in ranked[:MAX_CANDIDATES+1]:
         try:
             raw,final_url=fetch(item["url"]);parser=PageParser();parser.feed(raw);data=parser.result()
             actual_score=similarity(task.get("title","")+" "+(result.get("summary","") or ""),data["title"]+" "+data["summary"]+" "+data["excerpt"])
