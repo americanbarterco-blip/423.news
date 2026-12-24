@@ -51,7 +51,7 @@ permissions:
 concurrency:
   # Keep scheduled newsroom runs independent from code-test runs. A newer push
   # supersedes older push tests, but never cancels a live scheduled publication run.
-  group: claudia-public-discovery-${{ github.event_name }}
+  group: claudia-public-discovery
   cancel-in-progress: true
 jobs:
   tests:
