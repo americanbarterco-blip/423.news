@@ -176,7 +176,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_failed_factcheck_on_high_risk_story_is_safety_escalated_not_sent_to_approval_queue(self,mocked_api,mocked_call,mocked_verify):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
-            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"The library announced updated opening hours."}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested in a predator operation."}])
             if method=="GET":return 200,"[]"
             return 204,""
         mocked_api.side_effect=side
@@ -201,7 +201,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     def test_failed_factcheck_publishes_safe_brief_when_check_enabled(self,mocked_api,mocked_call,mocked_verify,mocked_robots,mocked_media,mocked_image):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
-            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested in a predator operation."}])
+            if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"The library announced updated opening hours."}])
             if method=="GET":return 200,"[]"
             return 201,"[]"
         mocked_api.side_effect=side
