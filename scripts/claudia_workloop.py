@@ -30,10 +30,13 @@ def fetch_existing_task_lead_ids(base,key,leads):
   existing.update(row.get("lead_id") for row in json.loads(raw) if row.get("lead_id"))
  return existing
 
+def lead_query_path(cutoff):
+ return "rest/v1/claudia_story_leads?status=eq.new&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary&order=discovered_at.desc&limit=1000"
+
 def main():
  base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
  if not base or not key:print("Queue intake skipped: Supabase secrets unavailable.");return
- cutoff=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)).isoformat()\n _,raw=api(base,key,"rest/v1/claudia_story_leads?status=eq.new&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary&order=discovered_at.desc&limit=1000")
+ cutoff=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)).isoformat()\n _,raw=api(base,key,lead_query_path(cutoff))
  leads=json.loads(raw)
  existing=fetch_existing_task_lead_ids(base,key,leads)
  missing=filter_unqueued(leads,existing)
