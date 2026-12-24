@@ -163,7 +163,7 @@ def source_pages(cfg,lead):
     sources=[source for source in cfg.get("sources",[]) if source.get("enabled")]
     # Search the configured publisher rack concurrently. Sequentially walking 47
     # sources consumed the entire task timeout before a lead could be researched.
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8,max(1,len(sources)))) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(6,max(1,len(sources)))) as pool:
         futures=[pool.submit(_source_page_candidates,source,lead,query) for source in sources]
         results=[]
         for future in concurrent.futures.as_completed(futures):
@@ -378,7 +378,7 @@ def main():
     base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
     if not base or not key:print("Research executor skipped: Supabase credentials missing.");return
     cfg=json.loads(CONFIG.read_text());worker=os.environ.get("CLAUDIA_RESEARCH_WORKER","github-actions")
-    batch=max(1,min(6,int(os.environ.get("CLAUDIA_RESEARCH_BATCH","6"))))
+    batch=max(1,min(5,int(os.environ.get("CLAUDIA_RESEARCH_BATCH","5"))))
     # Claim independent leads concurrently. The database claim RPC uses
     # FOR UPDATE SKIP LOCKED, so workers cannot take the same lead task.
     with concurrent.futures.ThreadPoolExecutor(max_workers=batch) as pool:
