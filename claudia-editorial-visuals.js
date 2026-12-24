@@ -160,7 +160,9 @@
       return { item: item, score: score, uses: imageUseCount[item.filename] || 0 };
     });
     ranked.sort(function (x, y) { return (y.score - x.score) || (x.uses - y.uses) || (hash(seed + ':' + x.item.filename) - hash(seed + ':' + y.item.filename)); });
-    /* When filenames cannot identify the exact subject, use the least-reused image from the same beat. */
+    /* Never attach an arbitrary same-category photo to a story. A library image must
+       share at least one meaningful subject term with the report/card text. */
+    if (!ranked.length || ranked[0].score <= 0) return null;
     var picked = ranked[0].item;
     imageUseCount[picked.filename] = (imageUseCount[picked.filename] || 0) + 1;
     return picked;
