@@ -1070,7 +1070,7 @@ def main():
     batch_size = max(1, min(batch_size, MAX_BATCH_SIZE))
     # Drain the oldest queued leads first in small batches. The next 15-minute
     # schedule continues the queue; new arrivals cannot starve older items.
-    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,published,notes&order=reviewed_at.asc.nullsfirst,discovered_at.asc&limit="+str(batch_size))
+    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,published,notes&order=reviewed_at.asc.nullsfirst,discovered_at.desc&limit="+str(batch_size))
     queued=json.loads(raw)
     # Every eligible lead stays in the automated research/publishing queue; image review is independent.
     by_id={str(item.get("id")):item for item in queued}
