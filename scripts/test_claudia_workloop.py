@@ -17,6 +17,11 @@ class QueueSmokeTest(unittest.TestCase):
   eligible,excluded=filter_local_candidates(leads)
   self.assertEqual([x["id"] for x in eligible],["local"])
   self.assertEqual({x[0]["id"] for x in excluded},{"national","opinion"})
+ def test_direct_script_directory_import(self):
+  import os, subprocess, sys
+  script_dir=os.path.dirname(os.path.abspath(__file__))
+  result=subprocess.run([sys.executable,'-c','import claudia_workloop; assert callable(claudia_workloop.main)'],cwd=script_dir,capture_output=True,text=True)
+  self.assertEqual(result.returncode,0,result.stderr)
  def test_module_import(self):
   import scripts.claudia_workloop as module
   self.assertTrue(callable(module.main))
