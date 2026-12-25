@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
 """Idempotent lead-to-task queue intake. Does not conduct research or publish."""
 import datetime, json, os, urllib.parse, urllib.request, urllib.error
-try:
- from claudia_draft_writer import classify_content, outside_coverage_reason
-except ModuleNotFoundError:
- from scripts.claudia_draft_writer import classify_content, outside_coverage_reason
+from scripts.claudia_draft_writer import classify_content, outside_coverage_reason
 
 def api(base,key,path,method="GET",body=None,prefer=None):
  h={"apikey":key,"Authorization":"Bearer "+key}
