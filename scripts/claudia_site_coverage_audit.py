@@ -2,6 +2,7 @@
 """Static site coverage and link audit for 423.news; read-only, no deploy/publish."""
 from __future__ import annotations
 import argparse, json, re
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -9,6 +10,27 @@ HTML_LINK=re.compile(r'''(?:href|src)\s*=\s*["']([^"']+)["']''',re.I)
 META_DESCRIPTION=re.compile(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']',re.I)
 TITLE=re.compile(r'<title>(.*?)</title>',re.I|re.S)
 CANONICAL=re.compile(r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']',re.I)
+
+class InternalLinkParser(HTMLParser):
+    """Extract real HTML href/src attributes without parsing JavaScript strings."""
+    def __init__(self):
+        super().__init__()
+        self.links=[]
+
+    def handle_starttag(self, tag, attrs):
+        for name,value in attrs:
+            if name and name.lower() in {"href","src"} and value:
+                self.links.append(value)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag,attrs)
+
+
+def extract_html_links(source):
+    parser=InternalLinkParser()
+    parser.feed(source)
+    return parser.links
+
 
 
 def classify_link(value):
@@ -68,7 +90,7 @@ def audit(root):
     checked=[];missing=[]
     for page in pages:
         source=page.read_text(encoding='utf-8',errors='replace')
-        for href in sorted(set(HTML_LINK.findall(source))):
+        for href in sorted(set(extract_html_links(source))):
             target=resolve_target(root,href,rewrites,page.relative_to(root))
             if target is None:continue
             row={'source':str(page.relative_to(root)),'href':href,'target':str(target.relative_to(root))}
