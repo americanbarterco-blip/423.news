@@ -93,6 +93,7 @@ jobs:
   # Locality tests reject national stories even when a regional publisher syndicated them.
   # Queue intake also rejects source dates outside the 30-day publication window.
   # Freshness tests cover both RSS date strings and ISO timestamps.
+  # Article feed cards use a neutral 423-area dateline unless a report supplies its own.
   scheduled-discovery:
     needs: tests
     permissions:
