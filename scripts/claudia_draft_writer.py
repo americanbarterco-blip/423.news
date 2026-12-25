@@ -466,8 +466,12 @@ def api(base, key, path, method="GET", body=None, prefer=None):
     if prefer:
         headers["Prefer"] = prefer
     request = urllib.request.Request(base.rstrip("/") + "/" + path, data=body, headers=headers, method=method)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.status, response.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        detail=exc.read().decode("utf-8","replace")[:900]
+        raise RuntimeError("Supabase REST HTTP %s for %s %s: %s"%(exc.code,method,path,detail)) from exc
 
 def extract_response_json(content):
     """Parse JSON from model output, including common fenced/prose wrappers."""
@@ -609,6 +613,16 @@ def save_verification_attempt(base,key,lead,verification,starter_gate):
     result=verification.get("result") or {}
     record={"project":"423.news","kind":"verification_attempt","content":"Verification lead="+str(lead.get("id"))+"; title="+str(lead.get("title",""))+"; starter="+str(starter_gate)+"; passed="+str(verification.get("passed"))+"; confidence="+str(verification.get("confidence"))+"; reason="+str(result.get("reason","")),"tags":["verification_attempt","starter_gate" if starter_gate else "standard_gate"],"importance":2,"source_ref":source_ref}
     api(base,key,"rest/v1/claudia_memories","POST",json.dumps(record).encode(),"return=minimal")
+
+def save_verification_attempt_best_effort(base,key,lead,verification,starter_gate):
+    try:
+        save_verification_attempt(base,key,lead,verification,starter_gate)
+        return True
+    except Exception as exc:
+        # Audit persistence is useful but is not a factual-verification gate.
+        # Never discard a valid draft/check result because its memory log failed.
+        print("Verification audit persistence failed; retaining the verification result: %s: %s"%(type(exc).__name__,str(exc)[:500]))
+        return False
 
 def leads_with_evidence(base,key,leads):
     """Keep every ingested lead in Claudia's publishing queue, with or without fetched excerpts."""
@@ -870,7 +884,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             draft=call_openai(model,ai_key,lead,evidence,classification,lessons,ai_base_url)
             if evidence and fact_check_enabled():
                 verification=verify_article(model,ai_key,lead,evidence,draft,min_confidence=0.90,base_url=ai_base_url)
-                save_verification_attempt(base,key,lead,verification,False)
+                save_verification_attempt_best_effort(base,key,lead,verification,False)
                 # Up to two rewrites that feed the checker's findings back to the writer.
                 for _retry in range(2):
                     if verification.get("passed"):break
