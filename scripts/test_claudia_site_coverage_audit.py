@@ -33,8 +33,21 @@ class CoverageAuditTests(unittest.TestCase):
    (root/'areas.html').write_text('<title>Areas</title>')
    (root/'_redirects').write_text('/old /areas 301\n/areas /areas.html 200\n')
    report=audit(root)
-   self.assertEqual(report['missing_local_links'],[{'href':'/perks','target':'perks'}])
+   self.assertEqual(report['missing_local_links'],[{'source':'index.html','href':'/perks','target':'perks'}])
    self.assertEqual(report['checked_local_links'],1)
+
+ def test_audits_links_across_nested_pages_with_relative_paths(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);(root/'index.html').write_text('<title>Home</title><meta name="description" content="desc"><link rel="canonical" href="https://example.test/"><a href="/news">news</a>')
+   (root/'news.html').write_text('<title>News</title>')
+   (root/'es').mkdir()
+   (root/'es'/'index.html').write_text('<title>Spanish</title><a href="../news.html">news</a><a href="missing.html">missing</a>')
+   (root/'_redirects').write_text('/news /news.html 200\\n')
+   report=audit(root)
+   self.assertEqual(report['pages_scanned'],3)
+   self.assertEqual(report['checked_local_links'],2)
+   self.assertEqual(report['missing_local_links'],[{'source':'es/index.html','href':'missing.html','target':'es/missing.html'}])
+   self.assertEqual(report['status'],'needs_attention')
 
  def test_clean_site_passes(self):
   with tempfile.TemporaryDirectory() as td:
