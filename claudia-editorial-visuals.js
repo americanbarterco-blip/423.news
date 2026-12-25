@@ -317,6 +317,24 @@
     /* Editorial library selection is not allowed to replace a publisher image on a story card.
        It remains available to explicit Claudia tools and the strict CAD vehicle workflow. */
     var item = (emergencyCad || wireRow) ? choose(activeRows, category, content, emergencyCad) : null;
+    if (storyCard) {
+      var automaticRetries = Number(failed.dataset.cgRetryCount || 0);
+      if (automaticRetries < 3) {
+        var retrySource = failed.currentSrc || failed.src;
+        failed.dataset.cgRetryCount = String(automaticRetries + 1);
+        window.setTimeout(function () {
+          if (!failed.isConnected) return;
+          failed.removeAttribute('src');
+          failed.src = retrySource;
+        }, 500 * Math.pow(2, automaticRetries));
+        return;
+      }
+      var errorContext = { storyType: failed.dataset.storyType || 'general', src: (failed.currentSrc || failed.src || '').split('?')[0], retryCount: automaticRetries };
+      console.warn('[423.news] Editorial article image failed after retries', errorContext);
+      if (window.Sentry && typeof window.Sentry.captureException === 'function') {
+        window.Sentry.captureException(new Error('423.news editorial article image failed'), { extra: errorContext });
+      }
+    }
     failed.dataset.cgFallbackApplied = '1';
     if (item) {
       var replacement = figure(item, 'cg-editorial-card-image');
@@ -344,7 +362,7 @@
           replacement.alt = failed.alt || '';
           replacement.loading = 'lazy';
           replacement.decoding = 'async';
-          replacement.dataset.cgRetryCount = String(retryCount + 1);
+          replacement.dataset.cgRetryCount = '0';
           replacement.dataset.originalSrc = originalSrc;
           (failed.closest('picture') || fallback).replaceWith(replacement);
         });
