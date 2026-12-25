@@ -208,6 +208,7 @@
     var description = storyMetaDescription(summary || body, title);
     var image = safeImage(post.image_url);
     var storyType = String(post.story_type || 'general').toLowerCase();
+    var storyTypeIcon = ({general:'📰',claudia_report:'⚡',breaking:'🚨',traffic:'🚗',weather:'🌦️',public_safety:'🛡️',community:'👥',education:'🎓',sports:'🏅',outdoors:'🌲',government:'🏛️',business:'🏢'})[storyType] || '▧';
     var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1;
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
     var imageAlt = post.image_alt || (imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title);
@@ -269,7 +270,7 @@
       '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
-      (image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + esc(storyType) + '" src="' + esc(image) + '" alt="' + esc(post.image_alt || imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '<figure class="story-figure story-image-placeholder" role="img" aria-label="No story photograph available"><div class="ph article-image-placeholder"><span aria-hidden="true">▧</span><small>Photo unavailable</small></div></figure>') +
+      (image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + esc(storyType) + '" src="' + esc(image) + '" alt="' + esc(post.image_alt || imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '<figure class="story-figure story-image-placeholder" role="img" aria-label="No story photograph available"><div class="ph article-image-placeholder" data-story-type="' + esc(storyType) + '"><span aria-hidden="true">' + storyTypeIcon + '</span><small>Photo unavailable</small></div></figure>') +
       (isSpanish && translated.summary ? '<p class="story-summary">' + esc(translated.summary) + '</p>' : '') +
       modes.bar + '<div class="story-body">' + bodyHtml + '</div>' + modes.panels +
       '<div class="story-actions"><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? '← Todas las noticias' : '← All local news') + '</a>' +
