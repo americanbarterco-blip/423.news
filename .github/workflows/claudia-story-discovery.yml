@@ -83,6 +83,7 @@ jobs:
   # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run validates fixed-shape ingestion, local-only queueing, publisher article extraction, AI verification, and fresh-first publication.
   # Explicit [run-claudia] commits run a live discovery/intake pass after the full test suite succeeds.
   # Homepage feed changes are syntax-checked before this live newsroom pass is allowed to run.
+  # Queue intake is also exercised in both module and direct-script import contexts by CI.
   scheduled-discovery:
     needs: tests
     permissions:
