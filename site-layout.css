@@ -871,3 +871,42 @@ iframe, .frame {
     max-width:84vw!important;
   }
 }
+
+
+/* More stories: editorial photography is the first, full-width card element. */
+.site-mini-feed > .mini {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+}
+.site-mini-feed > .mini > img,
+.site-mini-feed > .mini > .ph,
+.site-mini-feed > .mini > .cg-library-figure,
+.site-mini-feed > .mini > .cg-editorial-figure {
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:190px!important;
+  max-width:none!important;
+  margin:0 0 10px!important;
+  object-fit:cover!important;
+  border-radius:9px!important;
+  overflow:hidden!important;
+}
+.site-mini-feed > .mini > .cg-library-figure img,
+.site-mini-feed > .mini > .cg-editorial-figure img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+}
+.site-mini-feed > .mini > .cg-editorial-figure figcaption,
+.site-mini-feed > .mini > .cg-library-figure figcaption {
+  flex:0 0 auto;
+}
+@media(max-width:720px) {
+  .site-mini-feed > .mini > img,
+  .site-mini-feed > .mini > .ph,
+  .site-mini-feed > .mini > .cg-library-figure,
+  .site-mini-feed > .mini > .cg-editorial-figure { height:190px!important; }
+}
