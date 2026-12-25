@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 import io
 import urllib.error
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path, outside_coverage_reason
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path, outside_coverage_reason, save_verification_attempt_best_effort
 
 _copy_patch=None
 _fetch_patch=None
@@ -66,6 +66,11 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertEqual(national["coverage_tier"],"outside_area")
         self.assertIn("opinion/editorial",outside_coverage_reason(opinion,classify_content(opinion)))
         self.assertIn("geographic connection",outside_coverage_reason({"title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},national))
+    @patch('scripts.claudia_draft_writer.save_verification_attempt',side_effect=RuntimeError('memory insert rejected'))
+    def test_verification_memory_log_failure_does_not_block_result(self,mock_save):
+        result={"passed":True,"confidence":0.97,"result":{"reason":"supported"}}
+        self.assertFalse(save_verification_attempt_best_effort('https://db.example','key',{"id":"lead"},result,False))
+        mock_save.assert_called_once()
     def test_bradley_and_polk_tie_for_top_priority_with_hamilton_second(self):
         polk = region_profile({"title":"Polk County commission meeting","summary":""})
         bradley = region_profile({"title":"Bradley County school board","summary":""})
