@@ -6,7 +6,18 @@ class QueueSmokeTest(unittest.TestCase):
   query=lead_query_path('2026-11-24T00:00:00+00:00')
   self.assertIn('status=in.(new,researching)',query)
   self.assertIn('discovered_at=gte.2026-11-24T00%3A00%3A00%2B00%3A00',query)
-  self.assertIn('order=discovered_at.desc',query)
+  self.assertIn('order=discovered_at.desc,id.asc',query)
+  self.assertIn('limit=1000&offset=0',query)
+
+ def test_fetch_recent_leads_reads_every_page(self):
+  from unittest.mock import patch
+  from scripts.claudia_workloop import fetch_recent_leads
+  pages=['[{"id":"a"},{"id":"b"}]','[{"id":"c"}]']
+  with patch("scripts.claudia_workloop.api",side_effect=[(200,pages[0]),(200,pages[1])]) as request:
+   rows=fetch_recent_leads("https://db.example","key","2026-12-01T00:00:00+00:00",page_size=2)
+  self.assertEqual([row["id"] for row in rows],["a","b","c"])
+  self.assertIn("limit=2&offset=0",request.call_args_list[0].args[2])
+  self.assertIn("limit=2&offset=2",request.call_args_list[1].args[2])
 
  def test_locality_filter_excludes_national_and_opinion_items(self):
   leads=[
