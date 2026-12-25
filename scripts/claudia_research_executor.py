@@ -15,6 +15,14 @@ UA="423.news-Claudia-Research/1.0 (+https://423.news/)"
 MAX_BYTES=1_200_000
 TIMEOUT=6
 MAX_CANDIDATES=2
+_SOURCE_SEMAPHORE_LOCK=threading.Lock()
+_SOURCE_SEMAPHORES={}
+def source_semaphore(url):
+    host=(urllib.parse.urlparse(url).hostname or "").lower()
+    with _SOURCE_SEMAPHORE_LOCK:
+        if host not in _SOURCE_SEMAPHORES:
+            _SOURCE_SEMAPHORES[host]=threading.BoundedSemaphore(3)
+        return _SOURCE_SEMAPHORES[host]
 STOP=set("the a an and or to in on for of with from by is are was were be this that local news story article city county school today".split())
 
 def safe_url(url):
@@ -139,7 +147,7 @@ def _source_page_candidates(source,lead,query):
     if not source.get("enabled"):return []
     results=[]
     try:
-        raw,ctype,final=fetch_raw(source["url"])
+        with source_semaphore(source["url"]):\n            raw,ctype,final=fetch_raw(source["url"])
         if source.get("type")=="feed" or "xml" in ctype:
             for item in feed_items(raw,final):
                 score=similarity(query,item["title"]+" "+item.get("summary",""))
