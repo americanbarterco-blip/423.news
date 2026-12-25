@@ -81,7 +81,9 @@ def fetch_recent_leads(base,key,cutoff,page_size=1000,max_pages=50):
   _,raw=api(base,key,lead_query_path(cutoff,offset=page*page_size,limit=page_size))
   batch=json.loads(raw)
   leads.extend(batch)
-  if len(batch)<page_size:return leads
+  if len(batch)<page_size:
+   print(f"Queue intake loaded {len(leads)} active leads across {page+1} page(s).")
+   return leads
  print(f"Queue intake reached its {max_pages}-page safety limit; {len(leads)} leads loaded.")
  return leads
 
