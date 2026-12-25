@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 import io
 import urllib.error
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path, outside_coverage_reason
 
 _copy_patch=None
 _fetch_patch=None
@@ -58,6 +58,14 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn('discovered_at=gte.2026-11-24T00%3A00%3A00%2B00%3A00',query)
         self.assertIn('order=discovered_at.desc,reviewed_at.asc.nullsfirst',query)
         self.assertTrue(query.endswith('limit=8'))
+    def test_423_coverage_gate_allows_local_publisher_and_rejects_national_opinion(self):
+        local=region_profile({"title":"I-75 Crash - Local 3 News","source_name":"Google News regional highway incidents"})
+        national=region_profile({"title":"Cowboys owner comments on kickoffs","source_name":"Google News NewsBreak feed"})
+        opinion={"title":"Opinion: When Democrats ignore democracy","source_name":"Chattanooga Times Free Press Local"}
+        self.assertEqual(local["coverage_tier"],"regional")
+        self.assertEqual(national["coverage_tier"],"outside_area")
+        self.assertIn("opinion/editorial",outside_coverage_reason(opinion,classify_content(opinion)))
+        self.assertIn("geographic connection",outside_coverage_reason({"title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},national))
     def test_bradley_and_polk_tie_for_top_priority_with_hamilton_second(self):
         polk = region_profile({"title":"Polk County commission meeting","summary":""})
         bradley = region_profile({"title":"Bradley County school board","summary":""})
