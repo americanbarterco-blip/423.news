@@ -9,6 +9,10 @@ import concurrent.futures, html, ipaddress, json, os, re, socket, threading, tim
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree as ET
+try:
+    from claudia_article_fetch import google_article_id, resolve_google_news_url, fetch_article
+except ModuleNotFoundError:
+    from scripts.claudia_article_fetch import google_article_id, resolve_google_news_url, fetch_article
 
 CONFIG=Path(__file__).resolve().parent/"claudia_sources.json"
 UA="423.news-Claudia-Research/1.0 (+https://423.news/)"
@@ -109,7 +113,7 @@ class PageParser(HTMLParser):
     purpose: they are often the facts a story depends on. Navigation, footers, forms and
     scripts are skipped so the excerpt budget goes to article text instead of boilerplate."""
     def __init__(self):
-        super().__init__();self.in_title=False;self.title_parts=[];self.meta={};self.lines=[];self.cur=[];self.links=[];self.skip=0
+        super().__init__();self.in_title=False;self.title_parts=[];self.meta={};self.lines=[];self.cur=[];self.links=[];self.skip=0;self.skip_stack=[];self.content_depth=0;self.content_seen=False
     def _flush(self):
         line=re.sub(r"\s+"," ",html.unescape(" ".join(self.cur))).strip()
         self.cur=[]
@@ -117,18 +121,28 @@ class PageParser(HTMLParser):
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=="title":self.in_title=True
-        if tag in SKIP_TAGS:self.skip+=1
+        if tag in ("main","article"):
+            if not self.content_seen:
+                self.lines=[];self.cur=[]
+            self.content_seen=True;self.content_depth+=1
+        should_skip=tag in SKIP_TAGS or (tag=="header" and self.content_depth==0)
+        if should_skip:
+            self.skip_stack.append(tag);self.skip+=1
         if tag in BLOCK_TAGS and not self.skip:self._flush()
         if tag=="meta" and (a.get("property") in ("og:title","og:description") or a.get("name") in ("description","twitter:description")):
             self.meta[a.get("property") or a.get("name")]=a.get("content","")
         if tag=="a" and a.get("href"):self.links.append(a["href"])
     def handle_endtag(self,tag):
         if tag=="title":self.in_title=False
-        if tag in SKIP_TAGS and self.skip:self.skip-=1
+        if tag in SKIP_TAGS or tag=="header":
+            if self.skip_stack and self.skip_stack[-1]==tag:
+                self.skip_stack.pop();self.skip-=1
         if tag in BLOCK_TAGS and not self.skip:self._flush()
+        if tag in ("main","article") and self.content_depth:self.content_depth-=1
     def handle_data(self,data):
         if self.skip:return
         if self.in_title:self.title_parts.append(data);return
+        if self.content_seen and self.content_depth==0:return
         if data.strip():self.cur.append(data.strip())
     def result(self):
         self._flush()
@@ -153,7 +167,7 @@ def _source_page_candidates(source,lead,query):
             for item in feed_items(raw,final):
                 score=similarity(query,item["title"]+" "+item.get("summary",""))
                 if score>=0.12 and item["url"]!=lead.get("url"):
-                    results.append({"url":item["url"],"source_name":source["name"],"source_url":final,"score":round(score,3)})
+                    results.append({"url":item["url"],"source_name":item.get("source_name") or source["name"],"source_url":item.get("publisher_url") or final,"score":round(score,3)})
         else:
             parser=PageParser();parser.feed(raw);data=parser.result()
             for href in parser.links:
@@ -316,34 +330,54 @@ def process(task,base,key,cfg):
     result=task.get("result") or {};lead_url=result.get("lead_url");lead_id=task.get("lead_id")
     if not lead_url or not lead_id:raise ValueError("task missing lead URL or lead ID")
     evidence=[];primary_available=False;lead_host=""
-    try:
-        raw,final=fetch(lead_url);p=PageParser();p.feed(raw);page=p.result()
-        lead_host=url_domain(final)
-        if page["excerpt"] or page["summary"]:
-            evidence.append(evidence_record(lead_id,"source",final,result.get("source","Lead source"),page["excerpt"] or page["summary"],"Lead page retrieved; this is not independent verification."))
-            primary_available=True
-        else:
-            print(f"Lead page returned no readable text: {lead_url}")
-    except Exception as e:
-        print(f"Lead page unavailable; attempting alternative sources ({type(e).__name__}): {lead_url}")
+    primary_url=lead_url
+    if google_article_id(primary_url):
+        primary_url=resolve_google_news_url(primary_url) or ""
+    if primary_url:
+        try:
+            article=fetch_article(primary_url)
+            if article and not article.get("thin") and article.get("text"):
+                final=str(article.get("url") or primary_url)
+                lead_host=url_domain(final)
+                evidence.append(evidence_record(lead_id,"source",final,result.get("source") or lead_host,article["text"],"Readable publisher article retrieved under its public access rules; not independent verification."))
+                primary_available=True
+            else:
+                print(f"Lead publisher article was unavailable or too thin: {lead_url}")
+        except Exception as e:
+            print(f"Lead page unavailable; attempting alternative sources ({type(e).__name__}): {lead_url}")
+    else:
+        print(f"Google News lead could not be resolved to a publisher article: {lead_url}")
     candidates=[];candidate_map={}
     for item in source_pages(cfg,task)+google_news_candidates(task)+tavily_candidates(task)+serper_candidates(task):
         candidate_map.setdefault(item["url"],item)
     seen_domains={lead_host} if lead_host else set()
     ranked=sorted(candidate_map.values(),key=lambda x:x.get("score",0),reverse=True)
+    # Prefer direct publisher search results. Resolve Google News wrappers before
+    # fetching; the generic 98-character Google News shell is not article evidence.
+    ranked=sorted(candidate_map.values(),key=lambda x:(1 if google_article_id(x.get("url","")) else 0,-x.get("score",0)))
     for item in ranked[:MAX_CANDIDATES+1]:
         try:
-            raw,final_url=fetch(item["url"]);parser=PageParser();parser.feed(raw);data=parser.result()
-            actual_score=similarity(task.get("title","")+" "+(result.get("summary","") or ""),data["title"]+" "+data["summary"]+" "+data["excerpt"])
+            candidate_url=item.get("url","")
+            if google_article_id(candidate_url):
+                candidate_url=resolve_google_news_url(candidate_url) or ""
+                if not candidate_url:
+                    print("Google News candidate skipped because its publisher URL could not be resolved.")
+                    continue
+            article=fetch_article(candidate_url)
+            if not article or article.get("thin") or not article.get("text"):
+                print(f"Candidate article unavailable or too thin: {candidate_url}")
+                continue
+            final_url=str(article.get("url") or candidate_url)
             candidate_host=url_domain(final_url)
-            # Google News RSS frequently wraps publisher articles. Use the resolved final
-            # publisher URL for domain independence and evidence storage, never the wrapper.
+            actual_score=similarity(task.get("title","")+" "+(result.get("summary","") or ""),str(article.get("title",""))+" "+str(article.get("text","")))
             if not candidate_host or candidate_host in seen_domains:continue
-            if (data["excerpt"] or data["summary"]) and actual_score>=0.12:
+            if actual_score>=0.12:
                 seen_domains.add(candidate_host)
                 evidence_type="source" if not primary_available and not any(e.get("evidence_type")=="source" for e in evidence) else "corroboration"
-                evidence.append(evidence_record(lead_id,evidence_type,final_url,data["title"] or item["source_name"],data["excerpt"] or data["summary"],f"Fetched publisher page {candidate_host}; relevance {actual_score:.3f}; not fact verification."))
-                candidates.append({"url":final_url,"source_name":data["title"] or item["source_name"],"topic_overlap":round(actual_score,3),"title":data["title"]})
+                source_name=item.get("source_name") or candidate_host
+                if source_name.lower().startswith(("google news","tavily","serper")):source_name=candidate_host
+                evidence.append(evidence_record(lead_id,evidence_type,final_url,source_name,article["text"],f"Fetched readable publisher article {candidate_host}; relevance {actual_score:.3f}; not fact verification."))
+                candidates.append({"url":final_url,"source_name":source_name,"topic_overlap":round(actual_score,3),"title":article.get("title","")})
         except Exception as e:
             candidate_url=item.get("url","")
             print(f"Candidate fetch failed {candidate_url}: {type(e).__name__}: {str(e)[:240]}")
