@@ -57,7 +57,7 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
         self.assertIsNone(_matched_category({"title":"National parks guns"},{"section":"news"}))
         self.assertEqual(_matched_category({"title":"Rain delays Friday football game"},{"section":"sports"}),"sports")
 
-    def test_generic_community_story_gets_only_a_community_library_image(self):
+    def test_generic_community_story_gets_no_unmatched_library_image(self):
         records = [
             {"category":"community","filename":name,"data":"data:image/jpeg;base64,QUJD"}
             for name in ["set_b_chattanooga_skyline_sunset.jpg","set_b_downtown_main_street.jpg"]
@@ -70,7 +70,12 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
                     {"id":"community-1","title":"Community volunteers open new center"},
                     {"section":"news","topic":"community"},
                     "https://project.supabase.co")
-                self.assertIn("/storage/v1/object/public/claudia-editorial-library/community/",result)
+                self.assertIsNone(result)
+
+    def test_generic_civic_and_geographic_words_do_not_select_a_flag_or_skyline(self):
+        from scripts.claudia_image_library import _best_file
+        self.assertIsNone(_best_file("government",{"title":"City council reopens a neighborhood skatepark","summary":"State officials attended"},"","seed"))
+        self.assertIsNone(_best_file("community",{"title":"Missing mother found in Meigs County","summary":"Family from Chattanooga"},"","seed",{"set_b_chattanooga_skyline_sunset.jpg"}))
 
     def test_file_inside_category_follows_the_story(self):
         from scripts.claudia_image_library import _best_file
