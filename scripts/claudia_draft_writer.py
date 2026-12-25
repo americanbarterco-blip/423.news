@@ -215,6 +215,22 @@ def fetch_recent_published_titles(base,key):
     _,raw=api(base,key,"rest/v1/news_posts?select=title&status=eq.published&limit=300")
     return [row.get("title","") for row in json.loads(raw) if row.get("title")]
 
+def story_type_for(classification):
+    """Persist the article's editorial type; never use it to invent a story photograph."""
+    section = str((classification or {}).get("section") or "news").lower()
+    topic = str((classification or {}).get("topic") or "general").lower()
+    if topic == "weather": return "weather"
+    if topic == "traffic": return "traffic"
+    if topic == "public_safety": return "public_safety"
+    if topic == "business": return "business"
+    if section == "sports": return "sports"
+    if section == "outdoors": return "outdoors"
+    if section == "government": return "government"
+    if section == "schools": return "community"
+    if section == "community": return "community"
+    return "general"
+
+
 def classify_content(lead):
     text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))).lower()
     section_scores={section:_signal_hits(text,terms) for section,terms in SECTION_SIGNALS.items()}
@@ -1061,6 +1077,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         for stale_media_note in (r"\n\n\*Image note: [^\n]*\*",r"\n\n\*Image/source attribution: [^\n]*\*",r"\n\n\*Original image source: [^\n]*\*",r"\n\n\*Image license / rights basis: [^\n]*\*",r"\n\n<!-- CLAUDIA_IMAGE_ALT: [\s\S]*? -->"):
             preserved_body=re.sub(stale_media_note,"",preserved_body)
     row={"slug":"claudia-auto-"+str(lead_id),"section":(existing.get("section") or classification["section"]) if existing else classification["section"],"topic":existing.get("topic") if existing else classification["topic"],
+         "story_type":(existing.get("story_type") or story_type_for(classification)) if existing else story_type_for(classification),
          "title":draft["title"],"body":preserved_body or (status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
          "; sensitivity_flag="+("true" if sensitive else "false")+
