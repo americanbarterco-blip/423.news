@@ -88,29 +88,18 @@ def main():
    print(f"Bulk exclusion update failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
  for lead,reason in excluded:
   print(f"Excluded before research: {lead.get('title','(untitled)')} ({reason})")
- existing=fetch_existing_task_lead_ids(base,key,local_leads)
- missing=filter_unqueued(local_leads,existing)
- task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing]
- queued=0;failed=0
- # PostgREST bulk inserts use identical row shapes and dramatically reduce queue latency.
- for batch in chunks(task_rows):
+ task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in local_leads if l.get("id") and l.get("url")]
+ queued=0;failed=0;ignored=0
+ # Let PostgreSQL's existing unique (lead_id, task_type) index discard duplicates.
+ # This replaces a 10+ request preflight scan plus row-by-row race recovery.
+ for batch in chunks(task_rows,250):
   try:
-   api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(batch).encode(),"return=minimal")
-   queued+=len(batch)
-  except urllib.error.HTTPError as exc:
-   detail=exc.read().decode("utf-8","replace")[:300]
-   # Recover unique-index races row-by-row; the common path remains batched.
-   if exc.code==409:
-    for task in batch:
-     try:
-      api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
-      queued+=1
-     except urllib.error.HTTPError as row_exc:
-      if row_exc.code!=409:
-       failed+=1;print(f"Queue insert failed for lead {task.get('lead_id','?')}: HTTP {row_exc.code}: {row_exc.read().decode('utf-8','replace')[:200]}")
-   else:
-    failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: HTTP {exc.code}: {detail}")
+   _,raw_insert=api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(batch).encode(),"resolution=ignore-duplicates,return=representation")
+   inserted=json.loads(raw_insert) if raw_insert.strip() else []
+   inserted_count=len(inserted) if isinstance(inserted,list) else 0
+   queued+=inserted_count
+   ignored+=len(batch)-inserted_count
   except Exception as exc:
    failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
- print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {len(existing)} eligible leads already had tasks, {queued} queued, {failed} failed. No research or publication performed.")
+ print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {ignored} existing tasks ignored, {queued} queued, {failed} failed. No research or publication performed.")
 if __name__=="__main__":main()
