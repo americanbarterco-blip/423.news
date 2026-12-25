@@ -42,7 +42,7 @@ TOPIC_SIGNALS = {
     "business": ("business", "company", "barber", "shop", "store", "restaurant", "employer", "jobs", "economic", "opening", "closing", "sales", "development"),
     "community": ("community", "volunteer", "volunteers", "fundraiser", "donation", "holiday drive", "nursing home", "senior residents", "celebrates birthday", "birthday celebration", "neurodivergent", "helping others", "food drive", "charity", "neighbors", "neighborhood", "birthday", "celebrat", "elder"),
 }
-URGENT = ("breaking", "developing", "shooting", "homicide", "fatal", "death", "missing person", "amber alert", "fire", "crash", "injury", "arrest", "charged", "evacuation", "emergency", "tornado", "storm warning")
+URGENT = ("breaking", "developing", "shooting", "homicide", "fatal", "death", "missing person", "amber alert", "fire", "crash", "injury", "arrest", "charged", "evacuation", "emergency", "tornado", "storm warning", "tornado watch", "flood", "flash flood", "weather alert", "weather warning", "severe weather", "winter weather advisory", "high wind warning", "road closure", "lane closure", "bridge closure", "traffic hazard", "traffic crash", "power outage", "water outage", "utility outage", "boil water", "water main break", "school closure", "shelter in place", "rescue")
 
 def _signal_hits(text, signals):
     return sum(1 for term in signals if term in text)
