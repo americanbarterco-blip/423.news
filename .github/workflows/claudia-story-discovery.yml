@@ -124,7 +124,6 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GOOGLE_GEMINI_API_KEY: ${{ secrets.GOOGLE_GEMINI_API_KEY }}
       CLAUDIA_GEMINI_MODELS: ${{ vars.CLAUDIA_GEMINI_MODELS }}
-      CLAUDIA_SOURCE_IMAGE_POLICY: ${{ vars.CLAUDIA_SOURCE_IMAGE_POLICY }}
       CLAUDIA_IMAGE_COPY: ${{ vars.CLAUDIA_IMAGE_COPY }}
     steps:
       - uses: actions/checkout@v4
