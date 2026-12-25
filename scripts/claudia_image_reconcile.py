@@ -7,8 +7,13 @@ import os
 import re
 import urllib.parse
 
-from scripts.claudia_draft_writer import api
-from scripts.claudia_image_library import image_caption, match_library_image
+try:
+    from scripts.claudia_draft_writer import api
+    from scripts.claudia_image_library import image_caption, match_library_image
+except ModuleNotFoundError:
+    # Direct execution as "python scripts/claudia_image_reconcile.py"
+    from claudia_draft_writer import api
+    from claudia_image_library import image_caption, match_library_image
 
 
 def image_reconciliation_action(current_url, matched):
