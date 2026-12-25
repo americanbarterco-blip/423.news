@@ -9,7 +9,7 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 test('Claudia portrait launcher is compact outside Claudia Report contexts', () => {
   const widget = read('claudia-media-widget.js');
   assert.match(widget, /reportContext/);
-  assert.match(widget, /cg-non-report #cg-launch img\\{display:none\\}/);
+  assert.ok(widget.includes('#cg-float.cg-non-report #cg-launch img{display:none}'));
   assert.match(widget, /cg-non-report #cg-launch:after/);
 });
 
