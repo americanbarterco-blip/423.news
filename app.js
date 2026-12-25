@@ -129,6 +129,7 @@
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
   function media(p, cls) {
+    /* Keep a publisher's original image URL intact; Claudia's library script handles only missing/broken media. */
     var u = safeImg(p.image_url);
     if (u && u.indexOf('data:image/jpeg;base64,') === 0) {
       return '<figure class="cg-library-figure"><img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy"><figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
@@ -141,7 +142,7 @@
 
   /* ---------- cards ---------- */
   function card(p) {
-    return '<a class="panel card" href="' + href(p) + '">' + media(p) +
+    return '<a class="panel card" data-editorial-section="' + esc(p.section) + '" href="' + href(p) + '">' + media(p) +
       '<div class="pad"><span class="badge">' + esc(label(p)) + '</span>' +
       '<h3>' + esc(p.title) + '</h3>' +
       (p.price != null ? '<div class="price">' + esc(money(p.price)) + '</div>' : '') +
@@ -149,12 +150,12 @@
       '<p class="muted">' + esc(p.author_name) + ' · ' + esc(ago(p.created_at)) + '</p></div></a>';
   }
   function tile(p) {
-    return '<a class="tile" href="' + href(p) + '">' + media(p) +
+    return '<a class="tile" data-editorial-section="' + esc(p.section) + '" href="' + href(p) + '">' + media(p) +
       '<span class="badge">' + esc(label(p)) + '</span><h3>' + esc(p.title) + '</h3>' +
       '<p class="muted">' + esc(ago(p.created_at)) + '</p></a>';
   }
   function mini(p) {
-    return '<a class="mini" href="' + href(p) + '">' + media(p) +
+    return '<a class="mini" data-editorial-section="' + esc(p.section) + '" href="' + href(p) + '">' + media(p) +
       '<div><span class="badge">' + esc(label(p)) + '</span><h3>' + esc(p.title) + '</h3>' +
       '<p class="muted">' + esc(ago(p.created_at)) + '</p></div></a>';
   }
@@ -280,11 +281,11 @@
         var when = esc(ago(report.ts));
         var place = esc(report.dateline || '423 Area');
         var image = safeImg(report.image_url);
-        var photo = image ? '<img src="' + esc(image) + '" alt="" loading="lazy" onerror="storyImgFallback(this)">' : '';
+        var photo = media({ image_url: image, title: report.headline, section: 'news', topic: 'general' });
         return {
           stamp: stamp,
-          tile: '<a class="tile" href="' + url + '">' + photo + '<span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
-          mini: '<a class="mini" href="' + url + '">' + photo + '<div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
+          tile: '<a class="tile" data-editorial-section="news" href="' + url + '">' + photo + '<span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
+          mini: '<a class="mini" data-editorial-section="news" href="' + url + '">' + photo + '<div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
         };
       });
       latestItems = latestItems.concat(recentField).sort(function (x, y) { return y.stamp - x.stamp; });
@@ -360,8 +361,10 @@
           return !suffix || !archivedSlugs.some(function (slug) { return slug.slice(-suffix.length - 1) === '-' + suffix; });
         }).map(function (report) {
           var link = 'report.html?id=' + encodeURIComponent(report.id);
+          var fieldPhoto = media({ image_url: report.image_url, title: report.headline, section: 'news', topic: 'general' });
           return { stamp: new Date(report.ts || 0).getTime() || 0, html:
-            '<article class="panel pad"><div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
+            '<article class="panel pad article-card" data-editorial-section="news">' + fieldPhoto +
+            '<div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
             '<h3 style="margin:10px 0 6px"><a href="' + esc(link) + '">' + esc(report.headline || 'Local field report') + '</a></h3>' +
             '<p class="muted">' + esc((report.summary || '').slice(0, 220)) + '</p><div class="muted">' + esc(report.dateline || '423 Area') +
             (report.confidence ? ' · ' + esc(String(report.confidence).toUpperCase()) : '') + '</div><a href="' + esc(link) + '" style="display:inline-block;margin-top:10px;font-weight:700">Read field report →</a></article>' };
