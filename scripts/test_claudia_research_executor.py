@@ -4,7 +4,7 @@ from scripts.claudia_research_executor import tokens, similarity, safe_url, feed
 class ResearchExecutorTests(unittest.TestCase):
     def test_research_fetch_budget_is_bounded(self):
         self.assertEqual(MAX_CANDIDATES,2)
-        self.assertEqual(TIMEOUT,8)
+        self.assertEqual(TIMEOUT,6)
 
     def test_evidence_insert_targets_unique_constraint(self):
         self.assertEqual(evidence_insert_path(), "rest/v1/claudia_story_evidence?on_conflict=lead_id,evidence_type,url")
