@@ -2,7 +2,7 @@
 """Provider-independent evidence-gated auto-publishing for Claudia Green."""
 from __future__ import annotations
 import json, os, re, time, io, html, urllib.parse, urllib.request, urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from difflib import SequenceMatcher
@@ -1092,6 +1092,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     print("AUTOPUBLISHED %s story %s (sensitivity_flag=%s): %s"%("checked" if independently_checked else "developing",image_status,"yes" if sensitive else "no",draft["title"]))
     return "published_new"
 
+def lead_queue_path(cutoff,batch_size):
+    """Prioritize current news; older untouched leads must not starve freshly researched items."""
+    return ("rest/v1/claudia_story_leads?status=in.(new,researching)&discovered_at=gte."
+            +urllib.parse.quote(cutoff,safe="")
+            +"&select=id,title,summary,url,source_name,discovered_at,published,notes"
+            +"&order=discovered_at.desc,reviewed_at.asc.nullsfirst&limit="+str(int(batch_size)))
 def main():
     base = os.getenv("SUPABASE_URL","").strip()
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY","").strip()
@@ -1115,9 +1121,10 @@ def main():
     except (TypeError, ValueError):
         batch_size = DEFAULT_BATCH_SIZE
     batch_size = max(1, min(batch_size, MAX_BATCH_SIZE))
-    # Drain the oldest queued leads first in small batches. The next 15-minute
-    # schedule continues the queue; new arrivals cannot starve older items.
-    _, raw = api(base,key,"rest/v1/claudia_story_leads?status=in.(new,researching)&select=id,title,summary,url,source_name,discovered_at,published,notes&order=reviewed_at.asc.nullsfirst,discovered_at.desc&limit="+str(batch_size))
+    # Fresh local news must be processed before old untouched leads. The 30-day
+    # cutoff matches the publishing-age gate and keeps stale records out of the batch.
+    cutoff=(datetime.now(timezone.utc)-timedelta(days=30)).isoformat()
+    _, raw = api(base,key,lead_queue_path(cutoff,batch_size))
     queued=json.loads(raw)
     # Every eligible lead stays in the automated research/publishing queue; image review is independent.
     by_id={str(item.get("id")):item for item in queued}
