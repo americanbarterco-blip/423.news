@@ -39,7 +39,7 @@ def clean_image_metadata(body):
 
 def reconcile_posts(base, key):
     query = ("rest/v1/news_posts?select=id,slug,title,body,section,topic,image_url"
-             "&status=eq.published&image_url=like.*claudia-editorial-library*&limit=1000")
+             "&status=eq.published&slug=like.claudia-auto-*&image_url=like.*claudia-editorial-library*&limit=1000")
     _, raw = api(base, key, query)
     posts = json.loads(raw or "[]")
     if not isinstance(posts, list):
@@ -48,6 +48,8 @@ def reconcile_posts(base, key):
     changes = []
     for post in posts:
         slug = str(post.get("slug") or "")
+        if not slug.startswith("claudia-auto-"):
+            continue
         lead_id = slug.split("claudia-auto-", 1)[1] if "claudia-auto-" in slug else str(post.get("id") or "")
         body = str(post.get("body") or "")
         lead = {
