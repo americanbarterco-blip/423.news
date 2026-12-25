@@ -174,9 +174,25 @@
       var figure = img.closest('figure');
       if (!figure) return;
       var source = img.currentSrc || img.src;
+      var retryCount = Number(img.dataset.retryCount || 0);
+      var context = { storyType: img.dataset.storyType || 'general', src: source.split('?')[0], retryCount: retryCount };
+      event.stopImmediatePropagation();
+      console.warn('[423.news] Story image load failed', context);
+      if (window.Sentry && typeof window.Sentry.captureException === 'function') {
+        window.Sentry.captureException(new Error('423.news story image failed to load'), { extra: context });
+      }
+      if (retryCount < 3) {
+        img.dataset.retryCount = String(retryCount + 1);
+        window.setTimeout(function () {
+          if (!img.isConnected) return;
+          img.removeAttribute('src');
+          img.src = source;
+        }, 500 * Math.pow(2, retryCount));
+        return;
+      }
       var fallback = document.createElement('div');
       fallback.className = 'ph article-image-placeholder';
-      fallback.innerHTML = '<small>Photo unavailable</small><button type="button">Tap to retry</button>';
+      fallback.innerHTML = '<small style="color:#ff7777">Image failed to load</small><button type="button">Tap to retry</button>';
       fallback.querySelector('button').addEventListener('click', function () {
         var retry = document.createElement('img');
         retry.className = img.className;
@@ -184,10 +200,10 @@
         retry.src = source;
         retry.setAttribute('data-article-image', '1');
         retry.dataset.storyType = img.dataset.storyType || 'general';
+        retry.dataset.retryCount = '0';
         figure.replaceChild(retry, fallback);
       });
       figure.replaceChild(fallback, img);
-      console.error('[423.news] Story image failed', { storyType: img.dataset.storyType || 'general', src: source });
     }, true);
   }
   function render(post, translation) {

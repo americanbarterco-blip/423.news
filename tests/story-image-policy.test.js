@@ -18,6 +18,8 @@ test('editorial visuals do not inject random library photos into article cards',
   assert.match(visuals, /var STORY_LIBRARY_IMAGES = false;/);
   assert.match(visuals, /var storyCard = isStoryCard\(host\)/);
   assert.match(visuals, /Photo unavailable/);
+  assert.match(visuals, /automaticRetries < 3/);
+  assert.match(visuals, /window.Sentry.captureException/);
 });
 
 test('article cards carry an explicit story type and never mark empty media for random decoration', () => {
@@ -26,7 +28,10 @@ test('article cards carry an explicit story type and never mark empty media for 
   assert.match(app, /STORY_TYPE_PLACEHOLDER_ICONS/);
   assert.match(app, /data-story-type=/);
   assert.match(read('story-page.js'), /storyTypeIcon/);
+  assert.match(read('story-page.js'), /retryCount < 3/);
   assert.match(app, /article-image-placeholder/);
+  assert.match(app, /retryCount < 3/);
+  assert.match(app, /window.Sentry.captureException/);
   assert.doesNotMatch(app, /data-editorial-placeholder data-editorial-title=/);
 });
 
