@@ -141,7 +141,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.request, urllib.error
-          from scripts.claudia_draft_writer import build_prompt, extract_response_json
+          from scripts.claudia_draft_writer import build_prompt, extract_response_json, verify_article
           results=[]
           def check(name, req):
               try:
@@ -189,6 +189,14 @@ jobs:
               payload={"model":model,"max_completion_tokens":4096,"temperature":0.2,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"system","content":"You are Claudia Green. Return one valid JSON object with title, summary, body_markdown, and editor_notes. Use only the supplied evidence. Never invent facts or pad."},{"role":"user","content":prompt}]}
               endpoint="https://api.cloudflare.com/client/v4/accounts/"+account+"/ai/v1/chat/completions"
               check("Cloudflare Workers AI",urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+k,"Content-Type":"application/json"},method="POST"))
+              draft={"title":"Bradley County Commission approves next phase of park project","summary":"The commission approved the next phase and directed staff to prepare cost estimates and a schedule.","body_markdown":"At its December 24 public meeting, the Bradley County Commission voted to approve the next phase of a public park project. The proposed work includes accessible walking paths, updated playground equipment, lighting, picnic tables and a paved connection to the existing greenway. Commissioners authorized staff to prepare final cost estimates and a construction schedule for public review. County officials said the project remains subject to final budget approval and required procurement steps. No construction start date or final project cost was announced."}
+              try:
+                  verification=verify_article(model,k,lead,evidence,draft,min_confidence=0.0,base_url=endpoint.rsplit("/chat/completions",1)[0])
+                  result=verification.get("result") or {}
+                  if not isinstance(result,dict): raise ValueError("verification response was not a JSON object")
+                  results.append(f"Cloudflare Workers AI verification prompt: PASS (JSON keys={sorted(result.keys())}; pass={verification.get('passed')})")
+              except Exception as verification_error:
+                  results.append(f"Cloudflare Workers AI verification prompt: FAIL ({type(verification_error).__name__}: {verification_error})")
           else: results.append("Cloudflare Workers AI: SKIP (account ID or API token secret missing)")
           summary="\n".join(results)
           print(summary)
