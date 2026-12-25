@@ -37,7 +37,7 @@ jobs:
       - name: Syntax-check public newsroom JavaScript
         run: |
           set -euo pipefail
-          for file in app.js home-citizens.js home-live.js claudia-editorial-visuals.js story-page.js translate.js; do
+          for file in app.js home-citizens.js home-live.js claudia-editorial-visuals.js claudia-media-widget.js story-page.js translate.js; do
             node --check "$file"
           done
           python - <<'PY'
