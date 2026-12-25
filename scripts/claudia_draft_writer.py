@@ -226,7 +226,7 @@ def story_type_for(classification):
     if section == "sports": return "sports"
     if section == "outdoors": return "outdoors"
     if section == "government": return "government"
-    if section == "schools": return "community"
+    if section == "schools": return "education"
     if section == "community": return "community"
     return "general"
 
