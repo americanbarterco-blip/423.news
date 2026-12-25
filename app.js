@@ -48,7 +48,7 @@
       }, function () { resolve(null); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
     });
   }
-  var POST_COLS = 'id,slug,section,topic,story_type,title,body,image_url,video_url,price,author_id,author_name,status,created_at';
+  var POST_COLS = 'id,slug,section,topic,story_type,title,body,image_url,image_alt,video_url,price,author_id,author_name,status,created_at';
 
   if (!window.supabase || !window.supabase.createClient) {
     document.getElementById('app').innerHTML = '<div class="err">Could not load the data library. Check your connection and refresh.</div>';
@@ -162,16 +162,13 @@
   }
   if (!window.__423ArticleImageErrors) {
     window.__423ArticleImageErrors = true;
-    document.addEventListener('error', function (event) {
-      var img = event.target;
-      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-article-image') !== '1' || img.dataset.fallbackApplied === '1') return;
-      img.dataset.fallbackApplied = '1';
-      var source = img.currentSrc || img.src;
+    function showArticleImageFallback(img, source, retryCount) {
       var box = document.createElement('div');
       box.className = 'ph article-image-placeholder';
       box.setAttribute('role', 'group');
       var label = document.createElement('small');
-      label.textContent = 'Photo unavailable';
+      label.textContent = retryCount ? 'Image failed to load' : 'Photo unavailable';
+      if (retryCount) label.style.color = '#ff7777';
       box.appendChild(label);
       var retry = document.createElement('button');
       retry.type = 'button';
@@ -185,17 +182,19 @@
         next.setAttribute('data-article-image', '1');
         next.dataset.storyType = img.dataset.storyType || 'general';
         next.dataset.articleId = img.dataset.articleId || '';
-        next.dataset.retryCount = '1';
+        next.dataset.retryCount = String(retryCount + 1);
         box.replaceWith(next);
-        next.addEventListener('error', function () {
-          label.textContent = 'Image failed to load';
-          label.style.color = '#ff7777';
-          next.replaceWith(box);
-        }, { once: true });
       });
       box.appendChild(retry);
       img.replaceWith(box);
-      console.warn('[423.news] Article image failed', { articleId: img.dataset.articleId, storyType: img.dataset.storyType, src: source });
+    }
+    document.addEventListener('error', function (event) {
+      var img = event.target;
+      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-article-image') !== '1') return;
+      var source = img.currentSrc || img.src;
+      var retryCount = Number(img.dataset.retryCount || 0);
+      console.error('[423.news] Article image failed', { articleId: img.dataset.articleId, storyType: img.dataset.storyType, src: source, retryCount: retryCount });
+      showArticleImageFallback(img, source, retryCount);
     }, true);
   }
   function href(p) { return ['news','sports','schools','outdoors','government'].indexOf(p.section) >= 0 ? '/story.html?slug=' + encodeURIComponent(p.slug) : '#/story/' + encodeURIComponent(p.slug); }
