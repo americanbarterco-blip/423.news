@@ -240,10 +240,12 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   const imageCreditMatch = /^\*Image\/source attribution:\s*(.*?)\*$/im.exec(body);
   const imageLicenseMatch = /^\*Image license \/ rights basis:\s*(.*?)\*$/im.exec(body);
   const displayBody = body.replace(/<!--\s*CLAUDIA_IMAGE_ALT:\s*[\s\S]*?\s*-->/i, "");
-  const figure = image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + escapeStoryHtml(post.story_type || "general") + '" src="' + escapeStoryHtml(image) +
+  const storyType = String(post.story_type || "general").toLowerCase();
+  const storyTypeIcon = ({general:"📰",claudia_report:"⚡",breaking:"🚨",traffic:"🚗",weather:"🌦️",public_safety:"🛡️",community:"👥",education:"🎓",sports:"🏅",outdoors:"🌲",government:"🏛️",business:"🏢"})[storyType] || "▧";
+  const figure = image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + escapeStoryHtml(storyType) + '" src="' + escapeStoryHtml(image) +
     '" alt="' + escapeStoryHtml(imageAlt || title) + '">' +
     (illustration ? "<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>" : "") + "</figure>" :
-    '<figure class="story-figure story-image-placeholder"><div class="ph article-image-placeholder" role="img" aria-label="No story photograph available"><span aria-hidden="true">▧</span><small>Photo unavailable</small></div></figure>';
+    '<figure class="story-figure story-image-placeholder"><div class="ph article-image-placeholder" data-story-type="' + escapeStoryHtml(storyType) + '" role="img" aria-label="No story photograph available"><span aria-hidden="true">' + storyTypeIcon + '</span><small>Photo unavailable</small></div></figure>';
   const actions = isSpanish
     ? '<div class="story-actions"><a href="/es/noticias.html">← Todas las noticias</a><a href="' + englishUrl + '" lang="en">Read in English</a></div>'
     : '<div class="story-actions"><a href="/news.html">← All local news</a>' +
