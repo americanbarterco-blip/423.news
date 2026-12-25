@@ -1,5 +1,5 @@
 import unittest
-from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates, chunks
+from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates, chunks, is_conflict_error
 
 class QueueSmokeTest(unittest.TestCase):
  def test_queue_query_excludes_leads_older_than_window(self):
@@ -37,6 +37,12 @@ class QueueSmokeTest(unittest.TestCase):
  def test_module_import(self):
   import scripts.claudia_workloop as module
   self.assertTrue(callable(module.main))
+
+ def test_conflict_detection_recognizes_urllib_409(self):
+  import urllib.error
+  error=urllib.error.HTTPError("https://example.test",409,"Conflict",None,None)
+  self.assertTrue(is_conflict_error(error))
+  self.assertFalse(is_conflict_error(RuntimeError("connection reset")))
 
  def test_chunks_bound_bulk_database_requests(self):
   groups=list(chunks(list(range(205)),100))
