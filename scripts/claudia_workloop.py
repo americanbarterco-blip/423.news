@@ -61,6 +61,9 @@ def fetch_existing_task_lead_ids(base,key,leads):
   existing.update(row.get("lead_id") for row in json.loads(raw) if row.get("lead_id"))
  return existing
 
+def is_conflict_error(exc):
+ return (isinstance(exc,urllib.error.HTTPError) and exc.code==409) or "HTTP 409" in str(exc)
+
 def chunks(items,size=100):
  for start in range(0,len(items),size):
   yield items[start:start+size]
@@ -101,7 +104,7 @@ def main():
    api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(batch).encode(),"return=minimal")
    queued+=len(batch)
   except Exception as exc:
-   if (isinstance(exc,urllib.error.HTTPError) and exc.code==409) or "HTTP 409" in str(exc):
+   if is_conflict_error(exc):
     lead_batch=missing_with_url[offset:offset+250]
     refreshed=fetch_existing_task_lead_ids(base,key,lead_batch)
     retry_leads=filter_unqueued(lead_batch,refreshed)
