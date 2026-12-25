@@ -58,14 +58,14 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn('discovered_at=gte.2026-11-24T00%3A00%3A00%2B00%3A00',query)
         self.assertIn('order=discovered_at.desc,reviewed_at.asc.nullsfirst',query)
         self.assertTrue(query.endswith('limit=8'))
-    def test_423_coverage_gate_allows_local_publisher_and_rejects_national_opinion(self):
-        local=region_profile({"title":"I-75 Crash - Local 3 News","source_name":"Google News regional highway incidents"})
-        national=region_profile({"title":"Cowboys owner comments on kickoffs","source_name":"Google News NewsBreak feed"})
+    def test_423_coverage_gate_requires_geographic_evidence_not_publisher_name(self):
+        local=region_profile({"title":"I-75 crash in Bradley County - Local 3 News","source_name":"Google News regional highway incidents"})
+        national=region_profile({"title":"Ford recalls 343,000 Mustangs over potential passenger air bag defect","source_name":"Local 3 News - Google News Discovery"})
         opinion={"title":"Opinion: When Democrats ignore democracy","source_name":"Chattanooga Times Free Press Local"}
-        self.assertEqual(local["coverage_tier"],"regional")
+        self.assertEqual(local["coverage_tier"],"priority_county")
         self.assertEqual(national["coverage_tier"],"outside_area")
+        self.assertIn("geographic connection",outside_coverage_reason({"title":"Ford recalls 343,000 Mustangs","source_name":"Local 3 News"},national))
         self.assertIn("opinion/editorial",outside_coverage_reason(opinion,classify_content(opinion)))
-        self.assertIn("geographic connection",outside_coverage_reason({"title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},national))
     @patch('scripts.claudia_draft_writer.api')
     def test_verification_audit_uses_allowed_decision_memory_kind(self,mock_api):
         mock_api.side_effect=[(200,'[]'),(201,'{}')]
