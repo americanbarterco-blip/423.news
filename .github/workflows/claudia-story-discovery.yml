@@ -94,6 +94,7 @@ jobs:
   # Queue intake also rejects source dates outside the 30-day publication window.
   # Freshness tests cover both RSS date strings and ISO timestamps.
   # Article feed cards use a neutral 423-area dateline unless a report supplies its own.
+  # Intake batches lead exclusions and research-task inserts to stay within the worker timeout.
   scheduled-discovery:
     needs: tests
     permissions:
