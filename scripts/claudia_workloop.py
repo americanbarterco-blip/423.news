@@ -120,9 +120,9 @@ def refresh_queued_task_priorities(base,key,leads):
  for priority,ids in groups.items():
   for batch in chunks(ids):
    path="rest/v1/claudia_research_tasks?lead_id=in.("+",".join(batch)+")&task_type=eq.research_lead&status=eq.queued"
-   api(base,key,path,"PATCH",json.dumps({"priority":priority}).encode(),"return=minimal")
-   updated+=len(batch)
- print(f"Research priority refresh: {updated} queued-lead records evaluated across {len(groups)} priority bands.")
+   _,raw=api(base,key,path,"PATCH",json.dumps({"priority":priority}).encode(),"return=representation")
+   updated+=len(json.loads(raw))
+ print(f"Research priority refresh: {updated} queued tasks updated across {len(groups)} priority bands.")
  return updated
 
 def is_conflict_error(exc):
