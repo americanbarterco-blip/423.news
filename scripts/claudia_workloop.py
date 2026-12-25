@@ -90,8 +90,9 @@ def main():
   print(f"Excluded before research: {lead.get('title','(untitled)')} ({reason})")
  existing=fetch_existing_task_lead_ids(base,key,local_leads)
  missing=filter_unqueued(local_leads,existing)
- task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing if l.get("id") and l.get("url")]
- queued=0;failed=0;ignored=len(local_leads)-len(missing)
+ missing_with_url=[l for l in missing if l.get("id") and l.get("url")]
+ task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing_with_url]
+ queued=0;failed=0;ignored=len(local_leads)-len(missing);no_url=len(missing)-len(missing_with_url)
  # Prefetch existing task IDs so the partial unique index is never hit in the normal path.
  # Insert only missing rows in batches; recover a concurrent 409 by rechecking that batch.
  for offset in range(0,len(task_rows),250):
@@ -101,7 +102,7 @@ def main():
    queued+=len(batch)
   except Exception as exc:
    if "HTTP 409" in str(exc):
-    lead_batch=missing[offset:offset+250]
+    lead_batch=missing_with_url[offset:offset+250]
     refreshed=fetch_existing_task_lead_ids(base,key,lead_batch)
     retry_leads=filter_unqueued(lead_batch,refreshed)
     retry_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in retry_leads if l.get("id") and l.get("url")]
@@ -114,5 +115,5 @@ def main():
       failed+=len(retry_rows);print(f"Queue retry failed for {len(retry_rows)} leads: {type(retry_exc).__name__}: {str(retry_exc)[:300]}")
    else:
     failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
- print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {ignored} existing tasks ignored, {queued} queued, {failed} failed. No research or publication performed.")
+ print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {ignored} existing tasks ignored, {no_url} eligible leads missing URLs, {queued} queued, {failed} failed. No research or publication performed.")
 if __name__=="__main__":main()
