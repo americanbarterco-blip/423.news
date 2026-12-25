@@ -116,9 +116,8 @@ def fact_check_enabled():
     return os.getenv("CLAUDIA_FACT_CHECK","1").strip().lower() not in ("0","false","no","off")
 
 def source_image_policy():
-    """'credited' (default): use the publisher's own lead image with credit and a link to the original.
-    'licensed': only images with a verified public-domain or reusable license."""
-    return "licensed" if os.getenv("CLAUDIA_SOURCE_IMAGE_POLICY","credited").strip().lower()=="licensed" else "credited"
+    """Use publisher images only when a reusable license is verified; otherwise use owned matching artwork or no image."""
+    return "licensed"
 
 def image_copy_enabled():
     """Copy the story's original image into 423.news storage (download, else page capture). On by default."""
