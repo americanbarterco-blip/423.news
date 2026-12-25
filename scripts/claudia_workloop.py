@@ -139,6 +139,7 @@ def main():
  leads=fetch_recent_leads(base,key,cutoff)
  local_leads,excluded=filter_local_candidates(leads,cutoff_dt)
  local_leads,duplicates=dedupe_local_candidates(local_leads)
+ print(f"Local current leads after geographic filtering and same-day deduplication: {len(local_leads)}")
  excluded_ids=[lead["id"] for lead,reason in excluded if lead.get("id")]
  duplicate_ids=[duplicate.get("id") for duplicate,primary in duplicates if duplicate.get("id")]
  now_iso=datetime.datetime.now(datetime.timezone.utc).isoformat()
