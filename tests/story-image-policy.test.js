@@ -16,7 +16,9 @@ test('editorial visuals do not inject random library photos into article cards',
 test('article cards carry an explicit story type and never mark empty media for random decoration', () => {
   const app = read('app.js');
   assert.match(app, /function storyType\(p\)/);
+  assert.match(app, /STORY_TYPE_PLACEHOLDER_ICONS/);
   assert.match(app, /data-story-type=/);
+  assert.match(read('story-page.js'), /storyTypeIcon/);
   assert.match(app, /article-image-placeholder/);
   assert.doesNotMatch(app, /data-editorial-placeholder data-editorial-title=/);
 });
