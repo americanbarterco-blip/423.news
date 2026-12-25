@@ -593,7 +593,7 @@ def eligible_evidence(items, min_domains=1):
 def existing_post(base,key,lead_id):
     """Return the existing autonomous post so legacy image failures can be repaired."""
     _,raw=api(base,key,"rest/v1/news_posts?slug=eq.claudia-auto-"+urllib.parse.quote(str(lead_id),safe="")+
-        "&status=eq.published&select=id,slug,title,status,image_url,body,section,topic&limit=1")
+        "&status=eq.published&select=id,slug,title,status,image_url,image_alt,image_credit,image_source_url,story_type,body,section,topic&limit=1")
     rows=json.loads(raw)
     return rows[0] if rows else None
 
@@ -1088,6 +1088,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         credit=str(image.get("credit") or "Photographer not identified by publisher").strip()
         license_text=str(image.get("license") or "").strip()
         alt=str(image.get("alt") or ("Photograph accompanying "+draft["title"]+" from "+str(lead.get("source_name") or "the verified source"))).strip()
+        row["image_alt"]=re.sub(r"[\\r\\n]+"," ",alt).replace("--","-").replace(">"," ")[:500]
+        row["image_credit"]=credit[:300]
+        row["image_source_url"]=str(image.get("source") or "").strip()[:2000] or None
         alt=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")
         row["body"] += "\n\n*Image/source attribution: "+credit[:300]+"*"
         if image.get("illustrative"):
@@ -1101,8 +1104,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
     else:
         if existing:
-            # Clear a stale or broken URL without dereferencing an absent image.
+            # Clear stale image metadata together with a broken URL.
             row["image_url"]=None
+        row["image_alt"]=None
+        row["image_credit"]=None
+        row["image_source_url"]=None
         row["body"] += "\n\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
     if existing:
         api(base,key,"rest/v1/news_posts?id=eq."+urllib.parse.quote(str(existing.get("id")),safe=""),
