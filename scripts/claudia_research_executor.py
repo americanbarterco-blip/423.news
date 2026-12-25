@@ -147,7 +147,8 @@ def _source_page_candidates(source,lead,query):
     if not source.get("enabled"):return []
     results=[]
     try:
-        with source_semaphore(source["url"]):\n            raw,ctype,final=fetch_raw(source["url"])
+        with source_semaphore(source["url"]):
+            raw,ctype,final=fetch_raw(source["url"])
         if source.get("type")=="feed" or "xml" in ctype:
             for item in feed_items(raw,final):
                 score=similarity(query,item["title"]+" "+item.get("summary",""))
