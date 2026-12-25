@@ -68,16 +68,29 @@ def chunks(items,size=100):
  for start in range(0,len(items),size):
   yield items[start:start+size]
 
-def lead_query_path(cutoff):
- return "rest/v1/claudia_story_leads?status=in.(new,researching)&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary,notes,published&order=discovered_at.desc&limit=1000"
+def lead_query_path(cutoff,offset=0,limit=1000):
+ return ("rest/v1/claudia_story_leads?status=in.(new,researching)&discovered_at=gte."
+  +urllib.parse.quote(cutoff,safe="")
+  +"&select=id,title,url,source_name,summary,notes,published"
+  +"&order=discovered_at.desc,id.asc&limit="+str(int(limit))+"&offset="+str(int(offset)))
+
+def fetch_recent_leads(base,key,cutoff,page_size=1000,max_pages=50):
+ """Read every recent active lead page; never silently ignore rows after page 1."""
+ leads=[]
+ for page in range(max_pages):
+  _,raw=api(base,key,lead_query_path(cutoff,offset=page*page_size,limit=page_size))
+  batch=json.loads(raw)
+  leads.extend(batch)
+  if len(batch)<page_size:return leads
+ print(f"Queue intake reached its {max_pages}-page safety limit; {len(leads)} leads loaded.")
+ return leads
 
 def main():
  base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
  if not base or not key:print("Queue intake skipped: Supabase secrets unavailable.");return
  cutoff_dt=datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)
  cutoff=cutoff_dt.isoformat()
- _,raw=api(base,key,lead_query_path(cutoff))
- leads=json.loads(raw)
+ leads=fetch_recent_leads(base,key,cutoff)
  local_leads,excluded=filter_local_candidates(leads,cutoff_dt)
  excluded_ids=[lead["id"] for lead,reason in excluded if lead.get("id")]
  now_iso=datetime.datetime.now(datetime.timezone.utc).isoformat()
