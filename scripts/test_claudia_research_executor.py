@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from scripts.claudia_research_executor import tokens, similarity, safe_url, feed_items, PageParser, retry_patch, evidence_insert_path, google_news_candidates, url_domain, retryable_http_status, MAX_CANDIDATES, TIMEOUT
+from scripts.claudia_research_executor import tokens, similarity, safe_url, feed_items, PageParser, retry_patch, evidence_insert_path, google_news_candidates, url_domain, retryable_http_status, MAX_CANDIDATES, TIMEOUT, publisher_article_url
 class ResearchExecutorTests(unittest.TestCase):
     def test_research_fetch_budget_is_bounded(self):
         self.assertEqual(MAX_CANDIDATES,2)
@@ -51,6 +51,21 @@ class ResearchExecutorTests(unittest.TestCase):
         exhausted,delay2=retry_patch({"attempt_count":4,"max_attempts":4},ValueError("bad input"))
         self.assertEqual(exhausted["status"],"blocked")
         self.assertIsNone(delay2)
+    def test_google_news_candidates_must_resolve_to_publisher_url(self):
+        with patch('scripts.claudia_research_executor.resolve_google_news_url',return_value='https://publisher.example/story'):
+            self.assertEqual(publisher_article_url('https://news.google.com/rss/articles/CBMiabc?oc=5'),'https://publisher.example/story')
+        with patch('scripts.claudia_research_executor.resolve_google_news_url',return_value=None):
+            self.assertEqual(publisher_article_url('https://news.google.com/rss/articles/CBMiabc?oc=5'),'')
+        self.assertEqual(publisher_article_url('https://publisher.example/story'),'https://publisher.example/story')
+
+    def test_page_parser_discards_site_header_and_keeps_article_header(self):
+        html='<html><head><title>Publisher home</title></head><body><header>Skip to main content<nav>Home News Sports</nav></header><main><article><header><h1>County approves park project</h1></header><p>The county commission approved the next phase of a public park project at its December meeting.</p><p>Staff will prepare final cost estimates and a construction schedule for public review.</p></article></main><footer>Copyright publisher</footer></body></html>'
+        parser=PageParser();parser.feed(html);excerpt=parser.result()['excerpt']
+        self.assertIn('County approves park project',excerpt)
+        self.assertIn('final cost estimates',excerpt)
+        self.assertNotIn('Skip to main content',excerpt)
+        self.assertNotIn('Home News Sports',excerpt)
+        self.assertNotIn('Copyright publisher',excerpt)
     def test_html_title_and_text(self):
         parser=PageParser();parser.feed("<html><title>School Board Update</title><p>Meeting on Tuesday</p><script>noise</script></html>")
         data=parser.result()
