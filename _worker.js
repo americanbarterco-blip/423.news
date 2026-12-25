@@ -226,7 +226,8 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   const englishUrl = SITE_ORIGIN + "/story.html?slug=" + encodeURIComponent(post.slug);
   const spanishUrl = SITE_ORIGIN + "/es/historia.html?slug=" + encodeURIComponent(post.slug);
   const image = safeStoryImage(post.image_url);
-  const illustration = image.indexOf("data:image/jpeg;base64,") === 0;
+  const illustration = image.indexOf("data:image/jpeg;base64,") === 0 ||
+    image.indexOf(SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/") === 0;
   const shareImage = image && !illustration ? image : SITE_ORIGIN + "/icon-512.png";
   const author = String(post.author_name || "423.news Editorial Team");
   const published = post.created_at || post.updated_at || new Date().toISOString();
