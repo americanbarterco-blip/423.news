@@ -61,6 +61,10 @@ def fetch_existing_task_lead_ids(base,key,leads):
   existing.update(row.get("lead_id") for row in json.loads(raw) if row.get("lead_id"))
  return existing
 
+def chunks(items,size=100):
+ for start in range(0,len(items),size):
+  yield items[start:start+size]
+
 def lead_query_path(cutoff):
  return "rest/v1/claudia_story_leads?status=in.(new,researching)&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary,notes,published&order=discovered_at.desc&limit=1000"
 
@@ -72,30 +76,41 @@ def main():
  _,raw=api(base,key,lead_query_path(cutoff))
  leads=json.loads(raw)
  local_leads,excluded=filter_local_candidates(leads,cutoff_dt)
- for lead,reason in excluded:
-  notes=(str(lead.get("notes") or "")+"\nCLAUDIA_AUTO_FLAGGED: "+reason+"; excluded before research.")[-2000:]
+ excluded_ids=[lead["id"] for lead,reason in excluded if lead.get("id")]
+ now_iso=datetime.datetime.now(datetime.timezone.utc).isoformat()
+ # Bulk-dismiss in bounded groups; one request per group avoids thousands of REST calls.
+ for batch in chunks(excluded_ids):
+  ids="("+",".join(batch)+")"
   try:
-   api(base,key,"rest/v1/claudia_story_leads?id=eq."+str(lead["id"]),"PATCH",json.dumps({"status":"dismissed","reviewed_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"notes":notes}).encode(),"return=minimal")
-   api(base,key,"rest/v1/claudia_research_tasks?lead_id=eq."+str(lead["id"])+"&status=eq.queued","PATCH",json.dumps({"status":"dismissed","last_error":"Lead excluded before research: "+reason}).encode(),"return=minimal")
-   print(f"Excluded non-local lead before research and cancelled queued tasks: {lead.get('title','(untitled)')} ({reason})")
+   api(base,key,"rest/v1/claudia_story_leads?id=in."+ids,"PATCH",json.dumps({"status":"dismissed","reviewed_at":now_iso}).encode(),"return=minimal")
+   api(base,key,"rest/v1/claudia_research_tasks?lead_id=in."+ids+"&status=in.(queued,in_progress)","PATCH",json.dumps({"status":"dismissed","last_error":"Lead excluded before research by 423 locality/source freshness policy."}).encode(),"return=minimal")
   except Exception as exc:
-   print(f"Could not flag non-local lead {lead.get('id','?')}: {type(exc).__name__}: {str(exc)[:200]}")
+   print(f"Bulk exclusion update failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
+ for lead,reason in excluded:
+  print(f"Excluded before research: {lead.get('title','(untitled)')} ({reason})")
  existing=fetch_existing_task_lead_ids(base,key,local_leads)
  missing=filter_unqueued(local_leads,existing)
+ task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing]
  queued=0;failed=0
- for l in missing:
-  task={"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l["source_name"],"summary":l.get("summary","")}}
+ # PostgREST bulk inserts use identical row shapes and dramatically reduce queue latency.
+ for batch in chunks(task_rows):
   try:
-   api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
-   queued+=1
+   api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(batch).encode(),"return=minimal")
+   queued+=len(batch)
   except urllib.error.HTTPError as exc:
-   failed+=1
-   try:detail=exc.read().decode("utf-8","replace")[:300]
-   except Exception:detail="(response body unavailable)"
-   # Unique-constraint races are benign; other failures are visible and do not abort intake.
-   print(f"Queue insert failed for lead {l.get('id','?')}: HTTP {exc.code}: {detail}")
+   detail=exc.read().decode("utf-8","replace")[:300]
+   # Recover unique-index races row-by-row; the common path remains batched.
+   if exc.code==409:
+    for task in batch:
+     try:
+      api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(task).encode(),"return=minimal")
+      queued+=1
+     except urllib.error.HTTPError as row_exc:
+      if row_exc.code!=409:
+       failed+=1;print(f"Queue insert failed for lead {task.get('lead_id','?')}: HTTP {row_exc.code}: {row_exc.read().decode('utf-8','replace')[:200]}")
+   else:
+    failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: HTTP {exc.code}: {detail}")
   except Exception as exc:
-   failed+=1
-   print(f"Queue insert failed for lead {l.get('id','?')}: {type(exc).__name__}: {str(exc)[:300]}")
+   failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
  print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {len(existing)} eligible leads already had tasks, {queued} queued, {failed} failed. No research or publication performed.")
 if __name__=="__main__":main()
