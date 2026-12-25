@@ -66,7 +66,6 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertEqual(national["coverage_tier"],"outside_area")
         self.assertIn("opinion/editorial",outside_coverage_reason(opinion,classify_content(opinion)))
         self.assertIn("geographic connection",outside_coverage_reason({"title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},national))
-    @patch('scripts.claudia_draft_writer.save_verification_attempt',side_effect=RuntimeError('memory insert rejected'))
     @patch('scripts.claudia_draft_writer.api')
     def test_verification_audit_uses_allowed_decision_memory_kind(self,mock_api):
         mock_api.side_effect=[(200,'[]'),(201,'{}')]
@@ -76,6 +75,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn('kind=eq.decision',get_path)
         self.assertEqual(json.loads(post_call.args[4])["kind"],"decision")
         self.assertIn('verification_attempt',json.loads(post_call.args[4])["tags"])
+
+    @patch('scripts.claudia_draft_writer.save_verification_attempt',side_effect=RuntimeError('memory insert rejected'))
     def test_verification_memory_log_failure_does_not_block_result(self,mock_save):
         result={"passed":True,"confidence":0.97,"result":{"reason":"supported"}}
         self.assertFalse(save_verification_attempt_best_effort('https://db.example','key',{"id":"lead"},result,False))
