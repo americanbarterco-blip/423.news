@@ -599,8 +599,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
         post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
         row=json.loads(post.args[4].decode())
-        self.assertIn("/storage/v1/object/public/claudia-editorial-library/",row["image_url"])
-        self.assertIn("Illustrative image",row["body"])
+        self.assertNotIn("image_url",row)
+        self.assertIn("Image note:",row["body"])
         self.assertNotIn("Original image source",row["body"])
 
     @patch("scripts.claudia_draft_writer.acquire_and_copy",return_value=None)
@@ -617,8 +617,8 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertTrue(process_lead("https://db.example","service-key","","",lead,{"section":"news","topic":"community"}))
         post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
         row=json.loads(post.args[4].decode())
-        self.assertIn("/storage/v1/object/public/claudia-editorial-library/",row["image_url"])
-        self.assertIn("Illustrative image",row["body"])
+        self.assertNotIn("image_url",row)
+        self.assertIn("Image note:",row["body"])
         self.assertNotIn("rights remain with the publisher",row["body"])
 
     @patch.dict("os.environ",{"CLAUDIA_SOURCE_IMAGE_POLICY":"licensed"})
