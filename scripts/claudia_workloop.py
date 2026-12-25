@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Idempotent lead-to-task queue intake. Does not conduct research or publish."""
-import datetime, json, os, urllib.parse, urllib.request, urllib.error
+import datetime, json, os, re, urllib.parse, urllib.request, urllib.error
 from email.utils import parsedate_to_datetime
 try:
  from scripts.claudia_draft_writer import classify_content, outside_coverage_reason
@@ -49,6 +49,50 @@ def filter_local_candidates(leads,cutoff=None):
   if reason:excluded.append((lead,reason))
   else:eligible.append(lead)
  return eligible,excluded
+
+_OUTLET_SUFFIX=re.compile(r"\\s*(?:[-|–]\\s*)?(?:wtvc(?:fox)?|local 3 news|news ?channel 9|wate|wbir|wdef|newsbreak: local news & alerts|chattanooga times free press|the daily post-athenian|cleveland daily banner)\\s*$",re.I)
+
+def normalized_story_title(value):
+ """Normalize publisher suffixes and punctuation for same-day cross-source deduplication."""
+ title=_OUTLET_SUFFIX.sub("",str(value or "").strip())
+ return " ".join(re.sub(r"[^a-z0-9]+"," ",title.lower()).split())
+
+def lead_timestamp(lead):
+ """Use publisher time when parseable, otherwise the database discovery timestamp."""
+ for raw in (lead.get("published"),lead.get("discovered_at")):
+  raw=str(raw or "").strip()
+  if not raw:continue
+  try:parsed=parsedate_to_datetime(raw)
+  except (TypeError,ValueError,OverflowError):
+   try:parsed=datetime.datetime.fromisoformat(raw.replace("Z","+00:00"))
+   except (TypeError,ValueError,OverflowError):continue
+  if parsed.tzinfo is None:parsed=parsed.replace(tzinfo=datetime.timezone.utc)
+  return parsed.astimezone(datetime.timezone.utc)
+ return None
+
+def dedupe_local_candidates(leads):
+ """Keep one best source record per normalized headline and publication day."""
+ groups={};unkeyed=[]
+ for lead in leads:
+  title=normalized_story_title(lead.get("title"))
+  stamp=lead_timestamp(lead)
+  if len(title)<18 or stamp is None:
+   unkeyed.append(lead)
+   continue
+  groups.setdefault((title,stamp.date()),[]).append(lead)
+ kept=list(unkeyed);duplicates=[]
+ for rows in groups.values():
+  def rank(lead):
+   url=str(lead.get("url") or "")
+   host=(urllib.parse.urlsplit(url).hostname or "").lower()
+   google_url=host in ("news.google.com","google.com")
+   google_source="google news" in str(lead.get("source_name") or "").lower()
+   stamp=lead_timestamp(lead)
+   return (google_url,google_source,-len(str(lead.get("summary") or "")),-(stamp.timestamp() if stamp else 0))
+  ordered=sorted(rows,key=rank)
+  primary=ordered[0];kept.append(primary)
+  duplicates.extend((row,primary) for row in ordered[1:])
+ return kept,duplicates
 def fetch_existing_task_lead_ids(base,key,leads):
  ids=[l.get("id") for l in leads if l.get("id")]
  existing=set()
@@ -71,7 +115,7 @@ def chunks(items,size=100):
 def lead_query_path(cutoff,offset=0,limit=1000):
  return ("rest/v1/claudia_story_leads?status=in.(new,researching)&discovered_at=gte."
   +urllib.parse.quote(cutoff,safe="")
-  +"&select=id,title,url,source_name,summary,notes,published"
+  +"&select=id,title,url,source_name,summary,notes,published,discovered_at"
   +"&order=discovered_at.desc,id.asc&limit="+str(int(limit))+"&offset="+str(int(offset)))
 
 def fetch_recent_leads(base,key,cutoff,page_size=1000,max_pages=50):
@@ -94,7 +138,9 @@ def main():
  cutoff=cutoff_dt.isoformat()
  leads=fetch_recent_leads(base,key,cutoff)
  local_leads,excluded=filter_local_candidates(leads,cutoff_dt)
+ local_leads,duplicates=dedupe_local_candidates(local_leads)
  excluded_ids=[lead["id"] for lead,reason in excluded if lead.get("id")]
+ duplicate_ids=[duplicate.get("id") for duplicate,primary in duplicates if duplicate.get("id")]
  now_iso=datetime.datetime.now(datetime.timezone.utc).isoformat()
  # Bulk-dismiss in bounded groups; one request per group avoids thousands of REST calls.
  for batch in chunks(excluded_ids):
@@ -106,6 +152,20 @@ def main():
    print(f"Bulk exclusion update failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
  for lead,reason in excluded:
   print(f"Excluded before research: {lead.get('title','(untitled)')} ({reason})")
+ for batch in chunks(duplicate_ids):
+  ids="("+",".join(batch)+")"
+  primary_by_id={duplicate["id"]:primary for duplicate,primary in duplicates if duplicate.get("id") in batch}
+  try:
+   api(base,key,"rest/v1/claudia_story_leads?id=in."+ids,"PATCH",json.dumps({"status":"dismissed","reviewed_at":now_iso}).encode(),"return=minimal")
+   task_updates=[]
+   for duplicate_id,primary in primary_by_id.items():
+    task_updates.append((duplicate_id,primary.get("id")))
+   for duplicate_id,primary_id in task_updates:
+    api(base,key,"rest/v1/claudia_research_tasks?lead_id=eq."+duplicate_id+"&status=in.(queued,in_progress)","PATCH",
+        json.dumps({"status":"dismissed","last_error":"Duplicate same-day headline merged into lead "+str(primary_id)}).encode(),"return=minimal")
+  except Exception as exc:
+   print(f"Duplicate cleanup failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:240]}")
+ if duplicates:print(f"Same-day duplicate cleanup: {len(duplicates)} duplicate leads dismissed; canonical publisher records retained.")
  existing=fetch_existing_task_lead_ids(base,key,local_leads)
  missing=filter_unqueued(local_leads,existing)
  missing_with_url=[l for l in missing if l.get("id") and l.get("url")]
@@ -133,5 +193,5 @@ def main():
       failed+=len(retry_rows);print(f"Queue retry failed for {len(retry_rows)} leads: {type(retry_exc).__name__}: {str(retry_exc)[:300]}")
    else:
     failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
- print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {ignored} existing tasks ignored, {no_url} eligible leads missing URLs, {queued} queued, {failed} failed. No research or publication performed.")
+ print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {len(duplicates)} same-day duplicates dismissed, {ignored} existing tasks ignored, {no_url} eligible leads missing URLs, {queued} queued, {failed} failed. No research or publication performed.")
 if __name__=="__main__":main()
