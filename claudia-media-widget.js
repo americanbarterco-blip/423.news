@@ -24,7 +24,7 @@
   document.head.appendChild(style);
   var root=document.createElement('div');root.id='cg-float';
   var path=String(location.pathname||'').toLowerCase();
-  var reportContext=/(?:^|\\/)(?:live-wire|report|claudia-report)(?:\\.html)?$/.test(path) ||
+  var reportContext=/(?:^|\/)(?:live-wire|report|claudia-report)(?:\.html)?$/.test(path) ||
     (document.body && document.body.classList.contains('claudia-report-page')) ||
     !!document.querySelector('[data-story-type="claudia_report"]');
   if(!reportContext)root.classList.add('cg-non-report');
