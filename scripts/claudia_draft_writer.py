@@ -602,7 +602,7 @@ def flag_lead(base,key,lead,reason):
 
 def verification_attempts(base,key):
     """Count persisted story fact-check attempts, capped at two."""
-    _,raw=api(base,key,"rest/v1/claudia_memories?project=eq.423.news&kind=eq.verification_attempt&select=id&limit=2")
+    _,raw=api(base,key,"rest/v1/claudia_memories?project=eq.423.news&kind=eq.decision&select=id&limit=2")
     return len(json.loads(raw))
 
 def save_verification_attempt(base,key,lead,verification,starter_gate):
@@ -611,7 +611,7 @@ def save_verification_attempt(base,key,lead,verification,starter_gate):
     _,raw=api(base,key,path)
     if json.loads(raw):return
     result=verification.get("result") or {}
-    record={"project":"423.news","kind":"verification_attempt","content":"Verification lead="+str(lead.get("id"))+"; title="+str(lead.get("title",""))+"; starter="+str(starter_gate)+"; passed="+str(verification.get("passed"))+"; confidence="+str(verification.get("confidence"))+"; reason="+str(result.get("reason","")),"tags":["verification_attempt","starter_gate" if starter_gate else "standard_gate"],"importance":2,"source_ref":source_ref}
+    record={"project":"423.news","kind":"decision","content":"Verification lead="+str(lead.get("id"))+"; title="+str(lead.get("title",""))+"; starter="+str(starter_gate)+"; passed="+str(verification.get("passed"))+"; confidence="+str(verification.get("confidence"))+"; reason="+str(result.get("reason","")),"tags":["verification_attempt","starter_gate" if starter_gate else "standard_gate"],"importance":2,"source_ref":source_ref}
     api(base,key,"rest/v1/claudia_memories","POST",json.dumps(record).encode(),"return=minimal")
 
 def save_verification_attempt_best_effort(base,key,lead,verification,starter_gate):
@@ -894,7 +894,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                     note="Your previous draft of this story failed fact-check. Remove or fix these, and use only what the sources state: "+"; ".join(problems)[:1500]
                     draft=call_openai(model,ai_key,lead,evidence,classification,list(lessons or [])+[note],ai_base_url)
                     verification=verify_article(model,ai_key,lead,evidence,draft,min_confidence=0.90,base_url=ai_base_url)
-                    save_verification_attempt(base,key,lead,verification,False)
+                    save_verification_attempt_best_effort(base,key,lead,verification,False)
         except Exception as exc:
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
