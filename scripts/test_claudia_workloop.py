@@ -1,5 +1,5 @@
 import unittest
-from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates, chunks, is_conflict_error
+from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates, chunks, is_conflict_error, dedupe_local_candidates
 
 class QueueSmokeTest(unittest.TestCase):
  def test_queue_query_excludes_leads_older_than_window(self):
@@ -28,6 +28,25 @@ class QueueSmokeTest(unittest.TestCase):
   eligible,excluded=filter_local_candidates(leads)
   self.assertEqual([x["id"] for x in eligible],["local"])
   self.assertEqual({x[0]["id"] for x in excluded},{"national","opinion"})
+ def test_same_day_cross_source_duplicates_keep_direct_publisher(self):
+  rows=[
+   {"id":"google","title":"Chattanooga Police respond to fight at Hamilton Place - WTVC","url":"https://news.google.com/rss/articles/abc","source_name":"Google News Chattanooga","summary":"short","published":"Wed, 23 Dec 2026 18:21:43 GMT","discovered_at":"2026-12-23T19:00:00+00:00"},
+   {"id":"direct","title":"Chattanooga Police respond to fight at Hamilton Place","url":"https://newschannel9.com/news/local/hamilton-place-fight","source_name":"WTVC Local","summary":"A longer direct publisher report with the same story details.","published":"Wed, 23 Dec 2026 18:24:32 GMT","discovered_at":"2026-12-23T19:01:00+00:00"},
+   {"id":"nextday","title":"Chattanooga Police respond to fight at Hamilton Place","url":"https://newschannel9.com/news/local/hamilton-place-fight-update","source_name":"WTVC Local","summary":"Next-day update.","published":"Thu, 24 Dec 2026 09:00:00 GMT","discovered_at":"2026-12-24T09:01:00+00:00"},
+  ]
+  kept,duplicates=dedupe_local_candidates(rows)
+  self.assertEqual({row["id"] for row in kept},{"direct","nextday"})
+  self.assertEqual([(row["id"],primary["id"]) for row,primary in duplicates],[("google","direct")])
+
+ def test_undated_same_day_duplicates_use_discovery_day(self):
+  rows=[
+   {"id":"a","title":"Bradley County announces community park update","url":"https://news.google.com/rss/articles/a","published":None,"discovered_at":"2026-12-24T10:00:00+00:00"},
+   {"id":"b","title":"Bradley County announces community park update","url":"https://county.example/park","published":None,"discovered_at":"2026-12-24T11:00:00+00:00"},
+  ]
+  kept,duplicates=dedupe_local_candidates(rows)
+  self.assertEqual(len(kept),1)
+  self.assertEqual(len(duplicates),1)
+
  def test_source_date_filter_excludes_stale_publisher_items(self):
   import datetime
   cutoff=datetime.datetime(2026,11,25,tzinfo=datetime.timezone.utc)
