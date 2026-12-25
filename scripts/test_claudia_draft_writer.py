@@ -592,7 +592,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_original_image_is_copied_into_storage(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render, mocked_copy):
+    def test_unlicensed_original_without_specific_owned_artwork_is_omitted(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render, mocked_copy):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"orig-2","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
@@ -610,7 +610,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_unlicensed_publisher_image_uses_owned_library_artwork(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render, mocked_copy):
+    def test_unlicensed_publisher_image_without_specific_match_is_omitted(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render, mocked_copy):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"orig-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
@@ -628,7 +628,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
-    def test_unlicensed_original_falls_back_to_matching_library_image(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render):
+    def test_unlicensed_original_without_specific_match_is_omitted(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
         lead={"id":"image-fallback-1","title":"Community volunteers open new center","summary":"A local center opened.","url":"https://publisher.example/story","source_name":"Publisher"}
@@ -637,9 +637,9 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertEqual(mocked_page.call_count,1)
         post=next(call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and call.args[3]=="POST")
         row=json.loads(post.args[4].decode())
-        self.assertIn("/claudia-editorial-library/community/",row["image_url"])
-        self.assertIn("Illustrative image",row["body"])
-        self.assertNotIn("publisher.example/images",row["image_url"])
+        self.assertNotIn("image_url",row)
+        self.assertIn("Image note:",row["body"])
+        self.assertNotIn("publisher.example/images",row.get("image_url",""))
 
     @patch("scripts.claudia_draft_writer.verify_public_article_image", return_value=(True,"rendered"))
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details", return_value={
