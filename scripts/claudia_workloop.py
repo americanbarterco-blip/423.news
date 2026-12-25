@@ -28,6 +28,10 @@ def source_age_reason(lead,cutoff):
  if not raw:return ""
  try:
   published=parsedate_to_datetime(raw)
+ except (TypeError,ValueError,OverflowError):
+  try:published=datetime.datetime.fromisoformat(raw.replace("Z","+00:00"))
+  except (TypeError,ValueError,OverflowError):return ""
+ try:
   if published.tzinfo is None:published=published.replace(tzinfo=datetime.timezone.utc)
   if published < cutoff:
    age=max(0,int((datetime.datetime.now(datetime.timezone.utc)-published).total_seconds()/86400))
