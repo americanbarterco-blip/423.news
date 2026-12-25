@@ -1,13 +1,22 @@
 import unittest
-from scripts.claudia_workloop import filter_unqueued, lead_query_path
+from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates
 
 class QueueSmokeTest(unittest.TestCase):
  def test_queue_query_excludes_leads_older_than_window(self):
   query=lead_query_path('2026-11-24T00:00:00+00:00')
-  self.assertIn('status=eq.new',query)
+  self.assertIn('status=in.(new,researching)',query)
   self.assertIn('discovered_at=gte.2026-11-24T00%3A00%3A00%2B00%3A00',query)
   self.assertIn('order=discovered_at.desc',query)
 
+ def test_locality_filter_excludes_national_and_opinion_items(self):
+  leads=[
+   {"id":"local","title":"I-75 Crash - Local 3 News","source_name":"Google News regional traffic"},
+   {"id":"national","title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},
+   {"id":"opinion","title":"Opinion: When Democrats ignore democracy","source_name":"Chattanooga Times Free Press Local"},
+  ]
+  eligible,excluded=filter_local_candidates(leads)
+  self.assertEqual([x["id"] for x in eligible],["local"])
+  self.assertEqual({x[0]["id"] for x in excluded},{"national","opinion"})
  def test_module_import(self):
   import scripts.claudia_workloop as module
   self.assertTrue(callable(module.main))
