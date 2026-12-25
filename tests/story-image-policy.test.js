@@ -18,6 +18,8 @@ test('editorial visuals do not inject random library photos into article cards',
   assert.match(visuals, /var STORY_LIBRARY_IMAGES = false;/);
   assert.match(visuals, /var storyCard = isStoryCard\(host\)/);
   assert.match(visuals, /Photo unavailable/);
+  assert.match(visuals, /automaticRetries < 3/);
+  assert.match(visuals, /window.Sentry.captureException/);
 });
 
 test('article cards carry an explicit story type and never mark empty media for random decoration', () => {
