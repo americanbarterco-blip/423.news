@@ -23,11 +23,12 @@ class QueueSmokeTest(unittest.TestCase):
   leads=[
    {"id":"fresh","title":"I-75 crash in Bradley County","published":"Thu, 24 Dec 2026 08:00:00 GMT"},
    {"id":"stale","title":"Hamilton County Most Wanted List","published":"Thu, 02 Dec 2021 08:00:00 GMT"},
+   {"id":"stale_iso","title":"Old Hamilton County notice","published":"2021-12-02T08:00:00+00:00"},
   ]
   eligible,excluded=filter_local_candidates(leads,cutoff)
   self.assertEqual([x["id"] for x in eligible],["fresh"])
-  self.assertEqual(excluded[0][0]["id"],"stale")
-  self.assertIn("source publication date",excluded[0][1])
+  self.assertEqual({x[0]["id"] for x in excluded},{"stale","stale_iso"})
+  self.assertTrue(all("source publication date" in x[1] for x in excluded))
  def test_direct_script_directory_import(self):
   import os, subprocess, sys
   script_dir=os.path.dirname(os.path.abspath(__file__))
