@@ -141,6 +141,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.request, urllib.error
+          from scripts.claudia_draft_writer import build_prompt, extract_response_json
           results=[]
           def check(name, req):
               try:
@@ -154,7 +155,12 @@ jobs:
                               detail={"top_level_keys":list(body.keys()),"success":body.get("success"),"choices":len(choices),"message_keys":list(message.keys())}
                               results.append(f"{name}: FAIL (HTTP {r.status}; no non-empty message content; diagnostics={detail})")
                           else:
-                              results.append(f"{name}: PASS (HTTP {r.status}; model returned {len(content.strip())} characters)")
+                              try:
+                                  parsed=extract_response_json(content)
+                                  if not isinstance(parsed,dict): raise ValueError("model output was not a JSON object")
+                                  results.append(f"{name}: PASS (HTTP {r.status}; writer-shaped prompt returned JSON keys={sorted(parsed.keys())})")
+                              except Exception as parse_error:
+                                  results.append(f"{name}: FAIL (HTTP {r.status}; response was not valid writer JSON: {parse_error}; preview={content[:300]})")
                       else:
                           count=len(body.get("organic",[])) if name=="Serper" else len(body.get("results",[])) if name=="Tavily" else len(body.get("data",[])) if name=="OpenAI models" else 1
                           results.append(f"{name}: PASS (HTTP {r.status}; {count} result(s))")
@@ -176,7 +182,11 @@ jobs:
           account=os.getenv("CLOUDFLARE_ACCOUNT_ID","").strip()
           model=os.getenv("CLAUDIA_WRITER_MODEL","@cf/zai-org/glm-4.7-flash").strip()
           if k and account:
-              payload={"model":model,"max_completion_tokens":4096,"temperature":0.2,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"system","content":"Return concise valid text."},{"role":"user","content":"Reply only OK."}]}
+              lead={"title":"Bradley County approves a new public park project","summary":"The county commission voted to approve a public park project after a public meeting.","source_name":"Bradley County Government","url":"https://bradleycountytn.gov/news/public-park-project","discovered_at":"2026-12-24T18:00:00-05:00"}
+              evidence=[{"source_name":"Bradley County Government","url":lead["url"],"excerpt":"At its December 24 public meeting, the Bradley County Commission voted to approve the next phase of a public park project. The county says the project includes accessible walking paths, updated playground equipment, lighting, picnic tables, and a paved connection to the existing greenway. The commission authorized staff to prepare final cost estimates and a construction schedule for public review. No construction start date or final project cost was announced at the meeting. County officials said residents can submit written comments to the county clerk before the next commission meeting. The project remains subject to final budget approval and required procurement steps."}]
+              classification={"section":"news","topic":"community","region":"Bradley County","county":"Bradley","coverage_tier":"local","location_priority":100,"priority_score":80,"reasons":["local government decision"]}
+              prompt=build_prompt(lead,evidence,classification)
+              payload={"model":model,"max_completion_tokens":4096,"temperature":0.2,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"system","content":"You are Claudia Green. Return one valid JSON object with title, summary, body_markdown, and editor_notes. Use only the supplied evidence. Never invent facts or pad."},{"role":"user","content":prompt}]}
               endpoint="https://api.cloudflare.com/client/v4/accounts/"+account+"/ai/v1/chat/completions"
               check("Cloudflare Workers AI",urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+k,"Content-Type":"application/json"},method="POST"))
           else: results.append("Cloudflare Workers AI: SKIP (account ID or API token secret missing)")
