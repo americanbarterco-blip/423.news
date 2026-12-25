@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 import io
 import urllib.error
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path, outside_coverage_reason, save_verification_attempt_best_effort
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path, outside_coverage_reason, save_verification_attempt_best_effort, save_verification_attempt
 
 _copy_patch=None
 _fetch_patch=None
@@ -67,6 +67,15 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         self.assertIn("opinion/editorial",outside_coverage_reason(opinion,classify_content(opinion)))
         self.assertIn("geographic connection",outside_coverage_reason({"title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},national))
     @patch('scripts.claudia_draft_writer.save_verification_attempt',side_effect=RuntimeError('memory insert rejected'))
+    @patch('scripts.claudia_draft_writer.api')
+    def test_verification_audit_uses_allowed_decision_memory_kind(self,mock_api):
+        mock_api.side_effect=[(200,'[]'),(201,'{}')]
+        save_verification_attempt('https://db.example','key',{"id":"lead-1","title":"Local story"},{"passed":True,"confidence":0.95,"result":{"reason":"supported"}},False)
+        get_path=mock_api.call_args_list[0].args[2]
+        post_call=mock_api.call_args_list[1]
+        self.assertIn('kind=eq.decision',get_path)
+        self.assertEqual(json.loads(post_call.args[4])["kind"],"decision")
+        self.assertIn('verification_attempt',json.loads(post_call.args[4])["tags"])
     def test_verification_memory_log_failure_does_not_block_result(self,mock_save):
         result={"passed":True,"confidence":0.97,"result":{"reason":"supported"}}
         self.assertFalse(save_verification_attempt_best_effort('https://db.example','key',{"id":"lead"},result,False))
