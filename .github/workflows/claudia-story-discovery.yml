@@ -97,7 +97,6 @@ jobs:
       CLAUDIA_WRITER_MODEL: '@cf/zai-org/glm-4.7-flash'
       CLAUDIA_WRITER_BATCH_SIZE: '8'
       CLAUDIA_RESEARCH_BATCH: '5'
-      CLAUDIA_AI_BASE_URL: ${{ secrets.CLAUDIA_AI_BASE_URL }}
       CLAUDIA_AI_CONFIGURED: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CLOUDFLARE_API_TOKEN != '' }}
       REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
       REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
@@ -177,7 +176,7 @@ jobs:
           account=os.getenv("CLOUDFLARE_ACCOUNT_ID","").strip()
           model=os.getenv("CLAUDIA_WRITER_MODEL","@cf/zai-org/glm-4.7-flash").strip()
           if k and account:
-              payload={"model":model,"max_tokens":64,"temperature":0,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"user","content":"Reply only OK."}]}
+              payload={"model":model,"max_completion_tokens":4096,"temperature":0.2,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"system","content":"Return concise valid text."},{"role":"user","content":"Reply only OK."}]}
               endpoint="https://api.cloudflare.com/client/v4/accounts/"+account+"/ai/v1/chat/completions"
               check("Cloudflare Workers AI",urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+k,"Content-Type":"application/json"},method="POST"))
           else: results.append("Cloudflare Workers AI: SKIP (account ID or API token secret missing)")
