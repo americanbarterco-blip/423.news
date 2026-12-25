@@ -19,6 +19,8 @@ on:
       - supabase/migrations/20261130000000_claudia_memphis_discovery.sql
       - supabase/migrations/20261130000001_claudia_knoxville_discovery.sql
       - supabase/migrations/20261130000002_claudia_nashville_discovery.sql
+      - supabase/migrations/20261225000000_claudia_fresh_first_task_claim.sql
+      - supabase/migrations/20261225000001_claudia_claim_respects_source_age.sql
       - scripts/test_claudia_draft_writer.py
       - scripts/test_claudia_site_coverage_audit.py
       - scripts/test_claudia_intake_processor.py
