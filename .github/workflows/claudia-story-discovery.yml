@@ -62,6 +62,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check homepage live-feed JavaScript syntax
+        run: node --check home-live.js
       - name: Compile newsroom scripts
         run: python -m py_compile scripts/claudia_orchestrator.py scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_article_fetch.py scripts/claudia_image_library.py scripts/build_claudia_image_library_html.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
       - name: Run unit tests
@@ -81,6 +83,7 @@ jobs:
   # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run validates fixed-shape ingestion, local-only queueing, publisher article extraction, AI verification, and fresh-first publication.
   # Explicit [run-claudia] commits run a live discovery/intake pass after the full test suite succeeds.
   scheduled-discovery:
+    needs: tests
     permissions:
       contents: write
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-claudia]'))
