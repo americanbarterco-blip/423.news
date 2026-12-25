@@ -183,6 +183,7 @@
     var spanishUrl = ROOT + '/es/historia.html?slug=' + encodeURIComponent(post.slug);
     var description = storyMetaDescription(summary || body, title);
     var image = safeImage(post.image_url);
+    var storyType = String(post.story_type || 'general').toLowerCase();
     var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1;
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
     var imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title;
@@ -244,7 +245,7 @@
       '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
-      (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
+      (image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + esc(storyType) + '" src="' + esc(image) + '" alt="' + esc(imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '<figure class="story-figure story-image-placeholder" role="img" aria-label="No story photograph available"><div class="ph article-image-placeholder"><span aria-hidden="true">▧</span><small>Photo unavailable</small></div></figure>') +
       (isSpanish && translated.summary ? '<p class="story-summary">' + esc(translated.summary) + '</p>' : '') +
       modes.bar + '<div class="story-body">' + bodyHtml + '</div>' + modes.panels +
       '<div class="story-actions"><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? '← Todas las noticias' : '← All local news') + '</a>' +
@@ -284,7 +285,7 @@
     }
     return run();
   }
-  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
+  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,story_type,title,body,image_url,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
     .then(function (response) { if (!response.ok) throw new Error('Story request failed (' + response.status + ')'); return response.json(); })
     .then(function (rows) {
       if (!rows.length) throw new Error('Story not found');
