@@ -409,6 +409,8 @@
       if (x[0] === null && x[1] === null && x[2] === null) { el.innerHTML = '<div class="hl-note">Claudia Green’s reports could not be loaded. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Open her page</a>.</div>'; return; }
       var feed = x[1] || {}, rows = [], seen = {};
       (x[2] || []).forEach(function (p) {
+        var key = norm(p.title); if (!key || seen[key]) return;
+        seen[key] = 1;
         rows.push({
           id: p.id, slug: p.slug, headline: p.title, kind: 'News',
           dateline: p.section || '423 Area', ts: p.created_at,
