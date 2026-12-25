@@ -87,6 +87,7 @@ jobs:
   # The public homepage merges article posts and desk reports with headline-level deduplication.
   # Queue intake imports are tested against the root-level compatibility module and package module.
   # Dismissed leads have their queued research tasks closed so stale items cannot be processed later.
+  # The database task-claim function now enforces the same 30-day window and newest-first ordering.
   scheduled-discovery:
     needs: tests
     permissions:
