@@ -84,6 +84,16 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
         self.assertIn("gavel",_best_file("law",{"title":"Judge sentences man","summary":""},"","x"))
         self.assertIn("tornado",_best_file("weather",{"title":"Tornado warning issued","summary":""},"","x"))
 
+    def test_skatepark_is_not_misclassified_as_camping_or_generic_outdoors(self):
+        from scripts.claudia_image_library import _matched_category, _best_file
+        lead={"title":"Chattown Skatepark Reopens After Major Redevelopment","summary":"The city reopened the skate park after renovations."}
+        self.assertIsNone(_matched_category(lead,{"section":"news","topic":"general"}))
+        self.assertIsNone(_best_file("outdoors",lead,"","seed"))
+
+    def test_roadwork_can_use_excavator_but_crash_cannot(self):
+        from scripts.claudia_image_library import _best_file
+        self.assertIn("excavator",_best_file("transportation",{"title":"Road construction begins on Highway 11","summary":""},"","seed") or "")
+
     def test_crash_story_never_gets_the_excavator(self):
         from scripts.claudia_image_library import _best_file, match_library_image
         lead={"id":"c1","title":"Fatal multi-vehicle crash on I-75","summary":""}
