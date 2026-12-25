@@ -35,7 +35,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self,*args): return False
             def read(self):
-                return json.dumps({"choices":[{"message":{"content":"{\\"ok\\":true}"}}]}).encode()
+                return json.dumps({"choices":[{"message":{"content":json.dumps({"ok":True})}}]}).encode()
         mock_open.return_value=Response()
         result=openai_json("@cf/zai-org/glm-4.7-flash","token",[{"role":"user","content":"Return JSON."}],0.2,"https://ai.example/v1")
         request=mock_open.call_args.args[0]
