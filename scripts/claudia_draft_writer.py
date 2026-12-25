@@ -60,6 +60,22 @@ COUNTY_SIGNALS = {
 COUNTY_PRIORITY = {"Polk": 44, "McMinn": 44, "Monroe": 44, "Bradley": 44, "Hamilton": 32, "Rhea": 27, "Grundy": 25, "Regional": 10, "Outside": 0}
 CORRIDOR_SIGNALS = ("ocoee", "oecoe", "ocoee river", "copperhill", "copper basin", "ducktown", "hiwassee", "hiwassee river", "reliance", "delano", "etowah", "englewood", "tellico", "telico", "tellico plains", "coker creek", "north river", "bald river falls", "parksville lake", "cherokee national forest")
 
+LOCAL_PUBLISHER_MARKERS = (
+    "local 3 news", "wtvc", "wrcb", "newschannel 9", "chattanooga times free press",
+    "cleveland daily banner", "the herald-news", "daily post-athenian", "polk county news",
+    "chattanoogan", "wdef", "wate",
+)
+
+def is_opinion_item(lead):
+    title=str(lead.get("title") or "").strip().lower()
+    return bool(re.match(r"^(opinion|editorial)\s*:",title))
+
+def outside_coverage_reason(lead,classification):
+    if is_opinion_item(lead):
+        return "opinion/editorial commentary is not eligible for the reported-news feed"
+    if classification.get("coverage_tier")=="outside_area":
+        return "no verified geographic connection to the 423 coverage area"
+    return ""
 def region_profile(lead):
     text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))+" "+str(lead.get("location",""))+" "+str(lead.get("area",""))+" "+str(lead.get("county",""))).lower()
     matches=[]
@@ -73,6 +89,9 @@ def region_profile(lead):
     if county:
         return {"county":county,"coverage_tier":"priority_county","region":county+" County","location_priority":COUNTY_PRIORITY[county]}
     if any(term in text for term in ("423 region","423 area","southeast tennessee","southeastern tennessee","east tennessee","tennessee valley")):
+        return {"county":None,"coverage_tier":"regional","region":"423 regional coverage","location_priority":COUNTY_PRIORITY["Regional"]}
+    source=str(lead.get("source_name") or "").lower()
+    if any(marker in source or marker in text for marker in LOCAL_PUBLISHER_MARKERS):
         return {"county":None,"coverage_tier":"regional","region":"423 regional coverage","location_priority":COUNTY_PRIORITY["Regional"]}
     return {"county":None,"coverage_tier":"outside_area","region":None,"location_priority":COUNTY_PRIORITY["Outside"]}
 
@@ -792,6 +811,10 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         print("Received lead without an ID; cannot safely apply publishing idempotency.")
         return False
     existing=existing_post(base,key,lead_id)
+    if not existing:
+        exclusion=outside_coverage_reason(lead,classification)
+        if exclusion:
+            return flag_lead(base,key,lead,exclusion)
     if existing and existing.get("image_url"):
         current_image=validate_image_url(existing.get("image_url"))
         if current_image:
