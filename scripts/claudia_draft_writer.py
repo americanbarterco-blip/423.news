@@ -509,7 +509,7 @@ def gemini_json(messages, temperature=0.0):
 
 def openai_json(model, key, messages, temperature=0.0, base_url=None):
     """Call the primary OpenAI-compatible endpoint, then Gemini on quota/server errors."""
-    payload = {"model": model, "temperature": temperature, "messages": messages}
+    payload = {"model": model, "temperature": temperature, "max_completion_tokens": 4096, "messages": messages}
     if str(model).lower().startswith("@cf/zai-org/glm-4.7-flash"):
         # GLM-4.7 enables reasoning by default; disable it for the newsroom JSON contract.
         payload["chat_template_kwargs"]={"enable_thinking":False}
@@ -528,11 +528,11 @@ def openai_json(model, key, messages, temperature=0.0, base_url=None):
             raise ValueError("AI response contained no message content")
         return extract_response_json(content)
     except urllib.error.HTTPError as exc:
+        detail=exc.read().decode("utf-8","replace")[:900]
         if exc.code not in (408,429,500,502,503,504):
-            raise
+            raise RuntimeError("AI provider HTTP %s: %s"%(exc.code,detail)) from exc
         if not (os.getenv("GEMINI_API_KEY","").strip() or os.getenv("GOOGLE_GEMINI_API_KEY","").strip()):
-            raise
-        detail=exc.read().decode("utf-8","replace")[:240]
+            raise RuntimeError("AI provider HTTP %s: %s"%(exc.code,detail)) from exc
         print("Primary AI provider unavailable (HTTP %s); trying Gemini fallback: %s"%(exc.code,detail))
         return gemini_json(messages,temperature)
 
@@ -1099,9 +1099,14 @@ def main():
     account_id=os.getenv("CLOUDFLARE_ACCOUNT_ID","").strip()
     ai_key=os.getenv("CLOUDFLARE_API_TOKEN","").strip()
     model=os.getenv("CLAUDIA_WRITER_MODEL","").strip() or "@cf/zai-org/glm-4.7-flash"
-    ai_base_url=os.getenv("CLAUDIA_AI_BASE_URL","").strip()
-    if not ai_base_url and account_id:
+    configured_ai_base=os.getenv("CLAUDIA_AI_BASE_URL","").strip()
+    # For a Cloudflare model, always use the documented account-scoped OpenAI
+    # compatibility endpoint. A stale custom secret must not redirect every draft
+    # and verification request to an invalid URL.
+    if model.startswith("@cf/") and account_id:
         ai_base_url="https://api.cloudflare.com/client/v4/accounts/"+account_id+"/ai/v1"
+    else:
+        ai_base_url=configured_ai_base or ("https://api.cloudflare.com/client/v4/accounts/"+account_id+"/ai/v1" if account_id else "")
     if not base or not key:
         print("Draft writer skipped: Supabase credentials missing."); return
     # If AI is unavailable, Claudia still publishes source-attributed intake briefs.
