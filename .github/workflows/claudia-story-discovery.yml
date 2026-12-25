@@ -78,7 +78,7 @@ jobs:
           name: claudia-site-coverage
           path: claudia-site-coverage.json
           retention-days: 14
-  # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run validates concurrent source discovery, five-worker research throughput, recent-first claims, and clean homepage routes.
+  # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run validates fixed-shape ingestion, local-only queueing, publisher article extraction, AI verification, and fresh-first publication.
   scheduled-discovery:
     permissions:
       contents: write
