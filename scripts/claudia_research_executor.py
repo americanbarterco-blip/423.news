@@ -5,7 +5,7 @@ Collects the lead page plus independently hosted, topic-matching pages from conf
 public source sites. It records evidence only; it does not write or publish articles.
 """
 from __future__ import annotations
-import html, ipaddress, json, os, re, socket, time, datetime, urllib.parse, urllib.request
+import concurrent.futures, html, ipaddress, json, os, re, socket, threading, time, datetime, urllib.parse, urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree as ET
