@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 import io
 import urllib.error
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json, lead_queue_path
 
 _copy_patch=None
 _fetch_patch=None
@@ -53,6 +53,11 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"invalid completion parameter"):
             openai_json("@cf/zai-org/glm-4.7-flash","token",[{"role":"user","content":"Return JSON."}],0.2,"https://ai.example/v1")
 
+    def test_writer_queue_prioritizes_recent_leads_within_30_days(self):
+        query=lead_queue_path('2026-11-24T00:00:00+00:00',8)
+        self.assertIn('discovered_at=gte.2026-11-24T00%3A00%3A00%2B00%3A00',query)
+        self.assertIn('order=discovered_at.desc,reviewed_at.asc.nullsfirst',query)
+        self.assertTrue(query.endswith('limit=8'))
     def test_bradley_and_polk_tie_for_top_priority_with_hamilton_second(self):
         polk = region_profile({"title":"Polk County commission meeting","summary":""})
         bradley = region_profile({"title":"Bradley County school board","summary":""})
