@@ -102,7 +102,8 @@
   var scriptSend = panel.querySelector("#cg-livekit-script-send");
   var scriptSessionId = null;
   var room = null, busy = false, attachedAudio = [], textMode = false;
-  var replyWaitTimer = null;
+  var replyWaitTimer = null, replySlowTimer = null;
+  function clearReplyTimers() { clearTimeout(replyWaitTimer); clearTimeout(replySlowTimer); replyWaitTimer = null; replySlowTimer = null; }
   function removeThinking() {
     var node = scriptLog.querySelector("#cg-script-thinking");
     if (node) node.remove();
@@ -143,8 +144,7 @@
           try {
             var message = await reader.readAll();
             if (!message || !participantInfo || participantInfo.identity === room.localParticipant.identity) return;
-            clearTimeout(replyWaitTimer);
-            replyWaitTimer = null;
+            clearReplyTimers();
             removeThinking();
             addScriptReply("Claudia: " + message);
             setStatus("Claudia replied.");
@@ -154,7 +154,7 @@
       room.registerTextStreamHandler("lk.transcription", receiveClaudiaText);
       room.registerTextStreamHandler("lk.chat", receiveClaudiaText);
       room.on(lk.RoomEvent.Disconnected, function () {
-        room = null; textMode = false; clearTimeout(replyWaitTimer); replyWaitTimer = null; removeThinking(); scriptSend.disabled = false; setStatus("Chat disconnected. Tap Send to reconnect.");
+        room = null; textMode = false; clearReplyTimers(); removeThinking(); scriptSend.disabled = false; setStatus("Chat disconnected. Tap Send to reconnect.");
       });
       await room.connect(credentials.server_url, credentials.participant_token);
       busy = false; scriptSend.disabled = false; setStatus("Text chat connected. Send Claudia a message.");
@@ -174,16 +174,19 @@
       addScriptReply("You: " + answer);
       showThinking();
       setStatus("Sending to Claudia…");
-      clearTimeout(replyWaitTimer);
+      clearReplyTimers();
+      replySlowTimer = setTimeout(function () {
+        setStatus("Claudia is still working on your message. Keep this chat open.");
+      }, 45000);
       replyWaitTimer = setTimeout(function () {
         removeThinking();
-        setStatus("Your message was sent, but Claudia has not replied yet. The assistant service may be delayed or disconnected.");
-      }, 45000);
+        setStatus("No reply after two minutes. Your message was sent, but the assistant service may be delayed or disconnected. Reconnect before sending it again.");
+      }, 120000);
       await room.localParticipant.sendText(answer, { topic: "lk.chat" });
       scriptEntry.value = "";
       setStatus("Message sent. Claudia is thinking…");
     } catch (error) {
-      clearTimeout(replyWaitTimer); replyWaitTimer = null; removeThinking();
+      clearReplyTimers(); removeThinking();
       setStatus(error && error.message ? error.message : "Message could not be sent.");
     }
     finally { scriptEntry.disabled = false; scriptSend.disabled = false; scriptEntry.focus(); }
