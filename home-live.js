@@ -398,13 +398,28 @@
     var cutoff = Date.now() - CFG.claudiaFreshHours * 3600e3, hdr = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
     var live = fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('reports ' + r.status); return r.json(); }).catch(function () { return null; });
+    /* Auto-published Claudia articles live in news_posts, not the legacy news_reports desk table. */
+    var posts = fetch(SB_URL + '/rest/v1/news_posts?select=id,slug,title,section,topic,body,image_url,created_at&status=eq.published&created_at=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=created_at.desc&limit=12', { headers: hdr, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('posts ' + r.status); return r.json(); }).catch(function () { return null; });
     var file = fetch(CFG.feedUrl + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('feed ' + r.status); return r.json(); }).catch(function () { return null; });
-    Promise.all([live, file]).then(function (x) {
+    Promise.all([live, file, posts]).then(function (x) {
       var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80); };
       var stamp = root.querySelector('.hl-cstamp');
-      if (x[0] === null && x[1] === null) { el.innerHTML = '<div class="hl-note">Claudia Green’s reports could not be loaded. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Open her page</a>.</div>'; return; }
-      var rows = (x[0] || []).slice(), feed = x[1] || {}, seen = {};
+      if (x[0] === null && x[1] === null && x[2] === null) { el.innerHTML = '<div class="hl-note">Claudia Green’s reports could not be loaded. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Open her page</a>.</div>'; return; }
+      var feed = x[1] || {}, rows = [], seen = {};
+      (x[2] || []).forEach(function (p) {
+        rows.push({
+          id: p.id, slug: p.slug, headline: p.title, kind: 'News',
+          dateline: p.section || '423 Area', ts: p.created_at,
+          summary: String(p.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 900),
+          tags: [p.section, p.topic].filter(Boolean), image_url: p.image_url || null
+        });
+      });
+      (x[0] || []).forEach(function (r) {
+        var key = norm(r.headline); if (!key || seen[key]) return;
+        seen[key] = 1; rows.push(r);
+      });
       rows.forEach(function (r) { seen[norm(r.headline)] = 1; });
       (feed.reports || []).forEach(function (r) {      /* the desk file only counts while it is fresh, and never twice */
         var t = Date.parse(r.ts); if (isNaN(t) || t < cutoff || seen[norm(r.headline)]) return; seen[norm(r.headline)] = 1; rows.push(r);
@@ -417,7 +432,8 @@
       el.innerHTML = line + (rows.map(function (r) {
         var kind = String(r.kind || 'Report');
         if (kind.toUpperCase() === 'FIELD') kind = 'News';
-        return '<a class="hl-row" href="report.html?id=' + encodeURIComponent(r.id) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(kind) ? ' sev' : '') + '">' +
+        var storyHref = r.slug ? 'story.html?slug=' + encodeURIComponent(r.slug) : 'report.html?id=' + encodeURIComponent(r.id);
+        return '<a class="hl-row" href="' + esc(storyHref) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(kind) ? ' sev' : '') + '">' +
           esc(kind) + '</span><div>' + esc(r.headline) + '<small>' + esc(r.dateline || '') + (r.dateline ? ' · ' : '') + esc(ago(r.ts)) + '</small></div></a>';
       }).join('') || '<div class="hl-note">No new reports in the last ' + CFG.claudiaFreshHours + ' hours. Claudia files here the moment something develops. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Earlier reports</a>.</div>');
       if (stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
