@@ -90,6 +90,7 @@ jobs:
   # The database task-claim function now enforces the same 30-day window and newest-first ordering.
   # Locality tests reject national stories even when a regional publisher syndicated them.
   # Queue intake also rejects source dates outside the 30-day publication window.
+  # Freshness tests cover both RSS date strings and ISO timestamps.
   scheduled-discovery:
     needs: tests
     permissions:
