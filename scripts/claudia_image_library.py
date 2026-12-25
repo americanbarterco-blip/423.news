@@ -67,7 +67,7 @@ FILE_HINTS = {
     "snowy": ["snow","winter weather"],"flooded": ["flood","flooding","rain"],"hurricane": ["hurricane"],
     "deer": ["deer","hunting"],"turkey": ["turkey"],"fishing": ["fishing","fish"],"hunting": ["hunting","hunter"],
     "hunter": ["hunting","hunter"],"atv": ["atv"],"waterfall": ["waterfall","trail","hiking"],"camping": ["camping"],
-    "flag": ["flag","state"],"capitol": ["congress","capitol","legislature","federal"],"courthouse": ["courthouse","county commission"],
+    "flag": ["flag"],"capitol": ["congress","capitol","legislature","federal"],"courthouse": ["courthouse","county commission"],
     "ballot": ["ballot","election","voter"],"voting": ["voting","voter","election"],
     "football": ["football"],"basketball": ["basketball"],"baseball": ["baseball"],"softball": ["softball"],
     "soccer": ["soccer"],"golf": ["golf"],"tennis": ["tennis"],
@@ -78,7 +78,7 @@ FILE_HINTS = {
     "warehouse": ["warehouse","logistics","distribution"],"retail": ["store","retail"],"mechanic": ["mechanic","auto repair"],
     "concert": ["concert","music"],"fireworks": ["fireworks"],"calendar": ["festival","event"],
     "hospital": ["hospital"],"helicopter": ["helicopter","life force"],"clinician": ["clinic","doctor","nurse"],
-    "ambulance": ["ambulance","ems"],"skyline": ["downtown","chattanooga"],"bridge": ["bridge","walking bridge"],
+    "ambulance": ["ambulance","ems"],"skyline": ["downtown","skyline"],"bridge": ["bridge","walking bridge"],
     "farmers": ["farmers market"],"barn": ["farm","barn"],"sale": ["for sale","housing","home sales"],
 }
 
@@ -141,15 +141,11 @@ def _best_file(category, lead, body, seed, available=None):
                 if _count(text, term): hits += 1
         return hits
     best = max(score(n) for n in choices)
+    # A broad category is not enough to establish that a particular picture
+    # depicts or represents this story. Require at least one filename hint.
     if best == 0:
-        # Broad community and civic categories often have no literal headline
-        # token (for example, "volunteers open a center"). Use a deterministic
-        # image from that same approved category, never from a neighboring one.
-        if category not in {"community", "government", "business", "education", "health", "agriculture", "real_estate", "technology", "general"}:
-            return None
-        top = choices
-    else:
-        top = [n for n in choices if score(n) == best]
+        return None
+    top = [n for n in choices if score(n) == best]
     return top[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(top)]
 
 def match_library_image(lead, classification, body="", supabase_url=None):
