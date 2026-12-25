@@ -129,7 +129,7 @@
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
   function storyType(p) {
-    var allowed = ['general','claudia_report','breaking','traffic','weather','public_safety','community','sports','outdoors','government','business'];
+    var allowed = ['general','claudia_report','breaking','traffic','weather','public_safety','community','education','sports','outdoors','government','business'];
     var value = String((p && p.story_type) || '').toLowerCase();
     if (allowed.indexOf(value) >= 0) return value;
     var topic = String((p && p.topic) || '').toLowerCase();
@@ -142,6 +142,7 @@
     if (section === 'outdoors') return 'outdoors';
     if (section === 'government') return 'government';
     if (section === 'community') return 'community';
+    if (section === 'schools') return 'education';
     return 'general';
   }
   function media(p, cls) {
