@@ -35,18 +35,24 @@ def read_internal_rewrites(root):
     return rules
 
 
-def resolve_target(root,href,rewrites=None):
+def resolve_target(root,href,rewrites=None,source_file=None):
     path=classify_link(href)
     if path is None:return None
     rewrites=rewrites or {}
     seen=set()
-    for _ in range(8):
-        if path in seen: return root/'__redirect_cycle__'
-        seen.add(path)
-        target=rewrites.get(path)
-        if not target:break
-        path=target
-    candidate=(root/path.lstrip('/')) if path.startswith('/') else (root/path)
+    # Cloudflare clean-URL rules apply to root-relative paths. Relative paths
+    # resolve from the page containing the link, as browsers resolve them.
+    if path.startswith('/'):
+        for _ in range(8):
+            if path in seen:return root/'__redirect_cycle__'
+            seen.add(path)
+            target=rewrites.get(path)
+            if not target:break
+            path=target
+        candidate=root/path.lstrip('/') if path.startswith('/') else root/path
+    else:
+        base=Path(source_file).parent if source_file else Path('.')
+        candidate=root/base/path
     candidate=candidate.resolve()
     if root.resolve() not in (candidate,*candidate.parents):return None
     if candidate.is_dir():candidate=candidate/'index.html'
@@ -56,22 +62,26 @@ def resolve_target(root,href,rewrites=None):
 def audit(root):
     root=Path(root).resolve(); entry=root/'index.html'
     if not entry.exists(): raise FileNotFoundError(f'Missing site entry: {entry}')
-    source=entry.read_text(encoding='utf-8',errors='replace')
     rewrites=read_internal_rewrites(root)
-    links=HTML_LINK.findall(source); checked=[]; missing=[]
-    for href in sorted(set(links)):
-        target=resolve_target(root,href,rewrites)
-        if target is None:continue
-        row={'href':href,'target':str(target.relative_to(root))}
-        if target.exists():checked.append(row)
-        else:missing.append(row)
+    pages=sorted(path for path in root.rglob('*.html')
+                 if not any(part in {'.git','node_modules','dist','build','coverage'} for part in path.relative_to(root).parts))
+    checked=[];missing=[]
+    for page in pages:
+        source=page.read_text(encoding='utf-8',errors='replace')
+        for href in sorted(set(HTML_LINK.findall(source))):
+            target=resolve_target(root,href,rewrites,page.relative_to(root))
+            if target is None:continue
+            row={'source':str(page.relative_to(root)),'href':href,'target':str(target.relative_to(root))}
+            if target.exists():checked.append(row)
+            else:missing.append(row)
+    source=entry.read_text(encoding='utf-8',errors='replace')
     title=TITLE.search(source); description=META_DESCRIPTION.search(source); canonical=CANONICAL.search(source)
     checks={'entrypoint':True,'title':bool(title and title.group(1).strip()),'meta_description':bool(description and description.group(1).strip()),'canonical':bool(canonical and canonical.group(1).strip())}
     issues=[]
     for key,val in checks.items():
         if not val:issues.append('Missing/empty '+key)
-    if missing:issues.append(f'{len(missing)} broken local links found in index.html')
-    report={'site_root':str(root),'entrypoint':'index.html','checked_local_links':len(checked),'missing_local_links':missing,'metadata_checks':checks,'issues':issues,'status':'needs_attention' if issues else 'pass'}
+    if missing:issues.append(f'{len(missing)} broken local links found across {len(pages)} HTML pages')
+    report={'site_root':str(root),'entrypoint':'index.html','pages_scanned':len(pages),'checked_local_links':len(checked),'missing_local_links':missing,'metadata_checks':checks,'issues':issues,'status':'needs_attention' if issues else 'pass'}
     return report
 
 
