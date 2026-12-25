@@ -75,6 +75,7 @@ class ClaudiaImageLibraryTests(unittest.TestCase):
     def test_generic_civic_and_geographic_words_do_not_select_a_flag_or_skyline(self):
         from scripts.claudia_image_library import _best_file
         self.assertIsNone(_best_file("government",{"title":"City council reopens a neighborhood skatepark","summary":"State officials attended"},"","seed"))
+        self.assertIsNone(_best_file("government",{"title":"Chattown Skatepark Reopens After Major Redevelopment","summary":"City of Chattanooga opens a new recreation park"},"> **Editorial status:** checked.\n> **Sensitivity flag: none triggered by the current text scan.**","seed",{"set_b_tennessee_state_flag.jpg"}))
         self.assertIsNone(_best_file("community",{"title":"Missing mother found in Meigs County","summary":"Family from Chattanooga"},"","seed",{"set_b_chattanooga_skyline_sunset.jpg"}))
 
     def test_file_inside_category_follows_the_story(self):
