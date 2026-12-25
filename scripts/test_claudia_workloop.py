@@ -10,13 +10,24 @@ class QueueSmokeTest(unittest.TestCase):
 
  def test_locality_filter_excludes_national_and_opinion_items(self):
   leads=[
-   {"id":"local","title":"I-75 Crash - Local 3 News","source_name":"Google News regional traffic"},
+   {"id":"local","title":"I-75 crash in Bradley County - Local 3 News","source_name":"Google News regional traffic"},
    {"id":"national","title":"Cowboys owner comments on kickoffs","source_name":"NewsBreak"},
    {"id":"opinion","title":"Opinion: When Democrats ignore democracy","source_name":"Chattanooga Times Free Press Local"},
   ]
   eligible,excluded=filter_local_candidates(leads)
   self.assertEqual([x["id"] for x in eligible],["local"])
   self.assertEqual({x[0]["id"] for x in excluded},{"national","opinion"})
+ def test_source_date_filter_excludes_stale_publisher_items(self):
+  import datetime
+  cutoff=datetime.datetime(2026,11,25,tzinfo=datetime.timezone.utc)
+  leads=[
+   {"id":"fresh","title":"I-75 crash in Bradley County","published":"Thu, 24 Dec 2026 08:00:00 GMT"},
+   {"id":"stale","title":"Hamilton County Most Wanted List","published":"Thu, 02 Dec 2021 08:00:00 GMT"},
+  ]
+  eligible,excluded=filter_local_candidates(leads,cutoff)
+  self.assertEqual([x["id"] for x in eligible],["fresh"])
+  self.assertEqual(excluded[0][0]["id"],"stale")
+  self.assertIn("source publication date",excluded[0][1])
  def test_direct_script_directory_import(self):
   import os, subprocess, sys
   script_dir=os.path.dirname(os.path.abspath(__file__))
