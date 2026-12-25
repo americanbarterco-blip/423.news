@@ -42,7 +42,7 @@ class CoverageAuditTests(unittest.TestCase):
    (root/'news.html').write_text('<title>News</title>')
    (root/'es').mkdir()
    (root/'es'/'index.html').write_text('<title>Spanish</title><a href="../news.html">news</a><a href="missing.html">missing</a>')
-   (root/'_redirects').write_text('/news /news.html 200\\n')
+   (root/'_redirects').write_text('/news /news.html 200\n')
    report=audit(root)
    self.assertEqual(report['pages_scanned'],3)
    self.assertEqual(report['checked_local_links'],2)
