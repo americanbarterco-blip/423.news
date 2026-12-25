@@ -88,13 +88,13 @@ def _count(text, term):
 def _clean_story_text(body):
     """Exclude editorial metadata and source/image credits from visual matching."""
     text = str(body or "")
-    text = re.sub(r"<!--[\\s\\S]*?-->", " ", text)
-    text = re.sub(r"(?im)^\\s*>?\\s*\\*\\*(?:Editorial status|Sensitivity flag):.*$", " ", text)
-    text = re.sub(r"(?im)^\\s*\\*(?:Image/source attribution|Image license / rights basis|Image note|Illustrative image|Original image source):.*$", " ", text)
-    text = re.sub(r"(?im)^\\s*###\\s*(?:Sources|Fuentes)\\s*$[\\s\\S]*$", " ", text)
-    text = re.sub(r"https?://\\S+", " ", text)
-    text = re.sub(r"\\[[^\\]]+\\]\\([^)]+\\)", " ", text)
-    return re.sub(r"\\s+", " ", text).strip()
+    text = re.sub(r"<!--[\s\S]*?-->", " ", text)
+    text = re.sub(r"(?im)^\s*>?\s*\*\*(?:Editorial status|Sensitivity flag):.*$", " ", text)
+    text = re.sub(r"(?im)^\s*\*(?:Image/source attribution|Image license / rights basis|Image note|Illustrative image|Original image source):.*$", " ", text)
+    text = re.sub(r"(?im)^\s*###\s*(?:Sources|Fuentes)\s*$[\s\S]*$", " ", text)
+    text = re.sub(r"https?://\S+", " ", text)
+    text = re.sub(r"\[[^\]]+\]\([^)]+\)", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _category_scores(lead, body=""):
