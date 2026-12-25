@@ -50,7 +50,7 @@ def filter_local_candidates(leads,cutoff=None):
   else:eligible.append(lead)
  return eligible,excluded
 
-_OUTLET_SUFFIX=re.compile(r"\\s*(?:[-|–]\\s*)?(?:wtvc(?:fox)?|local 3 news|news ?channel 9|wate|wbir|wdef|newsbreak: local news & alerts|chattanooga times free press|the daily post-athenian|cleveland daily banner)\\s*$",re.I)
+_OUTLET_SUFFIX=re.compile(r"\s*(?:[-|–]\s*)?(?:wtvc(?:fox)?|local 3 news|news ?channel 9|wate|wbir|wdef|newsbreak: local news & alerts|chattanooga times free press|the daily post-athenian|cleveland daily banner)\s*$",re.I)
 
 def normalized_story_title(value):
  """Normalize publisher suffixes and punctuation for same-day cross-source deduplication."""
