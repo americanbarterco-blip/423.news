@@ -90,9 +90,8 @@ def region_profile(lead):
         return {"county":county,"coverage_tier":"priority_county","region":county+" County","location_priority":COUNTY_PRIORITY[county]}
     if any(term in text for term in ("423 region","423 area","southeast tennessee","southeastern tennessee","east tennessee","tennessee valley")):
         return {"county":None,"coverage_tier":"regional","region":"423 regional coverage","location_priority":COUNTY_PRIORITY["Regional"]}
-    source=str(lead.get("source_name") or "").lower()
-    if any(marker in source or marker in text for marker in LOCAL_PUBLISHER_MARKERS):
-        return {"county":None,"coverage_tier":"regional","region":"423 regional coverage","location_priority":COUNTY_PRIORITY["Regional"]}
+    # A local publisher can syndicate national stories. Publisher identity alone
+    # is not proof of a 423-area connection; require geographic evidence in the lead.
     return {"county":None,"coverage_tier":"outside_area","region":None,"location_priority":COUNTY_PRIORITY["Outside"]}
 
 SENSITIVE_SIGNALS = (
