@@ -1,7 +1,9 @@
 import json
 import unittest
 from unittest.mock import patch
-from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known
+import io
+import urllib.error
+from scripts.claudia_draft_writer import domain, distinct_domains, eligible_evidence, parse_model_json, source_list, leads_with_evidence, region_profile, classify_content, is_duplicate_title, requires_strong_verification, source_evidence_is_substantive as _source_evidence_is_substantive, draft_meets_minimum_words as _draft_meets_minimum_words, source_date_is_known as _source_date_is_known, openai_json
 
 _copy_patch=None
 _fetch_patch=None
@@ -25,6 +27,32 @@ def tearDownModule():
     for item in _gate_patches:item.stop()
 
 class ClaudiaAutoPublisherTests(unittest.TestCase):
+
+    @patch("scripts.claudia_draft_writer.urllib.request.urlopen")
+    def test_cloudflare_writer_request_uses_supported_completion_limit(self,mock_open):
+        class Response:
+            status=200
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self):
+                return json.dumps({"choices":[{"message":{"content":"{\\"ok\\":true}"}}]}).encode()
+        mock_open.return_value=Response()
+        result=openai_json("@cf/zai-org/glm-4.7-flash","token",[{"role":"user","content":"Return JSON."}],0.2,"https://ai.example/v1")
+        request=mock_open.call_args.args[0]
+        payload=json.loads(request.data)
+        self.assertEqual(result,{"ok":True})
+        self.assertEqual(request.full_url,"https://ai.example/v1/chat/completions")
+        self.assertEqual(payload["max_completion_tokens"],4096)
+        self.assertEqual(payload["chat_template_kwargs"],{"enable_thinking":False})
+
+    @patch("scripts.claudia_draft_writer.urllib.request.urlopen")
+    def test_cloudflare_http_400_exposes_provider_error_body(self,mock_open):
+        mock_open.side_effect=urllib.error.HTTPError(
+            "https://ai.example/v1/chat/completions",400,"Bad Request",{},
+            io.BytesIO(b'{"error":{"message":"invalid completion parameter"}}'))
+        with self.assertRaisesRegex(RuntimeError,"invalid completion parameter"):
+            openai_json("@cf/zai-org/glm-4.7-flash","token",[{"role":"user","content":"Return JSON."}],0.2,"https://ai.example/v1")
+
     def test_bradley_and_polk_tie_for_top_priority_with_hamilton_second(self):
         polk = region_profile({"title":"Polk County commission meeting","summary":""})
         bradley = region_profile({"title":"Bradley County school board","summary":""})
