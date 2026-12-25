@@ -41,7 +41,7 @@ def source_age_reason(lead,cutoff):
  return ""
 
 def lead_task_priority(lead):
- """Use Claudia's geographic and public-impact score to order research work."""
+ """Use Claudia's geographic and public-impact score, including weather and traffic alerts, to order research work."""
  try:score=int(classify_content(lead).get("priority_score") or 60)
  except (TypeError,ValueError):score=60
  return max(60,min(100,score))
