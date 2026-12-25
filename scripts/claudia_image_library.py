@@ -85,10 +85,22 @@ FILE_HINTS = {
 def _count(text, term):
     return len(re.findall(r"(?<![a-z0-9])" + re.escape(term) + r"(?:s|es|ed)?(?![a-z0-9])", text))
 
+def _clean_story_text(body):
+    """Exclude editorial metadata and source/image credits from visual matching."""
+    text = str(body or "")
+    text = re.sub(r"<!--[\\s\\S]*?-->", " ", text)
+    text = re.sub(r"(?im)^\\s*>?\\s*\\*\\*(?:Editorial status|Sensitivity flag):.*$", " ", text)
+    text = re.sub(r"(?im)^\\s*\\*(?:Image/source attribution|Image license / rights basis|Image note|Illustrative image|Original image source):.*$", " ", text)
+    text = re.sub(r"(?im)^\\s*###\\s*(?:Sources|Fuentes)\\s*$[\\s\\S]*$", " ", text)
+    text = re.sub(r"https?://\\S+", " ", text)
+    text = re.sub(r"\\[[^\\]]+\\]\\([^)]+\\)", " ", text)
+    return re.sub(r"\\s+", " ", text).strip()
+
+
 def _category_scores(lead, body=""):
     title = str(lead.get("title") or "").lower()
     summary = str(lead.get("summary") or "").lower()
-    body = str(body or "").lower()
+    body = _clean_story_text(body).lower()
     scores = {}
     for category, terms in CATEGORY_TERMS.items():
         score = 0
@@ -132,7 +144,7 @@ def category_for(lead, classification):
 def _best_file(category, lead, body, seed, available=None):
     choices = [n for n in CATALOG.get(category) or [] if available is None or n in available]
     if not choices: return None
-    text = " ".join(str(lead.get(k) or "") for k in ("title", "summary")).lower() + " " + str(body or "").lower()
+    text = " ".join(str(lead.get(k) or "") for k in ("title", "summary")).lower() + " " + _clean_story_text(body).lower()
     def score(name):
         tokens = [t for t in re.split(r"[^a-z0-9]+", name.lower().rsplit(".", 1)[0]) if t not in ("set", "b", "c")]
         hits = 0
