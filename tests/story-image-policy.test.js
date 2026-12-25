@@ -6,6 +6,13 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
+test('Claudia portrait launcher is compact outside Claudia Report contexts', () => {
+  const widget = read('claudia-media-widget.js');
+  assert.match(widget, /reportContext/);
+  assert.match(widget, /cg-non-report #cg-launch img\\{display:none\\}/);
+  assert.match(widget, /cg-non-report #cg-launch:after/);
+});
+
 test('editorial visuals do not inject random library photos into article cards', () => {
   const visuals = read('claudia-editorial-visuals.js');
   assert.match(visuals, /var STORY_LIBRARY_IMAGES = false;/);
