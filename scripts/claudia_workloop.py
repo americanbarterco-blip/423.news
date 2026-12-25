@@ -88,18 +88,31 @@ def main():
    print(f"Bulk exclusion update failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
  for lead,reason in excluded:
   print(f"Excluded before research: {lead.get('title','(untitled)')} ({reason})")
- task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in local_leads if l.get("id") and l.get("url")]
- queued=0;failed=0;ignored=0
- # Let PostgreSQL's existing unique (lead_id, task_type) index discard duplicates.
- # This replaces a 10+ request preflight scan plus row-by-row race recovery.
- for batch in chunks(task_rows,250):
+ existing=fetch_existing_task_lead_ids(base,key,local_leads)
+ missing=filter_unqueued(local_leads,existing)
+ task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing if l.get("id") and l.get("url")]
+ queued=0;failed=0;ignored=len(local_leads)-len(missing)
+ # Prefetch existing task IDs so the partial unique index is never hit in the normal path.
+ # Insert only missing rows in batches; recover a concurrent 409 by rechecking that batch.
+ for offset in range(0,len(task_rows),250):
+  batch=task_rows[offset:offset+250]
   try:
-   _,raw_insert=api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(batch).encode(),"resolution=ignore-duplicates,return=representation")
-   inserted=json.loads(raw_insert) if raw_insert.strip() else []
-   inserted_count=len(inserted) if isinstance(inserted,list) else 0
-   queued+=inserted_count
-   ignored+=len(batch)-inserted_count
+   api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(batch).encode(),"return=minimal")
+   queued+=len(batch)
   except Exception as exc:
-   failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
+   if "HTTP 409" in str(exc):
+    lead_batch=missing[offset:offset+250]
+    refreshed=fetch_existing_task_lead_ids(base,key,lead_batch)
+    retry_leads=filter_unqueued(lead_batch,refreshed)
+    retry_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in retry_leads if l.get("id") and l.get("url")]
+    ignored+=len(lead_batch)-len(retry_leads)
+    if retry_rows:
+     try:
+      api(base,key,"rest/v1/claudia_research_tasks","POST",json.dumps(retry_rows).encode(),"return=minimal")
+      queued+=len(retry_rows)
+     except Exception as retry_exc:
+      failed+=len(retry_rows);print(f"Queue retry failed for {len(retry_rows)} leads: {type(retry_exc).__name__}: {str(retry_exc)[:300]}")
+   else:
+    failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
  print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {ignored} existing tasks ignored, {queued} queued, {failed} failed. No research or publication performed.")
 if __name__=="__main__":main()
