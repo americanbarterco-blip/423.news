@@ -425,6 +425,27 @@ def table_for_edition(edition):
         raise ValueError("invalid discovery edition")
     return "claudia_"+slug+"_story_leads"
 
+INGEST_COLUMNS = (
+    "fingerprint", "title", "url", "summary", "published",
+    "source_name", "source_url", "source_type", "status", "notes",
+)
+
+def normalize_lead_record(lead):
+    """Send identical column sets for every row in a PostgREST bulk insert."""
+    url=str(lead.get("url") or "").strip()
+    title=str(lead.get("title") or "").strip()
+    return {
+        "fingerprint":str(lead.get("fingerprint") or fingerprint(url)),
+        "title":title,
+        "url":url,
+        "summary":str(lead.get("summary") or ""),
+        "published":lead.get("published") or None,
+        "source_name":str(lead.get("source_name") or "Unknown source"),
+        "source_url":str(lead.get("source_url") or url),
+        "source_type":str(lead.get("source_type") or "feed"),
+        "status":str(lead.get("status") or "new"),
+        "notes":str(lead.get("notes") or ""),
+    }
 def ingest(payload):
     url=os.environ.get("SUPABASE_URL","").rstrip("/")
     key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
@@ -433,7 +454,7 @@ def ingest(payload):
     grouped={}
     for lead in payload["leads"]:
         table=table_for_edition(lead.get("edition"))
-        grouped.setdefault(table,[]).append({k:v for k,v in lead.items() if k!="edition"})
+        grouped.setdefault(table,[]).append(normalize_lead_record(lead))
     accepted=0;failed=0
     for table,records in grouped.items():
         endpoint=url+"/rest/v1/"+table+"?on_conflict=fingerprint"
