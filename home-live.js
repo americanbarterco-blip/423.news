@@ -396,7 +396,7 @@
   function paintClaudia(root) {
     var el = root.querySelector('.hl-claudia'); if (!el) return;
     var cutoff = Date.now() - CFG.claudiaFreshHours * 3600e3, hdr = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
-    var live = fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
+    var live = fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts,summary,tags,sources,image_url,confidence&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('reports ' + r.status); return r.json(); }).catch(function () { return null; });
     /* Auto-published Claudia articles live in news_posts, not the legacy news_reports desk table. */
     var posts = fetch(SB_URL + '/rest/v1/news_posts?select=id,slug,title,section,topic,body,image_url,created_at&status=eq.published&created_at=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=created_at.desc&limit=12', { headers: hdr, cache: 'no-store' })
