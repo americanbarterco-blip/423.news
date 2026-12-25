@@ -197,7 +197,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   }
 
   const posts = await fetchStoryRows("news_posts", {
-    select: "id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at",
+    select: "id,slug,section,topic,story_type,title,body,image_url,author_name,status,created_at,updated_at",
     slug: "eq." + slug, status: "eq.published"
   });
   const post = posts[0];
