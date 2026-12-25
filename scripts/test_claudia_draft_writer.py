@@ -403,6 +403,15 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         leads=[{"id":"1","title":"Has source"},{"id":"2","title":"No source"}]
         selected=leads_with_evidence("db","key",leads)
         self.assertEqual([row["id"] for row in selected],["1","2"])
+    def test_weather_traffic_and_utility_alerts_outprioritize_routine_community(self):
+        routine=classify_content({"title":"McMinn County community group hosts holiday celebration","summary":""})
+        flood=classify_content({"title":"Flood repairs continue in Copper Basin as more rain approaches","summary":""})
+        road=classify_content({"title":"I-75 northbound lane closure in Bradley County","summary":""})
+        outage=classify_content({"title":"Power outage reported across Bradley County","summary":""})
+        self.assertGreater(flood["priority_score"],routine["priority_score"])
+        self.assertGreater(road["priority_score"],routine["priority_score"])
+        self.assertGreater(outage["priority_score"],routine["priority_score"])
+
     def test_community_human_interest_routes_to_news_community(self):
         from scripts.claudia_draft_writer import classify_content
         examples=[
