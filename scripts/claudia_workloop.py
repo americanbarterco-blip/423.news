@@ -56,7 +56,8 @@ def main():
   notes=(str(lead.get("notes") or "")+"\nCLAUDIA_AUTO_FLAGGED: "+reason+"; excluded before research.")[-2000:]
   try:
    api(base,key,"rest/v1/claudia_story_leads?id=eq."+str(lead["id"]),"PATCH",json.dumps({"status":"dismissed","reviewed_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"notes":notes}).encode(),"return=minimal")
-   print(f"Excluded non-local lead before research: {lead.get('title','(untitled)')} ({reason})")
+   api(base,key,"rest/v1/claudia_research_tasks?lead_id=eq."+str(lead["id"])+"&status=eq.queued","PATCH",json.dumps({"status":"dismissed","last_error":"Lead excluded before research: "+reason}).encode(),"return=minimal")
+   print(f"Excluded non-local lead before research and cancelled queued tasks: {lead.get('title','(untitled)')} ({reason})")
   except Exception as exc:
    print(f"Could not flag non-local lead {lead.get('id','?')}: {type(exc).__name__}: {str(exc)[:200]}")
  existing=fetch_existing_task_lead_ids(base,key,local_leads)
