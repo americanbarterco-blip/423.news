@@ -6,7 +6,7 @@
   window.__423EditorialVisuals = true;
 
   /* Publisher imagery is preferred. The editorial library is the guaranteed fallback for news cards. */
-  var STORY_LIBRARY_IMAGES = true;
+  var STORY_LIBRARY_IMAGES = false;
   var WIRE_LIBRARY_IMAGES = true;
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
   if (location.pathname === LIBRARY_URL) return;
@@ -26,6 +26,9 @@
     '.cg-editorial-report-image{width:100%;max-width:620px;aspect-ratio:16/9;margin:10px 0 14px}',
     '.cg-editorial-queue-image{width:64px;height:64px;flex:none;margin-right:10px}',
     '.cg-editorial-figure img{background:#0b1927}',
+    '.cg-image-unavailable{display:flex;min-height:150px;aspect-ratio:16/9;align-items:center;justify-content:center;gap:8px;flex-direction:column;background:#0b1927;color:#aab9c9;border:1px dashed rgba(148,178,204,.35);border-radius:12px;font:600 13px system-ui,sans-serif}',
+    '.cg-image-unavailable button{border:1px solid #49647e;border-radius:8px;background:#13283d;color:#fff;padding:7px 12px;font:600 12px system-ui,sans-serif}',
+    '.cg-image-unavailable.cg-image-error{color:#ff7777}',
     '.cg-library-figure{margin:0;overflow:hidden;border-radius:12px;border:1px solid rgba(148,178,204,.18);background:#0b1927}',
     '.cg-library-figure img{display:block;width:100%;height:auto;object-fit:cover}',
     '.cg-library-figure figcaption{padding:5px 9px;color:#aab9c9;background:#07131f;font:10px/1.35 system-ui,sans-serif}',
@@ -310,8 +313,10 @@
     var content = textOf(host), category = categoryFor(content);
     var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
     var wireRow = host.matches('.cg-item') && WIRE_LIBRARY_IMAGES;
-    var storyCard = STORY_LIBRARY_IMAGES && isStoryCard(host) && !isExcludedStoryHost(host);
-    var item = (emergencyCad || wireRow || storyCard) ? choose(activeRows, category, content, emergencyCad) : null;
+    var storyCard = isStoryCard(host) && !isExcludedStoryHost(host);
+    /* Editorial library selection is not allowed to replace a publisher image on a story card.
+       It remains available to explicit Claudia tools and the strict CAD vehicle workflow. */
+    var item = (emergencyCad || wireRow) ? choose(activeRows, category, content, emergencyCad) : null;
     failed.dataset.cgFallbackApplied = '1';
     if (item) {
       var replacement = figure(item, 'cg-editorial-card-image');
@@ -319,6 +324,35 @@
       var replacementImage = replacement.querySelector('img');
       if (replacementImage) replacementImage.dataset.cgFallbackApplied = '1';
       (failed.closest('picture') || failed).replaceWith(replacement);
+    } else if (storyCard) {
+      var originalSrc = failed.dataset.originalSrc || failed.currentSrc || failed.src || '';
+      failed.dataset.originalSrc = originalSrc;
+      var retryCount = Number(failed.dataset.cgRetryCount || 0);
+      var fallback = document.createElement('div');
+      fallback.className = 'cg-image-unavailable';
+      fallback.setAttribute('role', 'group');
+      var message = document.createElement('span');
+      message.textContent = retryCount ? 'Image failed to load' : 'Photo unavailable';
+      fallback.appendChild(message);
+      if (originalSrc) {
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Tap to retry';
+        retry.addEventListener('click', function () {
+          var replacement = document.createElement('img');
+          replacement.src = originalSrc;
+          replacement.alt = failed.alt || '';
+          replacement.loading = 'lazy';
+          replacement.decoding = 'async';
+          replacement.dataset.cgRetryCount = String(retryCount + 1);
+          replacement.dataset.originalSrc = originalSrc;
+          (failed.closest('picture') || fallback).replaceWith(replacement);
+        });
+        fallback.appendChild(retry);
+      }
+      if (retryCount) fallback.classList.add('cg-image-error');
+      (failed.closest('picture') || failed).replaceWith(fallback);
+      console.warn('[423.news] Article image failed to load', { src: originalSrc, story: content.slice(0, 180) });
     } else {
       /* Preserve the existing CAD cleanup behavior when no approved vehicle asset exists. */
       var failedFigure = failed.closest('figure.cg-editorial-figure');

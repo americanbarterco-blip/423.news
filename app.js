@@ -48,7 +48,7 @@
       }, function () { resolve(null); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
     });
   }
-  var POST_COLS = 'id,slug,section,topic,title,body,image_url,video_url,price,author_id,author_name,status,created_at';
+  var POST_COLS = 'id,slug,section,topic,story_type,title,body,image_url,image_alt,video_url,price,author_id,author_name,status,created_at';
 
   if (!window.supabase || !window.supabase.createClient) {
     document.getElementById('app').innerHTML = '<div class="err">Could not load the data library. Check your connection and refresh.</div>';
@@ -128,14 +128,80 @@
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
+  function storyType(p) {
+    var allowed = ['general','claudia_report','breaking','traffic','weather','public_safety','community','education','sports','outdoors','government','business'];
+    var value = String((p && p.story_type) || '').toLowerCase();
+    if (allowed.indexOf(value) >= 0) return value;
+    var topic = String((p && p.topic) || '').toLowerCase();
+    var section = String((p && p.section) || '').toLowerCase();
+    if (topic === 'weather') return 'weather';
+    if (topic === 'traffic') return 'traffic';
+    if (topic === 'public_safety') return 'public_safety';
+    if (topic === 'business') return 'business';
+    if (section === 'sports') return 'sports';
+    if (section === 'outdoors') return 'outdoors';
+    if (section === 'government') return 'government';
+    if (section === 'community') return 'community';
+    if (section === 'schools') return 'education';
+    return 'general';
+  }
+  var STORY_TYPE_PLACEHOLDER_ICONS = {
+    general: '📰', claudia_report: '⚡', breaking: '🚨', traffic: '🚗',
+    weather: '🌦️', public_safety: '🛡️', community: '👥', education: '🎓',
+    sports: '🏅', outdoors: '🌲', government: '🏛️', business: '🏢'
+  };
   function media(p, cls) {
-    /* Keep a publisher's original image URL intact; Claudia's library script handles only missing/broken media. */
     var u = safeImg(p.image_url);
-    if (u && u.indexOf('data:image/jpeg;base64,') === 0) {
-      return '<figure class="cg-library-figure"><img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy"><figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
+    var type = storyType(p);
+    var alt = esc(p.image_alt || p.title || '423.news story image');
+    if (u) {
+      var image = '<img data-article-image="1" data-story-type="' + esc(type) + '" data-article-id="' + esc(p.id || p.slug || '') + '" ' +
+        (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="' + alt + '" loading="lazy" decoding="async">';
+      if (u.indexOf('data:image/jpeg;base64,') === 0 || u.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1) {
+        return '<figure class="cg-library-figure">' + image + '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
+      }
+      return image;
     }
-    return u ? '<img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy">'
-             : '<div class="ph ' + (cls || '') + '" data-editorial-placeholder data-editorial-title="' + esc(p.title) + '" data-editorial-section="' + esc(p.section) + '" data-editorial-topic="' + esc(p.topic) + '" aria-hidden="true">' + secEmoji(p.section) + '</div>';
+    /* A missing article image is a neutral placeholder, never a random library photograph. */
+    return '<div class="ph article-image-placeholder ' + (cls || '') + '" data-story-type="' + esc(type) + '" role="img" aria-label="No story photograph available">' +
+      '<span aria-hidden="true">' + (STORY_TYPE_PLACEHOLDER_ICONS[type] || '▧') + '</span><small>Photo unavailable</small></div>';
+  }
+  if (!window.__423ArticleImageErrors) {
+    window.__423ArticleImageErrors = true;
+    function showArticleImageFallback(img, source, retryCount) {
+      var box = document.createElement('div');
+      box.className = 'ph article-image-placeholder';
+      box.setAttribute('role', 'group');
+      var label = document.createElement('small');
+      label.textContent = retryCount ? 'Image failed to load' : 'Photo unavailable';
+      if (retryCount) label.style.color = '#ff7777';
+      box.appendChild(label);
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Tap to retry';
+      retry.addEventListener('click', function () {
+        var next = document.createElement('img');
+        next.src = source;
+        next.alt = img.alt || '';
+        next.loading = 'lazy';
+        next.decoding = 'async';
+        next.setAttribute('data-article-image', '1');
+        next.dataset.storyType = img.dataset.storyType || 'general';
+        next.dataset.articleId = img.dataset.articleId || '';
+        next.dataset.retryCount = String(retryCount + 1);
+        box.replaceWith(next);
+      });
+      box.appendChild(retry);
+      img.replaceWith(box);
+    }
+    document.addEventListener('error', function (event) {
+      var img = event.target;
+      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-article-image') !== '1') return;
+      var source = img.currentSrc || img.src;
+      var retryCount = Number(img.dataset.retryCount || 0);
+      console.error('[423.news] Article image failed', { articleId: img.dataset.articleId, storyType: img.dataset.storyType, src: source, retryCount: retryCount });
+      showArticleImageFallback(img, source, retryCount);
+    }, true);
   }
   function href(p) { return ['news','sports','schools','outdoors','government'].indexOf(p.section) >= 0 ? '/story.html?slug=' + encodeURIComponent(p.slug) : '#/story/' + encodeURIComponent(p.slug); }
   function label(p) { return (p.topic && TOPIC_LABEL[p.topic]) || (SECTIONS[p.section] || {}).label || 'News'; }

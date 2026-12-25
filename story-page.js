@@ -166,6 +166,30 @@
       });
     });
   }
+  if (!window.__423StoryPageImageErrors) {
+    window.__423StoryPageImageErrors = true;
+    document.addEventListener('error', function (event) {
+      var img = event.target;
+      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-article-image') !== '1') return;
+      var figure = img.closest('figure');
+      if (!figure) return;
+      var source = img.currentSrc || img.src;
+      var fallback = document.createElement('div');
+      fallback.className = 'ph article-image-placeholder';
+      fallback.innerHTML = '<small>Photo unavailable</small><button type="button">Tap to retry</button>';
+      fallback.querySelector('button').addEventListener('click', function () {
+        var retry = document.createElement('img');
+        retry.className = img.className;
+        retry.alt = img.alt;
+        retry.src = source;
+        retry.setAttribute('data-article-image', '1');
+        retry.dataset.storyType = img.dataset.storyType || 'general';
+        figure.replaceChild(retry, fallback);
+      });
+      figure.replaceChild(fallback, img);
+      console.error('[423.news] Story image failed', { storyType: img.dataset.storyType || 'general', src: source });
+    }, true);
+  }
   function render(post, translation) {
     var section = sectionNames[post.section];
     if (!section) { showError(isSpanish ? 'Artículo no disponible' : 'Story unavailable', isSpanish ? 'Este contenido no está disponible como reportaje.' : 'This content is not published as a news article.'); return; }
@@ -183,9 +207,11 @@
     var spanishUrl = ROOT + '/es/historia.html?slug=' + encodeURIComponent(post.slug);
     var description = storyMetaDescription(summary || body, title);
     var image = safeImage(post.image_url);
+    var storyType = String(post.story_type || 'general').toLowerCase();
+    var storyTypeIcon = ({general:'📰',claudia_report:'⚡',breaking:'🚨',traffic:'🚗',weather:'🌦️',public_safety:'🛡️',community:'👥',education:'🎓',sports:'🏅',outdoors:'🌲',government:'🏛️',business:'🏢'})[storyType] || '▧';
     var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1;
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
-    var imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title;
+    var imageAlt = post.image_alt || (imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title);
     var imageCreditMatch = String(body || '').match(/^\*Image\/source attribution:\s*(.*?)\*$/im);
     var imageLicenseMatch = String(body || '').match(/^\*Image license \/ rights basis:\s*(.*?)\*$/im);
     var versions = isSpanish ? null : readVersions(body);
@@ -244,7 +270,7 @@
       '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
-      (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
+      (image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + esc(storyType) + '" src="' + esc(image) + '" alt="' + esc(post.image_alt || imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '<figure class="story-figure story-image-placeholder" role="img" aria-label="No story photograph available"><div class="ph article-image-placeholder" data-story-type="' + esc(storyType) + '"><span aria-hidden="true">' + storyTypeIcon + '</span><small>Photo unavailable</small></div></figure>') +
       (isSpanish && translated.summary ? '<p class="story-summary">' + esc(translated.summary) + '</p>' : '') +
       modes.bar + '<div class="story-body">' + bodyHtml + '</div>' + modes.panels +
       '<div class="story-actions"><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? '← Todas las noticias' : '← All local news') + '</a>' +
@@ -284,7 +310,7 @@
     }
     return run();
   }
-  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
+  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,story_type,title,body,image_url,image_alt,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
     .then(function (response) { if (!response.ok) throw new Error('Story request failed (' + response.status + ')'); return response.json(); })
     .then(function (rows) {
       if (!rows.length) throw new Error('Story not found');

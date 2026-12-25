@@ -1,0 +1,38 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+
+test('editorial visuals do not inject random library photos into article cards', () => {
+  const visuals = read('claudia-editorial-visuals.js');
+  assert.match(visuals, /var STORY_LIBRARY_IMAGES = false;/);
+  assert.match(visuals, /var storyCard = isStoryCard\(host\)/);
+  assert.match(visuals, /Photo unavailable/);
+});
+
+test('article cards carry an explicit story type and never mark empty media for random decoration', () => {
+  const app = read('app.js');
+  assert.match(app, /function storyType\(p\)/);
+  assert.match(app, /STORY_TYPE_PLACEHOLDER_ICONS/);
+  assert.match(app, /data-story-type=/);
+  assert.match(read('story-page.js'), /storyTypeIcon/);
+  assert.match(app, /article-image-placeholder/);
+  assert.doesNotMatch(app, /data-editorial-placeholder data-editorial-title=/);
+});
+
+test('Claudia persists story type and image attribution metadata', () => {
+  const writer = read('scripts/claudia_draft_writer.py');
+  assert.match(writer, /def story_type_for\(classification\)/);
+  assert.match(writer, /"story_type":\(existing\.get\("story_type"\) or story_type_for\(classification\)\)/);
+  assert.match(writer, /row\["image_alt"\]/);
+  assert.match(writer, /row\["image_credit"\]/);
+  assert.match(writer, /row\["image_source_url"\]/);
+});
+
+test('public story routes request story type and image alt metadata', () => {
+  assert.match(read('story-page.js'), /story_type,title,body,image_url,image_alt/);
+  assert.match(read('_worker.js'), /story_type,title,body,image_url,image_alt/);
+});

@@ -57,6 +57,8 @@ jobs:
                           raise SystemExit(f"{html} inline script {index}: {result.stderr}")
           print("Public newsroom scripts parse successfully.")
           PY
+      - name: Run story image policy tests
+        run: node --test tests/story-image-policy.test.js
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

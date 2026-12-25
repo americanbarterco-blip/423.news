@@ -215,6 +215,22 @@ def fetch_recent_published_titles(base,key):
     _,raw=api(base,key,"rest/v1/news_posts?select=title&status=eq.published&limit=300")
     return [row.get("title","") for row in json.loads(raw) if row.get("title")]
 
+def story_type_for(classification):
+    """Persist the article's editorial type; never use it to invent a story photograph."""
+    section = str((classification or {}).get("section") or "news").lower()
+    topic = str((classification or {}).get("topic") or "general").lower()
+    if topic == "weather": return "weather"
+    if topic == "traffic": return "traffic"
+    if topic == "public_safety": return "public_safety"
+    if topic == "business": return "business"
+    if section == "sports": return "sports"
+    if section == "outdoors": return "outdoors"
+    if section == "government": return "government"
+    if section == "schools": return "education"
+    if section == "community": return "community"
+    return "general"
+
+
 def classify_content(lead):
     text=(str(lead.get("title",""))+" "+str(lead.get("summary",""))).lower()
     section_scores={section:_signal_hits(text,terms) for section,terms in SECTION_SIGNALS.items()}
@@ -577,7 +593,7 @@ def eligible_evidence(items, min_domains=1):
 def existing_post(base,key,lead_id):
     """Return the existing autonomous post so legacy image failures can be repaired."""
     _,raw=api(base,key,"rest/v1/news_posts?slug=eq.claudia-auto-"+urllib.parse.quote(str(lead_id),safe="")+
-        "&status=eq.published&select=id,slug,title,status,image_url,body,section,topic&limit=1")
+        "&status=eq.published&select=id,slug,title,status,image_url,image_alt,image_credit,image_source_url,story_type,body,section,topic&limit=1")
     rows=json.loads(raw)
     return rows[0] if rows else None
 
@@ -1061,6 +1077,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         for stale_media_note in (r"\n\n\*Image note: [^\n]*\*",r"\n\n\*Image/source attribution: [^\n]*\*",r"\n\n\*Original image source: [^\n]*\*",r"\n\n\*Image license / rights basis: [^\n]*\*",r"\n\n<!-- CLAUDIA_IMAGE_ALT: [\s\S]*? -->"):
             preserved_body=re.sub(stale_media_note,"",preserved_body)
     row={"slug":"claudia-auto-"+str(lead_id),"section":(existing.get("section") or classification["section"]) if existing else classification["section"],"topic":existing.get("topic") if existing else classification["topic"],
+         "story_type":(existing.get("story_type") or story_type_for(classification)) if existing else story_type_for(classification),
          "title":draft["title"],"body":preserved_body or (status_block+draft["body_markdown"]+source_links+
          "\n\n<!-- CLAUDIA_AUTO_PUBLISHED; editorial_status="+("checked" if independently_checked else "developing")+
          "; sensitivity_flag="+("true" if sensitive else "false")+
@@ -1071,6 +1088,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         credit=str(image.get("credit") or "Photographer not identified by publisher").strip()
         license_text=str(image.get("license") or "").strip()
         alt=str(image.get("alt") or ("Photograph accompanying "+draft["title"]+" from "+str(lead.get("source_name") or "the verified source"))).strip()
+        row["image_alt"]=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")[:500]
+        row["image_credit"]=credit[:300]
+        row["image_source_url"]=str(image.get("source") or "").strip()[:2000] or None
         alt=re.sub(r"[\r\n]+"," ",alt).replace("--","-").replace(">"," ")
         row["body"] += "\n\n*Image/source attribution: "+credit[:300]+"*"
         if image.get("illustrative"):
@@ -1084,8 +1104,11 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         row["body"] += "\n\n<!-- CLAUDIA_IMAGE_ALT: "+alt[:500]+" -->"
     else:
         if existing:
-            # Clear a stale or broken URL without dereferencing an absent image.
+            # Clear stale image metadata together with a broken URL.
             row["image_url"]=None
+        row["image_alt"]=None
+        row["image_credit"]=None
+        row["image_source_url"]=None
         row["body"] += "\n\n*Image note: The original publisher image was unavailable or its reuse permission could not be verified. 423.news has not substituted unrelated artwork. See the original source linked above.*"
     if existing:
         api(base,key,"rest/v1/news_posts?id=eq."+urllib.parse.quote(str(existing.get("id")),safe=""),
