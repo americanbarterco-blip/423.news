@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Idempotent lead-to-task queue intake. Does not conduct research or publish."""
 import datetime, json, os, urllib.parse, urllib.request, urllib.error
+try:
+ from claudia_draft_writer import classify_content, outside_coverage_reason
+except ModuleNotFoundError:
+ from scripts.claudia_draft_writer import classify_content, outside_coverage_reason
 
 def api(base,key,path,method="GET",body=None,prefer=None):
  h={"apikey":key,"Authorization":"Bearer "+key}
@@ -18,6 +22,14 @@ def filter_unqueued(leads,existing_ids):
    seen.add(lead_id);out.append(lead)
  return out
 
+def filter_local_candidates(leads):
+ """Keep only leads with a defensible 423-area connection; exclude national opinion items."""
+ eligible=[];excluded=[]
+ for lead in leads:
+  reason=outside_coverage_reason(lead,classify_content(lead))
+  if reason:excluded.append((lead,reason))
+  else:eligible.append(lead)
+ return eligible,excluded
 def fetch_existing_task_lead_ids(base,key,leads):
  ids=[l.get("id") for l in leads if l.get("id")]
  existing=set()
@@ -31,7 +43,7 @@ def fetch_existing_task_lead_ids(base,key,leads):
  return existing
 
 def lead_query_path(cutoff):
- return "rest/v1/claudia_story_leads?status=eq.new&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary&order=discovered_at.desc&limit=1000"
+ return "rest/v1/claudia_story_leads?status=in.(new,researching)&discovered_at=gte."+urllib.parse.quote(cutoff,safe="")+ "&select=id,title,url,source_name,summary,notes&order=discovered_at.desc&limit=1000"
 
 def main():
  base=os.environ.get("SUPABASE_URL","").strip();key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY","").strip()
@@ -39,8 +51,16 @@ def main():
  cutoff=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=30)).isoformat()
  _,raw=api(base,key,lead_query_path(cutoff))
  leads=json.loads(raw)
- existing=fetch_existing_task_lead_ids(base,key,leads)
- missing=filter_unqueued(leads,existing)
+ local_leads,excluded=filter_local_candidates(leads)
+ for lead,reason in excluded:
+  notes=(str(lead.get("notes") or "")+"\nCLAUDIA_AUTO_FLAGGED: "+reason+"; excluded before research.")[-2000:]
+  try:
+   api(base,key,"rest/v1/claudia_story_leads?id=eq."+str(lead["id"]),"PATCH",json.dumps({"status":"dismissed","reviewed_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"notes":notes}).encode(),"return=minimal")
+   print(f"Excluded non-local lead before research: {lead.get('title','(untitled)')} ({reason})")
+  except Exception as exc:
+   print(f"Could not flag non-local lead {lead.get('id','?')}: {type(exc).__name__}: {str(exc)[:200]}")
+ existing=fetch_existing_task_lead_ids(base,key,local_leads)
+ missing=filter_unqueued(local_leads,existing)
  queued=0;failed=0
  for l in missing:
   task={"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l["source_name"],"summary":l.get("summary","")}}
@@ -56,5 +76,5 @@ def main():
   except Exception as exc:
    failed+=1
    print(f"Queue insert failed for lead {l.get('id','?')}: {type(exc).__name__}: {str(exc)[:300]}")
- print(f"Queue intake: {len(leads)} new leads checked, {len(existing)} already had tasks, {queued} queued, {failed} failed. No research or publication performed.")
+ print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {len(existing)} eligible leads already had tasks, {queued} queued, {failed} failed. No research or publication performed.")
 if __name__=="__main__":main()
