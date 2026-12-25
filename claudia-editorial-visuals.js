@@ -5,10 +5,8 @@
   if (window.__423EditorialVisuals) return;
   window.__423EditorialVisuals = true;
 
-  /* Editorial accuracy: a library picture is NEVER guessed from keywords for story cards or story pages.
-     Only CAD/incident data rows (which show a matching emergency-vehicle icon) may use the library.
-     Set to true only if stories carry verified image metadata. */
-  var STORY_LIBRARY_IMAGES = false;
+  /* Publisher imagery is preferred. The editorial library is the guaranteed fallback for news cards. */
+  var STORY_LIBRARY_IMAGES = true;
   var WIRE_LIBRARY_IMAGES = true;
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
   if (location.pathname === LIBRARY_URL) return;
@@ -142,13 +140,16 @@
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
   function choose(rows, category, seed, emergencyCad) {
-    /* CAD rows require the matching emergency VEHICLE asset, never a generic law/fire/health illustration. */
+    /* CAD rows require the matching emergency VEHICLE asset, never a generic illustration. */
     var choices = rows.filter(function (x) { return x.category === category; });
     if (emergencyCad) {
       var vehiclePattern = category === 'law' ? /(police[_-]?cruiser|patrol[_-]?car)/i :
         category === 'fire' ? /(fire[_-]?engine|fire[_-]?truck)/i :
         category === 'ems' ? /(ambulance|ems[_-]?ambulance)/i : null;
       choices = vehiclePattern ? choices.filter(function (x) { return vehiclePattern.test(x.filename); }) : [];
+      if (!choices.length) return null; // Preserve the strict CAD emergency-vehicle rule.
+    } else if (!choices.length && category !== 'community') {
+      choices = rows.filter(function (x) { return x.category === 'community'; });
     }
     if (!choices.length) return null;
     var terms = words(seed), ranked = choices.map(function (item) {
@@ -160,9 +161,7 @@
       return { item: item, score: score, uses: imageUseCount[item.filename] || 0 };
     });
     ranked.sort(function (x, y) { return (y.score - x.score) || (x.uses - y.uses) || (hash(seed + ':' + x.item.filename) - hash(seed + ':' + y.item.filename)); });
-    /* Never attach an arbitrary same-category photo to a story. A library image must
-       share at least one meaningful subject term with the report/card text. */
-    if (!ranked.length || ranked[0].score <= 0) return null;
+    /* A category image is always selected; matching filenames only determine preference. */
     var picked = ranked[0].item;
     imageUseCount[picked.filename] = (imageUseCount[picked.filename] || 0) + 1;
     return picked;
@@ -194,8 +193,19 @@
     return !!el.querySelector('img:not(.cg-editorial-img),video,picture');
   }
 
+  function isExcludedStoryHost(el) {
+    var section = el && (el.getAttribute('data-editorial-section') ||
+      (el.closest && el.closest('[data-editorial-section]') && el.closest('[data-editorial-section]').getAttribute('data-editorial-section')));
+    return section === 'classifieds' || section === 'community';
+  }
+
+  function isStoryCard(el) {
+    return !!(el && el.matches('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini'));
+  }
+
   function addCardImage(el, rows, type) {
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+    if (type !== 'wire' && isExcludedStoryHost(el)) return;
     var txt = textOf(el), category = categoryFor(txt);
     var emergencyCad = (el.matches('.incident,.cg-item') || /\bCAD\b/i.test(txt)) && /^(law|fire|ems)$/.test(category);
     if (!emergencyCad && !(type === 'wire' && WIRE_LIBRARY_IMAGES) && !STORY_LIBRARY_IMAGES) return;
@@ -243,8 +253,8 @@
     all('.cg-item').forEach(function (el) { addCardImage(el, rows, 'wire'); });
     all('.incident').forEach(function (el) { addCardImage(el, rows, 'wire'); });
 
-    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead').forEach(function (el) {
-      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini').forEach(function (el) {
+      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el) || isExcludedStoryHost(el)) return;
       var image;
       if (STORY_LIBRARY_IMAGES) {
         var txt = textOf(el);
@@ -253,10 +263,6 @@
         if (!item || item.category !== category) return;
         image = figure(item, 'cg-editorial-card-image');
       } else {
-        /* No invented SVG or unrelated category art on a news story card.
-           Keep the card compact until a real publisher/approved image is available. */
-        var emptyPlaceholder = el.querySelector('[data-editorial-placeholder]');
-        if (emptyPlaceholder) emptyPlaceholder.remove();
         el.dataset.cgEditorialDone = '1';
         return;
       }
@@ -294,34 +300,53 @@
     });
   }
 
+  var activeRows = null;
+  var pendingImageErrors = [];
+  function handleImageError(failed) {
+    if (!failed || failed.tagName !== 'IMG' || failed.dataset.cgFallbackApplied === '1') return;
+    if (!activeRows) { pendingImageErrors.push(failed); return; }
+    var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini');
+    if (!host) return;
+    var content = textOf(host), category = categoryFor(content);
+    var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
+    var wireRow = host.matches('.cg-item') && WIRE_LIBRARY_IMAGES;
+    var storyCard = STORY_LIBRARY_IMAGES && isStoryCard(host) && !isExcludedStoryHost(host);
+    var item = (emergencyCad || wireRow || storyCard) ? choose(activeRows, category, content, emergencyCad) : null;
+    failed.dataset.cgFallbackApplied = '1';
+    if (item) {
+      var replacement = figure(item, 'cg-editorial-card-image');
+      replacement.dataset.cgFallback = '1';
+      var replacementImage = replacement.querySelector('img');
+      if (replacementImage) replacementImage.dataset.cgFallbackApplied = '1';
+      (failed.closest('picture') || failed).replaceWith(replacement);
+    } else {
+      /* Preserve the existing CAD cleanup behavior when no approved vehicle asset exists. */
+      var failedFigure = failed.closest('figure.cg-editorial-figure');
+      if (failedFigure) failedFigure.remove();
+      else failed.remove();
+    }
+  }
+
+  /* Install before fetching the library so failures during library startup are queued. */
+  document.addEventListener('error', function (event) { handleImageError(event.target); }, true);
+
   function start(rows) {
+    activeRows = rows;
     enhance(document, rows);
-    // Replace broken source thumbnails with the closest checked-in illustration.
-    document.addEventListener('error', function (event) {
-      var failed = event.target;
-      if (!failed || failed.tagName !== 'IMG' || failed.dataset.cgFallbackApplied === '1') return;
-      var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead');
-      if (!host) return;
-      var content = textOf(host), category = categoryFor(content);
-      var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
-      var item = (emergencyCad || (host.matches('.cg-item') && WIRE_LIBRARY_IMAGES)) ? choose(rows, category, content, emergencyCad) : null;
-      failed.dataset.cgFallbackApplied = '1';
-      if (item) {
-        var replacement = figure(item, 'cg-editorial-card-image');
-        replacement.dataset.cgFallback = '1';
-        (failed.closest('picture') || failed).replaceWith(replacement);
-      } else {
-        /* Collapse failed media instead of leaving a blank 16:9 box or broken logo. */
-        var failedFigure = failed.closest('figure.cg-editorial-figure');
-        if (failedFigure) failedFigure.remove();
-        else failed.remove();
-      }
-    }, true);
-    enhance(document, rows);
+    pendingImageErrors.splice(0).forEach(handleImageError);
+    /* Catch images that failed before this deferred script installed its listener. */
+    Array.prototype.forEach.call(document.querySelectorAll('img'), function (img) {
+      if (img.complete && img.naturalWidth === 0) handleImageError(img);
+    });
     var observer = new MutationObserver(function (mutations) {
       mutations.forEach(function (mutation) {
         mutation.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) enhance(node, rows);
+          if (node.nodeType === 1) {
+            enhance(node, rows);
+            Array.prototype.forEach.call(node.querySelectorAll ? node.querySelectorAll('img') : [], function (img) {
+              if (img.complete && img.naturalWidth === 0) handleImageError(img);
+            });
+          }
         });
       });
     });
