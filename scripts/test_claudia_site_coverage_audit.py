@@ -1,8 +1,12 @@
 import tempfile, unittest
 from pathlib import Path
-from scripts.claudia_site_coverage_audit import audit, classify_link, resolve_target, read_internal_rewrites
+from scripts.claudia_site_coverage_audit import audit, classify_link, resolve_target, read_internal_rewrites, extract_html_links
 
 class CoverageAuditTests(unittest.TestCase):
+ def test_link_parser_ignores_javascript_template_strings(self):
+  source='<a href="/news">News</a><script>const link = `<a href="${esc(s.url)}">`;</script>'
+  self.assertEqual(extract_html_links(source),["/news"])
+
  def test_hash_routes_and_external_links_ignored(self):
   self.assertIsNone(classify_link('#/news'))
   self.assertIsNone(classify_link('https://example.org'))
