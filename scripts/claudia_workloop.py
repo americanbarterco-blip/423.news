@@ -40,6 +40,12 @@ def source_age_reason(lead,cutoff):
   return ""
  return ""
 
+def lead_task_priority(lead):
+ """Use Claudia's geographic and public-impact score to order research work."""
+ try:score=int(classify_content(lead).get("priority_score") or 60)
+ except (TypeError,ValueError):score=60
+ return max(60,min(100,score))
+
 def filter_local_candidates(leads,cutoff=None):
  """Keep only geographically verified, current leads; exclude syndicated national and stale items."""
  eligible=[];excluded=[]
@@ -105,6 +111,20 @@ def fetch_existing_task_lead_ids(base,key,leads):
   existing.update(row.get("lead_id") for row in json.loads(raw) if row.get("lead_id"))
  return existing
 
+def refresh_queued_task_priorities(base,key,leads):
+ """Refresh existing queued tasks so urgent local beats routine local within a publication day."""
+ groups={}
+ for lead in leads:
+  if lead.get("id"):groups.setdefault(lead_task_priority(lead),[]).append(lead["id"])
+ updated=0
+ for priority,ids in groups.items():
+  for batch in chunks(ids):
+   path="rest/v1/claudia_research_tasks?lead_id=in.("+",".join(batch)+")&task_type=eq.research_lead&status=eq.queued"
+   api(base,key,path,"PATCH",json.dumps({"priority":priority}).encode(),"return=minimal")
+   updated+=len(batch)
+ print(f"Research priority refresh: {updated} queued-lead records evaluated across {len(groups)} priority bands.")
+ return updated
+
 def is_conflict_error(exc):
  return (isinstance(exc,urllib.error.HTTPError) and exc.code==409) or "HTTP 409" in str(exc)
 
@@ -165,7 +185,7 @@ def main():
  existing=fetch_existing_task_lead_ids(base,key,local_leads)
  missing=filter_unqueued(local_leads,existing)
  missing_with_url=[l for l in missing if l.get("id") and l.get("url")]
- task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":60,"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing_with_url]
+ task_rows=[{"lead_id":l["id"],"task_type":"research_lead","title":l["title"],"priority":lead_task_priority(l),"result":{"lead_url":l["url"],"source":l.get("source_name") or "Unknown source","summary":l.get("summary") or ""}} for l in missing_with_url]
  queued=0;failed=0;ignored=len(local_leads)-len(missing);no_url=len(missing)-len(missing_with_url)
  # Prefetch existing task IDs so the partial unique index is never hit in the normal path.
  # Insert only missing rows in batches; recover a concurrent 409 by rechecking that batch.
@@ -189,5 +209,6 @@ def main():
       failed+=len(retry_rows);print(f"Queue retry failed for {len(retry_rows)} leads: {type(retry_exc).__name__}: {str(retry_exc)[:300]}")
    else:
     failed+=len(batch);print(f"Bulk queue insert failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:300]}")
- print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {len(duplicates)} same-day duplicates dismissed, {ignored} existing tasks ignored, {no_url} eligible leads missing URLs, {queued} queued, {failed} failed. No research or publication performed.")
+ priority_updated=refresh_queued_task_priorities(base,key,local_leads)
+ print(f"Queue intake: {len(leads)} leads checked, {len(excluded)} non-local/opinion items excluded, {len(duplicates)} same-day duplicates dismissed, {ignored} existing tasks ignored, {no_url} eligible leads missing URLs, {queued} queued, {failed} failed, {priority_updated} queued leads priority-evaluated. No research or publication performed.")
 if __name__=="__main__":main()
