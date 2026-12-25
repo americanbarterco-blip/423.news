@@ -1,5 +1,5 @@
 import unittest
-from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates, chunks, is_conflict_error, dedupe_local_candidates
+from scripts.claudia_workloop import filter_unqueued, lead_query_path, filter_local_candidates, chunks, is_conflict_error, dedupe_local_candidates, lead_task_priority
 
 class QueueSmokeTest(unittest.TestCase):
  def test_queue_query_excludes_leads_older_than_window(self):
@@ -46,6 +46,13 @@ class QueueSmokeTest(unittest.TestCase):
   kept,duplicates=dedupe_local_candidates(rows)
   self.assertEqual(len(kept),1)
   self.assertEqual(len(duplicates),1)
+
+ def test_public_safety_leads_receive_higher_research_priority(self):
+  crash={"title":"I-75 crash in Bradley County closes northbound lane","summary":"Traffic collision and road closure."}
+  community={"title":"Bradley County community garden opens for residents","summary":"Community volunteers open a garden."}
+  self.assertGreater(lead_task_priority(crash),lead_task_priority(community))
+  self.assertGreaterEqual(lead_task_priority(crash),60)
+  self.assertLessEqual(lead_task_priority(crash),100)
 
  def test_source_date_filter_excludes_stale_publisher_items(self):
   import datetime
