@@ -244,6 +244,7 @@ jobs:
         run: python scripts/claudia_image_reconcile.py
       - name: Dispatch Claudia newsroom task graph
         run: python scripts/claudia_orchestrator.py
+      # Confirm that the latest published story and a published image story render through the public Worker.
       - name: Verify public article HTML and source rendering
         if: env.SUPABASE_CONFIGURED == 'true'
         run: python scripts/claudia_public_story_smoke.py
