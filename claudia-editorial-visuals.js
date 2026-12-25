@@ -110,13 +110,28 @@
     return recordsPromise;
   }
 
+  function storyIntent(text) {
+    var s = String(text || '').toLowerCase();
+    if (/\b(skatepark|skate park|skateboarding|skateboard|skating rink)\b/.test(s)) return 'skatepark';
+    if (/\b(crash|collision|wreck|accident|multi[- ]vehicle)\b/.test(s)) return 'crash';
+    if (/\b(road construction|roadwork|paving|repaving|excavation|excavator)\b/.test(s)) return 'roadwork';
+    if (/\b(camping|campsite|tent)\b/.test(s)) return 'camping';
+    if (/\b(fishing|angler)\b/.test(s)) return 'fishing';
+    if (/\b(hiking|hiker|trail)\b/.test(s)) return 'hiking';
+    if (/\b(hunting|hunter|deer|turkey)\b/.test(s)) return 'hunting';
+    return '';
+  }
+
   function categoryFor(text) {
     var s = String(text || '').toLowerCase();
-    if (/\blaw\b|\bpolice\b|\bsheriff\b|\barrest|\bcrime|\bcourt\b|\bjudge\b|\blawsuit|\bcharged\b|law enforcement|\bdisorder\b/.test(s)) return 'law';
+    var intent = storyIntent(s);
+    if (intent === 'skatepark') return 'recreation'; // No skatepark asset exists; never substitute camping/outdoors.
+    if (intent === 'crash' || intent === 'roadwork') return 'transportation';
+    if (/\blaw\b|\bpolice\b|\bsheriff\b|\barrest|\bcrime\b|\bcourt\b|\bjudge\b|\blawsuit|\bcharged\b|law enforcement|\bdisorder\b/.test(s)) return 'law';
     if (/\bfire\b|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
-    if (/crash|traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
+    if (/traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
     if (/election|ballot|candidate|campaign|vote|voting/.test(s)) return 'politics';
     if (/restaurant|food|coffee|menu|chef|pizza|burger|dining/.test(s)) return 'food';
     if (/business|store|shop|company|jobs|employer|opening|closing|marketplace|classified|for sale/.test(s)) return /home|house|rent|property|real estate/.test(s) ? 'real_estate' : 'business';
@@ -124,7 +139,9 @@
     if (/hospital|healthcare|clinic|health department|doctor/.test(s)) return 'health';
     if (/concert|festival|parade|event|fair|celebration|live music/.test(s)) return 'events';
     if (/farm|agriculture|crop|livestock|farmers market|garden/.test(s)) return 'agriculture';
-    if (/hunting|fishing|hiking|trail|wildlife|outdoors|park|camping|deer|turkey/.test(s)) return 'outdoors';
+    /* "park" alone is not an outdoors signal. It commonly means a playground, skatepark,
+       business park, or named public space, none of which implies a tent or campsite. */
+    if (/hunting|fishing|hiking|trail|wildlife|outdoors|deer|turkey|camping/.test(s)) return 'outdoors';
     if (/city council|county commission|mayor|government|legislation|ordinance|courthouse/.test(s)) return 'government';
     if (/football|basketball|baseball|soccer|softball|golf|tennis|athletic|sports|mocs|score/.test(s)) return 'sports';
     if (/technology|internet|software|cyber|artificial intelligence/.test(s)) return 'technology';
@@ -143,32 +160,48 @@
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
   function choose(rows, category, seed, emergencyCad) {
-    /* CAD rows require the matching emergency VEHICLE asset, never a generic illustration. */
+    /* A broad category is not proof that a particular asset fits this story. */
+    var intent = storyIntent(seed);
+    if (intent === 'skatepark' || category === 'recreation' || category === 'community') return null;
     var choices = rows.filter(function (x) { return x.category === category; });
     if (emergencyCad) {
       var vehiclePattern = category === 'law' ? /(police[_-]?cruiser|patrol[_-]?car)/i :
         category === 'fire' ? /(fire[_-]?engine|fire[_-]?truck)/i :
         category === 'ems' ? /(ambulance|ems[_-]?ambulance)/i : null;
       choices = vehiclePattern ? choices.filter(function (x) { return vehiclePattern.test(x.filename); }) : [];
-      if (!choices.length) return null; // Preserve the strict CAD emergency-vehicle rule.
-    } else if (!choices.length && category !== 'community') {
-      choices = rows.filter(function (x) { return x.category === 'community'; });
+      if (!choices.length) return null;
+    } else {
+      if (intent === 'crash') {
+        choices = choices.filter(function (x) { return /(crash|collision|wreck|accident|damaged[_-]?vehicle|emergency[_-]?scene)/i.test(x.filename); });
+      } else if (intent === 'roadwork') {
+        choices = choices.filter(function (x) { return /(road[_-]?construction|excavator|roadwork|paving)/i.test(x.filename); });
+      } else if (intent === 'camping') {
+        choices = choices.filter(function (x) { return /(camping|campsite|tent)/i.test(x.filename); });
+      } else if (intent === 'fishing') {
+        choices = choices.filter(function (x) { return /(fishing|angler|boat)/i.test(x.filename); });
+      } else if (intent === 'hiking') {
+        choices = choices.filter(function (x) { return /(hiking|hiker|trail|waterfall|boardwalk)/i.test(x.filename); });
+      } else if (intent === 'hunting') {
+        choices = choices.filter(function (x) { return /(hunting|hunter|deer|turkey)/i.test(x.filename); });
+      } else {
+        var terms = words(seed).filter(function (term) { return term.length >= 4 && !/^(park|road|city|county|area|local|event|opening|reopening|project)$/.test(term); });
+        choices = choices.filter(function (item) {
+          var assetTerms = words(item.title + ' ' + item.filename);
+          return terms.some(function (term) { return assetTerms.indexOf(term) >= 0; });
+        });
+      }
     }
     if (!choices.length) return null;
-    var terms = words(seed), ranked = choices.map(function (item) {
-      var assetTerms = words(item.title + ' ' + item.filename), score = 0;
-      terms.forEach(function (term) {
-        if (assetTerms.indexOf(term) >= 0) score += term.length >= 7 ? 4 : 2;
-        else if (assetTerms.some(function (asset) { return asset.indexOf(term) === 0 || term.indexOf(asset) === 0; })) score += 1;
-      });
-      return { item: item, score: score, uses: imageUseCount[item.filename] || 0 };
+    choices.sort(function (x, y) {
+      return (imageUseCount[x.filename] || 0) - (imageUseCount[y.filename] || 0) ||
+        (hash(seed + ':' + x.filename) - hash(seed + ':' + y.filename));
     });
-    ranked.sort(function (x, y) { return (y.score - x.score) || (x.uses - y.uses) || (hash(seed + ':' + x.item.filename) - hash(seed + ':' + y.item.filename)); });
-    /* A category image is always selected; matching filenames only determine preference. */
-    var picked = ranked[0].item;
+    var picked = choices[0];
     imageUseCount[picked.filename] = (imageUseCount[picked.filename] || 0) + 1;
     return picked;
   }
+
+  window.ClaudiaEditorialImagePolicy = Object.freeze({ storyIntent: storyIntent, categoryFor: categoryFor, choose: choose });
 
   function figure(item, className) {
     var fig = document.createElement('figure');

@@ -48,3 +48,13 @@ test('public story routes request story type and image alt metadata', () => {
   assert.match(read('story-page.js'), /story_type,title,body,image_url,image_alt/);
   assert.match(read('_worker.js'), /story_type,title,body,image_url,image_alt/);
 });
+
+test('Live Wire image selection rejects broad park/crash keyword substitutions', () => {
+  const visuals = read('claudia-editorial-visuals.js');
+  assert.match(visuals, /function storyIntent\(text\)/);
+  assert.match(visuals, /intent === 'skatepark' \|\| category === 'recreation'/);
+  assert.match(visuals, /intent === 'crash'/);
+  assert.match(visuals, /intent === 'roadwork'/);
+  assert.doesNotMatch(visuals, /if \(\/hunting\|fishing\|hiking\|trail\|wildlife\|outdoors\|park\|camping/);
+  assert.match(visuals, /if \(!choices.length\) return null;/);
+});
