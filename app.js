@@ -145,6 +145,11 @@
     if (section === 'schools') return 'education';
     return 'general';
   }
+  var STORY_TYPE_PLACEHOLDER_ICONS = {
+    general: '📰', claudia_report: '⚡', breaking: '🚨', traffic: '🚗',
+    weather: '🌦️', public_safety: '🛡️', community: '👥', education: '🎓',
+    sports: '🏅', outdoors: '🌲', government: '🏛️', business: '🏢'
+  };
   function media(p, cls) {
     var u = safeImg(p.image_url);
     var type = storyType(p);
@@ -159,7 +164,7 @@
     }
     /* A missing article image is a neutral placeholder, never a random library photograph. */
     return '<div class="ph article-image-placeholder ' + (cls || '') + '" data-story-type="' + esc(type) + '" role="img" aria-label="No story photograph available">' +
-      '<span aria-hidden="true">▧</span><small>Photo unavailable</small></div>';
+      '<span aria-hidden="true">' + (STORY_TYPE_PLACEHOLDER_ICONS[type] || '▧') + '</span><small>Photo unavailable</small></div>';
   }
   if (!window.__423ArticleImageErrors) {
     window.__423ArticleImageErrors = true;
