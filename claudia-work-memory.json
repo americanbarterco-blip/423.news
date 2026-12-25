@@ -1,37 +1,37 @@
 {
   "version": 1,
-  "run_count": 27,
+  "run_count": 28,
   "tasks": {
     "editorial-research": {
       "status": "pending",
       "created_at": "2026-11-27T21:46:24+00:00",
-      "updated_at": "2026-12-24T19:20:53+00:00",
-      "last_seen_run": 27
+      "updated_at": "2026-12-25T19:09:36+00:00",
+      "last_seen_run": 28
     },
     "spanish-queue": {
       "status": "pending",
       "created_at": "2026-11-27T21:46:24+00:00",
-      "updated_at": "2026-12-24T19:20:53+00:00",
-      "last_seen_run": 27
+      "updated_at": "2026-12-25T19:09:36+00:00",
+      "last_seen_run": 28
     },
     "seo-indexing": {
       "status": "pending",
       "created_at": "2026-11-27T21:46:24+00:00",
-      "updated_at": "2026-12-24T19:20:53+00:00",
-      "last_seen_run": 27
+      "updated_at": "2026-12-25T19:09:36+00:00",
+      "last_seen_run": 28
     },
     "maintenance": {
       "status": "pending",
       "created_at": "2026-11-27T21:46:24+00:00",
-      "updated_at": "2026-12-24T19:20:53+00:00",
-      "last_seen_run": 27
+      "updated_at": "2026-12-25T19:09:36+00:00",
+      "last_seen_run": 28
     },
     "audience-growth": {
       "status": "pending",
       "created_at": "2026-11-27T21:46:24+00:00",
-      "updated_at": "2026-12-24T19:20:53+00:00",
-      "last_seen_run": 27
+      "updated_at": "2026-12-25T19:09:36+00:00",
+      "last_seen_run": 28
     }
   },
-  "updated_at": "2026-12-24T19:20:53+00:00"
+  "updated_at": "2026-12-25T19:09:36+00:00"
 }
