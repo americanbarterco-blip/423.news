@@ -236,6 +236,7 @@ jobs:
         run: python scripts/install_claudia_image_library.py claudia_green_editorial_image_library.zip
       # Recheck existing library artwork against the exact story matcher before the writer runs.
       # Queue intake preflights the partial unique index; duplicates are counted as ignored, not failed.
+      # A concurrent 409 is rechecked and retried only for genuinely missing tasks.
       - name: Reconcile published editorial images against exact story matches
         if: env.SUPABASE_CONFIGURED == 'true'
         env:
