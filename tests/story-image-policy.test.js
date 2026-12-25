@@ -26,7 +26,10 @@ test('article cards carry an explicit story type and never mark empty media for 
   assert.match(app, /STORY_TYPE_PLACEHOLDER_ICONS/);
   assert.match(app, /data-story-type=/);
   assert.match(read('story-page.js'), /storyTypeIcon/);
+  assert.match(read('story-page.js'), /retryCount < 3/);
   assert.match(app, /article-image-placeholder/);
+  assert.match(app, /retryCount < 3/);
+  assert.match(app, /window.Sentry.captureException/);
   assert.doesNotMatch(app, /data-editorial-placeholder data-editorial-title=/);
 });
 
