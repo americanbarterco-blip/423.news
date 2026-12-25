@@ -607,7 +607,7 @@ def verification_attempts(base,key):
 
 def save_verification_attempt(base,key,lead,verification,starter_gate):
     source_ref="claudia_verification:"+str(lead.get("id"))
-    path="rest/v1/claudia_memories?project=eq.423.news&kind=eq.verification_attempt&source_ref=eq."+urllib.parse.quote(source_ref,safe="")+"&select=id&limit=1"
+    path="rest/v1/claudia_memories?project=eq.423.news&kind=eq.decision&source_ref=eq."+urllib.parse.quote(source_ref,safe="")+"&select=id&limit=1"
     _,raw=api(base,key,path)
     if json.loads(raw):return
     result=verification.get("result") or {}
