@@ -26,7 +26,7 @@
 #app .lower.site-lower-feed{padding:16px}
 #app .site-mini-feed{display:grid;gap:10px}
 #app .site-mini-feed .mini{padding:10px;background:#0b1b30;border:1px solid #203d5b;border-radius:11px}
-#app .site-mini-feed .mini img{width:84px;height:62px;border-radius:8px;object-fit:cover}
+#app .site-mini-feed .mini img{width:100%;height:190px;border-radius:8px;object-fit:cover}
 #app .quick a{border-radius:10px}
 #app .ph{display:none!important}
 #homeCitizenReports{background:linear-gradient(145deg,#102640,#0b1b30)!important;border-color:#203d5b!important;box-shadow:0 10px 26px rgba(0,0,0,.18)!important}
@@ -55,3 +55,10 @@
   #app .hero{grid-template-columns:minmax(0,1.35fr) minmax(230px,.9fr)}
   #app .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* More stories cards use a landscape image above the headline, not a side thumbnail. */
+#app .site-mini-feed .mini{display:flex;flex-direction:column;align-items:stretch}
+#app .site-mini-feed .mini>img,
+#app .site-mini-feed .mini>.cg-editorial-figure,
+#app .site-mini-feed .mini>.cg-library-figure{width:100%;height:190px;max-width:none;object-fit:cover;margin:0 0 10px}
+#app .site-mini-feed .mini>.cg-editorial-figure img,
+#app .site-mini-feed .mini>.cg-library-figure img{width:100%;height:100%;object-fit:cover}
