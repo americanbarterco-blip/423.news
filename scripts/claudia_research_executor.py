@@ -326,13 +326,17 @@ def evidence_insert_path():
 
 def evidence_record(lead_id,kind,url,source_name,excerpt,notes):
     return {"lead_id":lead_id,"evidence_type":kind,"url":url,"source_name":source_name,"excerpt":excerpt[:2000],"reliability_notes":notes[:500]}
+def publisher_article_url(url):
+    """Return a direct publisher URL; never treat a Google News shell as article text."""
+    value=str(url or "").strip()
+    if google_article_id(value):
+        return resolve_google_news_url(value) or ""
+    return value
 def process(task,base,key,cfg):
     result=task.get("result") or {};lead_url=result.get("lead_url");lead_id=task.get("lead_id")
     if not lead_url or not lead_id:raise ValueError("task missing lead URL or lead ID")
     evidence=[];primary_available=False;lead_host=""
-    primary_url=lead_url
-    if google_article_id(primary_url):
-        primary_url=resolve_google_news_url(primary_url) or ""
+    primary_url=publisher_article_url(lead_url)
     if primary_url:
         try:
             article=fetch_article(primary_url)
@@ -357,10 +361,8 @@ def process(task,base,key,cfg):
     ranked=sorted(candidate_map.values(),key=lambda x:(1 if google_article_id(x.get("url","")) else 0,-x.get("score",0)))
     for item in ranked[:MAX_CANDIDATES+1]:
         try:
-            candidate_url=item.get("url","")
-            if google_article_id(candidate_url):
-                candidate_url=resolve_google_news_url(candidate_url) or ""
-                if not candidate_url:
+            candidate_url=publisher_article_url(item.get("url",""))
+            if not candidate_url:
                     print("Google News candidate skipped because its publisher URL could not be resolved.")
                     continue
             article=fetch_article(candidate_url)
