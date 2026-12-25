@@ -154,15 +154,10 @@ def main():
   print(f"Excluded before research: {lead.get('title','(untitled)')} ({reason})")
  for batch in chunks(duplicate_ids):
   ids="("+",".join(batch)+")"
-  primary_by_id={duplicate["id"]:primary for duplicate,primary in duplicates if duplicate.get("id") in batch}
   try:
    api(base,key,"rest/v1/claudia_story_leads?id=in."+ids,"PATCH",json.dumps({"status":"dismissed","reviewed_at":now_iso}).encode(),"return=minimal")
-   task_updates=[]
-   for duplicate_id,primary in primary_by_id.items():
-    task_updates.append((duplicate_id,primary.get("id")))
-   for duplicate_id,primary_id in task_updates:
-    api(base,key,"rest/v1/claudia_research_tasks?lead_id=eq."+duplicate_id+"&status=in.(queued,in_progress)","PATCH",
-        json.dumps({"status":"dismissed","last_error":"Duplicate same-day headline merged into lead "+str(primary_id)}).encode(),"return=minimal")
+   api(base,key,"rest/v1/claudia_research_tasks?lead_id=in."+ids+"&status=in.(queued,in_progress)","PATCH",
+       json.dumps({"status":"dismissed","last_error":"Duplicate same-day headline merged into canonical publisher record."}).encode(),"return=minimal")
   except Exception as exc:
    print(f"Duplicate cleanup failed for {len(batch)} leads: {type(exc).__name__}: {str(exc)[:240]}")
  if duplicates:print(f"Same-day duplicate cleanup: {len(duplicates)} duplicate leads dismissed; canonical publisher records retained.")
