@@ -163,7 +163,7 @@
     if (u) {
       var image = '<img data-article-image="1" ' + (own ? '' : 'data-default="1" ') + 'data-title="' + esc(p.title || '') + '" data-section="' + esc(p.section || '') + '" data-story-type="' + esc(type) + '" data-article-id="' + esc(p.id || p.slug || '') + '" ' +
         (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="' + alt + '" loading="lazy" decoding="async">';
-      if (u.indexOf('data:image/jpeg;base64,') === 0 || u.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1) {
+      if (u.indexOf('data:image/jpeg;base64,') === 0 || u.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1 || /^AI-generated illustrative image/i.test(String(p.image_alt || ''))) {
         return '<figure class="cg-library-figure">' + image + '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
       }
       return image;
