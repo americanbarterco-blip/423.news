@@ -14,18 +14,19 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
         self.assertEqual(ai_image_retry_count("CLAUDIA_IMAGE_RETRY_COUNT:2"), 0)
         self.assertEqual(ai_image_retry_count("CLAUDIA_IMAGE_RETRY_COUNT:2\\nCLAUDIA_AI_IMAGE_RETRY_COUNT:1"), 1)
 
-    def test_prompt_uses_full_story_and_blocks_unrelated_crash_props(self):
+    def test_prompt_names_only_the_story_subject(self):
         prompt = generation.build_image_prompt(
-            {"title": "Three vehicles involved in I-75 collision", "summary": "Traffic was slowed near Cleveland."},
-            {"section": "news", "topic": "traffic"},
-            "The crash involved three vehicles on an interstate. Crews cleared debris. No construction work was reported."
-        )
-        self.assertIn("three vehicles", prompt.lower())
-        self.assertIn("collision", prompt.lower())
-        self.assertIn("not road construction", prompt.lower())
-        self.assertIn("NOT a photograph of the actual event", prompt)
-        self.assertIn("Section and topic labels are weak hints only", prompt)
-        self.assertIn("full article context is authoritative", prompt)
+            {"title": "Curriculum expands at local schools", "summary": "Teachers add new lessons."}, {"section": "news"})
+        self.assertIn("Curriculum expands", prompt)
+        for word in ("tent", "backhoe", "construction", "collision", "gore", "injur", "vehicle"):
+            self.assertNotIn(word, prompt.lower())
+
+    @patch.dict(os.environ, {"CLOUDFLARE_ACCOUNT_ID": "a", "CLOUDFLARE_API_TOKEN": "t"})
+    @patch("scripts.claudia_ai_image_generation.urllib.request.urlopen")
+    def test_sensitive_stories_are_never_generated(self, mocked_open):
+        for title in ("Human remains discovered near I-75", "Two injured in crash", "Man charged after pursuit"):
+            self.assertIsNone(generation.generate_editorial_image("https://db.example", "k", "l", {"title": title}, {}, ""))
+        mocked_open.assert_not_called()
 
     @patch.dict(os.environ, {"CLOUDFLARE_ACCOUNT_ID": "account-1", "CLOUDFLARE_API_TOKEN": "token-1"})
     @patch("scripts.claudia_ai_image_generation.rehost_image", return_value="https://db.example/storage/v1/object/public/claudia-source-images/lead-ai/generated.jpg")
@@ -40,7 +41,7 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
         mocked_open.return_value = Response()
         result = generation.generate_editorial_image(
             "https://db.example", "service-key", "lead-1",
-            {"title": "Interstate collision", "summary": "A multi-vehicle crash"},
+            {"title": "Library adds evening hours", "summary": "New schedule"},
             {"section": "news", "topic": "traffic"},
             "Several vehicles were involved in a collision on the interstate."
         )
