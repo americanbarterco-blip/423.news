@@ -129,27 +129,31 @@
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
+  var VALID_STORY_TYPES = ['general','claudia_report','traffic','weather','government','sports','events','outdoors','utilities','community'];
   function storyType(p) {
-    var allowed = ['general','claudia_report','breaking','traffic','weather','public_safety','community','education','sports','outdoors','government','business'];
     var value = String((p && p.story_type) || '').toLowerCase();
-    if (allowed.indexOf(value) >= 0) return value;
+    var legacy = { breaking: 'general', business: 'general', education: 'community', public_safety: 'government' };
+    if (legacy[value]) return legacy[value];
+    if (VALID_STORY_TYPES.indexOf(value) >= 0) return value;
+
     var topic = String((p && p.topic) || '').toLowerCase();
     var section = String((p && p.section) || '').toLowerCase();
     if (topic === 'weather') return 'weather';
-    if (topic === 'traffic') return 'traffic';
-    if (topic === 'public_safety') return 'public_safety';
-    if (topic === 'business') return 'business';
+    if (topic === 'traffic' || topic === 'accident' || topic === 'roadblock') return 'traffic';
+    if (topic === 'checkpoint' || topic === 'public_safety') return 'government';
+    if (topic === 'events') return 'events';
+    if (topic === 'utilities' || topic === 'power' || topic === 'water') return 'utilities';
     if (section === 'sports') return 'sports';
     if (section === 'outdoors') return 'outdoors';
     if (section === 'government') return 'government';
     if (section === 'community') return 'community';
-    if (section === 'schools') return 'education';
+    if (section === 'schools') return 'community';
     return 'general';
   }
   var STORY_TYPE_PLACEHOLDER_ICONS = {
-    general: '📰', claudia_report: '⚡', breaking: '🚨', traffic: '🚗',
-    weather: '🌦️', public_safety: '🛡️', community: '👥', education: '🎓',
-    sports: '🏅', outdoors: '🌲', government: '🏛️', business: '🏢'
+    general: '📰', claudia_report: '⚡', traffic: '🚗', weather: '🌦️',
+    government: '🏛️', sports: '🏅', events: '🎉', outdoors: '🌲',
+    utilities: '⚡', community: '👥'
   };
   function media(p, cls) {
     var type = storyType(p);
@@ -1141,7 +1145,9 @@
       }).then(function (up) {
         var imgUrl = up.img, section = d.get('section');
         var price = section === 'classifieds' && d.get('price') !== '' && d.get('price') != null ? Number(d.get('price')) : null;
-        var row = { section: section, topic: d.get('topic') || null, title: (d.get('title') || '').toString().trim(), body: (d.get('body') || '').toString().trim() + (up.gps ? '\n[[gps:' + up.gps.lat + ',' + up.gps.lng + ']]' : ''), image_url: imgUrl, video_url: up.vid, price: price, author_id: state.user.id, author_name: state.profile ? state.profile.display_name : 'Community Member' };
+        var postTopic = d.get('topic') || null;
+        var postTitle = (d.get('title') || '').toString().trim();
+        var row = { section: section, topic: postTopic, story_type: storyType({ section: section, topic: postTopic, title: postTitle }), title: postTitle, body: (d.get('body') || '').toString().trim() + (up.gps ? '\n[[gps:' + up.gps.lat + ',' + up.gps.lng + ']]' : ''), image_url: imgUrl, video_url: up.vid, price: price, author_id: state.user.id, author_name: state.profile ? state.profile.display_name : 'Community Member' };
         if (section === 'community') row.status = 'published';
         return sb.from('news_posts').insert(row).select('slug,status,section').single();
       }).then(function (r) {
