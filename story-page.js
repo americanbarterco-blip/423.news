@@ -188,7 +188,7 @@
     var storyType = String(post.story_type || 'general').toLowerCase();
     if (!image && window.StoryImages) image = window.StoryImages.defaultFor(storyType, post.section, post.title);
     var storyTypeIcon = ({general:'📰',claudia_report:'⚡',breaking:'🚨',traffic:'🚗',weather:'🌦️',public_safety:'🛡️',community:'👥',education:'🎓',sports:'🏅',outdoors:'🌲',government:'🏛️',business:'🏢'})[storyType] || '▧';
-    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1;
+    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1 || /^AI-generated illustrative image/i.test(String(post.image_alt || ''));
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
     var imageAlt = !ownImage ? 'Illustrative image' : post.image_alt || (imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title);
     var imageCreditMatch = String(body || '').match(/^\*Image\/source attribution:\s*(.*?)\*$/im);
