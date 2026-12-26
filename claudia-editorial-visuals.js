@@ -338,7 +338,6 @@
         if (heading) heading.parentNode.insertBefore(image, heading);
         else el.insertBefore(image, el.firstChild);
       }
-      else el.insertBefore(image, el.firstChild);
       el.dataset.cgEditorialDone = '1';
     });
   }
