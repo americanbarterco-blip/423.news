@@ -46,6 +46,7 @@ on:
       - livekit-agent/agent.py
       - livekit-agent/claudia_public_search.py
       - scripts/test_claudia_public_search.py
+      - scripts/test_claudia_ai_image_generation.py
       - scripts/test_claudia_draft_writer.py
       - scripts/test_claudia_intake_processor.py
       - scripts/test_claudia_orchestrator.py
