@@ -22,13 +22,20 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
             self.assertNotIn(word, prompt.lower())
 
     def test_serious_stories_get_varied_tape_only_scenes(self):
-        titles = ("Human remains discovered near I-75", "Two injured in crash", "Man charged after pursuit")
+        titles = ("Two injured in apartment blaze", "Victim rescued from burned home", "Workers injured at plant")
         prompts = [generation.build_image_prompt({"title": t}, {"section": "news"}) for t in titles]
         for prompt in prompts:
             self.assertIn("yellow barrier tape", prompt)
-            for word in ("remains", "crash", "injured", "man charged"):
+            for word in ("injured", "victim", "burned"):
                 self.assertNotIn(word, prompt.lower())
         self.assertGreater(len(set(prompts)), 1)
+
+    def test_crash_crime_and_death_get_their_own_scenes(self):
+        from scripts.claudia_scene_overlay import scene_kind
+        self.assertEqual(scene_kind("Fatal crash on I-75"), "crash")
+        self.assertEqual(scene_kind("Homicide suspect arrested"), "crime")
+        self.assertEqual(scene_kind("Human remains discovered"), "death")
+        self.assertIsNone(scene_kind("New bakery opens downtown"))
 
     def test_sports_stories_get_a_sports_scene_without_tape_or_logos(self):
         prompt = generation.build_image_prompt(
