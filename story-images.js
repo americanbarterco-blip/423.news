@@ -3,7 +3,10 @@
   'use strict';
   var root = typeof window !== 'undefined' ? window : globalThis;
   if (root.StoryImages) return;
-  var DIR = '/assets/story-related/';
+  /* Backup artwork lives in the public editorial library; every name below exists there. */
+  var DIR = 'https://kdiwehqtezlhecxsoysj.supabase.co/storage/v1/object/public/claudia-editorial-library/';
+  var FILES = {"arrest": "law/set_b_handcuffs_law_enforcement_symbol", "baseball": "sports/set_c_baseball", "basketball": "sports/set_b_basketball", "business": "business/set_c_local_shop_open", "court": "law/set_c_legal_gavel", "events": "community/set_c_downtown_main_street", "fire": "fire/set_b_fire_engine_response", "fishing": "outdoors/set_c_sunset_fishing", "flood": "weather/set_b_flooded_neighborhood", "food": "food/set_c_restaurant_burger", "football": "sports/set_b_american_football", "government": "government/set_c_tennessee_courthouse", "health": "health/set_c_healthcare_clinician", "holiday": "events/set_b_fireworks_celebration", "hospital": "health/set_b_hospital_building", "housing": "real_estate/set_b_home_for_sale", "hunting": "outdoors/set_c_white_tailed_deer", "jobs": "business/set_c_construction_hard_hat", "lake": "outdoors/set_c_tennessee_lake_boat", "local": "community/set_c_downtown_main_street", "market": "agriculture/set_c_farmers_market", "mountains": "outdoors/set_c_smoky_mountains_sunrise", "music": "events/set_c_live_music_concert", "police": "law/set_c_police_cruiser_lights", "roadwork": "transportation/set_c_road_construction", "school": "education/set_c_school_campus", "skate": "events/set_b_community_event_calendar", "sky": "weather/set_c_lightning_over_trees", "soccer": "sports/set_b_soccer_ball", "stadium": "sports/set_c_football_stadium", "storm": "weather/set_b_lightning_storm", "tornado": "weather/set_c_tornado_field", "traffic": "general/set_c_interstate_highway_sign", "vehicle": "business/set_c_auto_mechanic", "vote": "politics/set_c_voting_booth", "walking": "outdoors/set_c_forest_boardwalk", "winter": "weather/set_b_winter_road_snowplow"};
+  function art(key) { return DIR + FILES[key] + '.jpg'; }
   /* Headline rules, first match wins. */
   var RULES = [
     ['skate', /\b(?:skate\s?parks?|skateboard\w*)\b/i],
@@ -43,11 +46,11 @@
   function defaultFor(type, section, title) {
     if (section === 'classifieds' || section === 'community') return '';
     var t = String(type || 'general').toLowerCase();
-    if (t === 'claudia_report') return '/assets/story-defaults/claudia-report.webp';
+    if (t === 'claudia_report') return DIR + 'community/set_c_downtown_main_street.jpg';
     for (var i = 0; i < RULES.length; i++) {
-      if (RULES[i][1].test(String(title || ''))) return DIR + RULES[i][0] + '.jpg';
+      if (RULES[i][1].test(String(title || ''))) return art(RULES[i][0]);
     }
-    return DIR + (BY_TYPE[t] || BY_TYPE.general) + '.jpg';
+    return art(BY_TYPE[t] || BY_TYPE.general);
   }
   function report(img, src) {
     var info = { articleId: img.dataset.articleId || '', storyType: img.dataset.storyType || 'general', src: src.split('?')[0].slice(0, 200) };
