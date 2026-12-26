@@ -9,12 +9,12 @@ from difflib import SequenceMatcher
 try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from claudia_image_library import match_library_image
-    from claudia_image_tools import acquire_and_copy
+    from claudia_image_tools import acquire_and_copy, rehost_image
     from claudia_ai_image_generation import generate_editorial_image
 except ModuleNotFoundError:
     from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from scripts.claudia_image_library import match_library_image
-    from scripts.claudia_image_tools import acquire_and_copy
+    from scripts.claudia_image_tools import acquire_and_copy, rehost_image
     from scripts.claudia_ai_image_generation import generate_editorial_image
 try:
     from claudia_article_fetch import resolve_source_page, fetch_article
@@ -1052,7 +1052,7 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                     print("Original image %s into 423.news storage."%copied["method"])
         except Exception as copy_error:
             print("Image copy failed; keeping previous image choice: "+str(copy_error)[:200])
-    if not image:
+    if not image and image_retry_count(lead.get("notes")) < 2:
         # Generate a story-specific illustrative image only after original publisher media
         # has been exhausted. The prompt uses the full article, not a single headline keyword.
         try:
@@ -1065,10 +1065,14 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         except Exception as generation_error:
             print("AI editorial image generation unavailable; trying the approved image library: "+str(generation_error)[:200])
     if not image:
-        # Final fallback: a library illustration, only when the full story matches the asset.
+        # Final fallback: read the embedded owned asset, then store it in the public image bucket.
         try:
-            match=match_library_image(lead,classification,draft.get("body_markdown",""),base)
-            validated=validate_image_url(match["url"]) if match else None
+            match=match_library_image(lead,classification,draft.get("body_markdown",""),None)
+            candidate=str(match.get("url") or "") if match else ""
+            if candidate.startswith("data:image/jpeg;base64,"):
+                raw=__import__("base64").b64decode(candidate.split(",",1)[1],validate=True)
+                candidate=rehost_image(base,key,str(lead_id)+"-library",raw,"image/jpeg")
+            validated=validate_image_url(candidate) if candidate else None
             if validated:
                 image={"url":validated,"source":"","credit":"423.news editorial library (illustrative artwork)",
                        "license":"423.news-owned illustrative artwork","illustrative":True,
