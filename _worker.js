@@ -229,7 +229,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   const spanishUrl = SITE_ORIGIN + "/es/historia.html?slug=" + encodeURIComponent(post.slug);
   const ownImage = safeStoryImage(post.image_url);
   const image = ownImage || globalThis.StoryImages.defaultFor(post.story_type, post.section, post.title);
-  const illustration = image.indexOf("/assets/story-related/") !== -1 || image.indexOf("data:image/jpeg;base64,") === 0 ||
+  const illustration = image.indexOf("/assets/story-related/") !== -1 || image.indexOf("/assets/story-scenes/") !== -1 || image.indexOf("data:image/jpeg;base64,") === 0 ||
     image.indexOf(SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/") === 0 ||
     /^AI-generated illustrative image/i.test(String(post.image_alt || ""));
   const shareImage = ownImage && !illustration ? ownImage : SITE_ORIGIN + "/icon-512.png";

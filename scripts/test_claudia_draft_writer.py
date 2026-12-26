@@ -372,7 +372,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
 
     def test_matching_library_image_is_used_when_no_original(self):
         row=self._library_run("Seven men arrested in Bristol predator operation","Police arrested seven men.","Police arrested seven men.")
-        self.assertIn("/storage/v1/object/public/claudia-source-images/img-1-library/",row["image_url"])
+        self.assertIn("/assets/story-scenes/",row["image_url"])
         self.assertIn("Illustrative image",row["body"])
         self.assertNotIn("Original image source",row["body"])
 
