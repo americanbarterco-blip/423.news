@@ -28,8 +28,11 @@ def tearDownModule():
 
 class ClaudiaAutoPublisherTests(unittest.TestCase):
 
-    def test_publisher_image_policy_requires_verified_reuse_license(self):
-        self.assertEqual(source_image_policy(),"licensed")
+    def test_publisher_image_policy_restores_credited_default_and_keeps_strict_opt_in(self):
+        with patch.dict("os.environ",{"CLAUDIA_SOURCE_IMAGE_POLICY":""},clear=False):
+            self.assertEqual(source_image_policy(),"credited")
+        with patch.dict("os.environ",{"CLAUDIA_SOURCE_IMAGE_POLICY":"licensed"},clear=False):
+            self.assertEqual(source_image_policy(),"licensed")
 
     @patch("scripts.claudia_draft_writer.urllib.request.urlopen")
     def test_cloudflare_writer_request_uses_supported_completion_limit(self,mock_open):
