@@ -1065,7 +1065,10 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         # Generate a story-specific illustrative image only after original publisher media
         # has been exhausted. The prompt uses the full article, not a single headline keyword.
         try:
-            generated=generate_editorial_image(base,key,lead_id,lead,classification,draft.get("body_markdown",""))
+            image_lead=dict(lead)
+            image_lead["title"]=draft.get("title") or lead.get("title") or ""
+            image_lead["summary"]=draft.get("summary") or lead.get("summary") or ""
+            generated=generate_editorial_image(base,key,lead_id,image_lead,classification,draft.get("body_markdown",""))
             if generated:
                 image={"url":generated["url"],"source":"","credit":"AI-generated illustrative editorial image",
                        "license":"AI-generated original artwork; not a photograph of this specific event",
