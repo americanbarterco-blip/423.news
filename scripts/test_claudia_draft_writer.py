@@ -512,6 +512,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.validate_image_url",side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(True,"rendered"))
     @patch("scripts.claudia_draft_writer.api")
+    @patch.dict("os.environ",{"CLAUDIA_SOURCE_IMAGE_POLICY":"licensed"})
     def test_publisher_rss_image_is_used_when_article_metadata_has_no_image(self,mocked_api,mocked_render,mocked_validate,mocked_robots,mocked_media,mocked_page):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
@@ -605,6 +606,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
+    @patch.dict("os.environ",{"CLAUDIA_SOURCE_IMAGE_POLICY":"licensed"})
     def test_unlicensed_original_without_specific_owned_artwork_is_omitted(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render, mocked_copy):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
@@ -623,6 +625,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.robots_allowed", return_value=True)
     @patch("scripts.claudia_draft_writer.validate_image_url", side_effect=lambda value:value)
     @patch("scripts.claudia_draft_writer.api")
+    @patch.dict("os.environ",{"CLAUDIA_SOURCE_IMAGE_POLICY":"licensed"})
     def test_unlicensed_publisher_image_without_specific_match_is_omitted(self, mocked_api, mocked_validate, mocked_robots, mocked_media, mocked_page, mocked_render, mocked_copy):
         from scripts.claudia_draft_writer import process_lead
         mocked_api.side_effect=[(200,"[]"),(200,"[]"),(200,"[]"),(200,"[]"),(201,"[]"),(204,"")]
