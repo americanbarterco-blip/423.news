@@ -24,6 +24,8 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
         self.assertIn("collision", prompt.lower())
         self.assertIn("not road construction", prompt.lower())
         self.assertIn("NOT a photograph of the actual event", prompt)
+        self.assertIn("Section and topic labels are weak hints only", prompt)
+        self.assertIn("full article context is authoritative", prompt)
 
     @patch.dict(os.environ, {"CLOUDFLARE_ACCOUNT_ID": "account-1", "CLOUDFLARE_API_TOKEN": "token-1"})
     @patch("scripts.claudia_ai_image_generation.rehost_image", return_value="https://db.example/storage/v1/object/public/claudia-source-images/lead-ai/generated.jpg")
