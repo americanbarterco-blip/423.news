@@ -6,7 +6,7 @@
   window.__423EditorialVisuals = true;
 
   /* Publisher imagery is preferred. The editorial library is the guaranteed fallback for news cards. */
-  var STORY_LIBRARY_IMAGES = false;
+  var STORY_LIBRARY_IMAGES = true;
   var WIRE_LIBRARY_IMAGES = true;
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
   if (location.pathname === LIBRARY_URL) return;
@@ -159,7 +159,7 @@
   function words(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
-  var LIBRARY_ART = false; /* stories show their own photo or nothing from the library */
+  var LIBRARY_ART = true; /* use only story-matched owned illustrations when original media is absent */
   function choose(rows, category, seed, emergencyCad) {
     if (!LIBRARY_ART) return null;
     /* A broad category is not proof that a particular asset fits this story. */
