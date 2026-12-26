@@ -288,7 +288,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
     @patch("scripts.claudia_draft_writer.call_openai",return_value={"title":"Arrests","summary":"s","body_markdown":"Seven men were arrested."})
     @patch("scripts.claudia_draft_writer.api")
     @patch.dict("os.environ",{"CLAUDIA_FACT_CHECK":"1"})
-    def test_failed_factcheck_on_high_risk_story_is_safety_escalated_not_sent_to_approval_queue(self,mocked_api,mocked_call,mocked_verify):
+    def test_failed_factcheck_on_high_risk_story_publishes_attributed_brief_without_editor_hold(self,mocked_api,mocked_call,mocked_verify):
         from scripts.claudia_draft_writer import process_lead
         def side(base,key,path,method="GET",body=None,prefer=None):
             if path.startswith("rest/v1/claudia_story_evidence?"):return 200,json.dumps([{"evidence_type":"source","url":"https://pub.example/a","source_name":"Pub","excerpt":"Seven men were arrested in a predator operation."}])
@@ -297,14 +297,14 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
         mocked_api.side_effect=side
         lead={"id":"crime-1","title":"Seven arrested in Bristol operation","summary":"Seven men arrested.","url":"https://pub.example/a","source_name":"Pub"}
         result=process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":"crime"},None,"https://ai.example/v1")
-        self.assertFalse(result)
-        paths=[(call.args[2],call.args[3] if len(call.args)>3 else "GET") for call in mocked_api.call_args_list]
-        self.assertFalse(any(path=="rest/v1/news_posts" and method=="POST" for path,method in paths))
-        self.assertFalse(any(path=="rest/v1/claudia_story_drafts" and method=="POST" for path,method in paths))
-        lead_patch=next(json.loads(call.args[4].decode()) for call in mocked_api.call_args_list if call.args[2].startswith("rest/v1/claudia_story_leads") and call.args[3]=="PATCH")
-        self.assertEqual(lead_patch["status"],"researching")
-        self.assertIn("CLAUDIA_SAFETY_ESCALATION",lead_patch["notes"])
-        self.assertEqual(mocked_call.call_count,3)  # first draft plus two rewrites
+        self.assertEqual(result,"published_new")
+        posts=[call for call in mocked_api.call_args_list if call.args[2]=="rest/v1/news_posts" and len(call.args)>3 and call.args[3]=="POST"]
+        row=json.loads(posts[0].args[4].decode())
+        row=row[0] if isinstance(row,list) else row
+        self.assertIn("Source-attributed developing report",row["body"])
+        self.assertNotIn("Seven men were arrested.",row["body"])
+        self.assertFalse(any(call.args[2]=="rest/v1/claudia_story_drafts" and len(call.args)>3 and call.args[3]=="POST" for call in mocked_api.call_args_list))
+        self.assertEqual(mocked_call.call_count,5)  # first draft plus four rewrites
 
     @patch.dict("os.environ",{"CLAUDIA_FACT_CHECK":"1"})
     @patch("scripts.claudia_draft_writer.fetch_feature_image_details",side_effect=LookupError("none"))

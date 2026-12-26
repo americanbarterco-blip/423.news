@@ -296,11 +296,12 @@ def enrich_google_news_lead(lead,evidence,fetch_undated_direct=True):
     google_link=is_google_news_rss_url(updated.get("url")) or any(is_google_news_rss_url(item.get("url")) for item in rows)
     if not google_link:
         direct_url=str(updated.get("url") or "").strip()
-        if fetch_undated_direct and not parse_source_published_date(updated.get("published")) and direct_url.lower().startswith("https://"):
+        # Read the original article for every new story, not just the feed summary.
+        if fetch_undated_direct and direct_url.lower().startswith("https://"):
             try:
                 article=fetch_article(direct_url)
                 if article:
-                    if article.get("published"):
+                    if article.get("published") and not parse_source_published_date(updated.get("published")):
                         updated["published"]=article.get("published")
                     text=str(article.get("text") or "").strip()
                     if text:
@@ -907,8 +908,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             if evidence and fact_check_enabled():
                 verification=verify_article(model,ai_key,lead,evidence,draft,min_confidence=0.90,base_url=ai_base_url)
                 save_verification_attempt_best_effort(base,key,lead,verification,False)
-                # Up to two rewrites that feed the checker's findings back to the writer.
-                for _retry in range(2):
+                # Up to four rewrites that feed the checker's findings back, so the full story runs in her own words.
+                for _retry in range(4):
                     if verification.get("passed"):break
                     res=verification.get("result") or {}
                     problems=[str(v) for k in ("unsupported_claims","conflicting_claims","missing_attribution") for v in (res.get(k) or [])]
@@ -921,10 +922,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
     ai_draft=draft
-    if not existing and requires_safety_hold(lead,evidence) and not (verification and verification.get("passed")):
-        why="no AI draft was produced" if not ai_draft else "no source text to check against" if verification is None else str((verification.get("result") or {}).get("reason") or "unsupported or conflicting claims after retries")
-        return record_safety_escalation(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
-    if not draft or (verification is not None and not verification.get("passed")):
+    # No editor holds: only if no rewrite passes does a sensitive story run as the attributed brief, never the unverified AI draft.
+    unverified_sensitive=requires_safety_hold(lead,evidence) and not (verification and verification.get("passed"))
+    if not draft or unverified_sensitive or (verification is not None and not verification.get("passed")):
         if verification is not None and not verification.get("passed"):
             detail=verification.get("result") or {}
             print("Publishing lead %s as developing; check notes: %s"%(lead_id,str(detail.get("reason") or "not fully corroborated")[:220]))
