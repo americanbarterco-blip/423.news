@@ -696,6 +696,12 @@ def image_retry_count(notes):
     return int(match.group(1)) if match else 0
 
 
+def ai_image_retry_count(notes):
+    """Track attempts by the new generator independently from legacy publisher-image retries."""
+    match=re.search(r"CLAUDIA_AI_IMAGE_RETRY_COUNT:(\d+)",str(notes or ""))
+    return int(match.group(1)) if match else 0
+
+
 def approved_media_rows(base,key,lead_id):
     _,raw=api(base,key,"rest/v1/claudia_story_media?lead_id=eq."+urllib.parse.quote(str(lead_id),safe="")+"&select=id,bucket,object_path,media_type,size_bytes,sha256,caption,alt_text,credit,source_url,rights_basis,status&order=created_at.asc")
     return json.loads(raw)
@@ -1052,7 +1058,10 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
                     print("Original image %s into 423.news storage."%copied["method"])
         except Exception as copy_error:
             print("Image copy failed; keeping previous image choice: "+str(copy_error)[:200])
-    if not image and image_retry_count(lead.get("notes")) < 2:
+    ai_retry_count=ai_image_retry_count(lead.get("notes"))
+    ai_image_attempted=False
+    if not image and ai_retry_count < 2:
+        ai_image_attempted=True
         # Generate a story-specific illustrative image only after original publisher media
         # has been exhausted. The prompt uses the full article, not a single headline keyword.
         try:
@@ -1155,9 +1164,13 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     if image:
         lead_status="drafted"
         lead_notes=(lead_notes+"\nCLAUDIA_IMAGE_RETRY_COUNT:0").strip()[-2000:]
+        lead_notes=re.sub(r"CLAUDIA_AI_IMAGE_RETRY_COUNT:\d+","",lead_notes).strip()
     else:
         lead_status="researching"
         lead_notes=(lead_notes+"\nCLAUDIA_IMAGE_RETRY_COUNT:"+str(retry_count+1)+"\nCLAUDIA_IMAGE_RETRY_REASON:"+str(image_failure or "No validated publisher image or matching illustration was available.")[:240]).strip()[-2000:]
+        if ai_image_attempted:
+            lead_notes=re.sub(r"CLAUDIA_AI_IMAGE_RETRY_COUNT:\d+","",lead_notes).strip()
+            lead_notes=(lead_notes+"\nCLAUDIA_AI_IMAGE_RETRY_COUNT:"+str(ai_retry_count+1)).strip()[-2000:]
     api(base,key,"rest/v1/claudia_story_leads?id=eq."+urllib.parse.quote(str(lead_id),safe=""),
         "PATCH",json.dumps({"status":lead_status,"notes":lead_notes,"reviewed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}).encode(),"return=minimal")
     image_status="with an image" if image else "without an image; image retry remains queued"
