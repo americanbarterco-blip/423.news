@@ -4,11 +4,16 @@ import os
 import unittest
 from unittest.mock import patch
 from scripts import claudia_ai_image_generation as generation
+from scripts.claudia_draft_writer import ai_image_retry_count
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 128
 
 
 class ClaudiaAIImageGenerationTests(unittest.TestCase):
+    def test_ai_retry_counter_is_independent_of_legacy_image_retries(self):
+        self.assertEqual(ai_image_retry_count("CLAUDIA_IMAGE_RETRY_COUNT:2"), 0)
+        self.assertEqual(ai_image_retry_count("CLAUDIA_IMAGE_RETRY_COUNT:2\\nCLAUDIA_AI_IMAGE_RETRY_COUNT:1"), 1)
+
     def test_prompt_uses_full_story_and_blocks_unrelated_crash_props(self):
         prompt = generation.build_image_prompt(
             {"title": "Three vehicles involved in I-75 collision", "summary": "Traffic was slowed near Cleveland."},
