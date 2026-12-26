@@ -13,6 +13,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 
 try:
     from claudia_image_tools import rehost_image, sniff_type, image_size
@@ -29,10 +30,34 @@ NO_GENERATION = re.compile(
     r"assault\w*|abuse\w*|suicide|overdose|drown\w*|victim\w*|injur\w+|burned|crash\w*|collision|wreck|arrest\w*|charged|charges|suspect\w*)\b", re.I)
 
 
+# Serious stories get a tape-only scene, varied per story so they do not all look alike.
+TAPE_SETTINGS = ("a quiet residential street at dusk", "a rural two-lane road in morning fog", "a downtown sidewalk at night",
+                 "a wooded roadside in autumn", "an empty parking lot after rain", "a country field at sunset",
+                 "a brick alley in soft daylight", "a riverside path on an overcast day")
+TAPE_ANGLES = ("close-up, tape crossing diagonally", "tape stretched straight across the frame", "two crossed strips of tape",
+               "low angle, tape in sharp focus", "tape gently twisting in the wind")
+SPORTS = (("football", "a football resting on the turf"), ("basketball", "a basketball on a hardwood court"),
+          ("baseball", "a baseball on the infield dirt"), ("softball", "a softball on the infield dirt"),
+          ("soccer", "a soccer ball on the pitch"), ("golf", "a golf ball on the green"))
+
+
+def is_sports(classification):
+    c = classification or {}
+    return "sport" in (str(c.get("section")) + " " + str(c.get("topic"))).lower()
+
+
 def build_image_prompt(lead, classification, body=""):
     """A short, positive visual brief built from the headline and summary."""
     title = " ".join(str((lead or {}).get("title") or "").split())[:220]
     summary = " ".join(str((lead or {}).get("summary") or "").split())[:400]
+    text = (title + " " + summary).lower()
+    if is_sports(classification):
+        scene = next((look for word, look in SPORTS if word in text), "an empty playing field and grandstand")
+        return "Realistic sports photograph, " + scene + ", stadium lights, shallow depth of field."
+    if NO_GENERATION.search(text):
+        pick = zlib.crc32(title.encode("utf-8"))
+        return ("Realistic photograph of plain solid yellow barrier tape, " + TAPE_ANGLES[pick % len(TAPE_ANGLES)]
+                + ", " + TAPE_SETTINGS[pick // 7 % len(TAPE_SETTINGS)] + ", empty scene, blurred background.")
     return (
         "Calm, realistic editorial photograph for a local news story, natural daylight, one clear subject, "
         "everyday East Tennessee setting. Subject of the story: " + title + ". " + summary
@@ -50,9 +75,6 @@ def generate_editorial_image(base, service_key, lead_id, lead, classification, b
         return None
     if not base or not service_key:
         print("Cloudflare image generation skipped: Supabase storage credentials are missing.")
-        return None
-    if NO_GENERATION.search(str((lead or {}).get("title") or "") + " " + str((lead or {}).get("summary") or "")):
-        print("Sensitive story: no generated picture; using the image library instead.")
         return None
     prompt = build_image_prompt(lead, classification, body)
     endpoint = "https://api.cloudflare.com/client/v4/accounts/" + urllib.parse.quote(account_id, safe="") + "/ai/run/" + urllib.parse.quote(model, safe="/@-")

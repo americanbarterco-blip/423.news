@@ -21,12 +21,21 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
         for word in ("tent", "backhoe", "construction", "collision", "gore", "injur", "vehicle"):
             self.assertNotIn(word, prompt.lower())
 
-    @patch.dict(os.environ, {"CLOUDFLARE_ACCOUNT_ID": "a", "CLOUDFLARE_API_TOKEN": "t"})
-    @patch("scripts.claudia_ai_image_generation.urllib.request.urlopen")
-    def test_sensitive_stories_are_never_generated(self, mocked_open):
-        for title in ("Human remains discovered near I-75", "Two injured in crash", "Man charged after pursuit"):
-            self.assertIsNone(generation.generate_editorial_image("https://db.example", "k", "l", {"title": title}, {}, ""))
-        mocked_open.assert_not_called()
+    def test_serious_stories_get_varied_tape_only_scenes(self):
+        titles = ("Human remains discovered near I-75", "Two injured in crash", "Man charged after pursuit")
+        prompts = [generation.build_image_prompt({"title": t}, {"section": "news"}) for t in titles]
+        for prompt in prompts:
+            self.assertIn("yellow barrier tape", prompt)
+            for word in ("remains", "crash", "injured", "man charged"):
+                self.assertNotIn(word, prompt.lower())
+        self.assertGreater(len(set(prompts)), 1)
+
+    def test_sports_stories_get_a_sports_scene_without_tape_or_logos(self):
+        prompt = generation.build_image_prompt(
+            {"title": "Mocs suffer 47-0 football loss, two injured"}, {"section": "sports"})
+        self.assertIn("football", prompt)
+        self.assertNotIn("tape", prompt)
+        self.assertNotIn("Mocs", prompt)
 
     @patch.dict(os.environ, {"CLOUDFLARE_ACCOUNT_ID": "account-1", "CLOUDFLARE_API_TOKEN": "token-1"})
     @patch("scripts.claudia_ai_image_generation.rehost_image", return_value="https://db.example/storage/v1/object/public/claudia-source-images/lead-ai/generated.jpg")
