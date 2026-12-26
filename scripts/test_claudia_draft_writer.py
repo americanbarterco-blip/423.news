@@ -351,6 +351,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
              patch("scripts.claudia_draft_writer.approved_media_rows",return_value=[]), \
              patch("scripts.claudia_draft_writer.robots_allowed",return_value=True), \
              patch("scripts.claudia_draft_writer.validate_image_url",side_effect=lambda v:v), \
+             patch("scripts.claudia_draft_writer.rehost_image",return_value="https://db.example/storage/v1/object/public/claudia-source-images/img-1-library/illustration.jpg"), \
              patch("scripts.claudia_draft_writer.verify_public_article_image",return_value=(True,"ok")), \
              patch("scripts.claudia_draft_writer.verify_article",return_value={"passed":True,"confidence":0.99,"result":{}}), \
              patch("scripts.claudia_draft_writer.call_openai",return_value={"title":title,"summary":summary,"body_markdown":body}), \
@@ -368,7 +369,7 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
 
     def test_matching_library_image_is_used_when_no_original(self):
         row=self._library_run("Seven men arrested in Bristol predator operation","Police arrested seven men.","Police arrested seven men.")
-        self.assertIn("/storage/v1/object/public/claudia-editorial-library/law/",row["image_url"])
+        self.assertIn("/storage/v1/object/public/claudia-source-images/img-1-library/",row["image_url"])
         self.assertIn("Illustrative image",row["body"])
         self.assertNotIn("Original image source",row["body"])
 
