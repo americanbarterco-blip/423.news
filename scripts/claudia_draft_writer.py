@@ -9,11 +9,13 @@ from difflib import SequenceMatcher
 try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from claudia_image_library import match_library_image
+    from claudia_team_logo import find_team_logo
     from claudia_image_tools import acquire_and_copy, rehost_image
     from claudia_ai_image_generation import generate_editorial_image
 except ModuleNotFoundError:
     from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from scripts.claudia_image_library import match_library_image
+    from scripts.claudia_team_logo import find_team_logo
     from scripts.claudia_image_tools import acquire_and_copy, rehost_image
     from scripts.claudia_ai_image_generation import generate_editorial_image
 try:
@@ -1076,6 +1078,12 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     ai_image_attempted=False
     if not image:
         image=team_logo(draft.get("title") or lead.get("title"))
+    if not image and ai_key and ai_base_url and model and "sport" in (str(classification.get("section"))+" "+str(classification.get("topic"))).lower():
+        try:
+            image=find_team_logo(api,lambda messages:openai_json(model,ai_key,messages,base_url=ai_base_url),
+                                 base,key,draft.get("title") or lead.get("title"),draft.get("body_markdown",""))
+        except Exception as logo_error:
+            print("Team logo lookup failed: "+str(logo_error)[:160])
     if not image and ai_retry_count < 2:
         ai_image_attempted=True
         # Generate a story-specific illustrative image only after original publisher media
