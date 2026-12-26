@@ -557,6 +557,15 @@ Deno.serve(async (req) => {
     console.warn('Claudia image review required: no public original-image candidate found for report', String(report.id || ''));
     return { url: '', source: '', credit: '', license: '', alt: '', illustrative: false };
   };
+  const syncClaudiaReportImage = async (reportId: string, image: any) => {
+    if (!reportId || !image?.url) return false;
+    const payload = { image_url: String(image.url), image_source: String(image.source || ''),
+      image_credit: String(image.credit || ''), image_alt: String(image.alt || '') };
+    const syncR = await rest('news_reports?id=eq.' + encodeURIComponent(reportId), {
+      method: 'PATCH', body: JSON.stringify(payload), prefer: 'return=minimal'
+    });
+    return syncR.ok;
+  };
   const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string, candidate: any = null) => {
     const slug = 'claudia-image-review-' + claudiaSlug(String(report.headline || 'story'), String(report.id || 'unknown'));
     const sources = Array.isArray(report.sources) ? report.sources : [];
@@ -610,19 +619,21 @@ Deno.serve(async (req) => {
     if (!reportsR.ok) return j({ error: 'claudia_archive_read' }, 500);
     const reports = await reportsR.json();
     if (!reports.length) return j({ ok: true, offset, scanned: 0, created: 0, skipped: 0, done: true });
+    const imageByReport = new Map<string, any>();
     const candidates = reports.filter((r: any) => r && r.id && String(r.headline || '').trim().length >= 3)
       .map(async (report: any) => {
         const category = claudiaCategory(report);
         const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
-        // Only publish a source image with explicit reuse rights; never use stock art.
+        // Image discovery is best-effort. Missing or unlicensed imagery never blocks the article.
         const art = await resolveClaudiaStoryImage(report);
-        if (!art.url || !reusableImageLicense(art.license)) {
-          await holdClaudiaImageReview(report, category.section, category.topic,
-            art.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', art);
-          return null;
-        }
-        const alt = String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
-        const imageNote = '\n\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Image license / rights basis: ' + art.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
+        const imageApproved = Boolean(art.url);
+        const alt = imageApproved
+          ? String(art.alt || ('Photograph accompanying ' + String(report.headline || 'this report'))).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500)
+          : '';
+        if (imageApproved) imageByReport.set(String(report.id), { url: art.url, source: art.source, credit: art.credit, alt });
+        const imageNote = imageApproved
+          ? '\n\n*Image/source attribution: ' + String(art.credit || 'Photographer not identified by publisher').slice(0, 300) + '*\n\n*Original image source: [' + art.source + '](' + art.source + ')*\n\n*Image license / rights basis: ' + (art.license || 'Publisher-supplied image shown with credit and a link to the original; rights remain with the publisher') + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->'
+          : '\n\n*Image note: No original image with verified reuse permission was available. The article is published without a photograph; image review and acquisition continue separately.*';
         return {
           slug: claudiaSlug(report.headline, String(report.id)),
           section: category.section,
@@ -632,7 +643,7 @@ Deno.serve(async (req) => {
           author_name: 'Claudia Green',
           author_id: null,
           status: 'published',
-          image_url: art.url,
+          image_url: imageApproved ? art.url : null,
           created_at: stamp,
           updated_at: new Date().toISOString()
         };
@@ -671,6 +682,13 @@ Deno.serve(async (req) => {
       }
       created = (await saveR.json()).length;
     }
+    for (const report of reports) {
+      const image = imageByReport.get(String(report.id));
+      if (!image) continue;
+      if (!await syncClaudiaReportImage(String(report.id), image)) {
+        return j({ error: 'claudia_report_image_sync', report_id: report.id }, 400);
+      }
+    }
     return j({ ok: true, offset, scanned: reports.length, created, recategorized, skipped: reports.length - created, done: reports.length < limit, next_offset: offset + reports.length });
   }
   if (a === 'publishClaudiaStory') {
@@ -703,11 +721,19 @@ Deno.serve(async (req) => {
       const priorR = await rest('news_posts?select=id,image_url,body&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
       if (priorR.ok) {
         const prior = (await priorR.json())[0];
+        if (prior && prior.image_url) {
+          const bodyText = String(prior.body || '');
+          const credit = (bodyText.match(/\*Image\/source attribution:\s*([^*]+)\*/i) || [])[1] || '';
+          const source = (bodyText.match(/\*Original image source:\s*\[[^\]]+\]\((https:\/\/[^)]+)\)\*/i) || [])[1] || '';
+          const alt = (bodyText.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i) || [])[1] || '';
+          const synced = await syncClaudiaReportImage(reportId, { url: prior.image_url, source, credit, alt });
+          if (!synced) return j({ error: 'story_report_image_sync' }, 400);
+        }
         if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
-          if (!repairImage.url || !reusableImageLicense(repairImage.license)) {
+          if (!repairImage.url) {
             await holdClaudiaImageReview(report, section, topic,
-              repairImage.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', repairImage);
+              'No public original-image candidate was found.', repairImage);
             return j({ ok: true, alreadyPublished: true, imageRepaired: false, imageReviewRequired: true, slug: existing.slug, story_id: existing.id });
           }
           const alt = String(repairImage.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
@@ -717,6 +743,7 @@ Deno.serve(async (req) => {
             method: 'PATCH', body: JSON.stringify({ image_url: repairImage.url, body: repairedBody, updated_at: new Date().toISOString() }), prefer: 'return=minimal'
           });
           if (!patchR.ok) return j({ error: 'story_image_repair' }, 400);
+          if (!await syncClaudiaReportImage(reportId, repairImage)) return j({ error: 'story_report_image_sync' }, 400);
           return j({ ok: true, alreadyPublished: true, imageRepaired: true, slug: existing.slug, story_id: existing.id });
         }
       }
@@ -724,23 +751,27 @@ Deno.serve(async (req) => {
     }
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report);
-    if (!image.url || !reusableImageLicense(image.license)) {
-      await holdClaudiaImageReview(report, section, topic,
-        image.url ? 'Image discovered, but no verified reusable license or permission is recorded.' : 'No public original-image candidate was found.', image);
-      return j({ error: 'image_review_required', reviewQueued: true }, 409);
+    const imageApproved = Boolean(image.url);
+    let imageReviewRequired = false;
+    if (!imageApproved) {
+      // Image review is best-effort and must never block the text article.
+      imageReviewRequired = await holdClaudiaImageReview(report, section, topic,
+        'No public original-image candidate was found.', image);
     }
-    const alt = String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
-    const imageNote = '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + image.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
+    const imageNote = imageApproved
+      ? '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + (image.license || 'Publisher-supplied image shown with credit and a link to the original; rights remain with the publisher') + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500) + ' -->'
+      : '';
     const post = {
       slug, section, topic, title,
       body: body + '\n\n' + claudiaBody(report) + imageNote,
       author_name: 'Claudia Green', author_id: null, status: 'published',
-      image_url: image.url, created_at: stamp, updated_at: new Date().toISOString()
+      image_url: imageApproved ? image.url : null, created_at: stamp, updated_at: new Date().toISOString()
     };
     const saveR = await rest('news_posts', { method: 'POST', body: JSON.stringify(post), prefer: 'return=representation' });
     if (!saveR.ok) return j({ error: 'story_create' }, 400);
     const saved = (await saveR.json())[0] || {};
-    return j({ ok: true, slug: saved.slug || slug, story_id: saved.id || null });
+    if (imageApproved && !await syncClaudiaReportImage(reportId, image)) return j({ error: 'story_report_image_sync', story_id: saved.id || null }, 400);
+    return j({ ok: true, slug: saved.slug || slug, story_id: saved.id || null, imageReviewRequired });
   }
 
   const t = String(b.table || '');

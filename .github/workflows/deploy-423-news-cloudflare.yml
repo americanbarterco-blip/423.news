@@ -54,6 +54,23 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4'
           command: deploy --config wrangler.jsonc
+      - name: Verify live clean section routes
+        if: steps.credentials.outcome == 'success' && steps.deploy.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in /areas /community /events /news /perks /tennessee-lottery /traffic /utility-watch; do
+            body="$(mktemp)"
+            status="$(curl --silent --show-error --location --max-time 20 --output "$body" --write-out '%{http_code}' "https://423.news$path")"
+            if [ "$status" != "200" ] || ! grep -qi '<html' "$body"; then
+              echo "::error::Production route failed: $path (HTTP $status)"
+              head -c 400 "$body" || true
+              rm -f "$body"
+              exit 1
+            fi
+            echo "PASS $path (HTTP $status)"
+            rm -f "$body"
+          done
       - name: Sync optional Claudia Browser Run token to Worker
         if: steps.credentials.outcome == 'success' && steps.deploy.outcome == 'success'
         env:

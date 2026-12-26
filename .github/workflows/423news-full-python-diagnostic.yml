@@ -34,3 +34,33 @@ jobs:
           PY
       - name: Run repository Python test suite
         run: python -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Syntax-check public newsroom JavaScript
+        run: |
+          set -euo pipefail
+          for file in app.js home-citizens.js home-live.js claudia-editorial-visuals.js claudia-media-widget.js story-page.js translate.js; do
+            node --check "$file"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          for html in ("news.html", "report.html"):
+              source = Path(html).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", source, re.I | re.S)
+              if not scripts:
+                  raise SystemExit(f"No inline script found in {html}")
+              with tempfile.TemporaryDirectory() as directory:
+                  for index, script in enumerate(scripts):
+                      path = Path(directory) / f"{html}-{index}.js"
+                      path.write_text(script, encoding="utf-8")
+                      result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+                      if result.returncode:
+                          raise SystemExit(f"{html} inline script {index}: {result.stderr}")
+          print("Public newsroom scripts parse successfully.")
+          PY
+      - name: Run story image policy tests
+        run: node --test tests/story-image-policy.test.js
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Claudia admin Edge Function
+        run: deno check --no-lock supabase/functions/admin/index.ts

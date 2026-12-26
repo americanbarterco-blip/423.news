@@ -36,6 +36,14 @@ The source registry also includes dedicated Google News RSS searches for FOX Cha
 
 Third-party images remain hosted at their original source URL and receive source/credit attribution; 423.news does not copy or claim ownership of publisher media. The extraction stage returns the actual image-file URL (not HTML markup or a search-result token), and the writer validates the returned image bytes before assigning it to `news_posts.image_url`. Claudia's library artwork receives the explicit illustrative-image caption. The discovery workflow continues as one 15-minute discovery, intake, research, draft, and publish pipeline.
 
+**Missing-image retry and Live Wire display:**
+- A publisher image is attempted in this order: approved media, the original publisher article's declared image metadata, the publisher-supplied RSS/Atom image, then a subject-matched 423.news illustration.
+- Publisher image URLs are validated as directly loadable raster images before they are saved. Publisher images remain credited and linked to their source; owned illustrations are visibly labeled as illustrative artwork.
+- If a story publishes without a usable image, its lead remains in researching rather than being marked drafted. The next scheduled run retries image acquisition.
+- A published autonomous story with an empty image_url is also picked up by a bounded backfill scan (one writer batch per run). Image repair preserves the already-published headline and article body; it does not rewrite the story.
+- A failed public render check clears the broken image and leaves the lead eligible for a later retry. A successful image moves the lead to drafted.
+- Live Wire displays the original image when a validated image_url exists, shows the available photo credit, and otherwise uses its own topic-matched SVG illustration from assets/live-wire/. These illustrations are labeled “Illustrative” and are never presented as event photographs.
+
 
 ## Geographic ranking, deduplication and Live Wire integration
 

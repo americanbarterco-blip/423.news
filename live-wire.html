@@ -5,15 +5,15 @@
 <style>.radar-embed body{margin:0;background:#07111b}.radar-embed body>*:not(#radarStandalone){display:none!important}.radar-embed #radarStandalone{display:block!important;max-width:1100px;margin:0 auto;padding:10px}.radar-embed .radar-embed-note{color:#9cb1c5;font:12px/1.5 system-ui,sans-serif;padding:8px 4px}.radar-embed .radar{width:100%}@media(max-width:650px){.radar-embed .radar-body{grid-template-columns:1fr}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Scanner Reports for the 423 Area | Claudia Green</title>
-<meta name="description" content="Follow Claudia Green's scanner-informed public-safety reports for Chattanooga, Cleveland and the 423 area, with developing and verified status labels. Not an emergency service.">
+<title>Claudia’s Live Wire | Public Incident Updates for the 423 Area</title>
+<meta name="description" content="Live public incident updates from official sources across Southeast Tennessee, with source status and coverage limitations clearly labeled.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:site_name" content="423.news">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_US">
 <meta property="og:title" content="Live Scanner Reports for the 423 Area | Claudia Green">
-<meta property="og:description" content="Scanner-informed public-safety reports for Chattanooga, Cleveland and the 423 area, with clear developing and verified status labels.">
+<meta property="og:description" content="Public incident updates from official sources across Chattanooga, Cleveland and the 423 area, with clear source labels.">
 <meta property="og:url" content="https://423.news/live-wire">
 <meta property="og:image" content="https://423.news/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -884,6 +884,12 @@ body.cg-page #nav a.on, body.cg-page #nav a:hover { border-bottom-color: var(--c
 .cg-item[data-sel="true"] { background: var(--cg-panel2); box-shadow: inset 3px 0 0 var(--cg-cyan); }
 .cg-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c); color: #fff; flex: 0 0 auto; }
 .cg-ico svg { width: 22px; height: 22px; }
+.cg-row-visual{display:flex;flex-direction:column;gap:3px;width:68px;min-width:68px;align-self:start;}
+.cg-row-image{display:block;width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,178,204,.28);background:#0b1927;flex:none;}
+.cg-row-image-credit{font-size:8px;line-height:1.2;color:var(--cg-muted);max-width:68px;overflow-wrap:anywhere;}
+.cg-row-illustrative{font-size:8px;line-height:1.2;color:#91a8bd;text-align:center;}
+.cg-row{grid-template-columns:68px minmax(0,1fr);}
+@media(max-width:520px){.cg-row-visual{width:58px;min-width:58px}.cg-row-image{width:58px;height:58px}.cg-row-image-credit{max-width:58px;}}
 .cg-row-main { min-width: 0; }
 .cg-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--cg-muted); }
 .cg-row-main, .cg-row .t, .cg-row .loc, .cg-row .desc { display: block; }
@@ -1393,7 +1399,170 @@ body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page
   body.cg-page .cg-cardl, html.scanner-embed .cg-cardl { flex-basis:84vw!important; width:84vw!important; }
 }
 </style>
-</head>
+
+<style id="423-live-wire-newsroom-rebuild">
+/* 423.news Live Wire newsroom rebuild — visual layer only; existing data and controls remain intact. */
+body.cg-page{background:#071629!important;color:#eef6ff!important}
+body.cg-page .topbar{background:#06172b!important;border-bottom:1px solid #24496e!important;box-shadow:0 8px 26px #0005!important}
+body.cg-page .topbar-in{min-height:74px!important;height:auto!important;gap:18px!important;align-items:center!important}
+body.cg-page .brand-mark{font-size:29px!important;color:#fff!important}
+body.cg-page .brand-mark em{color:#ffcf38!important}
+body.cg-page .brand-sub{color:#a9c6e3!important;letter-spacing:.16em!important}
+body.cg-page .nav{gap:5px!important;flex-wrap:wrap!important;margin-left:10px!important}
+body.cg-page .nav a{padding:9px 10px!important;border:0!important;border-radius:8px!important;color:#c4d8ee!important;font-size:11px!important;font-weight:800!important;letter-spacing:.04em!important}
+body.cg-page .nav a:hover,body.cg-page .nav a.on{background:#123b63!important;color:#fff!important;border-bottom:0!important}
+body.cg-page .topbar-right{gap:9px!important}
+body.cg-page .page-pad{width:min(1440px,100% - 32px)!important;padding:22px 0 44px!important}
+body.cg-page .cg-hero{display:grid!important;grid-template-columns:190px minmax(0,1fr) 280px!important;gap:22px!important;align-items:center!important;min-height:250px!important;padding:22px!important;border:1px solid #315d86!important;border-radius:18px!important;background:linear-gradient(100deg,rgba(5,22,43,.97),rgba(8,47,83,.78)),url('/fx-header.jpg') center/cover!important;box-shadow:0 16px 42px #0005,inset 0 -4px #ffd13b!important}
+body.cg-page .cg-hero-portrait{display:block!important;height:190px!important;border:1px solid #4679a7!important;border-radius:14px!important;overflow:hidden!important}
+body.cg-page .cg-hero-copy{padding:0!important;min-width:0!important}
+body.cg-page .cg-hero-copy h1{font-size:clamp(34px,4.4vw,58px)!important;line-height:1!important;letter-spacing:-.045em!important;margin:12px 0!important}
+body.cg-page .cg-hero-copy h1 span{display:block!important;color:#ffd13b!important;font-size:.38em!important;letter-spacing:.1em!important;margin-top:9px!important}
+body.cg-page .cg-hero-tag{font-size:11px!important;letter-spacing:.16em!important;color:#c5def7!important}
+body.cg-page .cg-persona{font-size:13px!important;color:#d3e5f7!important;line-height:1.55!important}
+body.cg-page .cg-hero-room{display:flex!important;min-height:190px!important;border:1px solid #35658f!important;border-radius:14px!important;overflow:hidden!important;background:linear-gradient(145deg,#0c3155,#06172c)!important}
+body.cg-page .cg-hero-room #radarMount{display:none!important}
+body.cg-page .cg-hero-room:after{content:"LIVE WIRE  /  423 AREA";display:flex;align-items:center;justify-content:center;width:100%;padding:20px;color:#d9efff;font-size:16px;font-weight:900;letter-spacing:.16em;text-align:center;background:radial-gradient(circle at 50% 35%,#174c79,#06172c 70%)}
+body.cg-page .cg-dash{display:grid!important;grid-template-columns:minmax(0,1.55fr) minmax(290px,.8fr)!important;grid-template-areas:"feed side" "map side"!important;gap:18px!important;align-items:start!important;margin-top:18px!important}
+body.cg-page .cg-panel{background:linear-gradient(150deg,#102c4b,#091c33)!important;border:1px solid #2b5279!important;border-radius:16px!important;box-shadow:0 10px 28px #0003!important;padding:17px!important}
+body.cg-page .cg-feed{grid-area:feed!important;max-height:none!important;min-width:0!important}
+body.cg-page .cg-map{grid-area:map!important;min-width:0!important}
+body.cg-page .cg-side{grid-area:side!important;display:flex!important;flex-direction:column!important;gap:14px!important}
+body.cg-page .cg-ph{align-items:center!important}
+body.cg-page .cg-ph h2,body.cg-page .cg-panel>h2{color:#f4f9ff!important;font-size:19px!important;letter-spacing:-.02em!important}
+body.cg-page .cg-stamp,body.cg-page .cg-voice-note{color:#a8c2df!important}
+body.cg-page .cg-chips{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+body.cg-page .cg-chip{border:1px solid #315d86!important;border-radius:999px!important;background:#0a203a!important;color:#d7e9fb!important;padding:8px 13px!important;font-weight:800!important}
+body.cg-page .cg-chip[aria-pressed=true]{background:#087ed0!important;border-color:#58c9ff!important;color:#fff!important}
+body.cg-page .cg-search{display:grid!important;grid-template-columns:minmax(0,1fr) 145px!important;gap:9px!important}
+body.cg-page .cg-search input,body.cg-page .cg-search select{min-height:45px!important;background:#06172b!important;border:1px solid #315d86!important;border-radius:10px!important;color:#fff!important}
+body.cg-page .cg-list{display:grid!important;gap:12px!important;overflow:visible!important}
+body.cg-page .cg-item{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:12px!important;padding:12px!important;border:1px solid #2b5279!important;border-radius:14px!important;background:linear-gradient(110deg,#102e50,#091c34)!important}
+body.cg-page .cg-item:hover{border-color:#64c8ff!important;transform:translateY(-1px)!important}
+body.cg-page .cg-row{display:grid!important;grid-template-columns:132px minmax(0,1fr)!important;gap:13px!important;align-items:center!important;text-align:left!important}
+body.cg-page .cg-row-visual{display:block!important;width:132px!important;height:104px!important;position:relative!important;overflow:hidden!important;border-radius:10px!important;background:#0a2440!important;border:1px solid #35658f!important}
+body.cg-page .cg-row-image{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+body.cg-page .cg-row-image-credit,body.cg-page .cg-row-illustrative{position:absolute!important;left:0!important;right:0!important;bottom:0!important;padding:4px 6px!important;background:#031326d9!important;color:#dcecff!important;font-size:9px!important}
+body.cg-page .cg-row-main{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+body.cg-page .cg-row-top{display:flex!important;gap:6px!important;flex-wrap:wrap!important}
+body.cg-page .cg-row .t{font-size:19px!important;line-height:1.23!important;color:#fff!important;font-weight:850!important}
+body.cg-page .cg-row .loc{font-size:12px!important;color:#b8d2ed!important}
+body.cg-page .cg-row .desc{font-size:12px!important;color:#9fb9d6!important;line-height:1.45!important}
+body.cg-page .cg-more{align-self:center!important;min-height:40px!important;border:1px solid #5288b8!important;border-radius:9px!important;background:#0b3154!important;color:#fff!important;font-weight:800!important;padding:8px 13px!important}
+body.cg-page .cg-more:hover{background:#0b6cae!important}
+body.cg-page .cg-map{min-height:0!important}
+body.cg-page .cg-leaf,body.cg-page .cg-fb{height:390px!important;min-height:390px!important;border:1px solid #315d86!important;border-radius:12px!important}
+body.cg-page .cg-foot{border-top:1px solid #294d70!important;color:#9bb8d5!important}
+@media(max-width:1100px){body.cg-page .topbar-in{flex-wrap:wrap!important;padding:10px 0!important}body.cg-page .nav{order:3;width:100%!important;margin:0!important}body.cg-page .cg-hero{grid-template-columns:150px minmax(0,1fr)!important}body.cg-page .cg-hero-room{display:none!important}body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side"!important}}
+@media(max-width:700px){body.cg-page .page-pad{width:calc(100% - 20px)!important;padding:12px 0 28px!important}body.cg-page .cg-hero{grid-template-columns:92px minmax(0,1fr)!important;gap:12px!important;padding:12px!important;min-height:0!important;border-radius:14px!important}body.cg-page .cg-hero-portrait{height:130px!important}body.cg-page .cg-hero-copy h1{font-size:clamp(25px,7vw,35px)!important}body.cg-page .cg-hero-copy h1 span{font-size:.42em!important}body.cg-page .cg-hero-tag{font-size:9px!important;line-height:1.5!important}body.cg-page .cg-persona{font-size:11px!important}body.cg-page .cg-panel{padding:12px!important}body.cg-page .cg-search{grid-template-columns:minmax(0,1fr) 105px!important}body.cg-page .cg-item{grid-template-columns:minmax(0,1fr)!important}body.cg-page .cg-row{grid-template-columns:92px minmax(0,1fr)!important;gap:9px!important}body.cg-page .cg-row-visual{width:92px!important;height:82px!important}body.cg-page .cg-row .t{font-size:16px!important}body.cg-page .cg-more{width:100%!important}body.cg-page .cg-leaf,body.cg-page .cg-fb{height:300px!important;min-height:300px!important}}
+@media(prefers-reduced-motion:reduce){body.cg-page *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+
+
+<style id="423-live-wire-editorial-refresh">
+/* Photo-first editorial newsroom refresh */
+body.cg-page{background:#f2f5f8!important;color:#172536!important}
+body.cg-page .topbar{background:#101f31!important;border-bottom:3px solid #d83b35!important;box-shadow:0 4px 18px #14233718!important}
+body.cg-page .brand-mark{font-weight:950!important;letter-spacing:-.06em!important}
+body.cg-page .brand-mark em{color:#f5c64b!important}
+body.cg-page .brand-sub{color:#b8c7d6!important}
+body.cg-page .nav a{color:#e1eaf2!important}
+body.cg-page .nav a:hover,body.cg-page .nav a.on{background:#263d55!important;color:#fff!important}
+body.cg-page .page-pad{max-width:1380px!important;padding-top:26px!important}
+body.cg-page .cg-hero{background:linear-gradient(105deg,#101f31f5,#172e46e8),url('/fx-header.jpg') center/cover!important;border:0!important;border-radius:12px!important;box-shadow:0 8px 28px #10243a24,inset 0 -4px #d83b35!important;min-height:230px!important}
+body.cg-page .cg-hero-copy h1{color:#fff!important;font-weight:950!important;letter-spacing:-.055em!important}
+body.cg-page .cg-hero-copy h1 span{color:#f5c64b!important}
+body.cg-page .cg-hero-tag{color:#e3edf7!important}
+body.cg-page .cg-persona{color:#d5e1ed!important}
+body.cg-page .cg-hero-room{background:#152b42!important;border:1px solid #49617a!important;border-radius:10px!important}
+body.cg-page .cg-hero-room:after{background:radial-gradient(circle at 50% 35%,#31516f,#102033 72%)!important;color:#fff!important}
+body.cg-page .cg-dash{gap:20px!important}
+body.cg-page .cg-panel{background:#fff!important;color:#172536!important;border:1px solid #dce3ea!important;border-radius:12px!important;box-shadow:0 5px 18px #16283a0c!important;padding:18px!important}
+body.cg-page .cg-ph h2,body.cg-page .cg-panel>h2{color:#182a3d!important;font-size:18px!important;font-weight:900!important}
+body.cg-page .cg-stamp,body.cg-page .cg-voice-note{color:#647588!important}
+body.cg-page .cg-chip{background:#f3f6f9!important;border:1px solid #d5dee7!important;color:#33485e!important}
+body.cg-page .cg-chip[aria-pressed=true]{background:#172f49!important;border-color:#172f49!important;color:#fff!important}
+body.cg-page .cg-search input,body.cg-page .cg-search select{background:#fff!important;border:1px solid #cbd6e0!important;color:#172536!important}
+body.cg-page .cg-item{background:#fff!important;border:1px solid #dce3ea!important;border-radius:11px!important;box-shadow:0 3px 12px #172b3d0a!important}
+body.cg-page .cg-item:hover{border-color:#9db4c9!important;box-shadow:0 7px 20px #172b3d14!important}
+body.cg-page .cg-row-visual{background:#e5ebf0!important;border:0!important;border-radius:8px!important}
+body.cg-page .cg-row .t{color:#172536!important;font-size:18px!important;font-weight:850!important}
+body.cg-page .cg-row .loc{color:#53677b!important}
+body.cg-page .cg-row .desc{color:#617286!important}
+body.cg-page .cg-more{background:#172f49!important;border-color:#172f49!important;color:#fff!important}
+body.cg-page .cg-more:hover{background:#254766!important}
+body.cg-page .cg-map,body.cg-page .cg-side .cg-panel{color:#172536!important}
+body.cg-page .cg-panel a{color:#155b91!important}
+@media(max-width:760px){
+ body.cg-page .page-pad{width:calc(100% - 22px)!important;padding-top:12px!important}
+ body.cg-page .cg-hero{grid-template-columns:1fr!important;gap:12px!important;padding:16px!important}
+ body.cg-page .cg-hero-portrait{display:none!important}
+ body.cg-page .cg-hero-room{min-height:105px!important}
+ body.cg-page .cg-dash{grid-template-columns:1fr!important;grid-template-areas:"feed" "side" "map"!important}
+ body.cg-page .cg-row{grid-template-columns:104px minmax(0,1fr)!important;gap:10px!important}
+ body.cg-page .cg-row-visual{width:104px!important;height:88px!important}
+ body.cg-page .cg-row .t{font-size:16px!important}
+ body.cg-page .cg-item{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+
+<style id="423-live-wire-photo-first-cards">
+/* Photo-first story cards. Actual report images remain first priority. */
+body.cg-page .cg-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;overflow:visible!important;border:0!important}
+body.cg-page .cg-item{display:flex!important;flex-direction:column!important;min-width:0!important;padding:0!important;overflow:hidden!important;border:1px solid #d9e1e8!important;border-radius:12px!important;background:#fff!important;box-shadow:0 4px 16px #14283a10!important}
+body.cg-page .cg-row{display:grid!important;grid-template-columns:1fr!important;grid-template-rows:auto 1fr!important;gap:0!important;padding:0!important}
+body.cg-page .cg-row-visual{width:100%!important;height:190px!important;min-width:0!important;position:relative!important;display:block!important;overflow:hidden!important;border-radius:0!important;background:#e7edf2!important}
+body.cg-page .cg-row-image{width:100%!important;height:100%!important;object-fit:cover!important;border:0!important;border-radius:0!important}
+body.cg-page .cg-row-main{padding:13px 15px 16px!important}
+body.cg-page .cg-row .t{font-size:19px!important;line-height:1.25!important}
+body.cg-page .cg-row .desc{font-size:13px!important;line-height:1.5!important}
+body.cg-page .cg-row-image-credit,body.cg-page .cg-row-illustrative{position:absolute!important;left:0!important;bottom:0!important;max-width:none!important;width:100%!important;padding:5px 8px!important;background:#101f31d9!important;color:#fff!important;font-size:10px!important;text-align:left!important}
+body.cg-page .cg-more{align-self:flex-end!important;margin:0 10px 10px!important}
+body.cg-page .cg-item:first-child{grid-column:1/-1!important}
+body.cg-page .cg-item:first-child .cg-row{grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr)!important;grid-template-rows:1fr!important;min-height:270px!important}
+body.cg-page .cg-item:first-child .cg-row-visual{height:100%!important;min-height:270px!important}
+body.cg-page .cg-item:first-child .cg-row-main{align-self:center!important;padding:22px!important}
+body.cg-page .cg-item:first-child .cg-row .t{font-size:clamp(22px,2.5vw,31px)!important}
+body.cg-page .cg-row-visual.is-placeholder{background:linear-gradient(135deg,#172f49,#304f69)!important}
+@media(max-width:760px){
+ body.cg-page .cg-list{grid-template-columns:1fr!important}
+ body.cg-page .cg-item:first-child{grid-column:auto!important}
+ body.cg-page .cg-item:first-child .cg-row{grid-template-columns:1fr!important;grid-template-rows:auto 1fr!important}
+ body.cg-page .cg-item:first-child .cg-row-visual{height:220px!important;min-height:220px!important}
+ body.cg-page .cg-row-visual{height:190px!important}
+}
+</style>
+<style id="423-live-wire-image-placeholder">body.cg-page .cg-photo-placeholder{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:120px;padding:16px;background:linear-gradient(135deg,#152f49,#2d4e69);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-align:center}body.cg-page .cg-row-visual:has(.cg-photo-placeholder){height:auto!important;min-height:120px}</style>
+<style id="423-live-wire-mobile-final">
+/* One compact newsroom header on phones. Keep every section reachable without a six-row nav. */
+@media(max-width:760px){
+  body.cg-page .topbar{position:sticky!important;top:0!important;z-index:80!important}
+  body.cg-page .topbar-in{display:flex!important;flex-wrap:wrap!important;gap:8px!important;min-height:0!important;padding:9px 0 7px!important}
+  body.cg-page .brand{flex:1 0 auto!important;min-width:0!important}
+  body.cg-page .brand-mark{font-size:25px!important}
+  body.cg-page .brand-sub{font-size:9px!important;letter-spacing:.12em!important}
+  body.cg-page .topbar-right{margin-left:auto!important;gap:6px!important}
+  body.cg-page .clock{display:none!important}
+  body.cg-page .nav{order:5!important;display:flex!important;flex:0 0 100%!important;width:100%!important;max-width:100%!important;gap:6px!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;margin:0!important;padding:2px 0 5px!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
+  body.cg-page .nav::-webkit-scrollbar{display:none!important}
+  body.cg-page .nav a{flex:0 0 auto!important;white-space:nowrap!important;padding:7px 10px!important;font-size:10px!important}
+  body.cg-page .page-pad{width:calc(100% - 20px)!important;padding:12px 0 28px!important}
+  body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side" "latest"!important;gap:12px!important}
+  body.cg-page .cg-map{display:flex!important;min-width:0!important;width:100%!important}
+  body.cg-page .cg-map-box{position:relative!important;width:100%!important;height:clamp(280px,55vh,420px)!important;min-height:280px!important;flex:1 1 auto!important}
+  body.cg-page .cg-leaf,body.cg-page .cg-fb{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
+  body.cg-page .cg-map-tools{display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-width:100%!important}
+  body.cg-page .cg-map-tools button{min-width:42px!important;min-height:40px!important;padding:7px 10px!important}
+  body.cg-page .cg-hero{grid-template-columns:88px minmax(0,1fr)!important;gap:11px!important;padding:12px!important;min-height:0!important}
+  body.cg-page .cg-hero-portrait{display:block!important;width:88px!important;height:112px!important;min-height:0!important}
+  body.cg-page .cg-hero-room{display:none!important}
+  body.cg-page .cg-hero-copy h1{font-size:clamp(23px,7vw,32px)!important}
+  body.cg-page .cg-hero-tag{font-size:9px!important;line-height:1.45!important}
+  body.cg-page .cg-list{grid-template-columns:minmax(0,1fr)!important}
+  body.cg-page .cg-item:first-child .cg-row{grid-template-columns:minmax(0,1fr)!important}
+  body.cg-page .cg-item:first-child .cg-row-visual{height:190px!important;min-height:0!important}
+}
+</style></head>
 <body>
 <main id="radarStandalone" hidden><div class="radar-embed-note">Crime radar · Selected area · Source labels distinguish official public datasets from newsroom leads. No coordinates are invented.</div><div id="radarStandaloneMount" aria-live="polite"></div></main>
 <header class="topbar">
@@ -1426,7 +1595,53 @@ body.cg-page .cg-leaf[hidden], html.scanner-embed .cg-leaf[hidden], body.cg-page
     </div>
   </div>
 </header>
-<main class="wrap page-pad"><div id="app"><noscript><h1>Claudia Green Live Wire — 423.news</h1><p>Public-safety reports across Chattanooga, Cleveland, and the 423 region. Scanner information is not official dispatch and is not an emergency service.</p></noscript></div><section aria-labelledby="hamiltonCadHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden"><div style="padding:18px 20px;border-bottom:1px solid var(--line)"><div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--signal)">Supplemental public-safety source</div><h2 id="hamiltonCadHeading" style="font-size:clamp(20px,3vw,28px);margin:6px 0">Hamilton County 9-1-1 · Active CAD Monitor</h2><p style="color:var(--paper-dim);font-size:13px;margin:0">A separate read-only view of public CAD status. It supplements scanner listening; it does not replace radio audio or confirm incident details.</p></div><iframe title="Hamilton County 911 public CAD monitor" src="/hamilton-cad-monitor.html" loading="lazy" style="display:block;width:100%;height:700px;border:0;background:#07111b"></iframe></section>
+<main class="wrap page-pad"><div id="app"><noscript><h1>Claudia Green Live Wire — 423.news</h1><p>Public-safety reports across Chattanooga, Cleveland, and the 423 region. Scanner information is not official dispatch and is not an emergency service.</p></noscript></div><section aria-labelledby="publicIncidentHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden">
+ <div style="padding:18px 20px;border-bottom:1px solid var(--line)">
+  <div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--verify)">Official public-source monitor</div>
+  <h2 id="publicIncidentHeading" style="font-size:clamp(20px,3vw,28px);margin:6px 0">Live Public Incident Feed</h2>
+  <p style="color:var(--paper-dim);font-size:13px;margin:0">Claudia checks official public incident and emergency sources. This is not scanner audio or a complete dispatch feed.</p>
+ </div>
+ <div style="padding:14px 18px">
+  <div id="publicIncidentStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--paper-dim);margin-bottom:12px">Connecting to official public sources…</div>
+  <div id="publicIncidentList" style="display:grid;gap:10px"><div style="padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--paper-dim)">Loading source records…</div></div>
+  <div id="publicIncidentSources" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
+  <p id="publicIncidentCoverage" style="font-size:11px;line-height:1.6;color:var(--muted);margin:12px 0 0">Source coverage and outages will be shown here. No reports does not mean no incidents.</p>
+ </div>
+</section>
+<script>
+(function(){
+ var status=document.getElementById("publicIncidentStatus"),list=document.getElementById("publicIncidentList"),sources=document.getElementById("publicIncidentSources"),coverage=document.getElementById("publicIncidentCoverage");
+ if(!status||!list)return;
+ function node(tag,text){var el=document.createElement(tag);el.textContent=text;return el;}
+ function load(){
+  fetch("/api/claudia/public-incidents",{cache:"no-store",headers:{Accept:"application/json"}})
+   .then(function(r){return r.json().then(function(data){if(!r.ok)throw new Error(data.message||"Public source request failed (HTTP "+r.status+")");return data;});})
+   .then(function(data){
+    list.textContent="";
+    if(data.items&&data.items.length){
+     data.items.forEach(function(item){
+      var card=document.createElement("article");card.style.cssText="border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel-2,#0d1a27)";
+      var top=node("div",(item.category||"Public safety")+" · "+(item.status||"source listing").toUpperCase());top.style.cssText="font:10px var(--mono);letter-spacing:.1em;color:var(--signal);margin-bottom:7px";
+      var heading=node("h3",item.headline||"Public incident update");heading.style.cssText="font-size:17px;margin:0 0 6px";
+      var where=node("div",item.location||item.zone||"Location not specified");where.style.cssText="font-size:12px;color:var(--paper-dim);margin-bottom:7px";
+      var detail=node("p",item.details||"No additional details provided by source.");detail.style.cssText="font-size:12px;line-height:1.6;color:var(--paper-dim);margin:0 0 8px";
+      var foot=node("div","Source: "+(item.sourceName||"Official public source")+" · "+(item.createdAt?new Date(item.createdAt).toLocaleString():"Time not provided"));foot.style.cssText="font-size:10px;color:var(--muted);margin-bottom:7px";
+      card.appendChild(top);card.appendChild(heading);card.appendChild(where);card.appendChild(detail);card.appendChild(foot);
+      if(item.sourceUrl){var a=node("a","Open original source ↗");a.href=item.sourceUrl;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="font-size:11px;color:var(--signal)";card.appendChild(a);}
+      list.appendChild(card);
+     });
+    }else{var empty=node("div","No active records were returned by the sources that responded. This is not an all-clear.");empty.style.cssText="padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--paper-dim)";list.appendChild(empty);}
+    sources.textContent="";
+    (data.sources||[]).forEach(function(source){var chip=node("span",source.name+": "+source.status+(source.message?" · "+source.message:""));chip.style.cssText="font-size:10px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:"+(source.status==="available"?"var(--verify)":"var(--signal)");sources.appendChild(chip);});
+    status.textContent="Checked "+new Date(data.retrieved_at||Date.now()).toLocaleString()+" · "+Number(data.count||0)+" public record(s) · refreshes every 60 seconds.";
+    coverage.textContent=data.coverage_note||"Source coverage is limited. No reports does not mean no incidents.";
+   })
+   .catch(function(error){status.textContent="Public incident sources unavailable: "+String(error.message||error)+". The feed is not live right now.";list.textContent="No source records can be displayed until an official source responds. This is not an all-clear.";sources.textContent="";});
+ }
+ load();setInterval(load,60000);
+})();
+</script>
+<section aria-labelledby="hamiltonCadHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden"><div style="padding:18px 20px;border-bottom:1px solid var(--line)"><div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--signal)">Supplemental public-safety source</div><h2 id="hamiltonCadHeading" style="font-size:clamp(20px,3vw,28px);margin:6px 0">Hamilton County 9-1-1 · Active CAD Monitor</h2><p style="color:var(--paper-dim);font-size:13px;margin:0">A separate read-only view of public CAD status. It supplements scanner listening; it does not replace radio audio or confirm incident details.</p></div><iframe title="Hamilton County 911 public CAD monitor" src="/hamilton-cad-monitor.html" loading="lazy" style="display:block;width:100%;height:700px;border:0;background:#07111b"></iframe></section>
 <section aria-labelledby="regionalSourcesHeading" style="margin:28px 0 36px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden">
  <div style="padding:18px 20px;border-bottom:1px solid var(--line)">
   <div style="font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--signal)">Regional source network · public links</div>
@@ -2739,7 +2954,10 @@ window.CLAUDIA_CONFIG = {
   function loadHamiltonCad() {
     return fetch('/api/hamilton-cad', { cache: 'no-store', headers: { Accept: 'application/json' } })
       .then(function (r) {
-        return r.json().then(function (data) {
+        return r.text().then(function (body) {
+          var data;
+          try { data = JSON.parse(body); }
+          catch (_) { throw new Error('CAD endpoint returned an empty or non-JSON response (HTTP ' + r.status + ').'); }
           if (!r.ok || !data || !data.source_available) throw new Error((data && data.message) || 'CAD source unavailable');
           var rows = Array.isArray(data.incidents) ? data.incidents : [];
           return {
@@ -3521,8 +3739,16 @@ function toIncident(r) {
     : String(r.confidence || '').toLowerCase() === 'developing' ? 'developing' : 'unverified';
   const safety = (r.safety || []).length ? '\n\nWhat it means for you:\n- ' + r.safety.join('\n- ') : '';
   const unc = (r.uncertain || []).length ? '\n\nStill unconfirmed:\n- ' + r.uncertain.join('\n- ') : '';
+  const coords = r.coordinates || r.geometry?.coordinates || r.geo?.coordinates || null;
+  const latValue = r.lat ?? r.latitude ?? r.latitude_deg ?? r.location_lat ?? (Array.isArray(coords) ? coords[1] : coords?.lat);
+  const lngValue = r.lng ?? r.lon ?? r.longitude ?? r.longitude_deg ?? r.location_lng ?? (Array.isArray(coords) ? coords[0] : coords?.lng ?? coords?.lon);
+  const lat = latValue == null || latValue === '' ? null : Number(latValue);
+  const lng = lngValue == null || lngValue === '' ? null : Number(lngValue);
+  const validPoint = Number.isFinite(lat) && Number.isFinite(lng) && lat >= 34.4 && lat <= 37.2 && lng >= -86.2 && lng <= -81.4;
   return { id: r.id, headline: r.headline, zone: r.zone || r.county || '', category: category(r), categoryLabel: categoryLabel(category(r)), sourceKind: String(r.kind || r.type || '').toUpperCase(), status, location: r.dateline || r.location || r.area || '',
-    units: '', talkgroup: '', details: String(r.summary || '') + safety + unc, lat: null, lng: null, createdAt: r.ts, authorName: 'Claudia Green' };
+    units: '', talkgroup: '', details: String(r.summary || '') + safety + unc, lat: validPoint ? lat : null, lng: validPoint ? lng : null, createdAt: r.ts, authorName: 'Claudia Green',
+    imageUrl: r.image_url || r.imageUrl || r.original_image_url || r.thumbnail_url || r.image || '',
+    imageSource: r.image_source || r.image_credit || r.image_attribution || r.source_name || '' };
 }
 async function loadReports(limit) {
   const sb = CFG.supabase || {};
@@ -3553,7 +3779,9 @@ async function loadReports(limit) {
         tags: [row.section, row.topic, auto ? 'auto-published' : 'editorially-published'].filter(Boolean),
         category: row.section || 'news',
         location: row.location || row.dateline || '',
-        sources: []
+        sources: Array.isArray(row.sources) ? row.sources : [],
+        imageUrl: row.image_url || row.imageUrl || '',
+        imageSource: row.image_source || row.image_credit || ((String(row.body || '').match(/Image\/source attribution:\s*([^\n*]+)/i) || [])[1] || '')
       };
     });
     return mergeUnique(filterLocal([...(results[0] || []), ...publishedStories]));
@@ -3698,7 +3926,10 @@ function norm(r, demo) {
     id: String(r.id), sourceKind: String(r.sourceKind || '').toUpperCase(), headline: String(r.headline).slice(0, 200), zone: String(r.zone || ''), category: CAT[r.category] ? r.category : 'Community',
     status: STATUS[r.status] ? r.status : 'unverified', location: String(r.location || ''), units: String(r.units || ''), talkgroup: String(r.talkgroup || ''),
     details: String(r.details || ''), lat: num(r.lat, -90, 90), lng: num(r.lng, -180, 180), createdAt: r.createdAt || new Date().toISOString(),
-    author: String(r.authorName || ''), demo: !!demo
+    author: String(r.authorName || ''),
+    imageUrl: /^https:\/\//i.test(String(r.imageUrl || r.image_url || '')) ? String(r.imageUrl || r.image_url) : '',
+    imageSource: String(r.imageSource || r.image_source || r.image_credit || ''),
+    demo: !!demo
   };
 }
 function demoItems() {
@@ -3962,6 +4193,37 @@ function applyClaudiaReportDesign() {
     html.scanner-embed .cg-hero-room:after,body.cg-page .cg-hero-room:after{content:"◉  LIVE SCANNER WIRE  •  REGIONAL INCIDENT MONITOR";display:flex;align-items:center;justify-content:center;width:100%;min-height:112px;padding:18px;border:1px solid rgba(94,185,255,.42);border-radius:14px;background:linear-gradient(135deg,rgba(9,34,63,.96),rgba(3,12,26,.98));color:#9eeaff;font-size:clamp(12px,1.3vw,17px);font-weight:900;letter-spacing:.12em;text-align:center;box-shadow:inset 0 0 28px rgba(0,161,255,.13)}
     @media(max-width:1120px){html.scanner-embed .cg-dash,body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"feed map" "side side"!important}html.scanner-embed .cg-side,body.cg-page .cg-side{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}html.scanner-embed #cgSources,body.cg-page #cgSources{grid-column:1/-1!important}}
     @media(max-width:760px){html.scanner-embed .cg-dash,body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side"!important}html.scanner-embed .cg-feed,body.cg-page .cg-feed{max-height:none!important}html.scanner-embed .cg-map,body.cg-page .cg-map{min-height:0!important}html.scanner-embed .cg-leaf,body.cg-page .cg-leaf,html.scanner-embed .cg-fb,body.cg-page .cg-fb{height:390px!important;min-height:390px!important}html.scanner-embed .cg-side,body.cg-page .cg-side{display:flex!important}html.scanner-embed .cg-hero,body.cg-page .cg-hero{grid-template-columns:112px minmax(0,1fr)!important}html.scanner-embed .cg-hero-portrait,body.cg-page .cg-hero-portrait{display:block!important;height:145px!important}html.scanner-embed .cg-hero-room,body.cg-page .cg-hero-room{grid-column:1/-1!important;min-height:110px!important}}
+
+    /* Final breakpoint contract: wide desktop, compact desktop/tablet, then phone.
+       This block intentionally comes last so earlier experimental overrides cannot win. */
+    html.scanner-embed body.cg-page, body.cg-page{overflow-x:hidden!important}
+    html.scanner-embed body.cg-page *, body.cg-page *{box-sizing:border-box!important}
+    html.scanner-embed body.cg-page main.wrap.page-pad, body.cg-page main.wrap.page-pad{width:100%!important;max-width:1540px!important;margin-left:auto!important;margin-right:auto!important;min-width:0!important}
+    html.scanner-embed .cg-hero, body.cg-page .cg-hero{display:grid!important;grid-template-columns:minmax(170px,22%) minmax(0,1fr) minmax(220px,26%)!important;gap:clamp(14px,1.8vw,26px)!important;min-width:0!important}
+    html.scanner-embed .cg-hero-copy, body.cg-page .cg-hero-copy{min-width:0!important}
+    html.scanner-embed .cg-dash, body.cg-page .cg-dash{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,1.12fr) minmax(245px,.82fr)!important;grid-template-areas:"feed map side"!important;gap:clamp(12px,1.4vw,20px)!important;width:100%!important;min-width:0!important;align-items:start!important}
+    html.scanner-embed .cg-feed,body.cg-page .cg-feed,html.scanner-embed .cg-map,body.cg-page .cg-map,html.scanner-embed .cg-side,body.cg-page .cg-side{min-width:0!important;width:100%!important}
+    html.scanner-embed .cg-feed,body.cg-page .cg-feed{max-height:none!important}
+    html.scanner-embed .cg-list,body.cg-page .cg-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important}
+    html.scanner-embed .cg-item,body.cg-page .cg-item{min-width:0!important}
+    @media(min-width:761px) and (max-width:1280px){
+      html.scanner-embed .cg-hero,body.cg-page .cg-hero{grid-template-columns:145px minmax(0,1fr)!important}
+      html.scanner-embed .cg-hero-room,body.cg-page .cg-hero-room{display:none!important}
+      html.scanner-embed .cg-dash,body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"feed map" "side side"!important;gap:14px!important}
+      html.scanner-embed .cg-side,body.cg-page .cg-side{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important}
+      html.scanner-embed #cgSources,body.cg-page #cgSources{grid-column:1/-1!important}
+      html.scanner-embed .cg-list,body.cg-page .cg-list{grid-template-columns:minmax(0,1fr)!important}
+      html.scanner-embed .cg-item:first-child .cg-row,body.cg-page .cg-item:first-child .cg-row{grid-template-columns:145px minmax(0,1fr)!important;grid-template-rows:auto!important;min-height:0!important}
+      html.scanner-embed .cg-item:first-child .cg-row-visual,body.cg-page .cg-item:first-child .cg-row-visual{height:112px!important;min-height:0!important}
+    }
+    @media(max-width:760px){
+      html.scanner-embed .cg-hero,body.cg-page .cg-hero{grid-template-columns:88px minmax(0,1fr)!important}
+      html.scanner-embed .cg-hero-portrait,body.cg-page .cg-hero-portrait{display:block!important;width:88px!important;height:112px!important}
+      html.scanner-embed .cg-hero-room,body.cg-page .cg-hero-room{display:none!important}
+      html.scanner-embed .cg-dash,body.cg-page .cg-dash{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"feed" "map" "side"!important}
+      html.scanner-embed .cg-side,body.cg-page .cg-side{display:flex!important}
+      html.scanner-embed .cg-list,body.cg-page .cg-list{grid-template-columns:minmax(0,1fr)!important}
+    }
   `;
   document.head.appendChild(style);
 }
@@ -3983,6 +4245,16 @@ function renderAll() {
 }
 
 function stateBlock(html) { return `<li class="cg-state" style="list-style:none">${html}</li>`; }
+function reportVisual(i) {
+  /* Original publisher imagery wins. If none exists, leave the visual slot empty so
+     ClaudiaImageLibraryReady can add a clearly captioned category illustration.
+     Never point at a guessed /assets/live-wire path: that directory is not installed. */
+  const original=i.imageUrl ? String(i.imageUrl) : '';
+  if (!original) return '';
+  const alt=esc(String(i.headline||'423.news Live Wire report'));
+  const credit=i.imageSource ? '<span class="cg-row-image-credit">Photo: '+esc(i.imageSource)+'</span>' : '';
+  return '<span class="cg-row-visual"><img class="cg-row-image" src="'+esc(original)+'" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+credit+'</span>';
+}
 function renderFeed() {
   const ul = $('#cgList', S.root), rows = filtered();
   if (S.status === 'loading' && !S.items.length) { ul.innerHTML = stateBlock('<strong>Loading reports</strong><span>Contacting the 423.news wire.</span>'); return; }
@@ -3996,7 +4268,7 @@ function renderFeed() {
   }
   if (!rows.length) { ul.innerHTML = banner + stateBlock('<strong>No reports match your filters</strong><button class="cg-btn sec" id="cgClear">Clear filters</button>'); announce('No reports match the filters.'); return; }
   ul.innerHTML = banner + rows.map(i => `<li class="cg-item" data-id="${esc(i.id)}" data-sel="${S.sel === i.id}">
-<button class="cg-row" data-pick="${esc(i.id)}" aria-pressed="${S.sel === i.id}">${iconBadge(i.category)}<span class="cg-row-main"><span class="cg-row-top"><time datetime="${esc(N().dt(i.createdAt).toISOString())}">${esc(tm(i.createdAt))}</time>${catTag(i.category)}${i.sourceKind.includes('FIELD') ? '<span class="cg-tag" style="--c:#39d98a">FIELD</span>' : ''}${stTag(i.status)}${demoTag(i)}</span>
+<button class="cg-row" data-pick="${esc(i.id)}" aria-pressed="${S.sel === i.id}">${reportVisual(i)}<span class="cg-row-main"><span class="cg-row-top"><time datetime="${esc(N().dt(i.createdAt).toISOString())}">${esc(tm(i.createdAt))}</time>${catTag(i.category)}${i.sourceKind.includes('FIELD') ? '<span class="cg-tag" style="--c:#39d98a">FIELD</span>' : ''}${stTag(i.status)}${demoTag(i)}</span>
 <span class="t">${esc(i.headline)}</span><span class="loc">${esc(i.location)}${i.lat == null ? ' \u00b7 not on map' : ''}</span><span class="desc">${esc(i.details)}</span></span></button>
 <button class="cg-more" data-open="${esc(i.id)}" aria-label="Details for ${esc(i.headline)}">Details</button></li>`).join('');
   announce(rows.length + (rows.length === 1 ? ' report shown.' : ' reports shown.'));

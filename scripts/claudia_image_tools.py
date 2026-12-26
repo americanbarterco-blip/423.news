@@ -148,7 +148,7 @@ def rehost_image(base, key, lead_id, data, mime):
     return base.rstrip("/") + "/storage/v1/object/public/%s/%s" % (BUCKET, name)
 
 
-def acquire_and_copy(base, key, lead_id, image_url, page_url=None):
+def acquire_and_copy(base, key, lead_id, image_url, page_url=None, capture=True):
     """Get the story's original image into 423.news storage.
 
     Tries a direct download first (with the article as referer), then a headless-browser capture of
@@ -162,7 +162,7 @@ def acquire_and_copy(base, key, lead_id, image_url, page_url=None):
             method = "downloaded"
         except Exception as exc:
             print("Direct image download failed (%s: %s); trying page capture." % (type(exc).__name__, str(exc)[:160]))
-    if data is None and page_url:
+    if data is None and page_url and capture:
         captured = capture_lead_image(page_url, image_url)
         if captured:
             data, mime = captured

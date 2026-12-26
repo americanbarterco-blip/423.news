@@ -14,12 +14,16 @@ on:
       - livekit-agent/agent.py
       - livekit-agent/claudia_public_search.py
       - scripts/test_claudia_public_search.py
+      - scripts/test_claudia_ai_image_generation.py
       - scripts/test_claudia_orchestrator.py
       - scripts/test_claudia_discovery.py
       - supabase/migrations/20261130000000_claudia_memphis_discovery.sql
       - supabase/migrations/20261130000001_claudia_knoxville_discovery.sql
       - supabase/migrations/20261130000002_claudia_nashville_discovery.sql
+      - supabase/migrations/20261225000000_claudia_fresh_first_task_claim.sql
+      - supabase/migrations/20261225000001_claudia_claim_respects_source_age.sql
       - scripts/test_claudia_draft_writer.py
+      - scripts/test_claudia_site_coverage_audit.py
       - scripts/test_claudia_intake_processor.py
       - scripts/test_claudia_image_library.py
       - supabase/functions/claudia-workspace/index.ts
@@ -42,13 +46,16 @@ on:
       - livekit-agent/agent.py
       - livekit-agent/claudia_public_search.py
       - scripts/test_claudia_public_search.py
+      - scripts/test_claudia_ai_image_generation.py
       - scripts/test_claudia_draft_writer.py
       - scripts/test_claudia_intake_processor.py
       - scripts/test_claudia_orchestrator.py
 permissions:
   contents: read
 concurrency:
-  group: claudia-public-discovery
+  # Keep scheduled newsroom runs independent from code-test runs. A newer push
+  # supersedes older push tests, but never cancels a live scheduled publication run.
+  group: claudia-public-discovery-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   tests:
@@ -59,10 +66,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check homepage live-feed JavaScript syntax
+        run: node --check home-live.js && node --check claudia-livekit.js
       - name: Compile newsroom scripts
-        run: python -m py_compile scripts/claudia_orchestrator.py scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_image_library.py scripts/build_claudia_image_library_html.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
+        run: python -m py_compile scripts/claudia_orchestrator.py scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_article_fetch.py scripts/claudia_image_library.py scripts/claudia_ai_image_generation.py scripts/build_claudia_image_library_html.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
       - name: Run unit tests
-        run: python -m unittest scripts.test_claudia_orchestrator scripts.test_claudia_discovery scripts.test_claudia_workloop scripts.test_claudia_research_executor scripts.test_claudia_draft_writer scripts.test_claudia_image_library scripts.test_claudia_community_discovery scripts.test_claudia_site_coverage_audit scripts.test_claudia_audio_transcribe scripts.test_claudia_gemini_analyzer scripts.test_claudia_intake_processor scripts.test_claudia_public_search
+        run: python -m unittest scripts.test_claudia_orchestrator scripts.test_claudia_discovery scripts.test_claudia_workloop scripts.test_claudia_research_executor scripts.test_claudia_article_fetch scripts.test_claudia_draft_writer scripts.test_claudia_image_library scripts.test_claudia_community_discovery scripts.test_claudia_site_coverage_audit scripts.test_claudia_audio_transcribe scripts.test_claudia_gemini_analyzer scripts.test_claudia_intake_processor scripts.test_claudia_public_search scripts.test_claudia_ai_image_generation scripts.test_story_worker_image_allowlist scripts.test_claudia_image_reconcile scripts.test_claudia_public_story_smoke
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -75,11 +84,28 @@ jobs:
           name: claudia-site-coverage
           path: claudia-site-coverage.json
           retention-days: 14
+  # A push commit containing [run-claudia] triggers one explicit newsroom pass. This run validates fixed-shape ingestion, local-only queueing, publisher article extraction, AI verification, and fresh-first publication.
+  # Explicit [run-claudia] commits run a live discovery/intake pass after the full test suite succeeds.
+  # Homepage feed changes are syntax-checked before this live newsroom pass is allowed to run.
+  # Queue intake is also exercised in both module and direct-script import contexts by CI.
+  # The public homepage merges article posts and desk reports with headline-level deduplication.
+  # Queue intake imports are tested against the root-level compatibility module and package module.
+  # Dismissed leads have their queued research tasks closed so stale items cannot be processed later.
+  # The database task-claim function now enforces the same 30-day window and newest-first ordering.
+  # Locality tests reject national stories even when a regional publisher syndicated them.
+  # Queue intake also rejects source dates outside the 30-day publication window.
+  # Publisher-image reuse requires a verified public-domain or reusable license; attribution alone is not permission.
+  # Freshness tests cover both RSS date strings and ISO timestamps.
+  # Article feed cards use a neutral 423-area dateline unless a report supplies its own.
+  # Intake batches lead exclusions and research-task inserts to stay within the worker timeout.
+  # Both Claudia text-chat clients keep the thinking state visible through delayed replies.
   scheduled-discovery:
+    needs: tests
     permissions:
       contents: write
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-claudia]'))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       SUPABASE_URL: https://kdiwehqtezlhecxsoysj.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -91,8 +117,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLAUDIA_WRITER_MODEL: '@cf/zai-org/glm-4.7-flash'
       CLAUDIA_WRITER_BATCH_SIZE: '8'
-      CLAUDIA_RESEARCH_BATCH: '8'
-      CLAUDIA_AI_BASE_URL: ${{ secrets.CLAUDIA_AI_BASE_URL }}
+      CLAUDIA_RESEARCH_BATCH: '5'
       CLAUDIA_AI_CONFIGURED: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CLOUDFLARE_API_TOKEN != '' }}
       REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
       REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
@@ -101,6 +126,8 @@ jobs:
       CLAUDIA_TRANSCRIBE_MODEL: ${{ secrets.CLAUDIA_TRANSCRIBE_MODEL }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GOOGLE_GEMINI_API_KEY: ${{ secrets.GOOGLE_GEMINI_API_KEY }}
+      CLAUDIA_GEMINI_MODELS: ${{ vars.CLAUDIA_GEMINI_MODELS }}
+      CLAUDIA_IMAGE_COPY: ${{ vars.CLAUDIA_IMAGE_COPY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -120,6 +147,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y antiword catdoc
       - name: Install pinned document and media extraction tools
         run: python -m pip install google-genai==1.52.0 yt-dlp==2025.11.12 pypdf==6.4.1 python-docx==1.2.0 Pillow==12.0.0 openpyxl==3.1.5 xlrd==2.0.1 python-pptx==1.0.2 odfpy==1.4.1 striprtf==0.0.29
+      - name: Install headless browser for original-image capture
+        run: |
+          python -m pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
       - name: Transcribe manually staged media inbox (optional)
         run: |
           mkdir -p scripts/media-inbox claudia-transcripts
@@ -130,6 +161,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.request, urllib.error
+          from scripts.claudia_draft_writer import build_prompt, extract_response_json, verify_article
           results=[]
           def check(name, req):
               try:
@@ -139,9 +171,16 @@ jobs:
                           choices=body.get("choices") or []
                           content=(choices[0].get("message") or {}).get("content","") if choices else ""
                           if not isinstance(content,str) or not content.strip():
-                              results.append(f"{name}: FAIL (HTTP {r.status}; response had no non-empty choices[0].message.content)")
+                              message=(choices[0].get("message") or {}) if choices else {}
+                              detail={"top_level_keys":list(body.keys()),"success":body.get("success"),"choices":len(choices),"message_keys":list(message.keys())}
+                              results.append(f"{name}: FAIL (HTTP {r.status}; no non-empty message content; diagnostics={detail})")
                           else:
-                              results.append(f"{name}: PASS (HTTP {r.status}; model returned {len(content.strip())} characters)")
+                              try:
+                                  parsed=extract_response_json(content)
+                                  if not isinstance(parsed,dict): raise ValueError("model output was not a JSON object")
+                                  results.append(f"{name}: PASS (HTTP {r.status}; writer-shaped prompt returned JSON keys={sorted(parsed.keys())})")
+                              except Exception as parse_error:
+                                  results.append(f"{name}: FAIL (HTTP {r.status}; response was not valid writer JSON: {parse_error}; preview={content[:300]})")
                       else:
                           count=len(body.get("organic",[])) if name=="Serper" else len(body.get("results",[])) if name=="Tavily" else len(body.get("data",[])) if name=="OpenAI models" else 1
                           results.append(f"{name}: PASS (HTTP {r.status}; {count} result(s))")
@@ -163,9 +202,21 @@ jobs:
           account=os.getenv("CLOUDFLARE_ACCOUNT_ID","").strip()
           model=os.getenv("CLAUDIA_WRITER_MODEL","@cf/zai-org/glm-4.7-flash").strip()
           if k and account:
-              payload={"model":model,"max_tokens":8,"temperature":0,"messages":[{"role":"user","content":"Reply only OK."}]}
+              lead={"title":"Bradley County approves a new public park project","summary":"The county commission voted to approve a public park project after a public meeting.","source_name":"Bradley County Government","url":"https://bradleycountytn.gov/news/public-park-project","discovered_at":"2026-12-24T18:00:00-05:00"}
+              evidence=[{"source_name":"Bradley County Government","url":lead["url"],"excerpt":"At its December 24 public meeting, the Bradley County Commission voted to approve the next phase of a public park project. The county says the project includes accessible walking paths, updated playground equipment, lighting, picnic tables, and a paved connection to the existing greenway. The commission authorized staff to prepare final cost estimates and a construction schedule for public review. No construction start date or final project cost was announced at the meeting. County officials said residents can submit written comments to the county clerk before the next commission meeting. The project remains subject to final budget approval and required procurement steps."}]
+              classification={"section":"news","topic":"community","region":"Bradley County","county":"Bradley","coverage_tier":"local","location_priority":100,"priority_score":80,"reasons":["local government decision"]}
+              prompt=build_prompt(lead,evidence,classification)
+              payload={"model":model,"max_completion_tokens":4096,"temperature":0.2,"chat_template_kwargs":{"enable_thinking":False},"messages":[{"role":"system","content":"You are Claudia Green. Return one valid JSON object with title, summary, body_markdown, and editor_notes. Use only the supplied evidence. Never invent facts or pad."},{"role":"user","content":prompt}]}
               endpoint="https://api.cloudflare.com/client/v4/accounts/"+account+"/ai/v1/chat/completions"
               check("Cloudflare Workers AI",urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+k,"Content-Type":"application/json"},method="POST"))
+              draft={"title":"Bradley County Commission approves next phase of park project","summary":"The commission approved the next phase and directed staff to prepare cost estimates and a schedule.","body_markdown":"At its December 24 public meeting, the Bradley County Commission voted to approve the next phase of a public park project. The proposed work includes accessible walking paths, updated playground equipment, lighting, picnic tables and a paved connection to the existing greenway. Commissioners authorized staff to prepare final cost estimates and a construction schedule for public review. County officials said the project remains subject to final budget approval and required procurement steps. No construction start date or final project cost was announced."}
+              try:
+                  verification=verify_article(model,k,lead,evidence,draft,min_confidence=0.0,base_url=endpoint.rsplit("/chat/completions",1)[0])
+                  result=verification.get("result") or {}
+                  if not isinstance(result,dict): raise ValueError("verification response was not a JSON object")
+                  results.append(f"Cloudflare Workers AI verification prompt: PASS (JSON keys={sorted(result.keys())}; pass={verification.get('passed')})")
+              except Exception as verification_error:
+                  results.append(f"Cloudflare Workers AI verification prompt: FAIL ({type(verification_error).__name__}: {verification_error})")
           else: results.append("Cloudflare Workers AI: SKIP (account ID or API token secret missing)")
           summary="\n".join(results)
           print(summary)
@@ -183,10 +234,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Install Claudia editorial image library when package is present
-        if: hashFiles('claudia_green_editorial_image_library.zip') != '' && env.SUPABASE_CONFIGURED == 'true'
+        if: (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(toJSON(github.event.commits), 'claudia_green_editorial_image_library.zip'))) && hashFiles('claudia_green_editorial_image_library.zip') != '' && env.SUPABASE_CONFIGURED == 'true'
         run: python scripts/install_claudia_image_library.py claudia_green_editorial_image_library.zip
+      # Recheck existing library artwork against the exact story matcher before the writer runs.
+      # Queue intake preflights the partial unique index; duplicates are counted as ignored, not failed.
+      # A concurrent 409 is rechecked and retried only for genuinely missing tasks.
+      - name: Reconcile published editorial images against exact story matches
+        if: env.SUPABASE_CONFIGURED == 'true'
+        env:
+          CLAUDIA_IMAGE_RECONCILE_APPLY: "true"
+        run: python scripts/claudia_image_reconcile.py
       - name: Dispatch Claudia newsroom task graph
         run: python scripts/claudia_orchestrator.py
+      # Confirm that the latest published story and a published image story render through the public Worker.
+      - name: Verify public article HTML and source rendering
+        if: env.SUPABASE_CONFIGURED == 'true'
+        run: python scripts/claudia_public_story_smoke.py
       - name: Upload orchestration memory and execution report
         if: always()
         uses: actions/upload-artifact@v4

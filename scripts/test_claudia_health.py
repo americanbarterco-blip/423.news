@@ -92,6 +92,10 @@ class HealthMonitorTests(unittest.TestCase):
             self.assertIn(key, parser.meta)
             self.assertEqual(parser.meta[key], parser.title.strip())
 
+    def test_health_monitor_checks_existing_desk_page_path(self):
+        self.assertIn("/desk.html", health.ROUTES)
+        self.assertNotIn("/desk", health.ROUTES)
+
     def test_healthy_site_has_no_findings(self):
         with patch.object(health, "fetch", side_effect=self.fake_site()):
             result = health.run()

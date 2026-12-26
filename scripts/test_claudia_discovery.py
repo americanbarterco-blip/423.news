@@ -1,7 +1,16 @@
 import unittest
-from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, parse_feature_image_details, fingerprint, table_for_edition
+from unittest.mock import patch
+from scripts.claudia_discovery import parse_feed, parse_html, parse_feature_image, parse_feature_image_details, fingerprint, table_for_edition, discover_source, normalize_lead_record, INGEST_COLUMNS
 
 class DiscoveryTests(unittest.TestCase):
+
+    @patch("scripts.claudia_discovery.fetch",return_value=('<rss><channel><item><title>County park opens</title><link>https://example.org/park</link></item></channel></rss>',"application/rss+xml"))
+    def test_discover_source_returns_feed_type_and_edition(self,mock_fetch):
+        rows,source_type=discover_source({"name":"Example","url":"https://example.org/feed","type":"feed","edition":"423"})
+        self.assertEqual(source_type,"feed")
+        self.assertEqual(rows[0]["edition"],"423")
+        self.assertEqual(rows[0]["source_type"],"feed")
+
     def test_feed_rss_item(self):
         xml='<rss><channel><item><title>County opens new public park</title><link>https://example.org/park</link><description>Park information</description><pubDate>Sat, 21 Nov 2026 12:00:00 GMT</pubDate></item></channel></rss>'
         source={"name":"Example","url":"https://example.org/feed","type":"feed"}
@@ -55,14 +64,25 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(table_for_edition("423"),"claudia_story_leads")
         self.assertEqual(table_for_edition(None),"claudia_story_leads")
 
+    def test_bulk_ingest_normalizes_optional_fields(self):
+        first=normalize_lead_record({"title":"Park opens","url":"https://county.example/park","source_name":"County","source_url":"https://county.example","source_type":"web","notes":"image note","edition":"423"})
+        second=normalize_lead_record({"title":"Road closes","url":"https://news.example/road","source_name":"News"})
+        self.assertEqual(tuple(first.keys()),INGEST_COLUMNS)
+        self.assertEqual(tuple(second.keys()),INGEST_COLUMNS)
+        self.assertEqual(first["source_type"],"web")
+        self.assertEqual(second["source_url"],"https://news.example/road")
+        self.assertEqual(second["summary"],"")
+        self.assertEqual(second["notes"],"")
+        self.assertIsNone(second["published"])
+        self.assertEqual(second["status"],"new")
     def test_atom_link(self):
         xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>School announces winter concert</title><link href="https://example.org/event"/><updated>2026-11-20</updated></entry></feed>'
         rows=parse_feed(xml,{"name":"Atom","url":"https://example.org","type":"feed"})
         self.assertEqual(rows[0]["url"],"https://example.org/event")
     def test_html_links_filter_and_resolve(self):
-        html='<a href="/news/1">Local community event announcement has long title</a><a href="javascript:bad">ignore this link</a><a href="/x">tiny</a>'
+        html='<a href="/news/local-community-event-announcement">Local community event announcement has long title</a><a href="javascript:bad">ignore this link</a><a href="/x">tiny</a>'
         rows=parse_html(html,{"name":"Web","url":"https://example.org/news","type":"web"})
-        self.assertEqual(rows[0]["url"],"https://example.org/news/1")
+        self.assertEqual(rows[0]["url"],"https://example.org/news/local-community-event-announcement")
         self.assertEqual(len(rows),1)
     def test_url_fingerprint_stable(self):
         self.assertEqual(fingerprint("https://example.org/a"),fingerprint("https://example.org/a"))

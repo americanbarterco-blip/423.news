@@ -5,6 +5,9 @@
   if (window.__423EditorialVisuals) return;
   window.__423EditorialVisuals = true;
 
+  /* Publisher imagery is preferred. The editorial library is the guaranteed fallback for news cards. */
+  var STORY_LIBRARY_IMAGES = true;
+  var WIRE_LIBRARY_IMAGES = true;
   var LIBRARY_URL = '/claudia-green-editorial-image-library.html';
   if (location.pathname === LIBRARY_URL) return;
   var CAPTION = 'Illustrative image — representative artwork, not a photograph of this specific event.';
@@ -23,6 +26,9 @@
     '.cg-editorial-report-image{width:100%;max-width:620px;aspect-ratio:16/9;margin:10px 0 14px}',
     '.cg-editorial-queue-image{width:64px;height:64px;flex:none;margin-right:10px}',
     '.cg-editorial-figure img{background:#0b1927}',
+    '.cg-image-unavailable{display:flex;min-height:150px;aspect-ratio:16/9;align-items:center;justify-content:center;gap:8px;flex-direction:column;background:#0b1927;color:#aab9c9;border:1px dashed rgba(148,178,204,.35);border-radius:12px;font:600 13px system-ui,sans-serif}',
+    '.cg-image-unavailable button{border:1px solid #49647e;border-radius:8px;background:#13283d;color:#fff;padding:7px 12px;font:600 12px system-ui,sans-serif}',
+    '.cg-image-unavailable.cg-image-error{color:#ff7777}',
     '.cg-library-figure{margin:0;overflow:hidden;border-radius:12px;border:1px solid rgba(148,178,204,.18);background:#0b1927}',
     '.cg-library-figure img{display:block;width:100%;height:auto;object-fit:cover}',
     '.cg-library-figure figcaption{padding:5px 9px;color:#aab9c9;background:#07131f;font:10px/1.35 system-ui,sans-serif}',
@@ -104,13 +110,28 @@
     return recordsPromise;
   }
 
+  function storyIntent(text) {
+    var s = String(text || '').toLowerCase();
+    if (/\b(skatepark|skate park|skateboarding|skateboard|skating rink)\b/.test(s)) return 'skatepark';
+    if (/\b(crash|collision|wreck|accident|multi[- ]vehicle)\b/.test(s)) return 'crash';
+    if (/\b(road construction|roadwork|paving|repaving|excavation|excavator)\b/.test(s)) return 'roadwork';
+    if (/\b(camping|campsite|tent)\b/.test(s)) return 'camping';
+    if (/\b(fishing|angler)\b/.test(s)) return 'fishing';
+    if (/\b(hiking|hiker|trail)\b/.test(s)) return 'hiking';
+    if (/\b(hunting|hunter|deer|turkey)\b/.test(s)) return 'hunting';
+    return '';
+  }
+
   function categoryFor(text) {
     var s = String(text || '').toLowerCase();
-    if (/law|police|sheriff|arrest|crime|court|judge|lawsuit|charged|law enforcement|disorder/.test(s)) return 'law';
-    if (/fire|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
+    var intent = storyIntent(s);
+    if (intent === 'skatepark') return 'recreation'; // No skatepark asset exists; never substitute camping/outdoors.
+    if (intent === 'crash' || intent === 'roadwork') return 'transportation';
+    if (/\blaw\b|\bpolice\b|\bsheriff\b|\barrest|\bcrime\b|\bcourt\b|\bjudge\b|\blawsuit|\bcharged\b|law enforcement|\bdisorder\b/.test(s)) return 'law';
+    if (/\bfire\b|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
-    if (/crash|traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
+    if (/traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';
     if (/election|ballot|candidate|campaign|vote|voting/.test(s)) return 'politics';
     if (/restaurant|food|coffee|menu|chef|pizza|burger|dining/.test(s)) return 'food';
     if (/business|store|shop|company|jobs|employer|opening|closing|marketplace|classified|for sale/.test(s)) return /home|house|rent|property|real estate/.test(s) ? 'real_estate' : 'business';
@@ -118,7 +139,9 @@
     if (/hospital|healthcare|clinic|health department|doctor/.test(s)) return 'health';
     if (/concert|festival|parade|event|fair|celebration|live music/.test(s)) return 'events';
     if (/farm|agriculture|crop|livestock|farmers market|garden/.test(s)) return 'agriculture';
-    if (/hunting|fishing|hiking|trail|wildlife|outdoors|park|camping|deer|turkey/.test(s)) return 'outdoors';
+    /* "park" alone is not an outdoors signal. It commonly means a playground, skatepark,
+       business park, or named public space, none of which implies a tent or campsite. */
+    if (/hunting|fishing|hiking|trail|wildlife|outdoors|deer|turkey|camping/.test(s)) return 'outdoors';
     if (/city council|county commission|mayor|government|legislation|ordinance|courthouse/.test(s)) return 'government';
     if (/football|basketball|baseball|soccer|softball|golf|tennis|athletic|sports|mocs|score/.test(s)) return 'sports';
     if (/technology|internet|software|cyber|artificial intelligence/.test(s)) return 'technology';
@@ -136,30 +159,51 @@
   function words(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
+  var LIBRARY_ART = true; /* use only story-matched owned illustrations when original media is absent */
   function choose(rows, category, seed, emergencyCad) {
-    /* CAD rows require the matching emergency VEHICLE asset, never a generic law/fire/health illustration. */
+    if (!LIBRARY_ART) return null;
+    /* A broad category is not proof that a particular asset fits this story. */
+    var intent = storyIntent(seed);
+    if (intent === 'skatepark' || category === 'recreation' || category === 'community') return null;
     var choices = rows.filter(function (x) { return x.category === category; });
     if (emergencyCad) {
       var vehiclePattern = category === 'law' ? /(police[_-]?cruiser|patrol[_-]?car)/i :
         category === 'fire' ? /(fire[_-]?engine|fire[_-]?truck)/i :
         category === 'ems' ? /(ambulance|ems[_-]?ambulance)/i : null;
       choices = vehiclePattern ? choices.filter(function (x) { return vehiclePattern.test(x.filename); }) : [];
+      if (!choices.length) return null;
+    } else {
+      if (intent === 'crash') {
+        choices = choices.filter(function (x) { return /(crash|collision|wreck|accident|damaged[_-]?vehicle|emergency[_-]?scene)/i.test(x.filename); });
+      } else if (intent === 'roadwork') {
+        choices = choices.filter(function (x) { return /(road[_-]?construction|excavator|roadwork|paving)/i.test(x.filename); });
+      } else if (intent === 'camping') {
+        choices = choices.filter(function (x) { return /(camping|campsite|tent)/i.test(x.filename); });
+      } else if (intent === 'fishing') {
+        choices = choices.filter(function (x) { return /(fishing|angler|boat)/i.test(x.filename); });
+      } else if (intent === 'hiking') {
+        choices = choices.filter(function (x) { return /(hiking|hiker|trail|waterfall|boardwalk)/i.test(x.filename); });
+      } else if (intent === 'hunting') {
+        choices = choices.filter(function (x) { return /(hunting|hunter|deer|turkey)/i.test(x.filename); });
+      } else {
+        var terms = words(seed).filter(function (term) { return term.length >= 4 && !/^(park|road|city|county|area|local|event|opening|reopening|project)$/.test(term); });
+        choices = choices.filter(function (item) {
+          var assetTerms = words(item.title + ' ' + item.filename);
+          return terms.some(function (term) { return assetTerms.indexOf(term) >= 0; });
+        });
+      }
     }
     if (!choices.length) return null;
-    var terms = words(seed), ranked = choices.map(function (item) {
-      var assetTerms = words(item.title + ' ' + item.filename), score = 0;
-      terms.forEach(function (term) {
-        if (assetTerms.indexOf(term) >= 0) score += term.length >= 7 ? 4 : 2;
-        else if (assetTerms.some(function (asset) { return asset.indexOf(term) === 0 || term.indexOf(asset) === 0; })) score += 1;
-      });
-      return { item: item, score: score, uses: imageUseCount[item.filename] || 0 };
+    choices.sort(function (x, y) {
+      return (imageUseCount[x.filename] || 0) - (imageUseCount[y.filename] || 0) ||
+        (hash(seed + ':' + x.filename) - hash(seed + ':' + y.filename));
     });
-    ranked.sort(function (x, y) { return (y.score - x.score) || (x.uses - y.uses) || (hash(seed + ':' + x.item.filename) - hash(seed + ':' + y.item.filename)); });
-    /* When filenames cannot identify the exact subject, use the least-reused image from the same beat. */
-    var picked = ranked[0].item;
+    var picked = choices[0];
     imageUseCount[picked.filename] = (imageUseCount[picked.filename] || 0) + 1;
     return picked;
   }
+
+  window.ClaudiaEditorialImagePolicy = Object.freeze({ storyIntent: storyIntent, categoryFor: categoryFor, choose: choose });
 
   function figure(item, className) {
     var fig = document.createElement('figure');
@@ -187,10 +231,22 @@
     return !!el.querySelector('img:not(.cg-editorial-img),video,picture');
   }
 
+  function isExcludedStoryHost(el) {
+    var section = el && (el.getAttribute('data-editorial-section') ||
+      (el.closest && el.closest('[data-editorial-section]') && el.closest('[data-editorial-section]').getAttribute('data-editorial-section')));
+    return section === 'classifieds' || section === 'community';
+  }
+
+  function isStoryCard(el) {
+    return !!(el && el.matches('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini'));
+  }
+
   function addCardImage(el, rows, type) {
     if (!el || el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
+    if (type !== 'wire' && isExcludedStoryHost(el)) return;
     var txt = textOf(el), category = categoryFor(txt);
     var emergencyCad = (el.matches('.incident,.cg-item') || /\bCAD\b/i.test(txt)) && /^(law|fire|ems)$/.test(category);
+    if (!emergencyCad && !(type === 'wire' && WIRE_LIBRARY_IMAGES) && !STORY_LIBRARY_IMAGES) return;
     var item = choose(rows, category, txt, emergencyCad);
     if (!item) return;
     var isLiveWireRow = type === 'wire' && !!el.querySelector('.cg-row');
@@ -235,14 +291,20 @@
     all('.cg-item').forEach(function (el) { addCardImage(el, rows, 'wire'); });
     all('.incident').forEach(function (el) { addCardImage(el, rows, 'wire'); });
 
-    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead').forEach(function (el) {
-      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var txt = textOf(el);
-      var category = categoryFor(txt);
-      var item = choose(rows, category, txt);
-      if (!item || item.category !== category) return;
-      var image = figure(item, 'cg-editorial-card-image');
-      var placeholder = el.querySelector('[data-editorial-placeholder]');
+    all('.cg-cardl,.ncard,.story-card,.article-card,#app .story,#story .story,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini').forEach(function (el) {
+      if (el.dataset.cgEditorialDone === '1' || hasRealImage(el) || isExcludedStoryHost(el)) return;
+      var image;
+      if (STORY_LIBRARY_IMAGES) {
+        var txt = textOf(el);
+        var category = categoryFor(txt);
+        var item = choose(rows, category, txt);
+        if (!item || item.category !== category) return;
+        image = figure(item, 'cg-editorial-card-image');
+      } else {
+        el.dataset.cgEditorialDone = '1';
+        return;
+      }
+      var placeholder = el.querySelector('[data-editorial-placeholder],.article-image-placeholder');
       if (placeholder) placeholder.replaceWith(image);
       else {
         var content = el.querySelector('.pad,.content,.card-body');
@@ -257,40 +319,125 @@
     /* Full story pages only; do not add a second thumbnail to existing media. */
     all('#app .story, #story .story, article.story').forEach(function (el) {
       if (el.dataset.cgEditorialDone === '1' || hasRealImage(el)) return;
-      var txt = textOf(el) + ' ' + (document.querySelector('h1') ? document.querySelector('h1').textContent : '');
-      var category = categoryFor(txt);
-      var item = choose(rows, category, txt);
-      if (!item || item.category !== category) return;
-      var image = figure(item, 'cg-editorial-story-image');
-      var heading = el.querySelector('h2,h3');
-      if (heading) heading.parentNode.insertBefore(image, heading);
-      else el.insertBefore(image, el.firstChild);
+      var image;
+      if (STORY_LIBRARY_IMAGES) {
+        var txt = textOf(el) + ' ' + (document.querySelector('h1') ? document.querySelector('h1').textContent : '');
+        var category = categoryFor(txt);
+        var item = choose(rows, category, txt);
+        if (!item || item.category !== category) return;
+        image = figure(item, 'cg-editorial-story-image');
+      } else {
+        /* A missing article photo is better shown as missing than as a broken SVG. */
+        el.dataset.cgEditorialDone = '1';
+        return;
+      }
+      var placeholder = el.querySelector('.article-image-placeholder');
+      if (placeholder) placeholder.replaceWith(image);
+      else {
+        var heading = el.querySelector('h2,h3');
+        if (heading) heading.parentNode.insertBefore(image, heading);
+        else el.insertBefore(image, el.firstChild);
+      }
       el.dataset.cgEditorialDone = '1';
     });
   }
 
-  function start(rows) {
-    enhance(document, rows);
-    // Replace broken source thumbnails with the closest checked-in illustration.
-    document.addEventListener('error', function (event) {
-      var failed = event.target;
-      if (!failed || failed.tagName !== 'IMG' || failed.dataset.cgFallbackApplied === '1') return;
-      var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story');
-      if (!host) return;
-      var content = textOf(host), category = categoryFor(content);
-      var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
-      var item = choose(rows, category, content, emergencyCad);
-      if (!item) return;
-      failed.dataset.cgFallbackApplied = '1';
-      var fallback = figure(item, 'cg-editorial-card-image');
-      fallback.dataset.cgFallback = '1';
+  var activeRows = null;
+  var pendingImageErrors = [];
+  function handleImageError(failed) {
+    if (!failed || failed.tagName !== 'IMG' || failed.dataset.articleImage || failed.dataset.cgFallbackApplied === '1') return;
+    if (!activeRows) { pendingImageErrors.push(failed); return; }
+    var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini');
+    if (!host) return;
+    var content = textOf(host), category = categoryFor(content);
+    var emergencyCad = (host.matches('.incident,.cg-item') || /\bCAD\b/i.test(content)) && /^(law|fire|ems)$/.test(category);
+    var wireRow = host.matches('.cg-item') && WIRE_LIBRARY_IMAGES;
+    var storyCard = isStoryCard(host) && !isExcludedStoryHost(host);
+    /* Editorial library selection is not allowed to replace a publisher image on a story card.
+       It remains available to explicit Claudia tools and the strict CAD vehicle workflow. */
+    var item = (emergencyCad || wireRow) ? choose(activeRows, category, content, emergencyCad) : null;
+    if (storyCard) {
+      var automaticRetries = Number(failed.dataset.cgRetryCount || 0);
+      if (automaticRetries < 3) {
+        var retrySource = failed.currentSrc || failed.src;
+        failed.dataset.cgRetryCount = String(automaticRetries + 1);
+        window.setTimeout(function () {
+          if (!failed.isConnected) return;
+          failed.removeAttribute('src');
+          failed.src = retrySource;
+        }, 500 * Math.pow(2, automaticRetries));
+        return;
+      }
+      var errorContext = { storyType: failed.dataset.storyType || 'general', src: (failed.currentSrc || failed.src || '').split('?')[0], retryCount: automaticRetries };
+      console.warn('[423.news] Editorial article image failed after retries', errorContext);
+      if (window.Sentry && typeof window.Sentry.captureException === 'function') {
+        window.Sentry.captureException(new Error('423.news editorial article image failed'), { extra: errorContext });
+      }
+    }
+    failed.dataset.cgFallbackApplied = '1';
+    if (item) {
+      var replacement = figure(item, 'cg-editorial-card-image');
+      replacement.dataset.cgFallback = '1';
+      var replacementImage = replacement.querySelector('img');
+      if (replacementImage) replacementImage.dataset.cgFallbackApplied = '1';
+      (failed.closest('picture') || failed).replaceWith(replacement);
+    } else if (storyCard) {
+      var originalSrc = failed.dataset.originalSrc || failed.currentSrc || failed.src || '';
+      failed.dataset.originalSrc = originalSrc;
+      var retryCount = Number(failed.dataset.cgRetryCount || 0);
+      var fallback = document.createElement('div');
+      fallback.className = 'cg-image-unavailable';
+      fallback.setAttribute('role', 'group');
+      var message = document.createElement('span');
+      message.textContent = retryCount ? 'Image failed to load' : 'Photo unavailable';
+      fallback.appendChild(message);
+      if (originalSrc) {
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Tap to retry';
+        retry.addEventListener('click', function () {
+          var replacement = document.createElement('img');
+          replacement.src = originalSrc;
+          replacement.alt = failed.alt || '';
+          replacement.loading = 'lazy';
+          replacement.decoding = 'async';
+          replacement.dataset.cgRetryCount = '0';
+          replacement.dataset.originalSrc = originalSrc;
+          (failed.closest('picture') || fallback).replaceWith(replacement);
+        });
+        fallback.appendChild(retry);
+      }
+      if (retryCount) fallback.classList.add('cg-image-error');
       (failed.closest('picture') || failed).replaceWith(fallback);
-    }, true);
+      console.warn('[423.news] Article image failed to load', { src: originalSrc, story: content.slice(0, 180) });
+    } else {
+      /* Preserve the existing CAD cleanup behavior when no approved vehicle asset exists. */
+      var failedFigure = failed.closest('figure.cg-editorial-figure');
+      if (failedFigure) failedFigure.remove();
+      else failed.remove();
+    }
+  }
+
+  /* Install before fetching the library so failures during library startup are queued. */
+  document.addEventListener('error', function (event) { handleImageError(event.target); }, true);
+
+  function start(rows) {
+    activeRows = rows;
     enhance(document, rows);
+    pendingImageErrors.splice(0).forEach(handleImageError);
+    /* Catch images that failed before this deferred script installed its listener. */
+    Array.prototype.forEach.call(document.querySelectorAll('img'), function (img) {
+      if (img.complete && img.naturalWidth === 0) handleImageError(img);
+    });
     var observer = new MutationObserver(function (mutations) {
       mutations.forEach(function (mutation) {
         mutation.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) enhance(node, rows);
+          if (node.nodeType === 1) {
+            enhance(node, rows);
+            Array.prototype.forEach.call(node.querySelectorAll ? node.querySelectorAll('img') : [], function (img) {
+              if (img.complete && img.naturalWidth === 0) handleImageError(img);
+            });
+          }
         });
       });
     });

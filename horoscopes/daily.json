@@ -1,106 +1,106 @@
 {
-  "date": "2026-12-15",
-  "date_label": "Tuesday, December 15, 2026",
-  "generated_at": "2026-12-16T04:48:39.853116+00:00",
-  "sky_summary": "The Sun in Sagittarius aligns with Jupiter while the Pisces Moon bridges deep emotional intuition with daily tasks. Shifting planetary patterns invite gentle reflection and encourage balanced choices over rushed reactions.",
+  "date": "2026-12-24",
+  "date_label": "Thursday, December 24, 2026",
+  "generated_at": "2026-12-24T17:22:50.319178+00:00",
+  "sky_summary": "A Cancer Full Moon illuminates deep emotional currents while a Capricorn Sun squares Neptune, blending heightened intuition with occasional mental fog. Grounded earth transits provide a steady framework to help you navigate these shifting tides.",
   "host": "Seraphina",
   "editorial_research_by": "Claudia Green",
   "signs": {
     "aries": {
-      "headline": "Bridging fire with quiet patience",
-      "love": "Your usual impulse to rush ahead meets a softer, more sensitive current today, inviting open listening over quick reactions.",
-      "career": "Take a breath before tackling complex tasks, ensuring all details are accounted for before finalizing your next major move.",
-      "money": "Reflect on your long-term spending patterns rather than making spontaneous purchases driven by a temporary rush of excitement.",
-      "wellness": "Balance your high physical energy with intentional rest to prevent mental fatigue from catching up with you.",
-      "focus": "Pause before responding immediately"
+      "headline": "Stepping out from old weights",
+      "love": "Family dynamics and close partnerships benefit from a wave of gentle healing and honesty.",
+      "career": "Professional ambition meets a quiet green light as past constraints begin to dissolve.",
+      "money": "Reflect on how your spending habits align with your true current values rather than past habits.",
+      "wellness": "Physical vitality is steady, though you may need quiet time to unwind from mental strain.",
+      "focus": "Embrace your fresh mobility."
     },
     "taurus": {
-      "headline": "Choosing flexibility over stubborn resistance",
-      "love": "Intense feelings beneath the surface might tempt you to retreat into silence; choose gentle communication instead.",
-      "career": "Steady persistence outperforms forced breakthroughs today, so focus on methodical progress rather than rushing your schedule.",
-      "money": "Review your financial boundaries carefully to ensure your resources support your core values and long-term comfort.",
-      "wellness": "Pace your physical stamina and step away from mental static when daily pressures start feeling heavy.",
-      "focus": "Embrace steady, methodical progress"
+      "headline": "Grounding through practical steps",
+      "love": "Ground your interactions in simple truths and straightforward kindness rather than over-analyzing silence.",
+      "career": "Channel your determined drive straight into projects that require heavy lifting and practical follow-through.",
+      "money": "Stick to reliable budgeting strategies rather than chasing speculative financial moves today.",
+      "wellness": "Physical stamina runs high, though mental fog at the edges requires gentle pacing.",
+      "focus": "Finish one lingering task."
     },
     "gemini": {
-      "headline": "Anchoring quick thoughts into focus",
-      "love": "Conversations carry a tender undertone, asking you to listen to what remains unsaid instead of rushing the dialogue.",
-      "career": "Resist the urge to multitask endlessly; pick one primary goal and follow it through to complete closure.",
-      "money": "Avoid letting scattered thinking influence your financial choices; verify all details before committing funds.",
-      "wellness": "Give your nervous system a break by stepping away from screens when your mental focus begins to fray.",
-      "focus": "Close extra tabs completely"
+      "headline": "Reinventing your daily rhythm",
+      "love": "Conversations need grounding as domestic matters and deeper feelings surface under the Cancer Full Moon.",
+      "career": "Projects require more stamina than normal, pushing you to look past quick fixes toward substance.",
+      "money": "Review your subscription services and recurring expenses to ensure they genuinely serve your lifestyle.",
+      "wellness": "Part of you wants endless variety, while another part desperately needs stillness to recharge.",
+      "focus": "Organize your priorities."
     },
     "cancer": {
-      "headline": "Protecting your peace through intuition",
-      "love": "Your natural empathy creates deep bonds, but remember to avoid taking on other people's shifting moods personally.",
-      "career": "Collaborations thrive when you rely on your intuitive understanding of team needs rather than rigid structures.",
-      "money": "Reflect on how your emotional state guides your purchasing choices and prioritize purchases that genuinely comfort you.",
-      "wellness": "Guard your energy boundaries closely and retreat to a quiet space if social noise feels overwhelming.",
-      "focus": "Trust your inner emotional compass"
+      "headline": "Embracing your emotional spotlight",
+      "love": "Family dynamics and close partnerships take center stage under this illuminating lunar influence.",
+      "career": "Balance your personal drive with practical limits instead of pushing for massive leaps today.",
+      "money": "Reflect on emotional spending triggers and choose to invest your resources in true personal comfort.",
+      "wellness": "Physical energy can fluctuate if you take on everyone else's emotional weight.",
+      "focus": "Protect your personal boundaries."
     },
     "leo": {
-      "headline": "Stepping into confidence with ease",
-      "love": "Generosity flows naturally in your close connections, provided you don't let minor slights disrupt your warm mood.",
-      "career": "Big-picture thinking shines brightly now, making it an ideal time to pitch creative concepts with authentic boldness.",
-      "money": "Align your financial habits with projects that inspire you, keeping your long-term expansion in clear view.",
-      "wellness": "Maintain your steady physical vitality by celebrating small wins and engaging in activities that bring joy.",
-      "focus": "Lead with authentic bold confidence"
+      "headline": "Expanding your natural warmth",
+      "love": "Your generosity of spirit draws warmth and appreciation right back to your corner today.",
+      "career": "Use your high personal influence to pitch big ideas and showcase your creative vision.",
+      "money": "Evaluate long-term financial goals with optimism, but keep a close eye on administrative details.",
+      "wellness": "Physical vitality is buoyant, though a flexible schedule is essential for avoiding burnout.",
+      "focus": "Share the spotlight."
     },
     "virgo": {
-      "headline": "Releasing perfection for steady flow",
-      "love": "Offer extra grace in your conversations, ensuring your analytical observations land with warmth rather than unnecessary weight.",
-      "career": "Avoid rewriting the same task repeatedly; trust your initial execution and allow steady momentum to take over.",
-      "money": "Review your budget practicalities without falling into an anxious loop over minor discrepancies or past choices.",
-      "wellness": "Step away from endless problem-solving loops to give your active mind a well-deserved rest.",
-      "focus": "Let go of rigid perfectionism"
+      "headline": "Releasing the need for perfection",
+      "love": "Nurturing connections means offering presence instead of solutions or silent performance grades.",
+      "career": "Focus on high-impact deliverables rather than getting bogged down in endless revisions.",
+      "money": "Assess your discretionary spending with a practical lens to ensure long-term peace of mind.",
+      "wellness": "Mental fatigue can sneak in if you stay inside your head too long; step outside.",
+      "focus": "Trust the current process."
     },
     "libra": {
-      "headline": "Honoring personal truth over peace",
-      "love": "Intimate dynamics feel especially intense, highlighting power balances and asking you to address unspoken frustrations honestly.",
-      "career": "Audit your current tasks for hidden friction points rather than over-adjusting your plans just to please others.",
-      "money": "Examine whether your spending habits reflect your own desires or an unconscious need to maintain external harmony.",
-      "wellness": "Balance your desire for social lightness with the necessity of acknowledging deeper emotional truths.",
-      "focus": "Hold your personal boundaries"
+      "headline": "Trading compromises for authenticity",
+      "love": "Catch yourself before you bend too far backward to accommodate someone else's mood.",
+      "career": "Put extra effort into restructuring your long-term plans rather than just ticking off boxes.",
+      "money": "Reflect on whether your financial choices truly reflect your own desires or outside expectations.",
+      "wellness": "Ground your physical energy by stepping away from screens and into your physical space.",
+      "focus": "Hold your personal boundaries."
     },
     "scorpio": {
-      "headline": "Channeling magnetic depth into focus",
-      "love": "Unspoken intensity passes between you and someone close, inviting complete honesty and genuine emotional warmth.",
-      "career": "Direct your formidable focus toward behind-the-scenes strategy and refining a single important project.",
-      "money": "Invest your resources thoughtfully into endeavors that support your long-term security and personal growth.",
-      "wellness": "Channel high physical energy into a thorough physical reset or organizing your immediate environment.",
-      "focus": "Dive beneath surface interactions"
+      "headline": "Directing your deep magnetism",
+      "love": "Express what you truly value in close connections through honest, straightforward conversations.",
+      "career": "Tackle detailed tasks that require precision rather than trying to micromanage every moving part.",
+      "money": "Consider how your financial investments support your core sense of personal security.",
+      "wellness": "Your physical stamina is solid, but mental restlessness requires deliberate moments to breathe.",
+      "focus": "Embrace honest direct communication."
     },
     "sagittarius": {
-      "headline": "Grounding big visions in details",
-      "love": "Your mind and heart navigate a gentle dialogue, making it a great time to ask for clarity directly.",
-      "career": "Your grand ideas carry strong potential, but today requires paying close attention to fine print and schedules.",
-      "money": "Reflect on your financial trajectory with optimism while ensuring your practical details remain fully organized.",
-      "wellness": "Support your physical vitality by matching your natural enthusiasm with adequate rest and hydration.",
-      "focus": "Double check the fine print"
+      "headline": "Articulating your big visions",
+      "love": "Conversations flow with ease, but be mindful not to rush past someone else's emotional nuance.",
+      "career": "Your communication is sharp and persuasive, making it a great time to draft important plans.",
+      "money": "Keep a pragmatic eye on your budget before committing funds to expansive new ventures.",
+      "wellness": "Keep your physical energy grounded by taking deliberate pauses between bursts of inspiration.",
+      "focus": "Verify the fine print."
     },
     "capricorn": {
-      "headline": "Building endurance through quiet grit",
-      "love": "Sharing your strategic thoughts with someone close builds stronger trust than keeping your guard up entirely.",
-      "career": "Rely on quiet, steady endurance rather than forcing immediate breakthroughs on long-term commitments.",
-      "money": "Audit your core financial systems to ensure your ongoing investments align with your current reality.",
-      "wellness": "Acknowledge physical fatigue as a natural signal to slow down rather than pushing through exhaustion.",
-      "focus": "Audit your long-term foundations"
+      "headline": "Balancing ambition with inner limits",
+      "love": "Close connections bring the space between your personal needs and others' demands into focus.",
+      "career": "Channel your earth energy into practical execution rather than overthinking your current milestones.",
+      "money": "Review your savings plans with a steady eye on long-term stability and future comfort.",
+      "wellness": "Physical energy requires deliberate pacing to avoid the trap of internal burnout.",
+      "focus": "Release unnecessary self-pressure."
     },
     "aquarius": {
-      "headline": "Consolidating resilience behind scenes",
-      "love": "Resist the urge to use emotional detachment as a shield when interactions require genuine vulnerability.",
-      "career": "Focus on clearing out lingering administrative tasks rather than launching entirely unproven systems today.",
-      "money": "Reflect on how your financial independence ties into your broader vision for the future.",
-      "wellness": "Give your mind plenty of breathing room to process the subtle structural shifts happening around you.",
-      "focus": "Clear out lingering administrative tasks"
+      "headline": "Building quiet structural changes",
+      "love": "Family dynamics might test your patience as you balance personal space with emotional demands.",
+      "career": "Progress requires a steady, methodical pace as you lay down structural changes for the future.",
+      "money": "Reflect on how your financial habits support your independence and long-term security.",
+      "wellness": "Your energy shifts away from frantic urgency and toward deep, deliberate endurance.",
+      "focus": "Lay solid groundwork."
     },
     "pisces": {
-      "headline": "Embracing compassionate emotional radar",
-      "love": "Your heart is exceptionally open, creating a flowing current of compassion between you and your loved ones.",
-      "career": "Let your intuition guide your workflow rather than forcing hard conclusions on complex professional projects.",
-      "money": "Trust your inner guidance regarding financial choices, keeping your spending aligned with your core values.",
-      "wellness": "Protect your porous energetic boundaries by carving out absolute quiet time away from external noise.",
-      "focus": "Honor your deep intuitive radar"
+      "headline": "Trusting your deep intuition",
+      "love": "Close connections benefit from your capacity to nurture and hold space for emotional undertones.",
+      "career": "Zoom out on long-term projects rather than rushing through administrative checklists today.",
+      "money": "Reflect on charitable giving or sharing resources in ways that align with your empathetic values.",
+      "wellness": "Gentle movement and quiet moments are essential for keeping your inner waters calm.",
+      "focus": "Honor your inner voice."
     }
   },
   "sources": [
@@ -122,115 +122,110 @@
   ],
   "translations": {
     "es": {
-      "sky_summary": "El Sol en Sagitario se alinea con Júpiter, mientras que la Luna en Piscis une la profunda intuición emocional con las tareas cotidianas. Los patrones planetarios cambiantes invitan a una reflexión apacible y fomentan elecciones equilibradas en lugar de reacciones apresuradas.",
+      "sky_summary": "Una Luna Llena en Cáncer ilumina corrientes emocionales profundas mientras un Sol en Capricornio hace cuadratura con Neptuno, combinando una intuición elevada con una ocasional neblina mental. Los tránsitos de tierra estables proporcionan un marco sólido para ayudarte a navegar estas mareas cambiantes.",
       "events": [
         {
-          "date": "2026-12-21",
-          "headline": "Comienza la temporada de Capricornio",
-          "short": "El Sol ingresa a Capricornio a las 3:50 p. m. hora del este (ET) el 21 de diciembre de 2026, y se extiende hasta el 20 de enero de 2027."
-        },
-        {
-          "date": "2026-12-23",
-          "headline": "Luna Llena en Cáncer",
-          "short": "La Luna Llena alcanza los 2° de Cáncer a las 8:28 p. m. hora del este (ET) el 23 de diciembre de 2026."
+          "date": "2027-01-07",
+          "headline": "Luna Nueva en Capricornio",
+          "short": "La Luna Nueva alcanza los 17° de Capricornio a las 3:24 PM ET del 7 de enero de 2027."
         }
       ],
       "signs": {
         "aries": {
-          "headline": "Uniendo el fuego con una paciencia serena",
-          "love": "Tu impulso habitual de adelantarte se encuentra hoy con una corriente más suave y sensible, lo que invita a escuchar abiertamente en lugar de reaccionar con rapidez.",
-          "career": "Tómate un respiro antes de abordar tareas complejas y asegúrate de tener en cuenta todos los detalles antes de dar tu próximo paso importante.",
-          "money": "Reflexiona sobre tus patrones de gasto a largo plazo en lugar de hacer compras impulsivas motivadas por un entusiasmo pasajero.",
-          "wellness": "Equilibra tu alta energía física con un descanso intencional para evitar que el cansancio mental te alcance.",
-          "focus": "Haz una pausa antes de responder de inmediato"
+          "headline": "Alejándote de viejos pesos",
+          "love": "La dinámica familiar y las asociaciones cercanas se benefician de una ola de sanación suave y honestidad.",
+          "career": "La ambición profesional se encuentra con una luz verde tranquila a medida que las limitaciones pasadas comienzan a disolverse.",
+          "money": "Reflexiona sobre cómo tus hábitos de gasto se alinean con tus verdaderos valores actuales en lugar de con hábitos pasados.",
+          "wellness": "La vitalidad física es estable, aunque es posible que necesites tiempo a solas para desconectar de la tensión mental.",
+          "focus": "Abraza tu nueva movilidad."
         },
         "taurus": {
-          "headline": "Elegir la flexibilidad frente a la resistencia terca",
-          "love": "Los sentimientos intensos bajo la superficie podrían tentarte a refugiarte en el silencio; opta en su lugar por una comunicación amable.",
-          "career": "La perseverancia constante supera hoy a los avances forzados, así que céntrate en un progreso metódico en lugar de apresurar tu agenda.",
-          "money": "Revisa tus límites financieros con atención para asegurarte de que tus recursos respalden tus valores fundamentales y tu bienestar a largo plazo.",
-          "wellness": "Dosifica tu resistencia física y aléjate del ruido mental cuando las presiones diarias comiencen a sentirse pesadas.",
-          "focus": "Acepta el progreso constante y metódico"
+          "headline": "Enraizándote a través de pasos prácticos",
+          "love": "Basá tus interacciones en verdades simples y amabilidad directa en lugar de sobreanalizar el silencio.",
+          "career": "Canaliza tu impulso determinado directamente hacia proyectos que requieran un esfuerzo considerable y seguimiento práctico.",
+          "money": "Apégate a estrategias de presupuesto confiables en lugar de perseguir movimientos financieros especulativos hoy.",
+          "wellness": "La resistencia física se mantiene alta, aunque la neblina mental en los márgenes requiere un ritmo pausado.",
+          "focus": "Termina una tarea pendiente."
         },
         "gemini": {
-          "headline": "Anclando los pensamientos rápidos en la concentración",
-          "love": "Las conversaciones conllevan un matiz tierno que te pide escuchar lo que queda sin decir en lugar de apresurar el diálogo.",
-          "career": "Resiste la urgencia de realizar múltiples tareas sin fin; elige un objetivo principal y llévalo hasta su total conclusión.",
-          "money": "Evita que el pensamiento disperso influya en tus decisiones financieras; verifica todos los detalles antes de comprometer fondos.",
-          "wellness": "Dale un respiro a tu sistema nervioso alejándote de las pantallas cuando tu concentración mental empiece a flaquear.",
-          "focus": "Cierra las pestañas adicionales por completo"
+          "headline": "Reinventando tu ritmo diario",
+          "love": "Las conversaciones necesitan fundamento a medida que los asuntos domésticos y los sentimientos más profundos emergen bajo la Luna Llena en Cáncer.",
+          "career": "Los proyectos exigen más resistencia de lo normal, empujándote a mirar más allá de las soluciones rápidas hacia la sustancia.",
+          "money": "Revisa tus servicios de suscripción y gastos recurrentes para asegurarte de que realmente sirven a tu estilo de vida.",
+          "wellness": "Una parte de ti quiere variedad sin fin, mientras que otra necesita desesperadamente quietud para recargarse.",
+          "focus": "Organiza tus prioridades."
         },
         "cancer": {
-          "headline": "Protegiendo tu paz a través de la intuición",
-          "love": "Tu empatía natural crea vínculos profundos, pero recuerda evitar tomarte como algo personal los estados de ánimo cambiantes de los demás.",
-          "career": "Las colaboraciones prosperan cuando confías en tu comprensión intuitiva de las necesidades del equipo en lugar de en estructuras rígidas.",
-          "money": "Reflexiona sobre cómo tu estado emocional guía tus decisiones de compra y prioriza aquellas que te reconforten genuinamente.",
-          "wellness": "Cuida de cerca tus límites energéticos y retírate a un espacio tranquilo si el bullicio social te abruma.",
-          "focus": "Confía en tu brújula emocional interna"
+          "headline": "Abrazando tu protagonismo emocional",
+          "love": "La dinámica familiar y las asociaciones cercanas toman el centro de escena bajo esta influencia lunar iluminadora.",
+          "career": "Equilibra tu impulso personal con límites prácticos en lugar de presionar por saltos masivos hoy.",
+          "money": "Reflexiona sobre los desencadenantes de gastos emocionales y elige invertir tus recursos en el verdadero confort personal.",
+          "wellness": "La energía física puede fluctuar si asumes el peso emocional de todos los demás.",
+          "focus": "Protege tus límites personales."
         },
         "leo": {
-          "headline": "Entrando en confianza con soltura",
-          "love": "La generosidad fluye de manera natural en tus vínculos cercanos, siempre y cuando no dejes que pequeños desaires alteren tu cálido estado de ánimo.",
-          "career": "El pensamiento de gran alcance brilla con fuerza ahora, lo que lo convierte en un momento ideal para proponer conceptos creativos con auténtica audacia.",
-          "money": "Alinea tus hábitos financieros con proyectos que te inspiren, manteniendo tu expansión a largo plazo claramente a la vista.",
-          "wellness": "Mantén tu vitalidad física constante celebrando los pequeños logros y participando en actividades que te aporten alegría.",
-          "focus": "Lidera con una confianza audaz y genuina"
+          "headline": "Expandiendo tu calidez natural",
+          "love": "Tu generosidad de espíritu atrae calidez y aprecio directamente hacia tu rincón hoy.",
+          "career": "Usa tu gran influencia personal para proponer grandes ideas y mostrar tu visión creativa.",
+          "money": "Evalúa las metas financieras a largo plazo con optimismo, pero vigila de cerca los detalles administrativos.",
+          "wellness": "La vitalidad física es boyante, aunque un horario flexible es esencial para evitar el agotamiento.",
+          "focus": "Comparte el centro de atención."
         },
         "virgo": {
-          "headline": "Soltando la perfección para lograr un flujo constante",
-          "love": "Ofrece un extra de gentileza en tus conversaciones, procurando que tus observaciones analíticas se reciban con calidez y sin un peso innecesario.",
-          "career": "Evita reescribir la misma tarea una y otra vez; confía en tu ejecución inicial y permite que el impulso constante tome el control.",
-          "money": "Revisa los aspectos prácticos de tu presupuesto sin caer en un ciclo de ansiedad por pequeñas discrepancias o elecciones pasadas.",
-          "wellness": "Aléjate de los bucles interminables de resolución de problemas para darle a tu mente activa el descanso que bien se merece.",
-          "focus": "Abandona el perfeccionismo rígido"
+          "headline": "Liberando la necesidad de perfección",
+          "love": "Nutrir las conexiones significa ofrecer presencia en lugar de soluciones o calificaciones silenciosas de rendimiento.",
+          "career": "Concéntrate en entregables de alto impacto en lugar de empantanarte en revisiones interminables.",
+          "money": "Evalúa tu gasto discrecional con una lente práctica para asegurar tranquilidad a largo plazo.",
+          "wellness": "La fatiga mental puede colarse si te quedas demasiado tiempo en tu cabeza; sal al aire libre.",
+          "focus": "Confía en el proceso actual."
         },
         "libra": {
-          "headline": "Honrando la verdad personal por encima de la paz aparente",
-          "love": "La dinámica íntima se siente especialmente intensa, lo que resalta los equilibrios de poder y te pide abordar las frustraciones no dichas con honestidad.",
-          "career": "Revisa tus tareas actuales en busca de puntos de fricción ocultos en lugar de reajustar tus planes solo para complacer a los demás.",
-          "money": "Examina si tus hábitos de gasto reflejan tus propios deseos o una necesidad inconsciente de mantener la armonía externa.",
-          "wellness": "Equilibra tu deseo de ligereza social con la necesidad de reconocer verdades emocionales más profundas.",
-          "focus": "Mantén tus límites personales"
+          "headline": "Cambiando compromisos por autenticidad",
+          "love": "Detente antes de ceder demasiado para acomodarte al estado de ánimo de otra persona.",
+          "career": "Pon un esfuerzo adicional en reestructurar tus planes a largo plazo en lugar de simplemente tachar casillas.",
+          "money": "Reflexiona sobre si tus elecciones financieras reflejan verdaderamente tus propios deseos o expectativas externas.",
+          "wellness": "Conecta tu energía física alejándote de las pantallas y entrando en tu espacio físico.",
+          "focus": "Mantén tus límites personales."
         },
         "scorpio": {
-          "headline": "Canalizando la profundidad magnética hacia la concentración",
-          "love": "Una intensidad no expresada circula entre ti y alguien cercano, lo que invita a la honestidad total y a la calidez emocional genuina.",
-          "career": "Dirige tu formidable enfoque hacia la estrategia tras bambalinas y a perfeccionar un único proyecto importante.",
-          "money": "Invierte tus recursos con sensatez en iniciativas que respalden tu seguridad a largo plazo y tu crecimiento personal.",
-          "wellness": "Canaliza tu alta energía física en un restablecimiento corporal completo o en la organización de tu entorno inmediato.",
-          "focus": "Sumérgete más allá de las interacciones superficiales"
+          "headline": "Dirigiendo tu profundo magnetismo",
+          "love": "Expresa lo que realmente valoras en las conexiones cercanas a través de conversaciones honestas y directas.",
+          "career": "Aborda tareas detalladas que requieran precisión en lugar de intentar microgestionar cada parte móvil.",
+          "money": "Considera cómo tus inversiones financieras apoyan tu sentido central de seguridad personal.",
+          "wellness": "Tu resistencia física es sólida, pero la inquietud mental requiere momentos deliberados para respirar.",
+          "focus": "Abraza la comunicación honesta y directa."
         },
         "sagittarius": {
-          "headline": "Aterrizando las grandes visiones en los detalles",
-          "love": "Tu mente y tu corazón transitan un diálogo apacible, por lo que es un gran momento para pedir claridad directamente.",
-          "career": "Tus grandes ideas conllevan un fuerte potencial, pero hoy se requiere prestar mucha atención a la letra pequeña y a los horarios.",
-          "money": "Reflexiona sobre tu trayectoria financiera con optimismo mientras te aseguras de mantener tus detalles prácticos totalmente organizados.",
-          "wellness": "Apoya tu vitalidad física combinando tu entusiasmo natural con un descanso e hidratación adecuados.",
-          "focus": "Revisa la letra pequeña dos veces"
+          "headline": "Articulando tus grandes visiones",
+          "love": "Las conversaciones fluyen con facilidad, pero ten cuidado de no pasar por alto los matices emocionales de otra persona.",
+          "career": "Tu comunicación es aguda y persuasiva, lo que lo convierte en un gran momento para redactar planes importantes.",
+          "money": "Mantén una mirada pragmática en tu presupuesto antes de comprometer fondos para nuevas y expansivas empresas.",
+          "wellness": "Mantén tu energía física centrada tomando pausas deliberadas entre ráfagas de inspiración.",
+          "focus": "Verifica la letra pequeña."
         },
         "capricorn": {
-          "headline": "Construyendo resistencia a través de la constancia silenciosa",
-          "love": "Compartir tus reflexiones estratégicas con alguien cercano genera mayor confianza que mantener la guardia en alto por completo.",
-          "career": "Apóyate en una resistencia silenciosa y constante en lugar de forzar avances inmediatos en compromisos a largo plazo.",
-          "money": "Revisa tus sistemas financieros centrales para asegurarte de que tus inversiones actuales se alineen con tu realidad presente.",
-          "wellness": "Reconoce la fatiga física como una señal natural para bajar el ritmo en lugar de forzar el cuerpo hasta el agotamiento.",
-          "focus": "Revisa tus cimientos a largo plazo"
+          "headline": "Equilibrando la ambición con los límites internos",
+          "love": "Las conexiones cercanas traen el espacio entre tus necesidades personales y las demandas de los demás al centro de atención.",
+          "career": "Canaliza tu energía de tierra hacia la ejecución práctica en lugar de sobrepensar tus hitos actuales.",
+          "money": "Revisa tus planes de ahorro con una mirada firme hacia la estabilidad a largo plazo y el bienestar futuro.",
+          "wellness": "La energía física requiere un ritmo deliberado para evitar la trampa del agotamiento interno.",
+          "focus": "Libera la presión innecesaria sobre ti mismo."
         },
         "aquarius": {
-          "headline": "Consolidando la resiliencia tras bambalinas",
-          "love": "Resiste la urgencia de usar el desapego emocional como escudo cuando las interacciones requieran una vulnerabilidad genuina.",
-          "career": "Concéntrate en poner al día las tareas administrativas pendientes en lugar de lanzar sistemas totalmente no probados hoy.",
-          "money": "Reflexiona sobre cómo tu independencia financiera se vincula con tu visión más amplia para el futuro.",
-          "wellness": "Dale a tu mente suficiente espacio para respirar y procesar los sutiles cambios estructurales que ocurren a tu alrededor.",
-          "focus": "Despeja las tareas administrativas pendientes"
+          "headline": "Construyendo cambios estructurales silenciosos",
+          "love": "La dinámica familiar podría poner a prueba tu paciencia mientras equilibras el espacio personal con las demandas emocionales.",
+          "career": "El progreso requiere un ritmo constante y metódico mientras estableces cambios estructurales para el futuro.",
+          "money": "Reflexiona sobre cómo tus hábitos financieros apoyan tu independencia y seguridad a largo plazo.",
+          "wellness": "Tu energía se aleja de la urgencia frenética y se dirige hacia una resistencia profunda y deliberada.",
+          "focus": "Establece bases sólidas."
         },
         "pisces": {
-          "headline": "Abrazando un radar emocional compasivo",
-          "love": "Tu corazón está excepcionalmente abierto, lo que crea una corriente fluida de compasión entre ti y tus seres queridos.",
-          "career": "Permite que tu intuición guíe tu flujo de trabajo en lugar de forzar conclusiones tajantes en proyectos profesionales complejos.",
-          "money": "Confía en tu guía interna respecto a las decisiones financieras y mantén tus gastos alineados con tus valores fundamentales.",
-          "wellness": "Protege tus límites energéticos porosos reservando momentos de absoluta tranquilidad lejos del ruido externo.",
-          "focus": "Honra tu profundo radar intuitivo"
+          "headline": "Confiando en tu profunda intuición",
+          "love": "Las conexiones cercanas se benefician de tu capacidad para nutrir y sostener el espacio para los trasfondos emocionales.",
+          "career": "Toma distancia para ver los proyectos a largo plazo en lugar de apresurarte hoy con las listas de tareas administrativas.",
+          "money": "Reflexiona sobre las donaciones caritativas o el compartir recursos de maneras que se alineen con tus valores empáticos.",
+          "wellness": "El movimiento suave y los momentos de tranquilidad son esenciales para mantener tus aguas internas en calma.",
+          "focus": "Honra tu voz interior."
         }
       }
     }

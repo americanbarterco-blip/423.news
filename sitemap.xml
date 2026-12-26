@@ -40,11 +40,6 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://423.news/whats-happening-now</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
     <loc>https://423.news/traffic</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://423.news/traffic"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://423.news/es/trafico"/>
@@ -126,21 +121,6 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://423.news/cleveland-news</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://423.news/bradley-county-news</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://423.news/polk-county-news</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
     <loc>https://423.news/outdoors</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://423.news/outdoors"/>
@@ -217,6 +197,17 @@
     <lastmod>2026-12-07</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://423.news/alerts</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://423.news/horoscopes</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.75</priority>
   </url>
   <!-- DYNAMIC-STORIES:START -->
   <!-- DYNAMIC-STORIES:END -->

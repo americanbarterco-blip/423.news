@@ -108,7 +108,68 @@ ul.pts.unk li::before { background:transparent; border:2px solid var(--warn); }
 .cg-pop button:focus-visible{outline:3px solid #f5c451;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.cg-pop{transition:none}}
 </style>
-<script src="translate.js" defer></script></head>
+<script src="translate.js" defer></script>
+<style id="423-live-wire-report-redesign">
+:root{--bg:#071629;--panel:#102b49;--s2:#0a2039;--line:#2a5279;--text:#f4f9ff;--muted:#a9c2df;--accent:#ffcf38;--blue:#68c8ff}
+body{background:radial-gradient(ellipse at 10% 0%,#163b63 0,transparent 42%),linear-gradient(180deg,#071629,#030d1b 80%)!important}
+header.top{background:#06172b!important;border-bottom:1px solid #2a5279!important}
+.wrap{max-width:900px!important}
+.brand{font-size:25px!important}
+.brand b{color:#ffcf38!important}
+main{padding:30px 0 90px!important}
+h1{font-size:clamp(30px,5vw,48px)!important;line-height:1.08!important;letter-spacing:-.035em!important}
+.card{background:linear-gradient(145deg,#102e50,#091d35)!important;border:1px solid #2d5881!important;border-radius:17px!important;box-shadow:0 12px 32px #0004!important}
+.badge{background:#0a2039!important;border-color:#315d86!important;color:#c7def4!important}
+.badge.hot{background:#d72e37!important;border-color:#ff626b!important;color:#fff!important}
+.badge.ok{color:#72e6ad!important}
+.badge.warn{color:#ffd36b!important}
+h2{color:#b9d2ed!important;font-size:12px!important;letter-spacing:.16em!important}
+h2::before{background:#ffcf38!important}
+.story p{font-size:18px!important;line-height:1.75!important;color:#e7f1fb!important}
+.meta{color:#b2c9e3!important}
+.meta strong{color:#fff!important}
+.audio{background:linear-gradient(130deg,#0c3155,#102849 60%,#30223a)!important;border-color:#38658e!important}
+.play{background:#ffcf38!important;color:#06172b!important}
+ul.pts li{background:#0b2440!important;border-color:#2b5279!important}
+a{color:#79ceff!important}
+@media(max-width:600px){.wrap{padding:0 13px!important}main{padding-top:18px!important}.story p{font-size:16.5px!important;line-height:1.7!important}}
+</style>
+
+
+<style id="423-report-editorial-refresh">
+:root{--bg:#f2f5f8;--panel:#fff;--s2:#f7f9fb;--line:#dce3ea;--text:#172536;--muted:#617286;--accent:#c93432;--blue:#155b91}
+html,body{background:#f2f5f8!important;color:#172536!important}
+header.top{background:#101f31!important;border-bottom:3px solid #d83b35!important}
+.brand{color:#fff!important;font-weight:950!important;letter-spacing:-.05em!important}
+.brand b{color:#f5c64b!important}
+.wrap{max-width:920px!important}
+main{padding:28px 0 90px!important}
+h1{color:#14263a!important;font-weight:950!important;letter-spacing:-.045em!important}
+.card{background:#fff!important;color:#172536!important;border:1px solid #dce3ea!important;border-radius:12px!important;box-shadow:0 5px 20px #172b3d0c!important}
+.badge{background:#f2f5f8!important;border-color:#d8e0e8!important;color:#41566c!important}
+.badge.hot{background:#b92f32!important;border-color:#b92f32!important;color:#fff!important}
+.badge.ok{color:#08794b!important}
+.badge.warn{color:#956100!important}
+h2{color:#263c52!important}
+h2::before{background:#d83b35!important}
+.story p{font-size:18px!important;line-height:1.8!important;color:#293b4e!important}
+.meta{color:#647588!important}
+.meta strong{color:#172536!important}
+.audio{background:linear-gradient(120deg,#172f49,#244b68)!important;border-color:#355d7c!important}
+.play{background:#f5c64b!important;color:#14263a!important}
+ul.pts li{background:#f5f7f9!important;border-color:#dce3ea!important;color:#293b4e!important}
+a{color:#155b91!important}
+@media(max-width:600px){.wrap{padding:0 13px!important}main{padding-top:16px!important}.story p{font-size:16.5px!important;line-height:1.75!important}}
+</style>
+
+<style id="423-report-photo-led">
+.report-photo{margin:18px 0 24px;overflow:hidden;border:1px solid #dce3ea;border-radius:14px;background:#e9eef2;box-shadow:0 8px 24px #172b3d12}
+.report-photo img{display:block;width:100%;max-height:540px;min-height:220px;object-fit:cover}
+.report-photo figcaption{padding:8px 12px;color:#5c6d7e;background:#fff;font-size:12px;line-height:1.45}
+.report-photo.illustrative figcaption{font-weight:700;color:#7a5200;background:#fff8e8}
+@media(max-width:600px){.report-photo img{min-height:190px;max-height:340px}}
+</style>
+<style id="423-report-photo-placeholder">.report-photo-placeholder{display:flex;align-items:center;justify-content:center;min-height:220px;padding:24px;border-radius:14px;background:linear-gradient(135deg,#172f49,#31516e);color:#fff;font-weight:800;text-align:center;letter-spacing:.04em}</style></head>
 <body>
 <header class="top"><div class="wrap top-in">
   <a class="brand" href="index.html">423<b>.</b>news</a>
@@ -148,7 +209,7 @@ function claudiaSlug(title, id) {
 // Full article filed for this wire report, if an editor-approved or auto-published one exists.
 function fetchFullStory(r) {
   var slug = claudiaSlug(r.headline, r.id);
-  return fetch(SB_URL + '/rest/v1/news_posts?select=slug,title,body&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', {
+  return fetch(SB_URL + '/rest/v1/news_posts?select=slug,title,body,image_url&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', {
     headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store'
   }).then(function (res) { return res.ok ? res.json() : []; }).then(function (rows) { return rows && rows[0] || null; }).catch(function () { return null; });
 }
@@ -343,6 +404,22 @@ function render(r, all, full) {
   document.getElementById('twDesc').setAttribute('content', desc);
   injectStructuredData(r, canonUrl);
 
+  var reportImage = String(r.image_url || r.imageUrl || r.image || '').trim();
+  if (reportImage.indexOf('/claudia-editorial-library/') !== -1 || /^data:/i.test(reportImage)) reportImage = '';
+  var imageCredit = reportImage ? String(r.image_credit || r.image_source || r.imageSource || '').trim() : '';
+  var imageSource = reportImage ? safeUrl(r.image_source || '') : '';
+  var imageAlt = reportImage ? String(r.image_alt || r.headline || '423.news report photograph') : '';
+  var imageMarkup = reportImage
+    ? '<figure class="report-photo"><img src="' + esc(reportImage) + '" alt="' + esc(imageAlt) + '" loading="eager" decoding="async" onerror="storyImgFallback(this)"><figcaption>' +
+      (imageCredit ? 'Photo: ' + esc(imageCredit) + '. ' : '') +
+      (imageSource ? '<a href="' + esc(imageSource) + '" target="_blank" rel="noopener noreferrer">Original image source</a>' : '') +
+      '</figcaption></figure>'
+    : '';
+  var ogImage = document.getElementById('ogImage');
+  if (ogImage && reportImage) ogImage.setAttribute('content', reportImage);
+  var twImage = document.getElementById('twImage');
+  if (twImage && reportImage) twImage.setAttribute('content', reportImage);
+
   var fullParas = full ? storyParagraphs(full.body) : [];
   var paras = (fullParas.length ? fullParas : paragraphs(r.summary)).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
   var fullLink = full ? '<p><a class="btn" href="/story.html?slug=' + encodeURIComponent(full.slug) + '">Open the permanent story page</a></p>' : '';
@@ -358,7 +435,7 @@ function render(r, all, full) {
 
   app.innerHTML =
     '<div class="badges">' + labels(r) + '<a class="badge" href="#/' + esc(sectionKey) + '">' + esc(sectionName) + ' section</a></div>' +
-    '<h1>' + esc(r.headline) + '</h1>' +
+    '<h1>' + esc(r.headline) + '</h1>' + imageMarkup +
     '<div class="meta">' +
       '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>' + esc(t.abs) + '</strong>' + (t.rel ? '<span>· ' + esc(t.rel) + '</span>' : '') + '</div>' +
       (r.dateline ? '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><strong>' + esc(r.dateline) + '</strong>' +
@@ -429,7 +506,19 @@ if (id) {
       document.title = 'Report not found — 423.news';
       return;
     }
-    return fetchFullStory(r).then(function (full) { render(r, all, full); });
+    return fetchFullStory(r).then(function (full) {
+      if (full) {
+        if (!r.image_url && full.image_url) r.image_url = full.image_url;
+        var body = String(full.body || '');
+        var credit = (body.match(/\*Image\/source attribution:\s*([^*]+)\*/i) || [])[1] || '';
+        var source = (body.match(/\*Original image source:\s*\[[^\]]+\]\((https:\/\/[^)]+)\)\*/i) || [])[1] || '';
+        var alt = (body.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i) || [])[1] || '';
+        if (!r.image_credit && credit) r.image_credit = credit.trim();
+        if (!r.image_source && source) r.image_source = source.trim();
+        if (!r.image_alt && alt) r.image_alt = alt.trim();
+      }
+      render(r, all, full);
+    });
   }).catch(function () {
     app.innerHTML = '<div class="state"><h1>Could not connect</h1><p>The live 423.news reports database is temporarily unreachable. No older static copy was substituted.</p><p><button class="btn pri" type="button" onclick="location.reload()">Retry</button></p></div>';
   });
@@ -440,6 +529,7 @@ if (id) {
 }
 })();
 </script>
+<script src="story-img-fallback.js"></script>
 <script src="ads.js"></script>
 </body>
 </html>

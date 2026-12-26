@@ -117,11 +117,13 @@ h1{font-size:clamp(19px,3vw,26px);margin:0}.sub,.muted{color:var(--muted);font-s
   $("refresh").disabled=true;$("state").innerHTML='<i class="dot"></i> CHECKING';$("updated").textContent="Checking official source…";
   try{
    const res=await fetch("/api/hamilton-cad",{cache:"no-store",headers:{Accept:"application/json"}});
-   const data=await res.json();
+   const body=await res.text();
+   let data;
+   try{data=JSON.parse(body);}catch(_){throw new Error("CAD service returned an empty or non-JSON response (HTTP "+res.status+"). No incident count is available.");}
    if(!res.ok||!data.source_available)throw new Error(data.message||"The official page did not provide a readable incident list.");
    records=Array.isArray(data.incidents)?data.incidents:[];
    await loadVehicleLibrary();
-   $("total").textContent=records.length ? String(records.length) : "—";
+   $("total").textContent=String(records.length);
    $("law").textContent=records.filter(x=>x.type==="Law").length;
    $("fire").textContent=records.filter(x=>x.type==="Fire").length;
    $("ems").textContent=records.filter(x=>x.type==="EMS").length;

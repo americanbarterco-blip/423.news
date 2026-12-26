@@ -22,7 +22,7 @@ TIMEOUT = 20
 MAX_SITEMAP_SAMPLE = 12
 STALE_FEED_HOURS = 48
 
-ROUTES = ["/", "/news.html", "/live-wire", "/desk", "/sitemap.xml", "/robots.txt", "/feed.json"]
+ROUTES = ["/", "/news.html", "/live-wire", "/desk.html", "/sitemap.xml", "/robots.txt", "/feed.json"]
 
 
 def fetch(url: str, method: str = "GET") -> dict:

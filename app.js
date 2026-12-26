@@ -48,7 +48,7 @@
       }, function () { resolve(null); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
     });
   }
-  var POST_COLS = 'id,slug,section,topic,title,body,image_url,video_url,price,author_id,author_name,status,created_at';
+  var POST_COLS = 'id,slug,section,topic,story_type,title,body,image_url,image_alt,video_url,price,author_id,author_name,status,created_at';
 
   if (!window.supabase || !window.supabase.createClient) {
     document.getElementById('app').innerHTML = '<div class="err">Could not load the data library. Check your connection and refresh.</div>';
@@ -99,6 +99,7 @@
       return '<p>' + esc(value) + '</p>';
     }).filter(Boolean).join('');
   }
+  function isEmailVerified(user) { return !!(user && (user.email_confirmed_at || user.confirmed_at)); }
   function isStaff() { return !!(state.profile && (state.profile.role === 'editor' || state.profile.role === 'admin')); }
   window.News423 = { sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
   function toast(msg) {
@@ -118,27 +119,65 @@
   function safeImg(u) {
     if (!u) return '';
     u = String(u);
-    if (u.indexOf(MEDIA_BASE) === 0 || u.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0) return u;
+    if (u.indexOf('/claudia-editorial-library/') !== -1 || /^data:/i.test(u)) return '';
+    if (u.indexOf(MEDIA_BASE) === 0 ||
+        u.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0 ||
+        u.indexOf(SB_URL + '/storage/v1/object/public/claudia-source-images/') === 0) return u;
     if (/^https:\/\//i.test(u) && !/^https:\/\/news\.google\.com\/rss\/articles\//i.test(u)) return u;
     return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
   }
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function secEmoji(s) { return (SECTIONS[s] || SECTIONS.news).emoji; }
+  var VALID_STORY_TYPES = ['general','claudia_report','traffic','weather','government','sports','events','outdoors','utilities','community'];
+  function storyType(p) {
+    var value = String((p && p.story_type) || '').toLowerCase();
+    var legacy = { breaking: 'general', business: 'general', education: 'community', public_safety: 'government' };
+    if (legacy[value]) return legacy[value];
+    if (VALID_STORY_TYPES.indexOf(value) >= 0) return value;
+
+    var topic = String((p && p.topic) || '').toLowerCase();
+    var section = String((p && p.section) || '').toLowerCase();
+    if (topic === 'weather') return 'weather';
+    if (topic === 'traffic' || topic === 'accident' || topic === 'roadblock') return 'traffic';
+    if (topic === 'checkpoint' || topic === 'public_safety') return 'government';
+    if (topic === 'events') return 'events';
+    if (topic === 'utilities' || topic === 'power' || topic === 'water') return 'utilities';
+    if (section === 'sports') return 'sports';
+    if (section === 'outdoors') return 'outdoors';
+    if (section === 'government') return 'government';
+    if (section === 'community') return 'community';
+    if (section === 'schools') return 'community';
+    return 'general';
+  }
+  var STORY_TYPE_PLACEHOLDER_ICONS = {
+    general: '📰', claudia_report: '⚡', traffic: '🚗', weather: '🌦️',
+    government: '🏛️', sports: '🏅', events: '🎉', outdoors: '🌲',
+    utilities: '⚡', community: '👥'
+  };
   function media(p, cls) {
-    var u = safeImg(p.image_url);
-    if (u && u.indexOf('data:image/jpeg;base64,') === 0) {
-      return '<figure class="cg-library-figure"><img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy"><figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
+    var type = storyType(p);
+    var own = safeImg(p.image_url);
+    var u = own || (window.StoryImages ? window.StoryImages.defaultFor(type, p.section, p.title) : '');
+    var alt = esc(own ? (p.image_alt || p.title || '423.news story image') : 'Illustrative image');
+    if (u) {
+      var image = '<img data-article-image="1" ' + (own ? '' : 'data-default="1" ') + 'data-title="' + esc(p.title || '') + '" data-section="' + esc(p.section || '') + '" data-story-type="' + esc(type) + '" data-article-id="' + esc(p.id || p.slug || '') + '" ' +
+        (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="' + alt + '" loading="lazy" decoding="async">';
+      if (u.indexOf('data:image/jpeg;base64,') === 0 || u.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1 || /^AI-generated illustrative image/i.test(String(p.image_alt || ''))) {
+        return '<figure class="cg-library-figure">' + image + '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
+      }
+      return image;
     }
-    return u ? '<img ' + (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="" loading="lazy">'
-             : '<div class="ph ' + (cls || '') + '" data-editorial-placeholder data-editorial-title="' + esc(p.title) + '" data-editorial-section="' + esc(p.section) + '" data-editorial-topic="' + esc(p.topic) + '" aria-hidden="true">' + secEmoji(p.section) + '</div>';
+    /* A missing article image is a neutral placeholder, never a random library photograph. */
+    return '<div class="ph article-image-placeholder ' + (cls || '') + '" data-story-type="' + esc(type) + '" role="img" aria-label="No story photograph available">' +
+      '<span aria-hidden="true">' + (STORY_TYPE_PLACEHOLDER_ICONS[type] || '▧') + '</span><small>Photo unavailable</small></div>';
   }
   function href(p) { return ['news','sports','schools','outdoors','government'].indexOf(p.section) >= 0 ? '/story.html?slug=' + encodeURIComponent(p.slug) : '#/story/' + encodeURIComponent(p.slug); }
   function label(p) { return (p.topic && TOPIC_LABEL[p.topic]) || (SECTIONS[p.section] || {}).label || 'News'; }
 
   /* ---------- cards ---------- */
   function card(p) {
-    return '<a class="panel card" href="' + href(p) + '">' + media(p) +
+    return '<a class="panel card" data-editorial-section="' + esc(p.section) + '" href="' + href(p) + '">' + media(p) +
       '<div class="pad"><span class="badge">' + esc(label(p)) + '</span>' +
       '<h3>' + esc(p.title) + '</h3>' +
       (p.price != null ? '<div class="price">' + esc(money(p.price)) + '</div>' : '') +
@@ -146,12 +185,12 @@
       '<p class="muted">' + esc(p.author_name) + ' · ' + esc(ago(p.created_at)) + '</p></div></a>';
   }
   function tile(p) {
-    return '<a class="tile" href="' + href(p) + '">' + media(p) +
+    return '<a class="tile" data-editorial-section="' + esc(p.section) + '" href="' + href(p) + '">' + media(p) +
       '<span class="badge">' + esc(label(p)) + '</span><h3>' + esc(p.title) + '</h3>' +
       '<p class="muted">' + esc(ago(p.created_at)) + '</p></a>';
   }
   function mini(p) {
-    return '<a class="mini" href="' + href(p) + '">' + media(p) +
+    return '<a class="mini" data-editorial-section="' + esc(p.section) + '" href="' + href(p) + '">' + media(p) +
       '<div><span class="badge">' + esc(label(p)) + '</span><h3>' + esc(p.title) + '</h3>' +
       '<p class="muted">' + esc(ago(p.created_at)) + '</p></div></a>';
   }
@@ -217,7 +256,7 @@
       listPosts({ sections: ['news', 'sports', 'schools', 'outdoors', 'government'], limit: 40 }),
       listPosts({ section: 'community', limit: 5 }),
       listPosts({ section: 'classifieds', limit: 4 }),
-      sb.from('news_reports').select('id,kind,dateline,headline,ts').eq('published', true).order('ts', { ascending: false }).limit(4),
+      sb.from('news_reports').select('id,kind,dateline,headline,ts,image_url').eq('published', true).order('ts', { ascending: false }).limit(4),
       sb.from('news_scores').select('*').in('status', ['in', 'pre']).gte('start_time', new Date(Date.now() - 12 * 3600e3).toISOString()).lte('start_time', new Date(Date.now() + 3 * 86400e3).toISOString()).order('start_time', { ascending: true }).limit(12)
     ]).then(function (r) {
       var news = r[0], comm = r[1], cls = r[2], wire = (r[3] && r[3].data) || [];
@@ -228,7 +267,13 @@
         }).join('') + '<a href="#/news/weather">☀️ Weather</a><a href="#/news/traffic">🚗 Traffic</a></div>';
 
       if (news.length) {
-        var lead = news[0], rail = news.slice(1, 4);
+        /* Keep the newest reports in the headline rail, but make the lead visual
+           use the newest post that actually has a stored, permitted photograph.
+           Never pair a story with an unrelated image just to fill the frame. */
+        var leadIndex = news.findIndex(function (post) { return !!safeImg(post.image_url); });
+        if (leadIndex < 0) leadIndex = 0;
+        var lead = news[leadIndex];
+        var rail = news.filter(function (_, index) { return index !== leadIndex; }).slice(0, 3);
         out += '<div class="hero"><a class="lead" href="' + href(lead) + '">' + media(lead) +
           '<div class="lc"><span class="badge">' + esc(label(lead)) + '</span><h1>' + esc(lead.title) + '</h1>' +
           '<p>' + esc(excerpt(splitGps(lead.body).text, 160)) + '</p><p class="muted">' + esc(lead.author_name) + ' · ' + esc(ago(lead.created_at)) + '</p></div></a>' +
@@ -251,7 +296,8 @@
 
       /* Claudia Green's reports now live in the merged card at the top of the home page (home-live.js). */
       var archivedSlugs = news.map(function (p) { return String(p.slug || ''); });
-      var latestItems = news.slice(4, 16).map(function (post) {
+      var topStorySlugs = [lead && lead.slug].concat(rail.map(function (p) { return p.slug; }));
+      var latestItems = news.filter(function (post) { return topStorySlugs.indexOf(post.slug) < 0; }).slice(0, 12).map(function (post) {
         return {
           stamp: new Date(post.created_at || 0).getTime() || 0,
           tile: tile(post),
@@ -260,20 +306,21 @@
       });
       var recentField = wire.filter(function (report) {
         if (String(report.kind || '').trim().toUpperCase() !== 'FIELD') return false;
+        if (/(^|[^a-z0-9])photos?($|[^a-z0-9])/i.test(String(report.headline || '')) && !safeImg(report.image_url)) return false;
         var suffix = String(report.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(-16);
-        return !suffix || !archivedSlugs.some(function (slug) {
-          return slug.slice(-suffix.length - 1) === '-' + suffix;
-        });
+        return !suffix || !archivedSlugs.some(function (slug) { return slug.slice(-suffix.length - 1) === '-' + suffix; });
       }).map(function (report) {
         var stamp = new Date(report.ts || 0).getTime() || 0;
         var title = esc(report.headline || '423 area field report');
         var url = 'report.html?id=' + encodeURIComponent(report.id);
         var when = esc(ago(report.ts));
         var place = esc(report.dateline || '423 Area');
+        var image = safeImg(report.image_url);
+        var photo = media({ id: report.id, story_type: 'claudia_report', image_url: image, title: report.headline, section: 'news' });
         return {
           stamp: stamp,
-          tile: '<a class="tile" href="' + url + '"><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
-          mini: '<a class="mini" href="' + url + '"><div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
+          tile: '<a class="tile" data-editorial-section="news" href="' + url + '">' + photo + '<span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
+          mini: '<a class="mini" data-editorial-section="news" href="' + url + '">' + photo + '<div><span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></div></a>'
         };
       });
       latestItems = latestItems.concat(recentField).sort(function (x, y) { return y.stamp - x.stamp; });
@@ -331,7 +378,7 @@
     var includeFieldWire = sec === 'news' && topic === 'all';
     var vidP = includeFieldWire ? newsVideos() : Promise.resolve('');
     var fieldP = includeFieldWire ? Promise.all([
-      sb.from('news_reports').select('id,kind,dateline,confidence,headline,summary,ts').eq('published', true).order('ts', { ascending: false }).limit(80),
+      sb.from('news_reports').select('id,kind,dateline,confidence,headline,summary,ts,image_url').eq('published', true).order('ts', { ascending: false }).limit(80),
       sb.from('news_posts').select('slug').like('slug', 'claudia-%').limit(1000)
     ]) : Promise.resolve(null);
     return Promise.all([listPosts(opts), vidP, fieldP]).then(function (rr) {
@@ -349,8 +396,10 @@
           return !suffix || !archivedSlugs.some(function (slug) { return slug.slice(-suffix.length - 1) === '-' + suffix; });
         }).map(function (report) {
           var link = 'report.html?id=' + encodeURIComponent(report.id);
+          var fieldPhoto = media({ id: report.id, story_type: 'claudia_report', image_url: report.image_url, title: report.headline, section: 'news' });
           return { stamp: new Date(report.ts || 0).getTime() || 0, html:
-            '<article class="panel pad"><div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
+            '<article class="panel pad article-card" data-editorial-section="news">' + fieldPhoto +
+            '<div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +
             '<h3 style="margin:10px 0 6px"><a href="' + esc(link) + '">' + esc(report.headline || 'Local field report') + '</a></h3>' +
             '<p class="muted">' + esc((report.summary || '').slice(0, 220)) + '</p><div class="muted">' + esc(report.dateline || '423 Area') +
             (report.confidence ? ' · ' + esc(String(report.confidence).toUpperCase()) : '') + '</div><a href="' + esc(link) + '" style="display:inline-block;margin-top:10px;font-weight:700">Read field report →</a></article>' };
@@ -382,47 +431,106 @@
   views.story = function (slug) {
     return retryRead(function () {
       return sb.from('news_posts').select(POST_COLS).eq('slug', slug).maybeSingle().then(function (r) {
-      if (r.error) throw r.error;
-      var p = r.data;
-      if (!p) return empty('Story not found', 'It may have been removed or is still awaiting review.', '<a class="btn" href="#/home">Back to home</a>');
-      document.title = p.title + ' • 423.news';
-      var canEdit = state.user && (state.user.id === p.author_id || isStaff());
-      var html = '<article class="article"><a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>' +
-        '<div style="margin-top:10px"><span class="badge">' + esc(label(p)) + '</span> ' +
-        (p.status !== 'published' ? '<span class="st ' + esc(p.status) + '">' + esc(p.status) + '</span>' : '') + '</div>' +
-        '<h1>' + esc(p.title) + '</h1>' +
-        '<div class="muted">' + esc(p.author_name) + ' · ' + esc(ago(p.created_at)) + '</div>' +
-        (p.price != null ? '<div class="price" style="margin-top:8px">' + esc(money(p.price)) + '</div>' : '') +
-        (safeImg(p.image_url) ? '<img class="hero-img" src="' + esc(safeImg(p.image_url)) + '" alt="">' : '') + vid(p) +
-        '<div class="body">' + renderStorySources(splitGps(p.body).text) + '</div>' + gpsLink(p.body) +
-        '<div class="row-actions"><button class="btn dark sm" data-share="' + esc(p.slug) + '">↗ Share</button>' +
-        (canEdit ? '<button class="btn danger sm" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
-        (!(state.user && state.user.id === p.author_id) ? '<button class="btn dark sm" data-flagpost="' + esc(p.id) + '">🚩 Flag</button>' : '') + '</div>' +
-        '<h2 class="sm" style="margin-top:30px">Comments</h2><div id="cmts" data-post="' + esc(p.id) + '"><p class="muted">Loading…</p></div>' +
-        '<div id="cform"></div></article>';
-      state.currentPost = p.id;
-      return html;
+        if (r.error) throw r.error;
+        var p = r.data;
+        if (!p) return empty('Story not found', 'It may have been removed or is still awaiting review.', '<a class="btn" href="#/home">Back to home</a>');
+        return sb.from('news_profiles').select('id,display_name,avatar_url').eq('id', p.author_id).maybeSingle()
+          .then(function (pr) {
+            var member = pr && pr.data || {};
+            var authorName = member.display_name || p.author_name || 'Community Member';
+            var avatar = member.avatar_url
+              ? '<img class="cr-report-avatar" src="' + esc(member.avatar_url) + '" alt="">'
+              : '<span class="cr-report-avatar cr-report-initial">' + esc(authorName.charAt(0).toUpperCase()) + '</span>';
+            document.title = p.title + ' • 423.news';
+            var canEdit = state.user && (state.user.id === p.author_id || isStaff());
+            var isCommunity = p.section === 'community';
+            var gps = splitGps(p.body);
+            var exactDate = new Date(p.created_at).toLocaleString([], { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            var back = isCommunity ? '<a class="cr-report-back" href="/community.html">← Back to Citizen Reports</a>'
+              : '<a class="muted" href="#/' + esc(SECTIONS[p.section] ? p.section : 'news') + '">← ' + esc((SECTIONS[p.section] || SECTIONS.news).label) + '</a>';
+            var actions = '<div class="cr-report-actions"><button class="cr-report-action primary" type="button" data-share="' + esc(p.slug) + '">↗ Share</button>' +
+              '<button class="cr-report-action" type="button" data-react="' + esc(p.id) + '">♥ Helpful <span data-reaction-count>0</span></button>' +
+              '<button class="cr-report-action" type="button" data-bookmark="' + esc(p.id) + '">☆ Save</button>' +
+              '<button class="cr-report-action" type="button" data-follow="' + esc(p.id) + '">＋ Follow updates</button>' +
+              (canEdit ? '<button class="cr-report-action" type="button" data-editpost="' + esc(p.id) + '">✎ Edit report</button><button class="cr-report-action danger" type="button" data-delpost="' + esc(p.id) + '">Delete</button>' : '') +
+              '</div>';
+            var comments = '<section class="cr-report-comments"><div class="cr-report-sectionhead"><h2>Comments</h2><span>Join the conversation</span></div><div id="cmts" data-post="' + esc(p.id) + '"><p class="muted">Loading comments…</p></div><div id="cform"></div></section>';
+            var article = '<article class="article cr-report-detail"><div class="cr-report-topline">' + back + '<span class="cr-report-category">' + esc(p.topic || label(p)) + '</span></div>' +
+              '<h1>' + esc(p.title) + '</h1>' +
+              '<div class="cr-report-author">' + avatar + '<div><a href="#/member/' + encodeURIComponent(p.author_id || '') + '" class="cr-report-authorname">' + esc(authorName) + '</a><span>' + esc(exactDate) + ' · ' + esc(ago(p.created_at)) + '</span></div></div>' +
+              (p.price != null ? '<div class="price" style="margin-top:8px">' + esc(money(p.price)) + '</div>' : '') +
+              (safeImg(p.image_url) ? '<img class="hero-img cr-report-image" src="' + esc(safeImg(p.image_url)) + '" alt="Photo attached to this community report">' : '') + vid(p) +
+              '<div class="body cr-report-body">' + renderStorySources(gps.text) + '</div>' +
+              (gps.lat != null ? '<div class="cr-report-location">📍 <strong>Location shared by the contributor</strong>' + gpsLink(p.body) + '</div>' : '') +
+              actions + comments + '</article>';
+            state.currentPost = p.id; state.currentPostData = p;
+            if (!isCommunity) return article;
+            return '<div class="cr-report-layout">' +
+              '<aside class="cr-report-rail"><section class="cr-report-panel cr-report-pad"><h2>Community</h2><a href="/community.html">◎ All Reports</a><a href="/community.html?topic=photos">▧ Photos &amp; Videos</a><a href="/community.html?topic=events">▦ Events &amp; Activities</a><a href="/community.html?topic=discussions">☷ Discussions</a></section><section class="cr-report-panel cr-report-region"><strong>Our 423 Region</strong><span>Neighbors helping neighbors.</span></section><section class="cr-report-panel cr-report-pad"><h3>Join the Community</h3><p>Share local updates, photos, and useful information with your neighbors.</p><a class="cr-report-signin" href="#/community">＋ Create a report</a></section></aside>' +
+              '<section class="cr-report-center"><div class="cr-report-hero"><span>423.NEWS · COMMUNITY POWERED</span><strong>Citizen Reports</strong><small>Real People. Local Voices. Our Community.</small></div>' + article + '</section>' +
+              '<aside class="cr-report-rail"><section class="cr-report-panel cr-report-pad"><h2>Report Details</h2><dl class="cr-report-facts"><dt>Category</dt><dd>' + esc(p.topic || 'General') + '</dd><dt>Submitted</dt><dd>' + esc(exactDate) + '</dd><dt>Contributor</dt><dd>' + esc(authorName) + '</dd><dt>Visibility</dt><dd>Published community report</dd>' + (gps.lat != null ? '<dt>Location</dt><dd>Contributor shared a map location</dd>' : '') + '</dl></section><section class="cr-report-panel cr-report-pad cr-report-note"><strong>Community reminder</strong><p>Share information respectfully. If this concerns an emergency, call 911.</p></section><a class="cr-report-return" href="/community.html">← Explore more community reports</a></aside></div>';
+          });
       });
     }, 3);
   };
 
+  views.member = function (id) {
+    if (!id) return Promise.resolve(empty('Contributor not found', 'This public profile is unavailable.', '<a class="btn" href="/community.html">Back to Citizen Reports</a>'));
+    return sb.from('news_profiles').select('id,display_name,avatar_url').eq('id', id).maybeSingle().then(function (pr) {
+      if (pr.error) throw pr.error;
+      if (!pr.data) return empty('Contributor not found', 'This public profile is unavailable.', '<a class="btn" href="/community.html">Back to Citizen Reports</a>');
+      var m = pr.data, name = m.display_name || 'Community Member';
+      return sb.from('news_posts').select(POST_COLS).eq('author_id', id).eq('section', 'community').eq('status', 'published').order('created_at', { ascending: false }).limit(40).then(function (posts) {
+        if (posts.error) throw posts.error;
+        var avatar = m.avatar_url ? '<img class="cr-member-avatar" src="' + esc(m.avatar_url) + '" alt="">' : '<span class="cr-member-avatar">' + esc(name.charAt(0).toUpperCase()) + '</span>';
+        return '<div class="cr-member-page"><a class="cr-report-back" href="/community.html">← Citizen Reports</a><section class="cr-report-panel cr-member-head">' + avatar + '<div><span class="cr-report-category">COMMUNITY CONTRIBUTOR</span><h1>' + esc(name) + '</h1><p>Public community reports by this contributor.</p></div></section><h2 class="cr-member-posttitle">Community Reports</h2>' +
+          (posts.data.length ? '<div class="cr-member-posts">' + posts.data.map(card).join('') + '</div>' : '<div class="cr-report-panel cr-report-pad">No public community reports yet.</div>') + '</div>';
+      });
+    });
+  };
+
+  function loadEngagement(pid) {
+    if (!pid) return;
+    Promise.all([
+      sb.from('news_post_reactions').select('user_id').eq('post_id', pid),
+      state.user ? sb.from('news_post_bookmarks').select('post_id').eq('post_id', pid).eq('user_id', state.user.id).maybeSingle() : Promise.resolve({data:null}),
+      state.user ? sb.from('news_post_follows').select('post_id').eq('post_id', pid).eq('user_id', state.user.id).maybeSingle() : Promise.resolve({data:null})
+    ]).then(function (r) {
+      if (r.some(function (x) { return x.error; })) { toast('Some report actions could not be loaded.'); return; }
+      var count = r[0].data ? r[0].data.length : 0;
+      var reactionBtn = $('[data-react="' + pid + '"]');
+      var bookmarkBtn = $('[data-bookmark="' + pid + '"]');
+      var followBtn = $('[data-follow="' + pid + '"]');
+      if (reactionBtn) { reactionBtn.innerHTML = '♥ Helpful <span data-reaction-count>' + count + '</span>'; reactionBtn.setAttribute('aria-pressed', String(!!(state.user && r[0].data.some(function (x) { return x.user_id === state.user.id; })))); }
+      if (bookmarkBtn) bookmarkBtn.textContent = r[1].data ? '★ Saved' : '☆ Save';
+      if (followBtn) followBtn.textContent = r[2].data ? '✓ Following updates' : '＋ Follow updates';
+    }).catch(function (e) { toast('Could not load report activity: ' + e.message); });
+  }
+
   function loadComments() {
     var box = $('#cmts'); if (!box) return;
     var pid = box.getAttribute('data-post');
-    sb.from('news_comments').select('id,author_id,author_name,body,created_at').eq('post_id', pid).order('created_at', { ascending: true }).then(function (r) {
+    sb.from('news_comments').select('id,author_id,author_name,body,created_at,parent_comment_id').eq('post_id', pid).order('created_at', { ascending: true }).then(function (r) {
       if (!$('#cmts')) return;
       if (r.error) { box.innerHTML = '<p class="muted">Could not load comments.</p>'; return; }
-      var rows = r.data || [];
-      box.innerHTML = rows.length ? rows.map(function (c) {
-        var mine = state.user && (state.user.id === c.author_id || isStaff());
-        return '<div class="cmt"><div class="byline"><b>' + esc(c.author_name) + '</b><span class="muted">' + esc(ago(c.created_at)) + '</span>' +
-          (mine ? ' <button class="linkbtn muted" data-delcmt="' + esc(c.id) + '">delete</button>' : '') + '</div><p>' + esc(c.body) + '</p></div>';
-      }).join('') : '<p class="muted">No comments yet.</p>';
+      var rows = r.data || [], children = {};
+      rows.forEach(function (c) { var k = c.parent_comment_id || 'root'; (children[k] = children[k] || []).push(c); });
+      function renderThread(parent, depth) {
+        return (children[parent] || []).map(function (c) {
+          var mine = state.user && (state.user.id === c.author_id || isStaff());
+          return '<div class="cmt" style="margin-left:' + Math.min(depth, 4) * 18 + 'px"><div class="byline"><b>' + esc(c.author_name) + '</b><span class="muted">' + esc(ago(c.created_at)) + '</span>' +
+            (mine ? ' <button class="linkbtn muted" data-delcmt="' + esc(c.id) + '">delete</button>' : '') +
+            (state.user ? ' <button class="linkbtn muted" data-reply="' + esc(c.id) + '">reply</button>' : '') +
+            '</div><p>' + esc(c.body) + '</p>' + renderThread(c.id, depth + 1) + '</div>';
+        }).join('');
+      }
+      box.innerHTML = rows.length ? renderThread('root', 0) : '<p class="muted">No comments yet.</p>';
     });
+    loadEngagement(pid);
     var cf = $('#cform');
     if (cf) {
       cf.innerHTML = state.user
-        ? '<form id="cmtForm"><label for="cbody">Add a comment</label><textarea id="cbody" rows="3" maxlength="2000" required></textarea><button class="btn" type="submit">Post comment</button></form>'
+        ? '<form id="cmtForm"><label for="cbody">Add a comment</label><div id="replyingTo" class="muted" hidden></div><input type="hidden" id="cparent" value=""><textarea id="cbody" rows="3" maxlength="2000" required></textarea><button class="btn" type="submit">Post comment</button></form>'
         : '<p class="muted"><button class="linkbtn" data-auth="signin">Sign in</button> to join the conversation.</p>';
     }
   }
@@ -463,6 +571,7 @@
       var mine = r.data || [];
       return '<h1>Your profile</h1><div class="panel pad" style="max-width:520px"><form id="nameForm"><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><img id="profileAvatarPreview" src="' + esc(state.profile && state.profile.avatar_url || 'icon-192.png') + '" alt="Your profile picture" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--line)"><div><b>Profile picture</b><div class="muted">One picture per account. Uploading a new one replaces the old one.</div></div></div><label for="avatarFile">Change profile picture (JPG, PNG, WebP, up to 3 MB)</label><input id="avatarFile" name="avatar" type="file" accept="image/jpeg,image/png,image/webp"><label for="dn">Display name (shown on your posts)</label>' +
         '<input id="dn" name="name" maxlength="60" required value="' + esc(state.profile ? state.profile.display_name : '') + '"><div class="muted" style="margin-bottom:10px">' + esc(state.user.email || '') + (isStaff() ? ' · ' + esc(state.profile.role) : '') + '</div>' +
+        '<div class="hint" style="margin:8px 0">' + (isEmailVerified(state.user) ? '✓ Email address verified' : 'Email address not verified. <button class="linkbtn" type="button" data-resend-confirm>Resend verification email</button>') + '</div>' +
         '<div class="row-actions"><button class="btn" type="submit">Save</button><button class="btn dark" type="button" data-signout>Sign out</button></div></form></div>' +
         promoPanel() + pushPanel() + tipsSection + '<div class="sech" style="margin-top:26px"><h2>Your posts</h2></div>' +
         (mine.length ? mine.map(function (p) {
@@ -695,7 +804,7 @@
       else if (rt.name === 'yardsales') { p = views.yardsales(rt.a); }
       else if (rt.name === 'perks') { p = views.perks(rt.a); }
       else if (rt.name === 'scores') { p = views.scores(rt.a); document.title = 'Scores & Live • 423.news'; }
-      else if (views[rt.name]) p = views[rt.name]();
+      else if (views[rt.name]) p = views[rt.name](rt.a, rt.b);
       else p = views.home();
     } catch (e) { p = Promise.reject(e); }
     Promise.resolve(p).then(function (html) {
@@ -734,6 +843,7 @@
 
   function openSubmit(section, topic) {
     if (!state.user) { toast('Sign in to post'); openAuth('signin'); return; }
+    if (!isEmailVerified(state.user)) { openModal('<h2 style="margin-top:0">Verify your email first</h2><p>Citizen reports can only be submitted from an account with a confirmed email address.</p><button class="btn" type="button" data-resend-confirm>Resend confirmation email</button><button class="btn dark" type="button" data-close>Close</button>'); return; }
     section = SECTIONS[section] ? section : 'news';
     var opts = Object.keys(SECTIONS).map(function (k) { return '<option value="' + k + '"' + (k === section ? ' selected' : '') + '>' + SECTIONS[k].label + '</option>'; }).join('');
     openModal('<h2 style="margin-top:0">Post to 423.news</h2><form id="postForm">' +
@@ -817,9 +927,17 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-share],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-resend-confirm],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
+    if (t.hasAttribute('data-resend-confirm')) {
+      var verifyEmail = (state.user && state.user.email) || t.getAttribute('data-email');
+      if (!verifyEmail) { toast('Sign in or enter the email address for this account.'); return; }
+      sb.auth.resend({ type: 'signup', email: verifyEmail, options: { emailRedirectTo: location.origin + '/community.html' } }).then(function (r) {
+        toast(r.error ? ('Could not resend verification: ' + r.error.message) : 'Verification email sent. Check your inbox and spam folder.');
+      });
+      return;
+    }
     if (t.hasAttribute('data-retry')) { render(); return; }
     if (t.hasAttribute('data-play')) {
       var st = state.streams[parseInt(t.getAttribute('data-play'), 10)];
@@ -868,11 +986,44 @@
       sb.auth.signOut().then(function () { toast('Signed out'); location.hash = '#/home'; });
       return;
     }
+    if (t.hasAttribute('data-reply')) {
+      var parent = t.getAttribute('data-reply'), parentInput = $('#cparent'), replyLabel = $('#replyingTo'), replyBox = $('#cbody');
+      if (parentInput && replyLabel && replyBox) { parentInput.value = parent; replyLabel.hidden = false; replyLabel.innerHTML = 'Replying to a comment · <button type="button" class="linkbtn" data-cancelreply>Cancel</button>'; replyBox.focus(); }
+      return;
+    }
+    if (t.hasAttribute('data-cancelreply')) {
+      var cp = $('#cparent'), rl = $('#replyingTo'); if (cp) cp.value = ''; if (rl) { rl.hidden = true; rl.innerHTML = ''; } return;
+    }
+    if (t.hasAttribute('data-react')) {
+      if (!state.user) { openAuth('signin'); return; }
+      var rid = t.getAttribute('data-react');
+      sb.from('news_post_reactions').select('id').eq('post_id', rid).eq('user_id', state.user.id).maybeSingle().then(function (q) {
+        if (q.error) throw q.error;
+        return q.data ? sb.from('news_post_reactions').delete().eq('id', q.data.id) : sb.from('news_post_reactions').insert({post_id:rid,user_id:state.user.id,reaction:'helpful'});
+      }).then(function (q) { if (q.error) throw q.error; loadEngagement(rid); }).catch(function (er) { toast('Could not update reaction: ' + er.message); });
+      return;
+    }
+    if (t.hasAttribute('data-bookmark') || t.hasAttribute('data-follow')) {
+      if (!state.user) { openAuth('signin'); return; }
+      var isBookmark = t.hasAttribute('data-bookmark'), table = isBookmark ? 'news_post_bookmarks' : 'news_post_follows', key = isBookmark ? 'data-bookmark' : 'data-follow', targetId = t.getAttribute(key), button = t;
+      sb.from(table).select('post_id').eq('post_id', targetId).eq('user_id', state.user.id).maybeSingle().then(function (q) {
+        if (q.error) throw q.error;
+        return q.data ? sb.from(table).delete().eq('post_id', targetId).eq('user_id', state.user.id) : sb.from(table).insert({post_id:targetId,user_id:state.user.id});
+      }).then(function (q) { if (q.error) throw q.error; loadEngagement(targetId); }).catch(function (er) { toast('Could not update: ' + er.message); });
+      return;
+    }
     if (t.hasAttribute('data-share')) {
       var url = location.origin + location.pathname + '#/story/' + encodeURIComponent(t.getAttribute('data-share'));
       if (navigator.share) { navigator.share({ title: '423.news', url: url }).catch(function () {}); }
       else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { toast(url); }); }
       else toast(url);
+      return;
+    }
+    if (t.hasAttribute('data-editpost')) {
+      var ep = state.currentPostData;
+      if (!ep || ep.id !== t.getAttribute('data-editpost') || !(state.user && (state.user.id === ep.author_id || isStaff()))) { toast('You cannot edit this report.'); return; }
+      var gpsToken = (ep.body || '').match(/\[\[gps:[^\]]+\]\]\s*$/i);
+      openModal('<h2 style="margin-top:0">Edit community report</h2><form id="editPostForm" data-id="' + esc(ep.id) + '"><label for="editTitle">Title</label><input id="editTitle" name="title" maxlength="200" minlength="3" required value="' + esc(ep.title || '') + '"><label for="editBody">Report details</label><textarea id="editBody" name="body" rows="7" maxlength="20000" required>' + esc(splitGps(ep.body).text) + '</textarea><input type="hidden" name="gps" value="' + esc(gpsToken ? gpsToken[0] : '') + '"><div id="editErr" class="muted" style="color:#f87171;min-height:20px"></div><div class="row-actions"><button class="btn" type="submit">Save changes</button><button class="btn dark" type="button" data-close>Cancel</button></div></form>');
       return;
     }
     if (t.hasAttribute('data-delpost')) {
@@ -917,13 +1068,22 @@
       var email = fd.get('email'), pw = fd.get('password'), btn = f.querySelector('button[type=submit]');
       var err = $('#aerr'); err.textContent = ''; btn.disabled = true;
       var run = mode === 'signup'
-        ? sb.auth.signUp({ email: email, password: pw, options: { data: { name: (fd.get('name') || '').toString().trim(), promo: fd.get('promo') ? 'true' : 'false' }, emailRedirectTo: location.origin + location.pathname } })
+        ? sb.auth.signUp({ email: email, password: pw, options: { data: { name: (fd.get('name') || '').toString().trim(), promo: fd.get('promo') ? 'true' : 'false' }, emailRedirectTo: location.origin + '/community.html' } })
         : sb.auth.signInWithPassword({ email: email, password: pw });
       run.then(function (r) {
         btn.disabled = false;
-        if (r.error) { err.textContent = r.error.message; return; }
-        if (mode === 'signup' && !r.data.session) {
-          openModal('<h2 style="margin-top:0">Check your email</h2><p>We sent a confirmation link to <b>' + esc(email) + '</b>. Open it, then come back and sign in.</p><button class="btn" data-close>OK</button>');
+        if (r.error) {
+          var authError = String(r.error.message || '');
+          if (mode === 'signin' && /email not confirmed|not confirmed/i.test(authError)) {
+            openModal('<h2 style="margin-top:0">Verify your email first</h2><p>Your email address has not been confirmed. Resend the confirmation link and open it before signing in.</p><button class="btn" type="button" data-resend-confirm data-email="' + esc(email) + '">Resend confirmation email</button><button class="btn dark" type="button" data-close>Close</button>');
+            return;
+          }
+          err.textContent = authError; return;
+        }
+        var authUser = r.data && r.data.user;
+        if (!isEmailVerified(authUser)) {
+          if (r.data && r.data.session) sb.auth.signOut();
+          openModal('<h2 style="margin-top:0">Check your email</h2><p>We sent a confirmation link to <b>' + esc(email) + '</b>. Your account remains unverified until you open that link.</p><button class="btn" type="button" data-resend-confirm data-email="' + esc(email) + '">Resend confirmation email</button><button class="btn dark" type="button" data-close>Close</button>');
           return;
         }
         closeModal(); toast(mode === 'signup' ? 'Welcome to 423.news!' : 'Signed in');
@@ -985,7 +1145,9 @@
       }).then(function (up) {
         var imgUrl = up.img, section = d.get('section');
         var price = section === 'classifieds' && d.get('price') !== '' && d.get('price') != null ? Number(d.get('price')) : null;
-        var row = { section: section, topic: d.get('topic') || null, title: (d.get('title') || '').toString().trim(), body: (d.get('body') || '').toString().trim() + (up.gps ? '\n[[gps:' + up.gps.lat + ',' + up.gps.lng + ']]' : ''), image_url: imgUrl, video_url: up.vid, price: price, author_id: state.user.id, author_name: state.profile ? state.profile.display_name : 'Community Member' };
+        var postTopic = d.get('topic') || null;
+        var postTitle = (d.get('title') || '').toString().trim();
+        var row = { section: section, topic: postTopic, story_type: storyType({ section: section, topic: postTopic, title: postTitle }), title: postTitle, body: (d.get('body') || '').toString().trim() + (up.gps ? '\n[[gps:' + up.gps.lat + ',' + up.gps.lng + ']]' : ''), image_url: imgUrl, video_url: up.vid, price: price, author_id: state.user.id, author_name: state.profile ? state.profile.display_name : 'Community Member' };
         if (section === 'community') row.status = 'published';
         return sb.from('news_posts').insert(row).select('slug,status,section').single();
       }).then(function (r) {
@@ -1000,13 +1162,27 @@
       return;
     }
 
+    if (f.id === 'editPostForm') {
+      var ed = new FormData(f), editBtn = f.querySelector('button[type=submit]'), editErr = $('#editErr');
+      var newTitle = (ed.get('title') || '').toString().trim(), newBody = (ed.get('body') || '').toString().trim(), gpsKeep = (ed.get('gps') || '').toString();
+      if (newTitle.length < 3 || !newBody) { editErr.textContent = 'Add a title and report details.'; return; }
+      if (gpsKeep) newBody += '\n' + gpsKeep;
+      editBtn.disabled = true; editBtn.textContent = 'Saving…';
+      sb.from('news_posts').update({ title: newTitle, body: newBody }).eq('id', f.getAttribute('data-id')).then(function (r) {
+        if (r.error) { editBtn.disabled = false; editBtn.textContent = 'Save changes'; editErr.textContent = r.error.message || 'Could not save changes.'; return; }
+        closeModal(); toast('Report updated'); scrollTop = false; render();
+      }).catch(function (er) { editBtn.disabled = false; editBtn.textContent = 'Save changes'; editErr.textContent = er.message || 'Could not save changes.'; });
+      return;
+    }
+
     if (f.id === 'cmtForm') {
       var ta = $('#cbody'), body = ta.value.trim(); if (!body) return;
       var pid = $('#cmts').getAttribute('data-post'); var cb = f.querySelector('button'); cb.disabled = true;
-      sb.from('news_comments').insert({ post_id: pid, body: body }).then(function (r) {
+      var parentComment = ($('#cparent') && $('#cparent').value) || null;
+      sb.from('news_comments').insert({ post_id: pid, body: body, parent_comment_id: parentComment }).then(function (r) {
         cb.disabled = false;
         if (r.error) { toast('Could not post comment: ' + r.error.message); return; }
-        ta.value = ''; loadComments();
+        ta.value = ''; if ($('#cparent')) $('#cparent').value = ''; if ($('#replyingTo')) { $('#replyingTo').hidden = true; $('#replyingTo').textContent = ''; } loadComments();
       });
       return;
     }

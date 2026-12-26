@@ -32,7 +32,10 @@
   function safeImage(url) {
     if (!url) return '';
     url = String(url);
-    if (url.indexOf(MEDIA_BASE) === 0 || url.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0) return url;
+    if (url.indexOf('/claudia-editorial-library/') !== -1 || /^data:/i.test(url)) return '';
+    if (url.indexOf(MEDIA_BASE) === 0 ||
+        url.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0 ||
+        url.indexOf(SB_URL + '/storage/v1/object/public/claudia-source-images/') === 0) return url;
     if (/^https:\/\//i.test(url) && !/^https:\/\/news\.google\.com\/rss\/articles\//i.test(url)) return url;
     return url.indexOf('data:image/jpeg;base64,') === 0 && /^[A-Za-z0-9+/=]+$/.test(url.slice(23)) && url.length <= 1800000 ? url : '';
   }
@@ -72,7 +75,22 @@
           if (sourceUrl.protocol === 'https:') return '<p><strong>Source:</strong> <a href="' + esc(sourceUrl.href) + '" target="_blank" rel="noopener noreferrer">' + esc(match[1] || sourceUrl.hostname) + '</a></p>';
         } catch (error) {}
       }
-      return '<p>' + esc(paragraph) + '</p>';
+      /* Keep internal publishing labels out of the public article and render
+         the basic Markdown Claudia uses for headings and emphasis. */
+      var publicLines = lines.filter(function (line) {
+        return !/^\s*>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license \/ rights basis)\s*:/i.test(line.trim());
+      });
+      var publicText = publicLines.join(' ').replace(/^\s*>\s*/,'').trim();
+      if (!publicText) return '';
+      if (/^#{1,3}\s+/.test(publicText)) {
+        var level = Math.min(3, (publicText.match(/^#+/) || ['#'])[0].length);
+        var heading = publicText.replace(/^#{1,3}\s+/, '');
+        return '<h' + level + '>' + esc(heading).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</h' + level + '>';
+      }
+      var formatted = esc(publicText)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>');
+      return '<p>' + formatted + '</p>';
     }).filter(Boolean).join('');
   }
   function showError(title, message) {
@@ -81,6 +99,73 @@
     root.innerHTML = '<div class="story-state"><h1>' + esc(title) + '</h1><p>' + esc(message) + '</p><button type="button" class="btn" data-story-retry>' + (isSpanish ? 'Intentar de nuevo' : 'Try again') + '</button> <a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? 'Volver a Noticias 423' : 'Back to local news') + '</a></div>';
     var retryButton = root.querySelector('[data-story-retry]');
     if (retryButton) retryButton.addEventListener('click', function () { location.reload(); });
+  }
+  function storyMetaDescription(body, title) {
+    var source = String(body || '').replace(/<!--[\s\S]*?-->/g, '');
+    var paragraphs = source.split(/\n\s*\n/);
+    for (var i = 0; i < paragraphs.length; i++) {
+      var value = paragraphs[i].split('\n').map(function(line){return line.trim();})
+        .filter(function(line){return line && !/^>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license)/i.test(line);})
+        .join(' ').replace(/^>\s*/gm,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
+      if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0,155);
+    }
+    return (String(title || 'Local reporting') + ' | Local reporting from the 423 region.').slice(0,155);
+  }
+  /* Reader versions: Claudia's quick read / explainer / open questions travel inside the story body as one encoded comment. */
+  function readVersions(body) {
+    var m = /<!--\s*CLAUDIA_VERSIONS:([A-Za-z0-9_\-=]+)\s*-->/.exec(String(body || ''));
+    if (!m) return null;
+    try {
+      var bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var data = JSON.parse(new TextDecoder().decode(bytes));
+      var v = { quick: String(data.quick || ''), explain: String(data.explain || ''),
+                unknown: Array.isArray(data.unknown) ? data.unknown.map(String).slice(0, 3) : [] };
+      return (v.quick || v.explain) ? v : null;
+    } catch (error) { return null; }
+  }
+  function versionsMarkup(v) {
+    var tabs = [['full', 'Full story']];
+    if (v.quick) tabs.push(['quick', 'Quick read']);
+    if (v.explain) tabs.push(['explain', 'Explain it']);
+    if (tabs.length < 2) return { bar: '', panels: '' };
+    var bar = '<div class="story-modes" role="tablist" aria-label="Choose how to read this story">' + tabs.map(function (t, i) {
+      return '<button type="button" role="tab" class="story-mode' + (i === 0 ? ' is-active' : '') + '" data-mode="' + t[0] + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+    var panels = '';
+    if (v.quick) panels += '<div class="story-mode-panel" data-mode-panel="quick" hidden><h2>In short</h2><p>' + esc(v.quick) + '</p></div>';
+    if (v.explain) {
+      panels += '<div class="story-mode-panel" data-mode-panel="explain" hidden><h2>What this means</h2><p>' + esc(v.explain) + '</p>' +
+        (v.unknown.length ? '<h3>Still not known</h3><ul>' + v.unknown.map(function (u) { return '<li>' + esc(u) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    }
+    panels += '<p class="story-mode-note" data-mode-note hidden>Claudia’s summaries are based on the original reporting linked below and have not been independently confirmed by 423.news.</p>';
+    return { bar: bar, panels: panels };
+  }
+  function bindModes() {
+    var buttons = root.querySelectorAll('.story-mode');
+    if (!buttons.length) return;
+    var style = document.createElement('style');
+    style.textContent = '.story-modes{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}' +
+      '.story-mode{border:1px solid rgba(148,178,204,.35);background:transparent;color:inherit;border-radius:999px;padding:8px 14px;font:600 14px/1 system-ui,sans-serif;cursor:pointer}' +
+      '.story-mode.is-active{background:#ff6a13;border-color:#ff6a13;color:#fff}' +
+      '.story-mode-panel{margin:6px 0 18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(148,178,204,.25)}' +
+      '.story-mode-panel h2,.story-mode-panel h3{margin:0 0 8px;font-size:1.05em}.story-mode-note{font-size:.85em;opacity:.75}';
+    document.head.appendChild(style);
+    Array.prototype.forEach.call(buttons, function (button) {
+      button.addEventListener('click', function () {
+        var mode = button.getAttribute('data-mode');
+        Array.prototype.forEach.call(buttons, function (b) {
+          var on = b === button; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        var full = root.querySelector('.story-body'); if (full) full.hidden = mode !== 'full';
+        Array.prototype.forEach.call(root.querySelectorAll('[data-mode-panel]'), function (panel) {
+          if (panel.classList.contains('story-body')) return;
+          panel.hidden = panel.getAttribute('data-mode-panel') !== mode;
+        });
+        var note = root.querySelector('[data-mode-note]'); if (note) note.hidden = mode === 'full';
+      });
+    });
   }
   function render(post, translation) {
     var section = sectionNames[post.section];
@@ -97,14 +182,19 @@
     var canonical = ROOT + (isSpanish ? '/es/historia.html' : '/story.html') + '?slug=' + encodeURIComponent(post.slug);
     var englishUrl = ROOT + '/story.html?slug=' + encodeURIComponent(post.slug);
     var spanishUrl = ROOT + '/es/historia.html?slug=' + encodeURIComponent(post.slug);
-    var description = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    var description = storyMetaDescription(summary || body, title);
     var image = safeImage(post.image_url);
-    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0;
+    var ownImage = !!image;
+    var storyType = String(post.story_type || 'general').toLowerCase();
+    if (!image && window.StoryImages) image = window.StoryImages.defaultFor(storyType, post.section, post.title);
+    var storyTypeIcon = ({general:'📰',claudia_report:'⚡',breaking:'🚨',traffic:'🚗',weather:'🌦️',public_safety:'🛡️',community:'👥',education:'🎓',sports:'🏅',outdoors:'🌲',government:'🏛️',business:'🏢'})[storyType] || '▧';
+    var libraryIllustration = image.indexOf('data:image/jpeg;base64,') === 0 || image.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1 || /^AI-generated illustrative image/i.test(String(post.image_alt || ''));
     var imageAltMatch = String(body || '').match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
-    var imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title;
+    var imageAlt = !ownImage ? 'Illustrative image' : post.image_alt || (imageAltMatch ? imageAltMatch[1].replace(/\s+/g, ' ').trim().slice(0, 500) : title);
     var imageCreditMatch = String(body || '').match(/^\*Image\/source attribution:\s*(.*?)\*$/im);
     var imageLicenseMatch = String(body || '').match(/^\*Image license \/ rights basis:\s*(.*?)\*$/im);
-    var displayBody = String(body || '').replace(/<!--\s*CLAUDIA_IMAGE_ALT:\s*[\s\S]*?\s*-->/i, '');
+    var versions = isSpanish ? null : readVersions(body);
+    var displayBody = String(body || '').replace(/<!--[\s\S]*?-->/g, '');
     var shareImage = libraryIllustration ? '' : image;
     var author = post.author_name || '423.news Editorial Team';
     document.documentElement.lang = isSpanish ? 'es' : 'en';
@@ -154,16 +244,18 @@
     }];
     document.getElementById('articleSchema').textContent = JSON.stringify(schema);
     var bodyHtml = renderBody(displayBody);
+    var modes = versions ? versionsMarkup(versions) : { bar: '', panels: '' };
     root.innerHTML =
       '<p class="story-kicker">' + esc(isSpanish ? 'Noticias 423' : '423.news') + ' · ' + esc(articleSection) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="story-meta"><time datetime="' + esc(published) + '">' + esc(date(published)) + '</time> · ' + esc(isSpanish ? 'Por ' + author : 'By ' + author) + '</p>' +
-      (image ? '<figure class="story-figure"><img class="story-image" src="' + esc(image) + '" alt="' + esc(imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '') +
+      (image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" ' + (ownImage ? '' : 'data-default="1" ') + ' data-title="' + esc(post.title || '') + '" data-story-type="' + esc(storyType) + '" src="' + esc(image) + '" alt="' + esc(imageAlt || title) + '">' + (libraryIllustration ? '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>' : '') + '</figure>' : '<figure class="story-figure story-image-placeholder" role="img" aria-label="No story photograph available"><div class="ph article-image-placeholder" data-story-type="' + esc(storyType) + '"><span aria-hidden="true">' + storyTypeIcon + '</span><small>Photo unavailable</small></div></figure>') +
       (isSpanish && translated.summary ? '<p class="story-summary">' + esc(translated.summary) + '</p>' : '') +
-      '<div class="story-body">' + bodyHtml + '</div>' +
+      modes.bar + '<div class="story-body">' + bodyHtml + '</div>' + modes.panels +
       '<div class="story-actions"><a href="' + (isSpanish ? '/es/noticias.html' : '/news.html') + '">' + (isSpanish ? '← Todas las noticias' : '← All local news') + '</a>' +
       (isSpanish ? '<a href="' + englishUrl + '" lang="en">Read in English</a>' : (translated && translated.title && translated.body ? '<a href="' + spanishUrl + '" lang="es">Leer en español</a>' : '')) +
       '<a href="/#/story/' + encodeURIComponent(post.slug) + '">' + (isSpanish ? 'Abrir comentarios' : 'Open discussion') + '</a></div>';
+    bindModes();
   }
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
     showError(isSpanish ? 'Enlace no válido' : 'Invalid story link', isSpanish ? 'El enlace no contiene un identificador válido.' : 'This link does not contain a valid story slug.');
@@ -197,7 +289,7 @@
     }
     return run();
   }
-  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
+  fetchWithRetry(SB_URL + '/rest/v1/news_posts?select=id,slug,section,topic,story_type,title,body,image_url,image_alt,author_name,status,created_at,updated_at&slug=eq.' + encodeURIComponent(slug) + '&status=eq.published&limit=1', { headers: headers, cache: 'no-store' }, 3)
     .then(function (response) { if (!response.ok) throw new Error('Story request failed (' + response.status + ')'); return response.json(); })
     .then(function (rows) {
       if (!rows.length) throw new Error('Story not found');

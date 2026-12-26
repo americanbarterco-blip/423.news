@@ -279,6 +279,12 @@
       "type": "feed",
       "url": "https://news.google.com/rss/search?q=site%3Arheaheraldnews.com+%28Rhea+County+OR+Dayton+Tennessee+OR+Spring+City+OR+Graysville+OR+Evensville+OR+Watts+Bar+Lake%29&hl=en-US&gl=US&ceid=US%3Aen",
       "enabled": true
+    },
+    {
+      "name": "Google News RSS — NewsBreak-indexed 423 Region Stories",
+      "type": "feed",
+      "url": "https://news.google.com/rss/search?q=site%3Anewsbreak.com+%28Chattanooga+OR+Cleveland+Tennessee+OR+Bradley+County+OR+Polk+County+OR+Hamilton+County+OR+Athens+Tennessee+OR+Ocoee%29&hl=en-US&gl=US&ceid=US%3Aen",
+      "enabled": true
     }
   ]
 }

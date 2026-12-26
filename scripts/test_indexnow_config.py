@@ -101,6 +101,10 @@ class IndexNowDeploymentTests(unittest.TestCase):
         self.assertIn("const sitemap = await buildSitemap(staticXml, env)", worker)
         self.assertIn('"X-Sitemap-Story-Count": String(sitemap.storyCount)', worker)
         self.assertNotIn('"X-Sitemap-Story-Count": String(entries.length)', worker)
+        self.assertIn('status: "eq.approved"', worker)
+        self.assertIn('status: 503', worker)
+        self.assertIn('"Retry-After": "300"', worker)
+        self.assertIn('status: "eq.approved"', (ROOT / "scripts/generate-story-sitemap.mjs").read_text(encoding="utf-8"))
 
     def test_sitemap_excludes_thin_auto_digests_without_unpublishing_them(self):
         worker = (ROOT / "_worker.js").read_text(encoding="utf-8")

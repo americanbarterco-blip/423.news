@@ -85,7 +85,8 @@
     '.hl-h h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}' +
     '.hl-dot{width:9px;height:9px;border-radius:50%;background:#9eafc0}' +
     '.hl-dot.on{background:#ef4444;animation:wpulse 2s infinite}' +
-    '.hl-video{position:relative;aspect-ratio:16/9;background:#000}' +
+    '.hl-video{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}' +
+    '#homeLive .hl-side .hl-video img{object-fit:contain!important;object-position:center bottom!important}' +
     '.hl-video iframe,.hl-video video{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.hl-empty{display:grid;place-items:center;text-align:center;height:100%;padding:20px;color:var(--muted);font-size:14px}' +
     '.hl-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 0}' +
@@ -256,14 +257,13 @@
     return bd <= 60 ? best.name : null;
   }
   function pickStartHub(root) {
+    /* Never request precise location automatically during page load.
+       Visitors can choose a regional hub, or explicitly tap “My location”
+       in the map controls when they want nearby traffic information. */
     var saved = hubLoad();
-    if (saved && CFG.hubs.some(function (h) { return h.name === saved; })) { hubFilter = saved; hubChosen = true; return; }
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(function (p) {
-        if (hubChosen) return;
-        var n = nearestHub(p.coords.latitude, p.coords.longitude);
-        if (n) { hubFilter = n; hubChosen = true; hubSave(n); paintTraffic(root); }
-      }, function () {}, { maximumAge: 600000, timeout: 6000 });
+    if (saved && CFG.hubs.some(function (h) { return h.name === saved; })) {
+      hubFilter = saved;
+      hubChosen = true;
     }
   }
   function sevClass(t) {
@@ -396,15 +396,32 @@
   function paintClaudia(root) {
     var el = root.querySelector('.hl-claudia'); if (!el) return;
     var cutoff = Date.now() - CFG.claudiaFreshHours * 3600e3, hdr = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
-    var live = fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
+    var live = fetch(SB_URL + '/rest/v1/news_reports?select=id,kind,dateline,headline,ts,summary,tags,sources,image_url,confidence&published=eq.true&ts=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=ts.desc&limit=12', { headers: hdr, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('reports ' + r.status); return r.json(); }).catch(function () { return null; });
+    /* Auto-published Claudia articles live in news_posts, not the legacy news_reports desk table. */
+    var posts = fetch(SB_URL + '/rest/v1/news_posts?select=id,slug,title,section,topic,body,image_url,created_at&status=eq.published&created_at=gte.' + encodeURIComponent(new Date(cutoff).toISOString()) + '&order=created_at.desc&limit=12', { headers: hdr, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('posts ' + r.status); return r.json(); }).catch(function () { return null; });
     var file = fetch(CFG.feedUrl + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('feed ' + r.status); return r.json(); }).catch(function () { return null; });
-    Promise.all([live, file]).then(function (x) {
+    Promise.all([live, file, posts]).then(function (x) {
       var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80); };
       var stamp = root.querySelector('.hl-cstamp');
-      if (x[0] === null && x[1] === null) { el.innerHTML = '<div class="hl-note">Claudia Green’s reports could not be loaded. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Open her page</a>.</div>'; return; }
-      var rows = (x[0] || []).slice(), feed = x[1] || {}, seen = {};
+      if (x[0] === null && x[1] === null && x[2] === null) { el.innerHTML = '<div class="hl-note">Claudia Green’s reports could not be loaded. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Open her page</a>.</div>'; return; }
+      var feed = x[1] || {}, rows = [], seen = {};
+      (x[2] || []).forEach(function (p) {
+        var key = norm(p.title); if (!key || seen[key]) return;
+        seen[key] = 1;
+        rows.push({
+          id: p.id, slug: p.slug, headline: p.title, kind: 'News',
+          dateline: '423 Area', ts: p.created_at,
+          summary: String(p.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 900),
+          tags: [p.section, p.topic].filter(Boolean), image_url: p.image_url || null
+        });
+      });
+      (x[0] || []).forEach(function (r) {
+        var key = norm(r.headline); if (!key || seen[key]) return;
+        seen[key] = 1; rows.push(r);
+      });
       rows.forEach(function (r) { seen[norm(r.headline)] = 1; });
       (feed.reports || []).forEach(function (r) {      /* the desk file only counts while it is fresh, and never twice */
         var t = Date.parse(r.ts); if (isNaN(t) || t < cutoff || seen[norm(r.headline)]) return; seen[norm(r.headline)] = 1; rows.push(r);
@@ -417,7 +434,8 @@
       el.innerHTML = line + (rows.map(function (r) {
         var kind = String(r.kind || 'Report');
         if (kind.toUpperCase() === 'FIELD') kind = 'News';
-        return '<a class="hl-row" href="report.html?id=' + encodeURIComponent(r.id) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(kind) ? ' sev' : '') + '">' +
+        var storyHref = r.slug ? 'story.html?slug=' + encodeURIComponent(r.slug) : 'report.html?id=' + encodeURIComponent(r.id);
+        return '<a class="hl-row" href="' + esc(storyHref) + '"><span class="hl-t' + (/^(BREAKING|ALERT)/i.test(kind) ? ' sev' : '') + '">' +
           esc(kind) + '</span><div>' + esc(r.headline) + '<small>' + esc(r.dateline || '') + (r.dateline ? ' · ' : '') + esc(ago(r.ts)) + '</small></div></a>';
       }).join('') || '<div class="hl-note">No new reports in the last ' + CFG.claudiaFreshHours + ' hours. Claudia files here the moment something develops. <a href="' + esc(CFG.claudiaUrl) + '" style="text-decoration:underline">Earlier reports</a>.</div>');
       if (stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });

@@ -779,3 +779,144 @@ iframe, .frame {
   }
   .hero > .rail > * { flex-basis:82vw!important; width:82vw!important; max-width:340px!important; }
 }
+
+
+/* FINAL SITE-WIDE DESKTOP/TABLET CONTRACT
+   The shared stylesheet is injected by the Worker on every English and Spanish page.
+   Keep structural layout classes as real grids above phone widths. Only named feed
+   collections remain horizontal swipe rails. */
+@media (min-width:721px) {
+  html, body { min-width:0!important; }
+  .hero {
+    display:grid!important;
+    grid-template-columns:minmax(0,1.65fr) minmax(250px,.9fr)!important;
+    grid-template-areas:none!important;
+    align-items:stretch!important;
+    gap:clamp(14px,1.8vw,22px)!important;
+  }
+  .lower {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-template-areas:none!important;
+    align-items:start!important;
+    gap:clamp(14px,1.8vw,22px)!important;
+  }
+  .cols {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(240px,280px)!important;
+    grid-template-areas:none!important;
+    align-items:start!important;
+    gap:clamp(14px,2vw,24px)!important;
+  }
+  .cond-grid, .dashboard-grid, .page-columns, .content-columns, .main-sidebar-layout {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-areas:none!important;
+    align-items:start!important;
+    gap:clamp(14px,2vw,24px)!important;
+  }
+  .hero > *, .lower > *, .cols > *, .cond-grid > *, .dashboard-grid > *,
+  .page-columns > *, .content-columns > *, .main-sidebar-layout > * {
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  .hero > .rail {
+    display:flex!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    overflow:visible!important;
+    width:100%!important;
+    min-width:0!important;
+    padding:0!important;
+  }
+  .hero > .rail > .mini {
+    flex:0 1 auto!important;
+    width:100%!important;
+    max-width:100%!important;
+  }
+  #homeLive {
+    display:grid!important;
+    grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr)!important;
+    align-items:start!important;
+    gap:clamp(14px,2vw,24px)!important;
+  }
+}
+@media (min-width:721px) and (max-width:1050px) {
+  .hero { grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr)!important; }
+  .lower { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  .lower > :first-child { grid-column:1/-1!important; }
+  .cols { grid-template-columns:minmax(0,1fr) minmax(210px,250px)!important; }
+  #homeLive { grid-template-columns:minmax(0,1fr)!important; }
+}
+@media (max-width:720px) {
+  .hero, .lower, .cols, .cond-grid, .dashboard-grid, .page-columns,
+  .content-columns, .main-sidebar-layout, #homeLive {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:none!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .hero > .rail {
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    padding:4px 2px 14px!important;
+  }
+  .hero > .rail > .mini {
+    flex:0 0 min(82vw,340px)!important;
+    width:min(82vw,340px)!important;
+    max-width:84vw!important;
+  }
+}
+
+
+/* More stories: editorial photography is the first, full-width card element. */
+.site-mini-feed > .mini {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+}
+.site-mini-feed > .mini > img,
+.site-mini-feed > .mini > .ph {
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:190px!important;
+  max-width:none!important;
+  margin:0 0 10px!important;
+  object-fit:cover!important;
+  border-radius:9px!important;
+}
+.site-mini-feed > .mini > .cg-library-figure,
+.site-mini-feed > .mini > .cg-editorial-figure {
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  max-width:none!important;
+  margin:0 0 10px!important;
+  border-radius:9px!important;
+  overflow:hidden!important;
+}
+.site-mini-feed > .mini > .cg-library-figure img,
+.site-mini-feed > .mini > .cg-editorial-figure img {
+  display:block!important;
+  width:100%!important;
+  height:190px!important;
+  object-fit:cover!important;
+}
+.site-mini-feed > .mini > .cg-editorial-figure figcaption,
+.site-mini-feed > .mini > .cg-library-figure figcaption {
+  flex:0 0 auto;
+}
+@media(max-width:720px) {
+  .site-mini-feed > .mini > img,
+  .site-mini-feed > .mini > .ph,
+  .site-mini-feed > .mini > img,
+  .site-mini-feed > .mini > .ph,
+  .site-mini-feed > .mini > .cg-library-figure img,
+  .site-mini-feed > .mini > .cg-editorial-figure img { height:190px!important; }
+}

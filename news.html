@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="/story-img-fallback.js"></script>
+<script src="/story-images.js"></script>
 <meta charset="utf-8">
 <title>423 Area Local News & Breaking Updates | 423.news</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050b12">
-<meta name="description" content="Read local news for Cleveland, Bradley County, Polk County and Chattanooga. Follow verified reporting, public-safety updates, schools, government, sports and community developments across Southeast Tennessee.">
+<meta name="description" content="Read local news, public-safety updates, school and government coverage for Chattanooga, Cleveland, Bradley County, Polk County and the 423 region.">
 <link rel="canonical" href="https://423.news/news">
 <link rel="alternate" hreflang="en" href="https://423.news/news">
 <link rel="alternate" hreflang="es" href="https://423.news/es/noticias">
@@ -45,7 +47,7 @@
   <h1>Local News Across the 423</h1>
   <p class="muted">Independent local coverage for Chattanooga, Cleveland, the Tri-Cities, and North Georgia.</p>
   <p>423.news covers the communities of Southeast Tennessee with local reporting on public decisions, schools, public safety, roads, weather, local sports and community life. We prioritize Cleveland and Bradley County, Polk County and the Copper Basin, while also following Chattanooga and Hamilton County and neighboring communities when stories affect the region.</p>
-  <nav aria-label="Local news by area"><strong>Choose your local coverage:</strong> <a href="/cleveland-news">Cleveland</a> · <a href="/bradley-county-news">Bradley County</a> · <a href="/polk-county-news">Polk County</a> · <a href="/areas">All 423 coverage areas</a>.</nav>
+  <nav aria-label="Local news by area"><strong>Choose your local coverage:</strong> <a href="/index.html#/search/Cleveland%20Tennessee">Cleveland</a> · <a href="/index.html#/search/Bradley%20County">Bradley County</a> · <a href="/index.html#/search/Polk%20County">Polk County</a> · <a href="/areas">All 423 coverage areas</a>.</nav>
   <p>Stories are updated as information is verified. Developing public-safety reports are distinguished from confirmed facts; readers can use the <a href="/live-wire">Live Wire</a> for developing updates and the <a href="/traffic">traffic page</a> for road information.</p>
 
   <div class="wire-strip">
@@ -53,42 +55,54 @@
     <a href="live-wire.html">Open Claudia's Live Wire &rarr;</a>
   </div>
 
-  <div id="newsList" class="news-grid"><p class="muted">Loading local stories&hellip;</p></div>
+  <h2 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Latest local reports</h2><div id="newsList" class="news-grid"><p class="muted">Loading local stories&hellip;</p></div>
 </div></main>
 
 <footer><div class="wrap">&copy; 423.news — Independent local reporting for East Tennessee and North Georgia.</div></footer>
 
 <script>
-var SUPA_URL='https://kdiwehqtezlhecxsoysj.supabase.co', SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
+var SUPA_URL='https://kdiwehqtezlhecxsoysj.supabase.co', SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6ImtkaXdlaHF0ZXpsaGVjeHNveXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2NDQzOTEsImV4cCI6MjEwNjIyMDM5MX0.upw9MEq05Gs3czsmnknR1d37I2n3a681XzTJU-MGWwE';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
-fetch(SUPA_URL+'/rest/v1/news_reports?select=*&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}})
-.then(function(r){return r.ok?r.json():Promise.reject(r.status)})
+function plainText(value){
+  return String(value||'').replace(/<!--[\s\S]*?-->/g,' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,'$1')
+    .replace(/<[^>]*>/g,' ').replace(/https?:\/\/\S+/g,' ')
+    .replace(/[\#>*_~]/g,' ').replace(/\s+/g,' ').trim();
+}
+function storyCard(r){
+  var title=r.title||'423.news report', body=plainText(r.body||'');
+  var excerpt=body.length>230?body.slice(0,227)+'…':body;
+  var d=r.created_at?new Date(r.created_at).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'';
+  var slug=String(r.slug||''), link=slug?'story.html?slug='+encodeURIComponent(slug):'index.html#/story/'+encodeURIComponent(r.id||'');
+  var own=/^https:\/\//i.test(String(r.image_url||''))&&String(r.image_url).indexOf('/claudia-editorial-library/')<0?String(r.image_url):'';
+  var image=own||window.StoryImages.defaultFor(r.story_type,r.section,r.title);
+  var imageAlt=String(r.image_alt||'');
+  var illustrative=!own||/^AI-generated illustrative image/i.test(imageAlt);
+  var imageTag='<img data-article-image="1" '+(own?'':'data-default="1" ')+'data-story-type="'+esc(r.story_type||'general')+'" src="'+esc(image)+'" alt="'+esc(own?imageAlt:'Illustrative image')+'" loading="lazy" decoding="async">';
+  var imageHtml=image?(illustrative?'<figure class="ncard-image-figure" style="margin:0">'+imageTag+'<figcaption style="font-size:11px;line-height:1.35;opacity:.75;padding:4px 8px">Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>':imageTag):'';
+  var section=(r.section||'news').replace(/_/g,' ');
+  return '<article class="ncard">'+imageHtml+'<div class="npad"><div class="nmeta"><span>'+esc(section)+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(title)+'</a></h3><p>'+esc(excerpt||'Open the complete report for details and source links.')+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full story →</a></div></article>';
+}
+function reportCard(r){
+  var d=r.ts?new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  var link='report.html?id='+encodeURIComponent(r.id);
+  var own=/^https:\/\//i.test(String(r.image_url||''))&&String(r.image_url).indexOf('/claudia-editorial-library/')<0?String(r.image_url):'';
+  var img='<img data-article-image="1" data-story-type="claudia_report" '+(own?'':'data-default="1" ')+'src="'+esc(own||window.StoryImages.defaultFor('claudia_report'))+'" alt="" loading="lazy">';
+  return '<article class="ncard">'+img+'<div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(r.headline||'Developing report')+'</a></h3><p>'+esc(plainText(r.summary||'')).slice(0,230)+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Open developing report →</a></div></article>';
+}
+var list=document.getElementById('newsList');
+function showMessage(message){list.innerHTML='<p class="muted">'+esc(message)+'</p>';}
+fetch(SUPA_URL+'/rest/v1/news_posts?select=id,slug,section,topic,story_type,title,body,image_url,image_alt,author_name,created_at&status=eq.published&section=in.(news,government,schools,sports,outdoors)&order=created_at.desc&limit=40',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
+.then(function(r){if(!r.ok)throw new Error('Published story feed returned HTTP '+r.status);return r.json();})
 .then(function(rows){
-  var el=document.getElementById('newsList');
-  if(!rows||!rows.length){el.innerHTML='<p class="muted">No reports filed yet today. Check back shortly.</p>';return}
-  el.innerHTML=rows.map(function(r){
-    var d=new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    var link='report.html?id='+encodeURIComponent(r.id);
-    var image = /^https:\/\//i.test(String(r.image_url || '')) ? String(r.image_url) : '';
-    return '<article class="ncard">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy">' : '') + '<div class="npad">'+
-      '<div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div>'+
-      '<h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3>'+
-      '<p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p>'+
-      '<a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full report &rarr;</a>'+
-      '</div></article>';
-  }).join('');
-}).catch(function(){
-  fetch('feed.json').then(function(r){return r.json()}).then(function(d){
-    var rows=(d.reports||[]);
-    var el=document.getElementById('newsList');
-    el.innerHTML=rows.map(function(r){
-      var link='report.html?id='+encodeURIComponent(r.id);
-      var image = /^https:\/\//i.test(String(r.image_url || '')) ? String(r.image_url) : '';
-      return '<article class="ncard">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy">' : '') + '<div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423')+'</span></div><h3><a href="'+esc(link)+'">'+esc(r.headline)+'</a></h3><p>'+esc((r.summary||'').slice(0,180))+'&hellip;</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full report &rarr;</a></div></article>';
-    }).join('');
-  });
-});
+  if(rows&&rows.length){list.innerHTML=rows.map(storyCard).join('');return;}
+  return fetch(SUPA_URL+'/rest/v1/news_reports?select=id,ts,dateline,headline,summary,published,image_url&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('Developing report feed returned HTTP '+r.status);return r.json();})
+    .then(function(reports){list.innerHTML=reports&&reports.length?reports.map(reportCard).join(''):'<p class="muted">No published stories or developing reports are available yet.</p>';});
+})
+.catch(function(error){console.error('423.news story feed:',error);showMessage('The story feed is temporarily unavailable. Please refresh shortly.');});
 </script>
 </body>
 </html>

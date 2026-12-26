@@ -1,3 +1,4 @@
+import "./story-images.js";
 import { handleUtilityPower, handleUtilityAlerts, handleUtilityWaterTerritories } from "./utility-watch-api.js";
 import { handleArcadeStripe } from "./arcade-stripe.js";
 /* 423.news — dynamic story sitemap.
@@ -69,7 +70,7 @@ async function getPublishedStories(env) {
     stories.push(...rows);
     if (rows.length < PAGE_SIZE || stories.length >= MAX_STORIES) break;
   }
-  return stories.slice(0, MAX_STORIES);
+  return stories.filter(story => story && story.slug !== "tester-410563").slice(0, MAX_STORIES);
 }
 
 async function getApprovedSpanishSourceIds(env) {
@@ -80,7 +81,7 @@ async function getApprovedSpanishSourceIds(env) {
         select: "source_id",
         source_table: "eq.news_posts",
         locale: "eq.es",
-        status: "in.(approved,auto_published)"
+        status: "eq.approved"
       }, offset, env);
       for (const row of rows) if (row && row.source_id) ids.add(String(row.source_id));
       if (rows.length < PAGE_SIZE || ids.size >= MAX_STORIES) break;
@@ -97,6 +98,16 @@ function escapeStoryHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
+}
+function storyMetaDescription(body, title) {
+  const source = String(body || "").replace(/<!--[\s\S]*?-->/g, "");
+  for (const paragraph of source.split(/\n\s*\n/)) {
+    const value = paragraph.split("\n").map(line => line.trim())
+      .filter(line => line && !/^>?\s*\*\*(?:Editorial status|Sensitivity flag|Image\/source attribution|Image license)/i.test(line))
+      .join(" ").replace(/^>\s*/gm, "").replace(/[*_#]/g, "").replace(/\s+/g, " ").trim();
+    if (value.length >= 45 && !/^Source:/i.test(value) && !/^Original image source:/i.test(value)) return value.slice(0, 155);
+  }
+  return (String(title || "Local reporting") + " | Local reporting from the 423 region.").slice(0, 155);
 }
 function storyBodyHtml(body, isSpanish) {
   return String(body || "").trim().split(/\n\s*\n/).map((paragraph) => {
@@ -140,9 +151,11 @@ function storyBodyHtml(body, isSpanish) {
 }
 function safeStoryImage(value) {
   const image = String(value || "");
+  if (image.indexOf("/claudia-editorial-library/") !== -1 || /^data:/i.test(image)) return "";
   const mediaBase = SUPABASE_URL + "/storage/v1/object/public/news-media/";
   const editorialBase = SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/";
-  if (image.indexOf(mediaBase) === 0 || image.indexOf(editorialBase) === 0) return image;
+  const sourceBase = SUPABASE_URL + "/storage/v1/object/public/claudia-source-images/";
+  if (image.indexOf(mediaBase) === 0 || image.indexOf(editorialBase) === 0 || image.indexOf(sourceBase) === 0) return image;
   if (/^https:\/\//i.test(image) && !/^https:\/\/news\.google\.com\/rss\/articles\//i.test(image)) return image;
   if (image.indexOf("data:image/jpeg;base64,") === 0 &&
       /^[A-Za-z0-9+/=]+$/.test(image.slice(23)) && image.length <= 1800000) return image;
@@ -150,6 +163,7 @@ function safeStoryImage(value) {
 }
 async function renderStoryRequest(request, env, url, isSpanish) {
   const slug = url.searchParams.get("slug") || "";
+  if (slug === "tester-410563") return new Response("This test article is not published.", { status: 410, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
     return new Response("Story not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
   }
@@ -185,7 +199,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   }
 
   const posts = await fetchStoryRows("news_posts", {
-    select: "id,slug,section,topic,title,body,image_url,author_name,status,created_at,updated_at",
+    select: "id,slug,section,topic,story_type,title,body,image_url,image_alt,author_name,status,created_at,updated_at",
     slug: "eq." + slug, status: "eq.published"
   });
   const post = posts[0];
@@ -209,13 +223,16 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   }
   const title = String(isSpanish ? translated.title : post.title);
   const body = String(isSpanish ? translated.body : post.body);
-  const summary = String(isSpanish ? (translated.summary || translated.description || body) : body).replace(/\s+/g, " ").trim().slice(0, 180);
+  const summary = storyMetaDescription(isSpanish ? (translated.summary || translated.description || body) : body, title);
   const canonical = SITE_ORIGIN + (isSpanish ? "/es/historia.html" : "/story.html") + "?slug=" + encodeURIComponent(post.slug);
   const englishUrl = SITE_ORIGIN + "/story.html?slug=" + encodeURIComponent(post.slug);
   const spanishUrl = SITE_ORIGIN + "/es/historia.html?slug=" + encodeURIComponent(post.slug);
-  const image = safeStoryImage(post.image_url);
-  const illustration = image.indexOf("data:image/jpeg;base64,") === 0;
-  const shareImage = image && !illustration ? image : SITE_ORIGIN + "/icon-512.png";
+  const ownImage = safeStoryImage(post.image_url);
+  const image = ownImage || globalThis.StoryImages.defaultFor(post.story_type, post.section, post.title);
+  const illustration = image.indexOf("/assets/story-related/") !== -1 || image.indexOf("data:image/jpeg;base64,") === 0 ||
+    image.indexOf(SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/") === 0 ||
+    /^AI-generated illustrative image/i.test(String(post.image_alt || ""));
+  const shareImage = ownImage && !illustration ? ownImage : SITE_ORIGIN + "/icon-512.png";
   const author = String(post.author_name || "423.news Editorial Team");
   const published = post.created_at || post.updated_at || new Date().toISOString();
   const modified = post.updated_at || published;
@@ -223,13 +240,16 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   const locale = isSpanish ? "es-US" : "en-US";
   const dateText = new Date(published).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" });
   const imageAltMatch = body.match(/<!--\s*CLAUDIA_IMAGE_ALT:\s*([\s\S]*?)\s*-->/i);
-  const imageAlt = imageAltMatch ? imageAltMatch[1].replace(/\s+/g, " ").trim().slice(0, 500) : title;
+  const imageAlt = String(post.image_alt || (imageAltMatch ? imageAltMatch[1] : title)).replace(/\s+/g, " ").trim().slice(0, 500);
   const imageCreditMatch = /^\*Image\/source attribution:\s*(.*?)\*$/im.exec(body);
   const imageLicenseMatch = /^\*Image license \/ rights basis:\s*(.*?)\*$/im.exec(body);
   const displayBody = body.replace(/<!--\s*CLAUDIA_IMAGE_ALT:\s*[\s\S]*?\s*-->/i, "");
-  const figure = image ? '<figure class="story-figure"><img class="story-image" src="' + escapeStoryHtml(image) +
+  const storyType = String(post.story_type || "general").toLowerCase();
+  const storyTypeIcon = ({general:"📰",claudia_report:"⚡",breaking:"🚨",traffic:"🚗",weather:"🌦️",public_safety:"🛡️",community:"👥",education:"🎓",sports:"🏅",outdoors:"🌲",government:"🏛️",business:"🏢"})[storyType] || "▧";
+  const figure = image ? '<figure class="story-figure"><img class="story-image" data-article-image="1" data-story-type="' + escapeStoryHtml(storyType) + '" src="' + escapeStoryHtml(image) +
     '" alt="' + escapeStoryHtml(imageAlt || title) + '">' +
-    (illustration ? "<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>" : "") + "</figure>" : "";
+    (illustration ? "<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption>" : "") + "</figure>" :
+    '<figure class="story-figure story-image-placeholder"><div class="ph article-image-placeholder" data-story-type="' + escapeStoryHtml(storyType) + '" role="img" aria-label="No story photograph available"><span aria-hidden="true">' + storyTypeIcon + '</span><small>Photo unavailable</small></div></figure>';
   const actions = isSpanish
     ? '<div class="story-actions"><a href="/es/noticias.html">← Todas las noticias</a><a href="' + englishUrl + '" lang="en">Read in English</a></div>'
     : '<div class="story-actions"><a href="/news.html">← All local news</a>' +
@@ -281,7 +301,7 @@ async function renderStoryRequest(request, env, url, isSpanish) {
           '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">'
         : '<link rel="alternate" hreflang="' + (isSpanish ? "es" : "en") + '" href="' + canonical + '">' +
           '<link rel="alternate" hreflang="x-default" href="' + englishUrl + '">';
-      e.append(links + '<link rel="stylesheet" href="/site-layout.css?v=20261201d">', { html: true });
+      e.append(links + '<link rel="stylesheet" href="/site-layout.css?v=20261224b">', { html: true });
     }})
     .transform(template);
   const headers = new Headers(rewritten.headers);
@@ -390,7 +410,7 @@ function parseHamiltonCad(html) {
   const incidents = [];
   const headerKey = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const statusMap = {
-    R: "Reported", REPORTED: "Reported",
+    R: "Reported", REPORTED: "Reported", QUEUED: "Queued", STACKED: "Stacked",
     E: "Enroute", ENROUTE: "Enroute", "EN ROUTE": "Enroute",
     OS: "On Scene", ONSCENE: "On Scene", "ON SCENE": "On Scene",
     T: "Transporting", TRANSPORTING: "Transporting",
@@ -440,7 +460,7 @@ function parseHamiltonCad(html) {
 }
 async function hamiltonCad(request) {
   if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
-  const sourceUrl = "https://www.hamiltontn911.gov/active-incidents";
+  const sourceUrl = "https://www.hamiltontn911.gov/active-incidents.php";
   try {
     // Read the public CAD page itself. Do not depend on the undocumented hc911server
     // endpoint or a placeholder frontend token: either can return an empty-looking
@@ -486,6 +506,106 @@ async function hamiltonCad(request) {
     }, 502);
   }
 }
+
+
+
+async function claudiaPublicIncidents(request) {
+  if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
+  const counties = ["Bledsoe","Bradley","Campbell","Carter","Claiborne","Cocke","Greene","Grundy","Hamblen","Hamilton","Hancock","Hawkins","Johnson","Marion","McMinn","Meigs","Monroe","Morgan","Polk","Rhea","Scott","Sequatchie","Sullivan","Unicoi","Washington"];
+  const retrievedAt = new Date().toISOString(), sources = [], items = [];
+  const outcomes = await Promise.allSettled([
+    (async () => {
+      const response = await hamiltonCad(new Request("https://423.news/api/hamilton-cad", { method: "GET" }));
+      const data = await response.json();
+      if (!response.ok || !data.source_available) throw new Error(data.message || "Hamilton CAD unavailable");
+      sources.push({ name: "Hamilton County 9-1-1 public CAD", status: "available", checked_at: data.fetched_at, coverage: "Hamilton County only", url: data.source_url });
+      for (const row of (data.incidents || [])) {
+        const type = String(row.type || "Public safety"), agency = String(row.agency || "Hamilton County 9-1-1");
+        const event = String(row.event || "").trim(), statusText = String(row.status || "Status not listed");
+        const area = String(row.area || "Hamilton County");
+        const category = /fire/i.test(type) ? "Fire" : /ems|medical|ambulance/i.test(type) ? "EMS" :
+          /police|sheriff|law/i.test(type) ? "Police" : /traffic|road|crash|wreck/i.test(type) ? "Traffic" : "Community";
+        const identity = [agency,type,event,area,String(row.created || "")].join("|").toLowerCase();
+        items.push({ id:"public-hamilton-"+encodeURIComponent(identity).slice(0,150), sourceKind:"PUBLIC",
+          sourceName:"Hamilton County 9-1-1 public CAD", sourceUrl:data.source_url, category,
+          status:/closed|cleared|cancelled|canceled|resolved/i.test(statusText)?"resolved":"developing",
+          headline:(event||type+" activity listed by Hamilton County 9-1-1").slice(0,180),
+          zone:"Hamilton / Chattanooga", location:area,
+          details:"Official public CAD listing. Agency: "+agency+". Source status: "+statusText+". This is a public snapshot, not a complete dispatch feed.",
+          createdAt:row.created&&!Number.isNaN(Date.parse(row.created))?new Date(row.created).toISOString():data.fetched_at,lat:null,lng:null });
+      }
+    })(),
+    (async () => {
+      const response = await fetch("https://api.weather.gov/alerts/active?area=TN", {
+        headers:{Accept:"application/geo+json","User-Agent":"423.news Claudia public incident monitor (https://423.news)"},
+        signal:AbortSignal.timeout(9000)
+      });
+      if(!response.ok) throw new Error("NWS HTTP "+response.status);
+      const payload=await response.json();
+      const alerts=(payload.features||[]).filter(feature=>{
+        const area=String(feature.properties&&feature.properties.areaDesc||"").toLowerCase();
+        return counties.some(county=>area.includes(county.toLowerCase()));
+      });
+      sources.push({name:"National Weather Service",status:"available",checked_at:retrievedAt,coverage:counties.join(", "),url:"https://api.weather.gov/alerts/active?area=TN"});
+      for(const feature of alerts){
+        const p=feature.properties||{},id=String(feature.id||p.id||p.headline||crypto.randomUUID());
+        items.push({id:"public-nws-"+id.replace(/[^a-z0-9]/gi,"").slice(-90),sourceKind:"PUBLIC",
+          sourceName:"National Weather Service",sourceUrl:String(p.web||feature.id||"https://www.weather.gov/"),
+          category:"Weather",status:"verified",headline:String(p.headline||p.event||"NWS active alert").slice(0,180),
+          zone:String(p.areaDesc||"423 Region").split(";")[0].slice(0,90),location:String(p.areaDesc||"423 Region").slice(0,180),
+          details:String(p.description||p.instruction||p.event||"Official active National Weather Service alert.").slice(0,1800),
+          createdAt:p.sent||p.effective||retrievedAt,lat:null,lng:null});
+      }
+    })()
+  ]);
+  const failed=outcomes.map((result,index)=>result.status==="rejected"?({
+    name:index===0?"Hamilton County 9-1-1 public CAD":"National Weather Service",status:"unavailable",
+    message:String(result.reason&&result.reason.message||"Source unavailable").slice(0,220)
+  }):null).filter(Boolean);
+  sources.push(...failed);
+  if(!sources.some(source=>source.status==="available")) return jsonResponse({ok:false,retrieved_at:retrievedAt,items:[],sources,
+    message:"All configured public incident sources are unavailable. No all-clear is implied."},503);
+  items.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+  return new Response(JSON.stringify({ok:true,retrieved_at:retrievedAt,count:items.length,items,sources,
+    coverage_note:"NWS active alerts are filtered across the 24 counties in the 423 area-code footprint plus Grundy County. Public CAD ingestion remains Hamilton County only; scanner links are supplemental and are not ingested or transcribed. This is not a complete regional police, fire, EMS, or dispatch feed. Empty results are not an all-clear."
+  }),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=45, s-maxage=60","X-Content-Type-Options":"nosniff"}});
+}
+
+// Regional public CAD source discovery. These probes verify official page reachability
+// only; they deliberately do not turn page availability into incident data.
+async function regionalCadSourceChecks() {
+  const targets = [
+    { county: "Carter", name: "Carter County 911 public active incidents", url: "https://carterco911.org/index.php/?page=live" },
+    { county: "Washington", name: "Washington County 911 public Live CAD", url: "https://www.wc911.org/" }
+  ];
+  return await Promise.all(targets.map(async source => {
+    try {
+      const response = await fetch(source.url, {
+        method: "GET", redirect: "follow", signal: AbortSignal.timeout(10000),
+        headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; 423NewsClaudia/1.0; +https://423.news)" }
+      });
+      const html = await response.text();
+      const reachable = response.ok && html.length > 0;
+      return {
+        county: source.county, name: source.name, url: source.url,
+        status: reachable ? "reachable_parser_needed" : "unavailable",
+        http_status: response.status, checked_at: new Date().toISOString(),
+        incident_ingestion: false,
+        note: reachable
+          ? "Official source page is reachable. Its live incident data format has not yet been verified and parsed; no incidents are inferred from this page check."
+          : "Official source page could not be retrieved. No zero-incident result is implied."
+      };
+    } catch (error) {
+      return {
+        county: source.county, name: source.name, url: source.url,
+        status: "unavailable", checked_at: new Date().toISOString(),
+        incident_ingestion: false,
+        note: "Source check failed: " + String(error && error.message || error).slice(0, 180) + ". No zero-incident result is implied."
+      };
+    }
+  }));
+}
+
 
 
 const CLAUDIA_PUBLIC_SCANNER_FEEDS = [
@@ -667,12 +787,14 @@ async function handleTennesseeLottery(request) {
   // The official homepage and results archive are both maintained by the Tennessee Education Lottery.
   // Try them concurrently: the old sequential 3 x 6-second loop routinely outlived the browser timeout.
   const sources = [
-    // Tennessee's official page is sometimes blocked from server-side requests.
-    // Jina Reader retrieves a text rendering of that exact official page, not a third-party results feed.
-    "https://r.jina.ai/http://tnlottery.com/winning-numbers/",
-    "https://r.jina.ai/https://tnlottery.com/winning-numbers/",
+    // Prefer the official Tennessee Lottery all-games results page.
     "https://tnlottery.com/winning-numbers/",
+    // Official Powerball archive is a second Tennessee Lottery-hosted fallback.
+    "https://tnlottery.com/winning-numbers/powerball/",
     "https://www.tnlottery.com/winning-numbers/",
+    // Jina Reader is only a text-rendering fallback of the official Tennessee Lottery page.
+    "https://r.jina.ai/https://tnlottery.com/winning-numbers/",
+    "https://r.jina.ai/http://tnlottery.com/winning-numbers/",
     "https://www.powerball.com/previous-results?gc=powerball"
   ];
   const attempts = await Promise.allSettled(sources.map(async (sourceUrl) => {
@@ -838,7 +960,7 @@ function injectSiteLayout(response, url) {
   return new HTMLRewriter()
     .on("head", {
       element(element) {
-        element.append('<link rel="stylesheet" href="/site-layout.css?v=20261201d">', { html: true });
+        element.append('<link rel="stylesheet" href="/site-layout.css?v=20261224b">', { html: true });
       }
     })
     .transform(response);
@@ -1030,6 +1152,22 @@ export default {
           Location: url.toString(),
           "Cache-Control": "public, max-age=3600"
         }
+      });
+    }
+
+    // Retired county landing URLs now lead to the regional coverage grid.
+    // The old happenings shortcut now leads to Claudia's current Live Wire.
+    const legacySeoRedirects = {
+      "/cleveland-news": "/areas",
+      "/bradley-county-news": "/areas",
+      "/polk-county-news": "/areas",
+      "/whats-happening-now": "/live-wire"
+    };
+    const legacyTarget = legacySeoRedirects[url.pathname.replace(/\/+$/, "")];
+    if (legacyTarget && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: new URL(legacyTarget, url.origin).toString(), "Cache-Control": "public, max-age=3600" }
       });
     }
 
@@ -1283,6 +1421,13 @@ export default {
       return handleArcadeStripe(request, env, url.pathname);
     }
     if (url.pathname === "/api/hamilton-cad") return hamiltonCad(request);
+    if (url.pathname === "/api/claudia/regional-cad-sources") {
+      if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
+      const sources = await regionalCadSourceChecks();
+      return jsonResponse({ ok: true, checked_at: new Date().toISOString(), sources,
+        note: "Reachability checks are not CAD ingestion. Only sources with verified parsers may contribute incident records." });
+    }
+    if (url.pathname === "/api/claudia/public-incidents") return claudiaPublicIncidents(request);
     // Claudia source rack: public provider-listing health only; scanner audio is not transcribed here.
     if (url.pathname === "/api/claudia/scanner-status") return claudiaScannerStatus(request);
     if (url.pathname === "/api/tennessee-lottery") return handleTennesseeLottery(request);
@@ -1313,6 +1458,11 @@ export default {
     // while serving clean, crawlable URLs without redirects or query-string loss.
     const seoPageAssets = {
       "/news": "/news.html",
+      "/events": "/events.html",
+      "/areas": "/areas.html",
+      "/community": "/community.html",
+      "/alerts": "/alerts.html",
+      "/horoscopes": "/horoscopes.html",
       "/outdoors": "/outdoors.html",
       "/perks": "/perks.html",
       "/es/perks": "/es/perks.html",
@@ -1384,12 +1534,15 @@ export default {
       await cache.put(cacheKey, response.clone());
       return response;
     } catch (error) {
-      // Preserve the known-good static sitemap if the database is temporarily unavailable.
-      return new Response(staticXml, {
-        status: 200,
+      // Do not return a partial sitemap as a successful response. Let crawlers retry;
+      // a previously cached complete sitemap is served before this generation path.
+      console.error("Dynamic sitemap generation failed", String(error && error.message || error));
+      return new Response("Sitemap temporarily unavailable. Please retry.", {
+        status: 503,
         headers: {
-          "Content-Type": "application/xml; charset=utf-8",
-          "Cache-Control": "public, max-age=120",
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": "300",
           "X-Sitemap-Story-Feed": "temporarily-unavailable",
           "X-Content-Type-Options": "nosniff"
         }

@@ -1,0 +1,31 @@
+# Clean canonical URLs are internally rewritten to their existing static HTML files.
+# The browser keeps the clean URL; each page's canonical tag remains authoritative.
+/about /about.html 200
+/news /news.html 200
+/events /events.html 200
+/areas /areas.html 200
+/checkpoints /checkpoints.html 200
+/community /community.html 200
+/traffic /traffic.html 200
+/live-wire /live-wire.html 200
+/outdoors /outdoors.html 200
+/utility-watch /utility-watch.html 200
+/perks /perks.html 200
+/tennessee-lottery /tennessee-lottery.html 200
+/alerts /alerts.html 200
+/horoscopes /horoscopes.html 200
+/es/ /es/index.html 200
+/es/noticias /es/noticias.html 200
+/es/trafico /es/trafico.html 200
+/es/deportes /es/deportes.html 200
+/es/comunidad /es/comunidad.html 200
+/es/eventos /es/eventos.html 200
+/es/claudia /es/claudia.html 200
+/es/reportes /es/reportes.html 200
+/es/outdoors /es/outdoors.html 200
+/es/perks /es/perks.html 200
+/es/loteria-tennessee /es/loteria-tennessee.html 200
+/cleveland-news /areas 301
+/bradley-county-news /areas 301
+/polk-county-news /areas 301
+/whats-happening-now /live-wire 301

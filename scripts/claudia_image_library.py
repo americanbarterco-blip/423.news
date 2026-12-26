@@ -67,7 +67,7 @@ FILE_HINTS = {
     "snowy": ["snow","winter weather"],"flooded": ["flood","flooding","rain"],"hurricane": ["hurricane"],
     "deer": ["deer","hunting"],"turkey": ["turkey"],"fishing": ["fishing","fish"],"hunting": ["hunting","hunter"],
     "hunter": ["hunting","hunter"],"atv": ["atv"],"waterfall": ["waterfall","trail","hiking"],"camping": ["camping"],
-    "flag": ["flag","state"],"capitol": ["congress","capitol","legislature","federal"],"courthouse": ["courthouse","county commission"],
+    "flag": ["flag"],"capitol": ["congress","capitol","legislature","federal"],"courthouse": ["courthouse","county commission"],
     "ballot": ["ballot","election","voter"],"voting": ["voting","voter","election"],
     "football": ["football"],"basketball": ["basketball"],"baseball": ["baseball"],"softball": ["softball"],
     "soccer": ["soccer"],"golf": ["golf"],"tennis": ["tennis"],
@@ -78,17 +78,29 @@ FILE_HINTS = {
     "warehouse": ["warehouse","logistics","distribution"],"retail": ["store","retail"],"mechanic": ["mechanic","auto repair"],
     "concert": ["concert","music"],"fireworks": ["fireworks"],"calendar": ["festival","event"],
     "hospital": ["hospital"],"helicopter": ["helicopter","life force"],"clinician": ["clinic","doctor","nurse"],
-    "ambulance": ["ambulance","ems"],"skyline": ["downtown","chattanooga"],"bridge": ["bridge","walking bridge"],
+    "ambulance": ["ambulance","ems"],"skyline": ["downtown","skyline"],"bridge": ["bridge","walking bridge"],
     "farmers": ["farmers market"],"barn": ["farm","barn"],"sale": ["for sale","housing","home sales"],
 }
 
 def _count(text, term):
     return len(re.findall(r"(?<![a-z0-9])" + re.escape(term) + r"(?:s|es|ed)?(?![a-z0-9])", text))
 
+def _clean_story_text(body):
+    """Exclude editorial metadata and source/image credits from visual matching."""
+    text = str(body or "")
+    text = re.sub(r"<!--[\s\S]*?-->", " ", text)
+    text = re.sub(r"(?im)^\s*>?\s*\*\*(?:Editorial status|Sensitivity flag):.*$", " ", text)
+    text = re.sub(r"(?im)^\s*\*(?:Image/source attribution|Image license / rights basis|Image note|Illustrative image|Original image source):.*$", " ", text)
+    text = re.sub(r"(?im)^\s*###\s*(?:Sources|Fuentes)\s*$[\s\S]*$", " ", text)
+    text = re.sub(r"https?://\S+", " ", text)
+    text = re.sub(r"\[[^\]]+\]\([^)]+\)", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def _category_scores(lead, body=""):
     title = str(lead.get("title") or "").lower()
     summary = str(lead.get("summary") or "").lower()
-    body = str(body or "").lower()
+    body = _clean_story_text(body).lower()
     scores = {}
     for category, terms in CATEGORY_TERMS.items():
         score = 0
@@ -129,18 +141,22 @@ def _matched_category(lead, classification, body=""):
 def category_for(lead, classification):
     return _matched_category(lead, classification) or "community"
 
-def _best_file(category, lead, body, seed):
-    choices = CATALOG.get(category) or []
+def _best_file(category, lead, body, seed, available=None):
+    choices = [n for n in CATALOG.get(category) or [] if available is None or n in available]
     if not choices: return None
-    text = " ".join(str(lead.get(k) or "") for k in ("title", "summary")).lower() + " " + str(body or "").lower()
+    text = " ".join(str(lead.get(k) or "") for k in ("title", "summary")).lower() + " " + _clean_story_text(body).lower()
     def score(name):
         tokens = [t for t in re.split(r"[^a-z0-9]+", name.lower().rsplit(".", 1)[0]) if t not in ("set", "b", "c")]
         hits = 0
         for token in tokens:
-            for term in FILE_HINTS.get(token, [token]):
+            for term in FILE_HINTS.get(token, []):
                 if _count(text, term): hits += 1
         return hits
     best = max(score(n) for n in choices)
+    # A broad category is not enough to establish that a particular picture
+    # depicts or represents this story. Require at least one filename hint.
+    if best == 0:
+        return None
     top = [n for n in choices if score(n) == best]
     return top[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(top)]
 
@@ -149,19 +165,14 @@ def match_library_image(lead, classification, body="", supabase_url=None):
     category = _matched_category(lead, classification, body)
     if not category or not LIBRARY_PATH.is_file(): return None
     seed = str(lead.get("id") or lead.get("url") or lead.get("title") or "423-news")
-    filename = _best_file(category, lead, body, seed)
-    if not filename: return None
     try:
         source = LIBRARY_PATH.read_text(encoding="utf-8")
         match = re.search(r'<script id="claudia-image-data" type="application/json">(.*?)</script>', source, re.S)
         if not match: return None
         records = json.loads(match.group(1))
+        filename = _best_file(category, lead, body, seed, {i.get("filename") for i in records if i.get("category") == category})
+        if not filename: return None
         selected = next((i for i in records if i.get("category") == category and i.get("filename") == filename), None)
-        if selected is None:
-            alternatives = [i for i in records if i.get("category") == category]
-            if alternatives:
-                selected = alternatives[int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16) % len(alternatives)]
-                filename = str(selected.get("filename") or filename)
         if selected is None or not str(selected.get("data", "")).startswith("data:image/jpeg;base64,"): return None
         if supabase_url:
             path = "/".join(urllib.parse.quote(part, safe="") for part in (category, filename))
