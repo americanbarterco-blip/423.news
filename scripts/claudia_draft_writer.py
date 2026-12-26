@@ -10,10 +10,12 @@ try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from claudia_image_library import match_library_image
     from claudia_image_tools import acquire_and_copy
+    from claudia_ai_image_generation import generate_editorial_image
 except ModuleNotFoundError:
     from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from scripts.claudia_image_library import match_library_image
     from scripts.claudia_image_tools import acquire_and_copy
+    from scripts.claudia_ai_image_generation import generate_editorial_image
 try:
     from claudia_article_fetch import resolve_source_page, fetch_article
 except ModuleNotFoundError:
@@ -1051,7 +1053,19 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
         except Exception as copy_error:
             print("Image copy failed; keeping previous image choice: "+str(copy_error)[:200])
     if not image:
-        # Fallback: a library illustration, only when it matches what the story is about.
+        # Generate a story-specific illustrative image only after original publisher media
+        # has been exhausted. The prompt uses the full article, not a single headline keyword.
+        try:
+            generated=generate_editorial_image(base,key,lead_id,lead,classification,draft.get("body_markdown",""))
+            if generated:
+                image={"url":generated["url"],"source":"","credit":"AI-generated illustrative editorial image",
+                       "license":"AI-generated original artwork; not a photograph of this specific event",
+                       "illustrative":True,"alt":generated["alt"]}
+                print("Generated and stored a story-specific editorial image.")
+        except Exception as generation_error:
+            print("AI editorial image generation unavailable; trying the approved image library: "+str(generation_error)[:200])
+    if not image:
+        # Final fallback: a library illustration, only when the full story matches the asset.
         try:
             match=match_library_image(lead,classification,draft.get("body_markdown",""),base)
             validated=validate_image_url(match["url"]) if match else None
