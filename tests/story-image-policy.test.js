@@ -39,6 +39,13 @@ test('article cards carry an explicit story type and never mark empty media for 
   assert.doesNotMatch(app, /data-editorial-placeholder data-editorial-title=/);
 });
 
+test('Claudia image repair scans beyond the first 20 published stories', () => {
+  const writer = read('scripts/claudia_draft_writer.py');
+  assert.match(writer, /slug=like\.claudia-auto-\*/);
+  assert.match(writer, /limit=1000/);
+  assert.match(writer, /len\(missing_ids\)>=batch_size/);
+});
+
 test('Claudia persists story type and image attribution metadata', () => {
   const writer = read('scripts/claudia_draft_writer.py');
   assert.match(writer, /def story_type_for\(classification\)/);
@@ -46,6 +53,15 @@ test('Claudia persists story type and image attribution metadata', () => {
   assert.match(writer, /row\["image_alt"\]/);
   assert.match(writer, /row\["image_credit"\]/);
   assert.match(writer, /row\["image_source_url"\]/);
+});
+
+test('public news cards and server-rendered articles label generated artwork', () => {
+  const news = read('news.html');
+  const worker = read('_worker.js');
+  assert.match(news, /image_url,image_alt,author_name/);
+  assert.match(news, /AI-generated illustrative image/);
+  assert.match(news, /Illustrative image — representative artwork/);
+  assert.match(worker, /AI-generated illustrative image/);
 });
 
 test('public story routes request story type and image alt metadata', () => {

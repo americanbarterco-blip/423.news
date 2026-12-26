@@ -1207,7 +1207,10 @@ def main():
     # Backfill already-published autonomous stories whose image_url is still empty.
     # Limit this repair scan to one batch so the scheduled run remains bounded.
     try:
-        _, missing_posts_raw=api(base,key,"rest/v1/news_posts?select=slug,image_url,status&status=eq.published&slug=like.claudia-auto-*&order=created_at.desc&limit=20")
+        # Scan the full recent published window, not just the newest 20 posts.
+        # Only batch_size missing stories are processed per run; repaired rows then fall
+        # out of this query so the next scheduled run advances through the backlog.
+        _, missing_posts_raw=api(base,key,"rest/v1/news_posts?select=slug,image_url,status&status=eq.published&slug=like.claudia-auto-*&order=created_at.desc&limit=1000")
         missing_ids=[]
         for post in json.loads(missing_posts_raw):
             slug=str(post.get("slug") or "")
