@@ -26,6 +26,20 @@ MAX_BATCH_SIZE = 25
 MIN_DOMAINS = 1
 MAX_EVIDENCE = 8
 MAX_EXCERPT = 12000
+# Official logos, loaded from each athletics department's own site.
+TEAM_LOGOS = (
+    (r"\bMocs\b", "Chattanooga Mocs", "https://gomocs.com/images/sng_2026/logo_main.svg"),
+    (r"\bLady Vols\b|\bVols\b|\bTennessee Volunteers\b", "Tennessee Volunteers", "https://utsports.com/images/nextgen_2025/Logo_Tennessee.svg"),
+    (r"\bETSU Bu(?:cs|ccaneers)\b|\bETSU\b.*\b(?:football|basketball|baseball|softball|soccer|golf)\b", "ETSU Buccaneers",
+     "https://dbukjj6eu5tsf.cloudfront.net/sidearm.sites/etsu.sidearmsports.com/images/responsive_2023/logo_main.svg"),
+)
+
+def team_logo(title):
+    for pattern,name,url in TEAM_LOGOS:
+        if re.search(pattern,str(title or "")):
+            return {"url":url,"source":"","credit":name+" logo (trademark of its owner), shown to identify the team",
+                    "license":"Team trademark used to identify the team in news coverage","illustrative":True,"alt":name+" logo"}
+    return None
 MAX_SOURCE_AGE_DAYS = 30
 MIN_PUBLISHED_WORDS = 121
 
@@ -1060,6 +1074,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("Image copy failed; keeping previous image choice: "+str(copy_error)[:200])
     ai_retry_count=ai_image_retry_count(lead.get("notes"))
     ai_image_attempted=False
+    if not image:
+        image=team_logo(draft.get("title") or lead.get("title"))
     if not image and ai_retry_count < 2:
         ai_image_attempted=True
         # Generate a story-specific illustrative image only after original publisher media
