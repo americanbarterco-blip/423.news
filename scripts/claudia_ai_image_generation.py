@@ -17,8 +17,10 @@ import zlib
 
 try:
     from claudia_image_tools import rehost_image, sniff_type, image_size
+    from claudia_scene_overlay import BACKGROUNDS, compose, scene_kind
 except ModuleNotFoundError:
     from scripts.claudia_image_tools import rehost_image, sniff_type, image_size
+    from scripts.claudia_scene_overlay import BACKGROUNDS, compose, scene_kind
 
 DEFAULT_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 
@@ -54,6 +56,11 @@ def build_image_prompt(lead, classification, body=""):
     if is_sports(classification):
         scene = next((look for word, look in SPORTS if word in text), "an empty playing field and grandstand")
         return "Realistic sports photograph, " + scene + ", stadium lights, shallow depth of field."
+    kind = scene_kind(text)
+    if kind:
+        pick = zlib.crc32(title.encode("utf-8"))
+        return ("Realistic photograph of " + BACKGROUNDS[kind] + ", " + TAPE_SETTINGS[pick % len(TAPE_SETTINGS)]
+                + " in the distance, empty scene.")
     if NO_GENERATION.search(text):
         pick = zlib.crc32(title.encode("utf-8"))
         return ("Realistic photograph of plain solid yellow barrier tape, " + TAPE_ANGLES[pick % len(TAPE_ANGLES)]
@@ -104,6 +111,10 @@ def generate_editorial_image(base, service_key, lead_id, lead, classification, b
     dimensions = image_size(data)
     if dimensions and (dimensions[0] < 600 or dimensions[1] < 300):
         raise ValueError("Generated image dimensions are too small: %sx%s." % dimensions)
+    kind = None if is_sports(classification) else scene_kind(
+        str((lead or {}).get("title") or "") + " " + str((lead or {}).get("summary") or ""))
+    if kind:
+        data, mime = compose(data, kind, lead_id), "image/jpeg"
     public_url = rehost_image(base, service_key, str(lead_id) + "-ai", data, mime)
     title = " ".join(str((lead or {}).get("title") or "local news story").split())[:220]
     return {
