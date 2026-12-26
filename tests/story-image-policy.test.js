@@ -55,6 +55,15 @@ test('Claudia persists story type and image attribution metadata', () => {
   assert.match(writer, /row\["image_source_url"\]/);
 });
 
+test('public news cards and server-rendered articles label generated artwork', () => {
+  const news = read('news.html');
+  const worker = read('_worker.js');
+  assert.match(news, /image_url,image_alt,author_name/);
+  assert.match(news, /AI-generated illustrative image/);
+  assert.match(news, /Illustrative image — representative artwork/);
+  assert.match(worker, /AI-generated illustrative image/);
+});
+
 test('public story routes request story type and image alt metadata', () => {
   assert.match(read('story-page.js'), /story_type,title,body,image_url,image_alt/);
   assert.match(read('_worker.js'), /story_type,title,body,image_url,image_alt/);
