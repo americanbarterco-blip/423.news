@@ -15,7 +15,8 @@ test('Claudia portrait launcher is compact outside Claudia Report contexts', () 
 
 test('editorial visuals do not inject random library photos into article cards', () => {
   const visuals = read('claudia-editorial-visuals.js');
-  assert.match(visuals, /var STORY_LIBRARY_IMAGES = false;/);
+  assert.match(visuals, /var STORY_LIBRARY_IMAGES = true;/);
+  assert.match(visuals, /var LIBRARY_ART = true;/);
   assert.match(visuals, /var storyCard = isStoryCard\(host\)/);
   assert.match(visuals, /Photo unavailable/);
   assert.match(visuals, /automaticRetries < 3/);
@@ -28,9 +29,13 @@ test('article cards carry an explicit story type and never mark empty media for 
   assert.match(app, /STORY_TYPE_PLACEHOLDER_ICONS/);
   assert.match(app, /data-story-type=/);
   assert.match(read('story-page.js'), /storyTypeIcon/);
-  assert.match(read('story-page.js'), /retryCount < 3/);
+  assert.match(read('story-page.js'), /function fetchWithRetry\(url, options, maxAttempts\)/);
+  assert.match(read('story-page.js'), /attempt \+ 1 < maxAttempts/);
+  assert.match(read('story-images.js'), /retryCount < 3/);
+  assert.match(app, /StoryImages\.defaultFor/);
   assert.match(app, /article-image-placeholder/);
-  assert.match(app, /retryCount < 3/);
+  assert.match(app, /AI-generated illustrative image/);
+  assert.match(read('story-page.js'), /AI-generated illustrative image/);
   assert.match(app, /window.Sentry.captureException/);
   assert.doesNotMatch(app, /data-editorial-placeholder data-editorial-title=/);
 });
