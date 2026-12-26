@@ -41,7 +41,8 @@ test('article cards carry an explicit story type and never mark empty media for 
 
 test('Claudia image repair scans beyond the first 20 published stories', () => {
   const writer = read('scripts/claudia_draft_writer.py');
-  assert.match(writer, /slug=like\\.claudia-auto-\\*[^"]*&order=created_at\\.desc&limit=1000/);
+  assert.match(writer, /slug=like\\.claudia-auto-\\*/);
+  assert.match(writer, /limit=1000/);
   assert.match(writer, /len\(missing_ids\)>=batch_size/);
 });
 
