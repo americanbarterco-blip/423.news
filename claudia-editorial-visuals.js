@@ -304,7 +304,7 @@
         el.dataset.cgEditorialDone = '1';
         return;
       }
-      var placeholder = el.querySelector('[data-editorial-placeholder]');
+      var placeholder = el.querySelector('[data-editorial-placeholder],.article-image-placeholder');
       if (placeholder) placeholder.replaceWith(image);
       else {
         var content = el.querySelector('.pad,.content,.card-body');
@@ -331,8 +331,13 @@
         el.dataset.cgEditorialDone = '1';
         return;
       }
-      var heading = el.querySelector('h2,h3');
-      if (heading) heading.parentNode.insertBefore(image, heading);
+      var placeholder = el.querySelector('.article-image-placeholder');
+      if (placeholder) placeholder.replaceWith(image);
+      else {
+        var heading = el.querySelector('h2,h3');
+        if (heading) heading.parentNode.insertBefore(image, heading);
+        else el.insertBefore(image, el.firstChild);
+      }
       else el.insertBefore(image, el.firstChild);
       el.dataset.cgEditorialDone = '1';
     });
