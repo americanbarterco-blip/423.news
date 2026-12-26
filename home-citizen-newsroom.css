@@ -28,7 +28,7 @@
 #app .site-mini-feed .mini{padding:10px;background:#0b1b30;border:1px solid #203d5b;border-radius:11px}
 #app .site-mini-feed .mini img{width:100%;height:190px;border-radius:8px;object-fit:cover}
 #app .quick a{border-radius:10px}
-#app .ph{display:none!important}
+#app .ph:not(.article-image-placeholder){display:none!important}
 #homeCitizenReports{background:linear-gradient(145deg,#102640,#0b1b30)!important;border-color:#203d5b!important;box-shadow:0 10px 26px rgba(0,0,0,.18)!important}
 #homeCitizenReports .hcr-all{background:linear-gradient(135deg,#ffd84d,#f2ad09)!important;color:#172338!important}
 #homeCitizenReports .hcr-card{background:#0b1b30!important;border-color:#284967!important;border-radius:13px!important}

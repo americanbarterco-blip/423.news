@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="/story-img-fallback.js"></script>
+<script src="/story-images.js"></script>
 <meta charset="utf-8">
 <title>423 Area Local News & Breaking Updates | 423.news</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -75,23 +76,26 @@ function storyCard(r){
   var excerpt=body.length>230?body.slice(0,227)+'…':body;
   var d=r.created_at?new Date(r.created_at).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'';
   var slug=String(r.slug||''), link=slug?'story.html?slug='+encodeURIComponent(slug):'index.html#/story/'+encodeURIComponent(r.id||'');
-  var image=/^https:\/\//i.test(String(r.image_url||''))?String(r.image_url):'';
-  var imageHtml=image?'<img src="'+esc(image)+'" alt="" loading="lazy" onerror="this.remove()">':'';
+  var own=/^https:\/\//i.test(String(r.image_url||''))&&String(r.image_url).indexOf('/claudia-editorial-library/')<0?String(r.image_url):'';
+  var image=own||window.StoryImages.defaultFor(r.story_type,r.section,r.title);
+  var imageHtml=image?'<img data-article-image="1" '+(own?'':'data-default="1" ')+'data-story-type="'+esc(r.story_type||'general')+'" src="'+esc(image)+'" alt="'+(own?'':'Illustrative image')+'" loading="lazy">':'';
   var section=(r.section||'news').replace(/_/g,' ');
   return '<article class="ncard">'+imageHtml+'<div class="npad"><div class="nmeta"><span>'+esc(section)+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(title)+'</a></h3><p>'+esc(excerpt||'Open the complete report for details and source links.')+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Read full story →</a></div></article>';
 }
 function reportCard(r){
   var d=r.ts?new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   var link='report.html?id='+encodeURIComponent(r.id);
-  return '<article class="ncard"><div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(r.headline||'Developing report')+'</a></h3><p>'+esc(plainText(r.summary||'')).slice(0,230)+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Open developing report →</a></div></article>';
+  var own=/^https:\/\//i.test(String(r.image_url||''))&&String(r.image_url).indexOf('/claudia-editorial-library/')<0?String(r.image_url):'';
+  var img='<img data-article-image="1" data-story-type="claudia_report" '+(own?'':'data-default="1" ')+'src="'+esc(own||window.StoryImages.defaultFor('claudia_report'))+'" alt="" loading="lazy">';
+  return '<article class="ncard">'+img+'<div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(r.headline||'Developing report')+'</a></h3><p>'+esc(plainText(r.summary||'')).slice(0,230)+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Open developing report →</a></div></article>';
 }
 var list=document.getElementById('newsList');
 function showMessage(message){list.innerHTML='<p class="muted">'+esc(message)+'</p>';}
-fetch(SUPA_URL+'/rest/v1/news_posts?select=id,slug,section,topic,title,body,image_url,author_name,created_at&status=eq.published&section=in.(news,government,schools,sports,outdoors)&order=created_at.desc&limit=40',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
+fetch(SUPA_URL+'/rest/v1/news_posts?select=id,slug,section,topic,story_type,title,body,image_url,author_name,created_at&status=eq.published&section=in.(news,government,schools,sports,outdoors)&order=created_at.desc&limit=40',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
 .then(function(r){if(!r.ok)throw new Error('Published story feed returned HTTP '+r.status);return r.json();})
 .then(function(rows){
   if(rows&&rows.length){list.innerHTML=rows.map(storyCard).join('');return;}
-  return fetch(SUPA_URL+'/rest/v1/news_reports?select=id,ts,dateline,headline,summary,published&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
+  return fetch(SUPA_URL+'/rest/v1/news_reports?select=id,ts,dateline,headline,summary,published,image_url&published=eq.true&order=ts.desc&limit=30',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error('Developing report feed returned HTTP '+r.status);return r.json();})
     .then(function(reports){list.innerHTML=reports&&reports.length?reports.map(reportCard).join(''):'<p class="muted">No published stories or developing reports are available yet.</p>';});
 })

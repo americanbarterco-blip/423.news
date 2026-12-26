@@ -405,6 +405,7 @@ function render(r, all, full) {
   injectStructuredData(r, canonUrl);
 
   var reportImage = String(r.image_url || r.imageUrl || r.image || '').trim();
+  if (reportImage.indexOf('/claudia-editorial-library/') !== -1 || /^data:/i.test(reportImage)) reportImage = '';
   var imageCredit = reportImage ? String(r.image_credit || r.image_source || r.imageSource || '').trim() : '';
   var imageSource = reportImage ? safeUrl(r.image_source || '') : '';
   var imageAlt = reportImage ? String(r.image_alt || r.headline || '423.news report photograph') : '';

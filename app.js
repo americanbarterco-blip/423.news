@@ -119,6 +119,7 @@
   function safeImg(u) {
     if (!u) return '';
     u = String(u);
+    if (u.indexOf('/claudia-editorial-library/') !== -1 || /^data:/i.test(u)) return '';
     if (u.indexOf(MEDIA_BASE) === 0 ||
         u.indexOf(SB_URL + '/storage/v1/object/public/claudia-editorial-library/') === 0 ||
         u.indexOf(SB_URL + '/storage/v1/object/public/claudia-source-images/') === 0) return u;
@@ -151,11 +152,12 @@
     sports: '🏅', outdoors: '🌲', government: '🏛️', business: '🏢'
   };
   function media(p, cls) {
-    var u = safeImg(p.image_url);
     var type = storyType(p);
-    var alt = esc(p.image_alt || p.title || '423.news story image');
+    var own = safeImg(p.image_url);
+    var u = own || (window.StoryImages ? window.StoryImages.defaultFor(type, p.section, p.title) : '');
+    var alt = esc(own ? (p.image_alt || p.title || '423.news story image') : 'Illustrative image');
     if (u) {
-      var image = '<img data-article-image="1" data-story-type="' + esc(type) + '" data-article-id="' + esc(p.id || p.slug || '') + '" ' +
+      var image = '<img data-article-image="1" ' + (own ? '' : 'data-default="1" ') + 'data-title="' + esc(p.title || '') + '" data-section="' + esc(p.section || '') + '" data-story-type="' + esc(type) + '" data-article-id="' + esc(p.id || p.slug || '') + '" ' +
         (cls ? 'class="' + cls + '" ' : '') + 'src="' + esc(u) + '" alt="' + alt + '" loading="lazy" decoding="async">';
       if (u.indexOf('data:image/jpeg;base64,') === 0 || u.indexOf('/storage/v1/object/public/claudia-editorial-library/') !== -1) {
         return '<figure class="cg-library-figure">' + image + '<figcaption>Illustrative image — representative artwork, not a photograph of this specific event.</figcaption></figure>';
@@ -165,57 +167,6 @@
     /* A missing article image is a neutral placeholder, never a random library photograph. */
     return '<div class="ph article-image-placeholder ' + (cls || '') + '" data-story-type="' + esc(type) + '" role="img" aria-label="No story photograph available">' +
       '<span aria-hidden="true">' + (STORY_TYPE_PLACEHOLDER_ICONS[type] || '▧') + '</span><small>Photo unavailable</small></div>';
-  }
-  if (!window.__423ArticleImageErrors) {
-    window.__423ArticleImageErrors = true;
-    function showArticleImageFallback(img, source, retryCount) {
-      var box = document.createElement('div');
-      box.className = 'ph article-image-placeholder';
-      box.setAttribute('role', 'group');
-      var label = document.createElement('small');
-      label.textContent = retryCount ? 'Image failed to load' : 'Photo unavailable';
-      if (retryCount) label.style.color = '#ff7777';
-      box.appendChild(label);
-      var retry = document.createElement('button');
-      retry.type = 'button';
-      retry.textContent = 'Tap to retry';
-      retry.addEventListener('click', function () {
-        var next = document.createElement('img');
-        next.src = source;
-        next.alt = img.alt || '';
-        next.loading = 'lazy';
-        next.decoding = 'async';
-        next.setAttribute('data-article-image', '1');
-        next.dataset.storyType = img.dataset.storyType || 'general';
-        next.dataset.articleId = img.dataset.articleId || '';
-        next.dataset.retryCount = '0';
-        box.replaceWith(next);
-      });
-      box.appendChild(retry);
-      img.replaceWith(box);
-    }
-    document.addEventListener('error', function (event) {
-      var img = event.target;
-      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-article-image') !== '1') return;
-      var source = img.currentSrc || img.src;
-      var retryCount = Number(img.dataset.retryCount || 0);
-      var context = { articleId: img.dataset.articleId, storyType: img.dataset.storyType || 'general', src: source.split('?')[0], retryCount: retryCount };
-      event.stopImmediatePropagation();
-      console.warn('[423.news] Article image load failed', context);
-      if (window.Sentry && typeof window.Sentry.captureException === 'function') {
-        window.Sentry.captureException(new Error('423.news article image failed to load'), { extra: context });
-      }
-      if (retryCount < 3) {
-        img.dataset.retryCount = String(retryCount + 1);
-        window.setTimeout(function () {
-          if (!img.isConnected) return;
-          img.removeAttribute('src');
-          img.src = source;
-        }, 500 * Math.pow(2, retryCount));
-        return;
-      }
-      showArticleImageFallback(img, source, retryCount);
-    }, true);
   }
   function href(p) { return ['news','sports','schools','outdoors','government'].indexOf(p.section) >= 0 ? '/story.html?slug=' + encodeURIComponent(p.slug) : '#/story/' + encodeURIComponent(p.slug); }
   function label(p) { return (p.topic && TOPIC_LABEL[p.topic]) || (SECTIONS[p.section] || {}).label || 'News'; }
@@ -361,7 +312,7 @@
         var when = esc(ago(report.ts));
         var place = esc(report.dateline || '423 Area');
         var image = safeImg(report.image_url);
-        var photo = media({ image_url: image, title: report.headline, section: 'news', topic: 'general' });
+        var photo = media({ id: report.id, story_type: 'claudia_report', image_url: image, title: report.headline, section: 'news' });
         return {
           stamp: stamp,
           tile: '<a class="tile" data-editorial-section="news" href="' + url + '">' + photo + '<span class="badge">News</span><h3>' + title + '</h3><p class="muted">' + place + ' · ' + when + '</p></a>',
@@ -441,7 +392,7 @@
           return !suffix || !archivedSlugs.some(function (slug) { return slug.slice(-suffix.length - 1) === '-' + suffix; });
         }).map(function (report) {
           var link = 'report.html?id=' + encodeURIComponent(report.id);
-          var fieldPhoto = media({ image_url: report.image_url, title: report.headline, section: 'news', topic: 'general' });
+          var fieldPhoto = media({ id: report.id, story_type: 'claudia_report', image_url: report.image_url, title: report.headline, section: 'news' });
           return { stamp: new Date(report.ts || 0).getTime() || 0, html:
             '<article class="panel pad article-card" data-editorial-section="news">' + fieldPhoto +
             '<div class="row" style="justify-content:space-between;gap:8px"><span class="badge">News</span><span class="muted">' + esc(ago(report.ts)) + '</span></div>' +

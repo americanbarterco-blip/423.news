@@ -159,7 +159,9 @@
   function words(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !STOP_WORDS.test(w); });
   }
+  var LIBRARY_ART = false; /* stories show their own photo or nothing from the library */
   function choose(rows, category, seed, emergencyCad) {
+    if (!LIBRARY_ART) return null;
     /* A broad category is not proof that a particular asset fits this story. */
     var intent = storyIntent(seed);
     if (intent === 'skatepark' || category === 'recreation' || category === 'community') return null;
@@ -339,7 +341,7 @@
   var activeRows = null;
   var pendingImageErrors = [];
   function handleImageError(failed) {
-    if (!failed || failed.tagName !== 'IMG' || failed.dataset.cgFallbackApplied === '1') return;
+    if (!failed || failed.tagName !== 'IMG' || failed.dataset.articleImage || failed.dataset.cgFallbackApplied === '1') return;
     if (!activeRows) { pendingImageErrors.push(failed); return; }
     var host = failed.closest('.incident,.cg-item,.cg-cardl,.ncard,.story-card,.article-card,article.story,#app .tile,#app .mini,#app .card,#app .hero .lead,.site-mini-feed .mini');
     if (!host) return;

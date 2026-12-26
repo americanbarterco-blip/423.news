@@ -1,3 +1,4 @@
+import "./story-images.js";
 import { handleUtilityPower, handleUtilityAlerts, handleUtilityWaterTerritories } from "./utility-watch-api.js";
 import { handleArcadeStripe } from "./arcade-stripe.js";
 /* 423.news — dynamic story sitemap.
@@ -150,6 +151,7 @@ function storyBodyHtml(body, isSpanish) {
 }
 function safeStoryImage(value) {
   const image = String(value || "");
+  if (image.indexOf("/claudia-editorial-library/") !== -1 || /^data:/i.test(image)) return "";
   const mediaBase = SUPABASE_URL + "/storage/v1/object/public/news-media/";
   const editorialBase = SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/";
   const sourceBase = SUPABASE_URL + "/storage/v1/object/public/claudia-source-images/";
@@ -225,10 +227,11 @@ async function renderStoryRequest(request, env, url, isSpanish) {
   const canonical = SITE_ORIGIN + (isSpanish ? "/es/historia.html" : "/story.html") + "?slug=" + encodeURIComponent(post.slug);
   const englishUrl = SITE_ORIGIN + "/story.html?slug=" + encodeURIComponent(post.slug);
   const spanishUrl = SITE_ORIGIN + "/es/historia.html?slug=" + encodeURIComponent(post.slug);
-  const image = safeStoryImage(post.image_url);
-  const illustration = image.indexOf("data:image/jpeg;base64,") === 0 ||
+  const ownImage = safeStoryImage(post.image_url);
+  const image = ownImage || globalThis.StoryImages.defaultFor(post.story_type, post.section, post.title);
+  const illustration = image.indexOf("/assets/story-related/") !== -1 || image.indexOf("data:image/jpeg;base64,") === 0 ||
     image.indexOf(SUPABASE_URL + "/storage/v1/object/public/claudia-editorial-library/") === 0;
-  const shareImage = image && !illustration ? image : SITE_ORIGIN + "/icon-512.png";
+  const shareImage = ownImage && !illustration ? ownImage : SITE_ORIGIN + "/icon-512.png";
   const author = String(post.author_name || "423.news Editorial Team");
   const published = post.created_at || post.updated_at || new Date().toISOString();
   const modified = post.updated_at || published;
