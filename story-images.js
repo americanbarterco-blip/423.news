@@ -43,7 +43,15 @@
   ];
   var BY_TYPE = {"traffic": "traffic", "weather": "sky", "public_safety": "police", "education": "school", "sports": "stadium", "outdoors": "mountains", "government": "government", "business": "business", "community": "events", "general": "local", "breaking": "local"};
   /* Own photo comes first (handled by callers). This picks a related picture when there is none. */
+  var TEAM_LOGOS = [
+    [/\bMocs\b/, 'https://gomocs.com/images/sng_2026/logo_main.svg'],
+    [/\bLady Vols\b|\bVols\b|\bTennessee Volunteers\b/, 'https://utsports.com/images/nextgen_2025/Logo_Tennessee.svg'],
+    [/\bETSU Bu(?:cs|ccaneers)\b|\bETSU\b.*\b(?:football|basketball|baseball|softball|soccer|golf)\b/, 'https://dbukjj6eu5tsf.cloudfront.net/sidearm.sites/etsu.sidearmsports.com/images/responsive_2023/logo_main.svg']
+  ];
   function defaultFor(type, section, title) {
+    for (var k = 0; k < TEAM_LOGOS.length; k++) {
+      if (TEAM_LOGOS[k][0].test(String(title || ''))) return TEAM_LOGOS[k][1];
+    }
     if (section === 'classifieds' || section === 'community') return '';
     var t = String(type || 'general').toLowerCase();
     if (t === 'claudia_report') return DIR + 'community/set_c_downtown_main_street.jpg';
@@ -75,6 +83,10 @@
   }
   root.StoryImages = Object.freeze({ defaultFor: defaultFor });
   if (typeof document === 'undefined') return;
+  /* Logos are shown whole, never cropped. */
+  var logoStyle = document.createElement('style');
+  logoStyle.textContent = 'img[src*="logo" i][src^="http"]{object-fit:contain!important;background:#fff;padding:16px;box-sizing:border-box}';
+  document.head.appendChild(logoStyle);
   document.addEventListener('error', function (event) {
     var img = event.target;
     if (!img || img.tagName !== 'IMG' || img.getAttribute('data-article-image') !== '1') return;

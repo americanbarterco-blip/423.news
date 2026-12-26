@@ -9,11 +9,13 @@ from difflib import SequenceMatcher
 try:
     from claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from claudia_image_library import match_library_image
+    from claudia_team_logo import find_team_logo
     from claudia_image_tools import acquire_and_copy, rehost_image
     from claudia_ai_image_generation import generate_editorial_image
 except ModuleNotFoundError:
     from scripts.claudia_discovery import fetch_feature_image_details, public_https_url, robots_allowed
     from scripts.claudia_image_library import match_library_image
+    from scripts.claudia_team_logo import find_team_logo
     from scripts.claudia_image_tools import acquire_and_copy, rehost_image
     from scripts.claudia_ai_image_generation import generate_editorial_image
 try:
@@ -26,6 +28,20 @@ MAX_BATCH_SIZE = 25
 MIN_DOMAINS = 1
 MAX_EVIDENCE = 8
 MAX_EXCERPT = 12000
+# Official logos, loaded from each athletics department's own site.
+TEAM_LOGOS = (
+    (r"\bMocs\b", "Chattanooga Mocs", "https://gomocs.com/images/sng_2026/logo_main.svg"),
+    (r"\bLady Vols\b|\bVols\b|\bTennessee Volunteers\b", "Tennessee Volunteers", "https://utsports.com/images/nextgen_2025/Logo_Tennessee.svg"),
+    (r"\bETSU Bu(?:cs|ccaneers)\b|\bETSU\b.*\b(?:football|basketball|baseball|softball|soccer|golf)\b", "ETSU Buccaneers",
+     "https://dbukjj6eu5tsf.cloudfront.net/sidearm.sites/etsu.sidearmsports.com/images/responsive_2023/logo_main.svg"),
+)
+
+def team_logo(title):
+    for pattern,name,url in TEAM_LOGOS:
+        if re.search(pattern,str(title or "")):
+            return {"url":url,"source":"","credit":name+" logo (trademark of its owner), shown to identify the team",
+                    "license":"Team trademark used to identify the team in news coverage","illustrative":True,"alt":name+" logo"}
+    return None
 MAX_SOURCE_AGE_DAYS = 30
 MIN_PUBLISHED_WORDS = 121
 
@@ -296,11 +312,12 @@ def enrich_google_news_lead(lead,evidence,fetch_undated_direct=True):
     google_link=is_google_news_rss_url(updated.get("url")) or any(is_google_news_rss_url(item.get("url")) for item in rows)
     if not google_link:
         direct_url=str(updated.get("url") or "").strip()
-        if fetch_undated_direct and not parse_source_published_date(updated.get("published")) and direct_url.lower().startswith("https://"):
+        # Read the original article for every new story, not just the feed summary.
+        if fetch_undated_direct and direct_url.lower().startswith("https://"):
             try:
                 article=fetch_article(direct_url)
                 if article:
-                    if article.get("published"):
+                    if article.get("published") and not parse_source_published_date(updated.get("published")):
                         updated["published"]=article.get("published")
                     text=str(article.get("text") or "").strip()
                     if text:
@@ -907,8 +924,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             if evidence and fact_check_enabled():
                 verification=verify_article(model,ai_key,lead,evidence,draft,min_confidence=0.90,base_url=ai_base_url)
                 save_verification_attempt_best_effort(base,key,lead,verification,False)
-                # Up to two rewrites that feed the checker's findings back to the writer.
-                for _retry in range(2):
+                # Up to four rewrites that feed the checker's findings back, so the full story runs in her own words.
+                for _retry in range(4):
                     if verification.get("passed"):break
                     res=verification.get("result") or {}
                     problems=[str(v) for k in ("unsupported_claims","conflicting_claims","missing_attribution") for v in (res.get(k) or [])]
@@ -921,10 +938,9 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("AI writing/check unavailable for lead %s; using source-attributed brief: %s"%(lead_id,str(exc)[:180]))
             draft=None
     ai_draft=draft
-    if not existing and requires_safety_hold(lead,evidence) and not (verification and verification.get("passed")):
-        why="no AI draft was produced" if not ai_draft else "no source text to check against" if verification is None else str((verification.get("result") or {}).get("reason") or "unsupported or conflicting claims after retries")
-        return record_safety_escalation(base,key,lead,classification,evidence,ai_draft or fallback_draft(lead,evidence,classification),why,verification)
-    if not draft or (verification is not None and not verification.get("passed")):
+    # No editor holds: only if no rewrite passes does a sensitive story run as the attributed brief, never the unverified AI draft.
+    unverified_sensitive=requires_safety_hold(lead,evidence) and not (verification and verification.get("passed"))
+    if not draft or unverified_sensitive or (verification is not None and not verification.get("passed")):
         if verification is not None and not verification.get("passed"):
             detail=verification.get("result") or {}
             print("Publishing lead %s as developing; check notes: %s"%(lead_id,str(detail.get("reason") or "not fully corroborated")[:220]))
@@ -1060,6 +1076,14 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
             print("Image copy failed; keeping previous image choice: "+str(copy_error)[:200])
     ai_retry_count=ai_image_retry_count(lead.get("notes"))
     ai_image_attempted=False
+    if not image:
+        image=team_logo(draft.get("title") or lead.get("title"))
+    if not image and ai_key and ai_base_url and model and "sport" in (str(classification.get("section"))+" "+str(classification.get("topic"))).lower():
+        try:
+            image=find_team_logo(api,lambda messages:openai_json(model,ai_key,messages,base_url=ai_base_url),
+                                 base,key,draft.get("title") or lead.get("title"),draft.get("body_markdown",""))
+        except Exception as logo_error:
+            print("Team logo lookup failed: "+str(logo_error)[:160])
     if not image and ai_retry_count < 2:
         ai_image_attempted=True
         # Generate a story-specific illustrative image only after original publisher media

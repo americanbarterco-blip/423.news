@@ -14,18 +14,28 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
         self.assertEqual(ai_image_retry_count("CLAUDIA_IMAGE_RETRY_COUNT:2"), 0)
         self.assertEqual(ai_image_retry_count("CLAUDIA_IMAGE_RETRY_COUNT:2\\nCLAUDIA_AI_IMAGE_RETRY_COUNT:1"), 1)
 
-    def test_prompt_uses_full_story_and_blocks_unrelated_crash_props(self):
+    def test_prompt_names_only_the_story_subject(self):
         prompt = generation.build_image_prompt(
-            {"title": "Three vehicles involved in I-75 collision", "summary": "Traffic was slowed near Cleveland."},
-            {"section": "news", "topic": "traffic"},
-            "The crash involved three vehicles on an interstate. Crews cleared debris. No construction work was reported."
-        )
-        self.assertIn("three vehicles", prompt.lower())
-        self.assertIn("collision", prompt.lower())
-        self.assertIn("not road construction", prompt.lower())
-        self.assertIn("NOT a photograph of the actual event", prompt)
-        self.assertIn("Section and topic labels are weak hints only", prompt)
-        self.assertIn("full article context is authoritative", prompt)
+            {"title": "Curriculum expands at local schools", "summary": "Teachers add new lessons."}, {"section": "news"})
+        self.assertIn("Curriculum expands", prompt)
+        for word in ("tent", "backhoe", "construction", "collision", "gore", "injur", "vehicle"):
+            self.assertNotIn(word, prompt.lower())
+
+    def test_serious_stories_get_varied_tape_only_scenes(self):
+        titles = ("Human remains discovered near I-75", "Two injured in crash", "Man charged after pursuit")
+        prompts = [generation.build_image_prompt({"title": t}, {"section": "news"}) for t in titles]
+        for prompt in prompts:
+            self.assertIn("yellow barrier tape", prompt)
+            for word in ("remains", "crash", "injured", "man charged"):
+                self.assertNotIn(word, prompt.lower())
+        self.assertGreater(len(set(prompts)), 1)
+
+    def test_sports_stories_get_a_sports_scene_without_tape_or_logos(self):
+        prompt = generation.build_image_prompt(
+            {"title": "Mocs suffer 47-0 football loss, two injured"}, {"section": "sports"})
+        self.assertIn("football", prompt)
+        self.assertNotIn("tape", prompt)
+        self.assertNotIn("Mocs", prompt)
 
     @patch.dict(os.environ, {"CLOUDFLARE_ACCOUNT_ID": "account-1", "CLOUDFLARE_API_TOKEN": "token-1"})
     @patch("scripts.claudia_ai_image_generation.rehost_image", return_value="https://db.example/storage/v1/object/public/claudia-source-images/lead-ai/generated.jpg")
@@ -40,7 +50,7 @@ class ClaudiaAIImageGenerationTests(unittest.TestCase):
         mocked_open.return_value = Response()
         result = generation.generate_editorial_image(
             "https://db.example", "service-key", "lead-1",
-            {"title": "Interstate collision", "summary": "A multi-vehicle crash"},
+            {"title": "Library adds evening hours", "summary": "New schedule"},
             {"section": "news", "topic": "traffic"},
             "Several vehicles were involved in a collision on the interstate."
         )

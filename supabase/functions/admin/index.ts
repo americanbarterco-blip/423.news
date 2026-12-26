@@ -566,38 +566,6 @@ Deno.serve(async (req) => {
     });
     return syncR.ok;
   };
-  const holdClaudiaImageReview = async (report: any, section: string, topic: string | null, reason: string, candidate: any = null) => {
-    const slug = 'claudia-image-review-' + claudiaSlug(String(report.headline || 'story'), String(report.id || 'unknown'));
-    const sources = Array.isArray(report.sources) ? report.sources : [];
-    const domains = new Set(sources.map((item: any) => {
-      try { return new URL(String(item?.url || '')).hostname.toLowerCase(); } catch { return ''; }
-    }).filter(Boolean));
-    const row = {
-      lead_id: null, title: String(report.headline || 'Story awaiting image review').slice(0, 300),
-      slug, body_markdown: claudiaBody(report), summary: String(report.summary || '').slice(0, 1600),
-      status: 'needs_review', verification_status: 'unverified', source_count: domains.size,
-      author_agent: 'Claudia Green', editor_notes: ('Private original-image candidate review; not approved for publication. ' + reason +
-        (candidate?.url ? ' Candidate URL: ' + String(candidate.url).slice(0, 700) : '') +
-        (candidate?.source ? ' Publisher page: ' + String(candidate.source).slice(0, 500) : '') +
-        (candidate?.credit ? ' Credit metadata: ' + String(candidate.credit).slice(0, 250) : '') +
-        (candidate?.license ? ' License metadata: ' + String(candidate.license).slice(0, 300) : ' License metadata: not supplied by publisher.')).slice(0, 2000),
-      section, topic
-    };
-    try {
-      const existingR = await rest('claudia_story_drafts?select=id&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
-      if (!existingR.ok) throw new Error('review draft lookup HTTP ' + existingR.status);
-      const existing = (await existingR.json())[0];
-      const saved = existing
-        ? await rest('claudia_story_drafts?id=eq.' + encodeURIComponent(existing.id), { method: 'PATCH', body: JSON.stringify(row), prefer: 'return=minimal' })
-        : await rest('claudia_story_drafts', { method: 'POST', body: JSON.stringify(row), prefer: 'return=minimal' });
-      if (!saved.ok) throw new Error('review draft save HTTP ' + saved.status);
-      console.warn('Claudia original image held for administrator review', String(report.id || ''), reason);
-      return true;
-    } catch (error) {
-      console.error('Could not persist Claudia image review', String(report.id || ''), String(error));
-      return false;
-    }
-  };
   if (a === 'claudiaStoryQueue') {
     const [reportsR, postsR] = await Promise.all([
       rest('news_reports?select=id,ts,kind,dateline,confidence,headline,summary,sources,uncertain,published&published=eq.true&order=ts.desc&limit=100'),
@@ -732,9 +700,7 @@ Deno.serve(async (req) => {
         if (prior && !prior.image_url) {
           const repairImage = await resolveClaudiaStoryImage(report);
           if (!repairImage.url) {
-            await holdClaudiaImageReview(report, section, topic,
-              'No public original-image candidate was found.', repairImage);
-            return j({ ok: true, alreadyPublished: true, imageRepaired: false, imageReviewRequired: true, slug: existing.slug, story_id: existing.id });
+            return j({ ok: true, alreadyPublished: true, imageRepaired: false, imageReviewRequired: false, slug: existing.slug, story_id: existing.id });
           }
           const alt = String(repairImage.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500);
           const repairNote = '\n\n*Image/source attribution: ' + repairImage.credit + '*\n\n*Original image source: [' + repairImage.source + '](' + repairImage.source + ')*\n\n*Image license / rights basis: ' + repairImage.license + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + alt + ' -->';
@@ -752,12 +718,7 @@ Deno.serve(async (req) => {
     const stamp = report.ts && !Number.isNaN(new Date(report.ts).getTime()) ? new Date(report.ts).toISOString() : new Date().toISOString();
     const image = await resolveClaudiaStoryImage(report);
     const imageApproved = Boolean(image.url);
-    let imageReviewRequired = false;
-    if (!imageApproved) {
-      // Image review is best-effort and must never block the text article.
-      imageReviewRequired = await holdClaudiaImageReview(report, section, topic,
-        'No public original-image candidate was found.', image);
-    }
+    const imageReviewRequired = false; // no editor review tasks; the story publishes either way
     const imageNote = imageApproved
       ? '\n\n*Image/source attribution: ' + image.credit + '*\n\n*Original image source: [' + image.source + '](' + image.source + ')*\n\n*Image license / rights basis: ' + (image.license || 'Publisher-supplied image shown with credit and a link to the original; rights remain with the publisher') + '*\n\n<!-- CLAUDIA_IMAGE_ALT: ' + String(image.alt || ('Photograph accompanying ' + title)).replace(/[\r\n]+/g, ' ').replace(/--/g, '-').replace(/>/g, ' ').slice(0, 500) + ' -->'
       : '';
