@@ -48,12 +48,33 @@
     [/\bLady Vols\b|\bVols\b|\bTennessee Volunteers\b/, 'https://utsports.com/images/nextgen_2025/Logo_Tennessee.svg'],
     [/\bETSU Bu(?:cs|ccaneers)\b|\bETSU\b.*\b(?:football|basketball|baseball|softball|soccer|golf)\b/, 'https://dbukjj6eu5tsf.cloudfront.net/sidearm.sites/etsu.sidearmsports.com/images/responsive_2023/logo_main.svg']
   ];
+  /* Publisher's own artwork, matched by headline. Same rules as Claudia's writer. */
+  var SCENES = [
+    ['missing', /\bmissing\b(?!.*\b(?:remains|dead|death|body)\b)/i, 1],
+    ['crash', /\b(?:crash\w*|collision|wreck\w*|rollover|hit[- ]and[- ]run)\b/i, 3],
+    ['tornado', /\btornado\w*\b/i, 1],
+    ['fire', /\b(?:(?:house|home|structure|apartment|brush|building|garage|vehicle|car|barn|kitchen|fatal|deadly|overnight) fires?|wildfires?|firefighters?|blaze|arson|catch(?:es)? fire|caught fire|(?<!open )(?<!opens )(?<!opened )(?<!under )(?<!cease)fire (?:at|in|on)|fire (?:crews?|department|chief|marshal|destroys?|damages?|engulfs|breaks out|displaces))\b/i, 2],
+    ['storm', /\b(?:storms?|thunderstorms?|lightning|severe weather)\b/i, 1],
+    ['crime', /\b(?:crime\w*|police|sheriff|deput\w+|arrest\w*|charged|suspect\w*|homicide|murder\w*|shoot\w*|shot|stabb\w+|assault\w*|robber\w+|burglar\w+|theft|indict\w+|pursuit)\b/i, 1],
+    ['death', /\b(?:dead|death\w*|die[sd]|dying|killed|fatal\w*|deadly|remains discovered|human remains|drown\w*|overdose)\b/i, 1]
+  ];
+  function scene(title) {
+    var text = String(title || '');
+    for (var i = 0; i < SCENES.length; i++) {
+      if (!SCENES[i][1].test(text)) continue;
+      var sum = 0;
+      for (var c = 0; c < text.length; c++) sum += text.charCodeAt(c);
+      return '/assets/story-scenes/' + SCENES[i][0] + '-' + (sum % SCENES[i][2] + 1) + '.jpg';
+    }
+    return '';
+  }
   function defaultFor(type, section, title) {
     for (var k = 0; k < TEAM_LOGOS.length; k++) {
       if (TEAM_LOGOS[k][0].test(String(title || ''))) return TEAM_LOGOS[k][1];
     }
     if (section === 'classifieds' || section === 'community') return '';
     var t = String(type || 'general').toLowerCase();
+    if (t !== 'sports' && t !== 'claudia_report' && scene(title)) return scene(title);
     if (t === 'claudia_report') return DIR + 'community/set_c_downtown_main_street.jpg';
     for (var i = 0; i < RULES.length; i++) {
       if (RULES[i][1].test(String(title || ''))) return art(RULES[i][0]);

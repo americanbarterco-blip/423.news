@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Provider-independent evidence-gated auto-publishing for Claudia Green."""
 from __future__ import annotations
+import zlib
 import json, os, re, time, io, html, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
@@ -35,6 +36,26 @@ TEAM_LOGOS = (
     (r"\bETSU Bu(?:cs|ccaneers)\b|\bETSU\b.*\b(?:football|basketball|baseball|softball|soccer|golf)\b", "ETSU Buccaneers",
      "https://dbukjj6eu5tsf.cloudfront.net/sidearm.sites/etsu.sidearmsports.com/images/responsive_2023/logo_main.svg"),
 )
+
+# The publisher's own story artwork, used when there is no original photo. First match wins.
+STORY_SCENES = (
+    ("missing", r"\bmissing\b(?!.*\b(?:remains|dead|death|body)\b)", 1),
+    ("crash", r"\b(?:crash\w*|collision|wreck\w*|rollover|hit[- ]and[- ]run)\b", 3),
+    ("tornado", r"\btornado\w*\b", 1),
+    ("fire", r"\b(?:(?:house|home|structure|apartment|brush|building|garage|vehicle|car|barn|kitchen|fatal|deadly|overnight) fires?|wildfires?|firefighters?|blaze|arson|catch(?:es)? fire|caught fire|(?<!open )(?<!opens )(?<!opened )(?<!under )(?<!cease)fire (?:at|in|on)|fire (?:crews?|department|chief|marshal|destroys?|damages?|engulfs|breaks out|displaces))\b", 2),
+    ("storm", r"\b(?:storms?|thunderstorms?|lightning|severe weather)\b", 1),
+    ("crime", r"\b(?:crime\w*|police|sheriff|deput\w+|arrest\w*|charged|suspect\w*|homicide|murder\w*|shoot\w*|shot|stabb\w+|assault\w*|robber\w+|burglar\w+|theft|indict\w+|pursuit)\b", 1),
+    ("death", r"\b(?:dead|death\w*|die[sd]|dying|killed|fatal\w*|deadly|remains discovered|human remains|drown\w*|overdose)\b", 1),
+)
+
+def story_scene(title):
+    text=str(title or "")
+    for kind,pattern,count in STORY_SCENES:
+        if re.search(pattern,text,re.I):
+            url="https://423.news/assets/story-scenes/%s-%d.jpg"%(kind,zlib.crc32(text.encode("utf-8"))%count+1)
+            return {"url":url,"source":"","credit":"423.news illustrative artwork","license":"423.news artwork",
+                    "illustrative":True,"alt":"AI-generated illustrative image"}
+    return None
 
 def team_logo(title):
     for pattern,name,url in TEAM_LOGOS:
@@ -1078,6 +1099,8 @@ def process_lead(base, key, ai_key, model, lead, classification, lessons=None, a
     ai_image_attempted=False
     if not image:
         image=team_logo(draft.get("title") or lead.get("title"))
+    if not image and "sport" not in (str(classification.get("section"))+" "+str(classification.get("topic"))).lower():
+        image=story_scene(draft.get("title") or lead.get("title"))
     if not image and ai_key and ai_base_url and model and "sport" in (str(classification.get("section"))+" "+str(classification.get("topic"))).lower():
         try:
             image=find_team_logo(api,lambda messages:openai_json(model,ai_key,messages,base_url=ai_base_url),
