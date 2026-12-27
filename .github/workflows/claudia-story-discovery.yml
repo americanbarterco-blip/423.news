@@ -69,9 +69,9 @@ jobs:
       - name: Check homepage live-feed JavaScript syntax
         run: node --check home-live.js && node --check claudia-livekit.js
       - name: Compile newsroom scripts
-        run: python -m py_compile scripts/claudia_orchestrator.py scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_article_fetch.py scripts/claudia_image_library.py scripts/claudia_team_logo.py scripts/claudia_ai_image_generation.py scripts/build_claudia_image_library_html.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
+        run: python -m py_compile scripts/claudia_orchestrator.py scripts/claudia_discovery.py scripts/claudia_workloop.py scripts/claudia_research_executor.py scripts/claudia_draft_writer.py scripts/claudia_article_fetch.py scripts/claudia_image_library.py scripts/claudia_team_logo.py scripts/claudia_report_photos.py scripts/claudia_ai_image_generation.py scripts/build_claudia_image_library_html.py scripts/install_claudia_image_library.py scripts/claudia_community_discovery.py scripts/claudia_site_coverage_audit.py scripts/claudia_audio_transcribe.py scripts/claudia_discovered_media_transcribe.py scripts/claudia_gemini_analyzer.py scripts/claudia_media.py scripts/claudia_media_review.py scripts/claudia_intake_processor.py livekit-agent/agent.py livekit-agent/claudia_public_search.py
       - name: Run unit tests
-        run: python -m unittest scripts.test_claudia_orchestrator scripts.test_claudia_discovery scripts.test_claudia_workloop scripts.test_claudia_research_executor scripts.test_claudia_article_fetch scripts.test_claudia_draft_writer scripts.test_claudia_image_library scripts.test_claudia_team_logo scripts.test_claudia_community_discovery scripts.test_claudia_site_coverage_audit scripts.test_claudia_audio_transcribe scripts.test_claudia_gemini_analyzer scripts.test_claudia_intake_processor scripts.test_claudia_public_search scripts.test_claudia_ai_image_generation scripts.test_story_worker_image_allowlist scripts.test_claudia_image_reconcile scripts.test_claudia_public_story_smoke
+        run: python -m unittest scripts.test_claudia_orchestrator scripts.test_claudia_discovery scripts.test_claudia_workloop scripts.test_claudia_research_executor scripts.test_claudia_article_fetch scripts.test_claudia_draft_writer scripts.test_claudia_image_library scripts.test_claudia_team_logo scripts.test_claudia_report_photos scripts.test_claudia_community_discovery scripts.test_claudia_site_coverage_audit scripts.test_claudia_audio_transcribe scripts.test_claudia_gemini_analyzer scripts.test_claudia_intake_processor scripts.test_claudia_public_search scripts.test_claudia_ai_image_generation scripts.test_story_worker_image_allowlist scripts.test_claudia_image_reconcile scripts.test_claudia_public_story_smoke
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -106,7 +106,7 @@ jobs:
     # tests is skipped on timed runs; without !cancelled() this job is skipped with it.
     if: ${{ !cancelled() && needs.tests.result != 'failure' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-claudia]'))) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       SUPABASE_URL: https://kdiwehqtezlhecxsoysj.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -245,6 +245,11 @@ jobs:
         env:
           CLAUDIA_IMAGE_RECONCILE_APPLY: "false"  # report only; never take pictures off published stories
         run: python scripts/claudia_image_reconcile.py
+      - name: Add original photos to wire reports
+        if: env.SUPABASE_CONFIGURED == 'true'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python scripts/claudia_report_photos.py
       - name: Dispatch Claudia newsroom task graph
         run: python scripts/claudia_orchestrator.py
       # Confirm that the latest published story and a published image story render through the public Worker.

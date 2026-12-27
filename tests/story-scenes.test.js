@@ -19,3 +19,10 @@ test('each story type gets its own artwork and the file exists', () => {
   for (const t of ['Fire destroys barn', 'Crews battle blaze', 'Fire at Main Street shop', 'Truck catches fire'])
     assert.match(pick(t), /fire-/, t);
 });
+
+test('wire reports without a photo do not all share one picture', () => {
+  const titles = ['Chattanooga holiday events boost tourism', 'Brothers keep barbershop legacy alive',
+    'Who are the key players in the Fiesta Bowl?', 'Fin de la era de los influencers', 'Library welcomes spring'];
+  const urls = titles.map(t => globalThis.StoryImages.defaultFor('claudia_report', 'news', t));
+  assert.ok(new Set(urls).size >= 3, urls.join('\n'));
+});
