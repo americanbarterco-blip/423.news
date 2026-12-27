@@ -121,6 +121,9 @@ class FeatureImageMeta(HTMLParser):
     def handle_data(self,data):
         if self._in_jsonld and data.strip(): self.jsonld.append(data)
 
+# Site logos, page banners and staff headshots are never a story's picture.
+_NOT_STORY_ART = re.compile(r"/tncms/custom/image/|/tncms/avatars/|/images/header/", re.I)
+
 def _jsonld_images(value):
     found=[]
     if isinstance(value,str):
@@ -136,6 +139,7 @@ def _jsonld_images(value):
                 if isinstance(item,str):found.append(item)
                 elif isinstance(item,dict) and isinstance(item.get("@id"),str):found.append(item["@id"])
         for key,item in value.items():
+            if key.lower() in ("author","creator","publisher","logo"): continue
             if key.lower()=="image": found.extend(_jsonld_images(item))
             elif isinstance(item,(dict,list)): found.extend(_jsonld_images(item))
     return found
@@ -150,6 +154,7 @@ def parse_feature_image(html, article_url):
             continue
     for _,candidate in sorted(candidates,key=lambda item:item[0]):
         resolved=urllib.parse.urljoin(article_url,candidate)
+        if _NOT_STORY_ART.search(resolved): continue
         parsed=urllib.parse.urlsplit(resolved)
         if parsed.scheme in ("http","https") and parsed.netloc:
             if (parsed.hostname or "").lower() not in ("news.google.com","google.com") or "/rss/articles/" not in parsed.path:
@@ -203,6 +208,7 @@ def parse_feature_image_details(html, article_url):
     image_url=None
     for _,candidate in sorted(candidates,key=lambda item:item[0]):
         resolved=urllib.parse.urljoin(article_url,candidate)
+        if _NOT_STORY_ART.search(resolved): continue
         parsed=urllib.parse.urlsplit(resolved)
         if parsed.scheme in ("http","https") and parsed.netloc:
             if (parsed.hostname or "").lower() not in ("news.google.com","google.com") or "/rss/articles/" not in parsed.path:
