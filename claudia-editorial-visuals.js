@@ -128,7 +128,7 @@
     if (intent === 'skatepark') return 'recreation'; // No skatepark asset exists; never substitute camping/outdoors.
     if (intent === 'crash' || intent === 'roadwork') return 'transportation';
     if (/\blaw\b|\bpolice\b|\bsheriff\b|\barrest|\bcrime\b|\bcourt\b|\bjudge\b|\blawsuit|\bcharged\b|law enforcement|\bdisorder\b/.test(s)) return 'law';
-    if (/\bfire\b|fire department|firefighter|structure fire|wildfire|smoke alarm/.test(s)) return 'fire';
+    if (/\b(?:(?:house|home|structure|apartment|brush|building|garage|vehicle|car|barn|kitchen|fatal|deadly|overnight) fires?|wildfires?|firefighters?|blaze|arson|catch(?:es)? fire|caught fire|(?<!open )(?<!opens )(?<!opened )(?<!under )(?<!cease)fire (?:at|in|on)|fire (?:crews?|department|chief|marshal|destroys?|damages?|engulfs|breaks out|displaces))\b|smoke alarm/.test(s)) return 'fire';
     if (/ambulance|\bems\b|medical response|rescue squad|patient transport/.test(s)) return 'ems';
     if (/tornado|storm|weather|flood|rain|snow|wind warning|lightning|forecast/.test(s)) return 'weather';
     if (/traffic|road closure|highway|bridge closure|detour|checkpoint|roadwork/.test(s)) return 'transportation';

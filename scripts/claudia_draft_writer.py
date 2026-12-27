@@ -42,7 +42,7 @@ STORY_SCENES = (
     ("missing", r"\bmissing\b(?!.*\b(?:remains|dead|death|body)\b)", 1),
     ("crash", r"\b(?:crash\w*|collision|wreck\w*|rollover|hit[- ]and[- ]run)\b", 3),
     ("tornado", r"\btornado\w*\b", 1),
-    ("fire", r"\b(?:fire|fires|firefighters?|blaze|arson)\b", 2),
+    ("fire", r"\b(?:(?:house|home|structure|apartment|brush|building|garage|vehicle|car|barn|kitchen|fatal|deadly|overnight) fires?|wildfires?|firefighters?|blaze|arson|catch(?:es)? fire|caught fire|(?<!open )(?<!opens )(?<!opened )(?<!under )(?<!cease)fire (?:at|in|on)|fire (?:crews?|department|chief|marshal|destroys?|damages?|engulfs|breaks out|displaces))\b", 2),
     ("storm", r"\b(?:storms?|thunderstorms?|lightning|severe weather)\b", 1),
     ("crime", r"\b(?:crime\w*|police|sheriff|deput\w+|arrest\w*|charged|suspect\w*|homicide|murder\w*|shoot\w*|shot|stabb\w+|assault\w*|robber\w+|burglar\w+|theft|indict\w+|pursuit)\b", 1),
     ("death", r"\b(?:dead|death\w*|die[sd]|dying|killed|fatal\w*|deadly|remains discovered|human remains|drown\w*|overdose)\b", 1),

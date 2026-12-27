@@ -53,7 +53,7 @@
     ['missing', /\bmissing\b(?!.*\b(?:remains|dead|death|body)\b)/i, 1],
     ['crash', /\b(?:crash\w*|collision|wreck\w*|rollover|hit[- ]and[- ]run)\b/i, 3],
     ['tornado', /\btornado\w*\b/i, 1],
-    ['fire', /\b(?:fire|fires|firefighters?|blaze|arson)\b/i, 2],
+    ['fire', /\b(?:(?:house|home|structure|apartment|brush|building|garage|vehicle|car|barn|kitchen|fatal|deadly|overnight) fires?|wildfires?|firefighters?|blaze|arson|catch(?:es)? fire|caught fire|(?<!open )(?<!opens )(?<!opened )(?<!under )(?<!cease)fire (?:at|in|on)|fire (?:crews?|department|chief|marshal|destroys?|damages?|engulfs|breaks out|displaces))\b/i, 2],
     ['storm', /\b(?:storms?|thunderstorms?|lightning|severe weather)\b/i, 1],
     ['crime', /\b(?:crime\w*|police|sheriff|deput\w+|arrest\w*|charged|suspect\w*|homicide|murder\w*|shoot\w*|shot|stabb\w+|assault\w*|robber\w+|burglar\w+|theft|indict\w+|pursuit)\b/i, 1],
     ['death', /\b(?:dead|death\w*|die[sd]|dying|killed|fatal\w*|deadly|remains discovered|human remains|drown\w*|overdose)\b/i, 1]

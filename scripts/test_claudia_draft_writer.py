@@ -1,3 +1,4 @@
+import os
 import json
 import unittest
 from unittest.mock import patch
@@ -369,6 +370,12 @@ class ClaudiaAutoPublisherTests(unittest.TestCase):
             self.assertTrue(process_lead("https://db.example","k","ai-key","model",lead,{"section":"news","topic":None},None,"https://ai.example/v1"))
             posts=[c for c in mocked_api.call_args_list if c.args[2]=="rest/v1/news_posts" and len(c.args)>3 and c.args[3]=="POST"]
             return json.loads(posts[0].args[4].decode())
+
+    def test_timed_runs_are_not_skipped_with_the_tests_job(self):
+        path=os.path.join(os.path.dirname(__file__),"..",".github","workflows","claudia-story-discovery.yml")
+        with open(path,encoding="utf-8") as f:
+            job=f.read().split("  scheduled-discovery:",1)[1].split("    steps:",1)[0]
+        self.assertIn("!cancelled() && needs.tests.result != 'failure'",job)
 
     def test_matching_library_image_is_used_when_no_original(self):
         row=self._library_run("Seven men arrested in Bristol predator operation","Police arrested seven men.","Police arrested seven men.")

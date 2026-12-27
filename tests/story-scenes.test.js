@@ -15,4 +15,7 @@ test('each story type gets its own artwork and the file exists', () => {
     assert.ok(fs.existsSync(path.join(__dirname, '..', url)), url);
   }
   assert.doesNotMatch(pick('New bakery opens downtown'), /story-scenes/);
+  assert.doesNotMatch(pick("Federal judges - Why can't we just fire them?"), /fire-/);
+  for (const t of ['Fire destroys barn', 'Crews battle blaze', 'Fire at Main Street shop', 'Truck catches fire'])
+    assert.match(pick(t), /fire-/, t);
 });
