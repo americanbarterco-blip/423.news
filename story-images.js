@@ -112,7 +112,7 @@
   if (typeof document === 'undefined') return;
   /* Logos are shown whole, never cropped. */
   var logoStyle = document.createElement('style');
-  logoStyle.textContent = 'img[src*="logo" i][src^="http"]{object-fit:contain!important;background:#fff;padding:16px;box-sizing:border-box}';
+  logoStyle.textContent = 'img:not(.tl):not(.es-tm img)[src*="logo" i][src^="http"]{object-fit:contain!important;background:#fff;padding:16px;box-sizing:border-box}';
   document.head.appendChild(logoStyle);
   document.addEventListener('error', function (event) {
     var img = event.target;
