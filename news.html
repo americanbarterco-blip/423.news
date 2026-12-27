@@ -89,7 +89,7 @@ function reportCard(r){
   var d=r.ts?new Date(r.ts).toLocaleDateString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   var link='report.html?id='+encodeURIComponent(r.id);
   var own=/^https:\/\//i.test(String(r.image_url||''))&&String(r.image_url).indexOf('/claudia-editorial-library/')<0?String(r.image_url):'';
-  var img='<img data-article-image="1" data-story-type="claudia_report" '+(own?'':'data-default="1" ')+'src="'+esc(own||window.StoryImages.defaultFor('claudia_report'))+'" alt="" loading="lazy">';
+  var img='<img data-article-image="1" data-story-type="claudia_report" '+(own?'':'data-default="1" ')+'src="'+esc(own||window.StoryImages.defaultFor('claudia_report','news',r.headline))+'" alt="" loading="lazy">';
   return '<article class="ncard">'+img+'<div class="npad"><div class="nmeta"><span>'+esc(r.dateline||'423 Desk')+'</span><time>'+esc(d)+'</time></div><h3><a href="'+esc(link)+'">'+esc(r.headline||'Developing report')+'</a></h3><p>'+esc(plainText(r.summary||'')).slice(0,230)+'</p><a href="'+esc(link)+'" style="font-weight:700;color:var(--accent,#ff5a0a)">Open developing report →</a></div></article>';
 }
 var list=document.getElementById('newsList');

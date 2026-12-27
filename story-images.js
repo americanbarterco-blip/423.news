@@ -25,7 +25,7 @@
     ['health', /\b(?:health\w*|doctors?|nurses?|disease|cancer|silicosis|flu|medical)\b/i],
     ['hospital', /\b(?:hospitals?|clinics?)\b/i],
     ['vote', /\b(?:elections?|vot(e|es|ing|er|ers)|ballots?|polls)\b/i],
-    ['football', /\b(?:football)\b/i],
+    ['football', /\b(?:football|bowl)\b/i],
     ['basketball', /\b(?:basketball)\b/i],
     ['baseball', /\b(?:baseball|softball)\b/i],
     ['soccer', /\b(?:soccer)\b/i],
@@ -42,6 +42,7 @@
     ['business', /\b(?:business\w*|store|shop\w*|retail|opens?|opening)\b/i]
   ];
   var BY_TYPE = {"traffic": "traffic", "weather": "sky", "public_safety": "police", "education": "school", "sports": "stadium", "outdoors": "mountains", "government": "government", "business": "business", "community": "events", "general": "local", "breaking": "local"};
+  var VARIETY = ['local', 'government', 'mountains', 'lake', 'sky', 'business', 'market'];
   /* Own photo comes first (handled by callers). This picks a related picture when there is none. */
   var TEAM_LOGOS = [
     [/\bMocs\b/, 'https://gomocs.com/images/sng_2026/logo_main.svg'],
@@ -74,10 +75,15 @@
     }
     if (section === 'classifieds' || section === 'community') return '';
     var t = String(type || 'general').toLowerCase();
-    if (t !== 'sports' && t !== 'claudia_report' && scene(title)) return scene(title);
-    if (t === 'claudia_report') return DIR + 'community/set_c_downtown_main_street.jpg';
+    if (t !== 'sports' && scene(title)) return scene(title);
     for (var i = 0; i < RULES.length; i++) {
       if (RULES[i][1].test(String(title || ''))) return art(RULES[i][0]);
+    }
+    if (t === 'claudia_report') {
+      /* No subject match: vary the picture by headline so a list never repeats one image. */
+      var n = 0, text = String(title || '');
+      for (var j = 0; j < text.length; j++) n += text.charCodeAt(j);
+      return art(VARIETY[n % VARIETY.length]);
     }
     return art(BY_TYPE[t] || BY_TYPE.general);
   }

@@ -67,7 +67,7 @@ def task_plan(supabase_configured: bool) -> list[Task]:
                  ("queue_discoveries",), priority=70, max_attempts=1, timeout_seconds=150, failure_is_nonfatal=True),
             Task("draft_and_publish", [sys.executable, "scripts/claudia_draft_writer.py"],
                  ("process_submissions", "research_batch", "transcribe_discovered_media"),
-                 priority=95, max_attempts=1, timeout_seconds=180),
+                 priority=95, max_attempts=1, timeout_seconds=480),
         ])
     return tasks
 
