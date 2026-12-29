@@ -75,7 +75,16 @@
     }
     if (section === 'classifieds' || section === 'community') return '';
     var t = String(type || 'general').toLowerCase();
-    if (t !== 'sports' && scene(title)) return scene(title);
+    if (section === 'sports' || t === 'sports') {
+      /* Sports stories: a sport picture, unless the headline is about a death, crash or arrest. */
+      var head = String(title || '');
+      if (/\b(?:dies|died|dead|death|killed|fatal\w*|crash\w*|arrest\w*|charged)\b/i.test(head) && scene(head)) return scene(head);
+      for (var s = 0; s < RULES.length; s++) {
+        if (/^(?:football|basketball|baseball|soccer|fishing|hunting)$/.test(RULES[s][0]) && RULES[s][1].test(head)) return art(RULES[s][0]);
+      }
+      return art('stadium');
+    }
+    if (scene(title)) return scene(title);
     for (var i = 0; i < RULES.length; i++) {
       if (RULES[i][1].test(String(title || ''))) return art(RULES[i][0]);
     }
