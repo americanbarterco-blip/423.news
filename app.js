@@ -686,48 +686,100 @@
   }
   state.streams = [];
 
-  views.scores = function (league) {
-    league = LEAGUE_NAME[league] && league !== 'general' ? league : 'all';
-    var since = new Date(Date.now() - 36 * 3600e3).toISOString();
-    var until = new Date(Date.now() + 4 * 86400e3).toISOString();
-    var sq = sb.from('news_scores').select('*').gte('start_time', since).lte('start_time', until).order('start_time', { ascending: true }).limit(400);
-    var hq = sb.from('news_headlines').select('id,league,title,url,source,published,created_at').order('published', { ascending: false, nullsFirst: false }).limit(30);
-    var vq = sb.from('news_streams').select('*').eq('active', true).neq('league', 'news').order('sort', { ascending: true }).order('created_at', { ascending: false }).limit(30);
-    if (league !== 'all') { sq = sq.eq('league', league); hq = hq.eq('league', league); vq = vq.in('league', [league, 'general']); }
-    return Promise.all([sq, hq, vq]).then(function (r) {
-      var games = r[0].data || [], heads = r[1].data || [], streams = r[2].data || [];
+  /* ---------- one sports page: local, college, NFL, NBA, WWE and ESPN, each in its own section ---------- */
+  var HUB = [['local', 'Local'], ['college', 'College'], ['nfl', 'NFL'], ['nba', 'NBA'], ['wwe', 'WWE'], ['more', 'More Sports'], ['espn', 'ESPN'], ['watch', 'Watch']];
+  var HUB_ALIAS = { ncaaf: 'college', ncaab: 'college' };
+  var COLLEGE_RE = /\b(?:college|university|NCAA|CFP|SEC|ACC|SoCon|Vols|Volunteers|Lady Vols|UT|UTC|Mocs|ETSU|Buccaneers|Hokies|Virginia Tech|UVa|Vanderbilt|Alabama|LSU|Clemson|Kentucky|Georgia Tech|Lee Flames|Milligan|King Tornado|Emory & Henry|Tusculum|Carson-Newman|JMU|Gators|Wake Forest|Notre Dame|Nebraska|Ohio State|Big 12|Big Ten|Virginia (?:football|basketball)|(?:[Cc]ollege|[Bb]owl) (?:football|projections))\b/;
+  var PRO_RE = { more: /\b(?:NASCAR|LIV|PGA|UEFA|MLB|MLS|NHL|Predators|WrestleMania(?!))\b/, nfl: /\b(?:NFL|Titans|Super Bowl|[Ff]antasy [Ff]ootball)\b/, nba: /\b(?:NBA|Grizzlies)\b/, wwe: /\b(?:WWE|WrestleMania)\b/ };
+  /* Database search (case matters, so "online predators" is not the hockey team). */
+  var SPORTY = '\\y([Ff]ootball|FOOTBALL|[Bb]asketball|[Bb]aseball|[Ss]oftball|[Ss]occer|[Vv]olleyball|[Ww]restling|WrestleMania|[Gg]olf|[Tt]ennis|[Cc]ross [Cc]ountry|[Ll]acrosse|[Aa]thletes?|[Aa]thletics?|[Qq]uarterback|[Tt]ouchdown|[Pp]layoffs?|Vols|Mocs|Lookouts|TSSAA|NFL|NBA|MLB|NASCAR|WWE|UEFA|Titans|Grizzlies|Predators|Red Wolves|[Hh]ead [Cc]oach)\\y';
+  function titleKey(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  function reportCard(p) {
+    var u = 'report.html?id=' + encodeURIComponent(p.id);
+    return '<article class="panel pad article-card">' + media({ id: p.id, story_type: 'sports', section: 'sports', title: p.title, image_url: p.image_url }) +
+      '<span class="badge">Claudia’s Report</span><h3 style="margin:10px 0 6px"><a href="' + esc(u) + '">' + esc(p.title) + '</a></h3><p class="muted">' + esc(p.dateline || '423 Area') + ' · ' + esc(ago(p.created_at)) + '</p></article>';
+  }
+  function hubCard(p) { return p.report ? reportCard(p) : card(p); }
+  function hubBucket(p) {
+    var t = String(p.title || '');
+    if (p.topic === 'college') return 'college';
+    if (p.topic === 'highschool' || p.topic === 'littleleague' || p.topic === 'youth') return 'local';
+    if (/\b(?:high school|prep|preps|TSSAA|Little League)\b/i.test(t)) return 'local';
+    for (var k in PRO_RE) if (PRO_RE[k].test(t)) return k;
+    return COLLEGE_RE.test(t) ? 'college' : 'local';
+  }
+  function headList(heads) {
+    return '<div class="wire">' + heads.map(function (h) {
+      var u = /^https:\/\//i.test(h.url || '') ? h.url : '';
+      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><div><span class="badge">' + esc(LEAGUE_NAME[h.league] || h.league) + '</span></div><div><h3>' + esc(h.title) + '</h3><span class="muted">' + esc(h.source || '') + (h.published ? ' · ' + esc(ago(h.published)) : '') + '</span></div></a>' : '';
+    }).join('') + '</div>';
+  }
+  function gameRow(title, games) {
+    return games.length ? '<h3>' + title + '</h3><div class="games">' + games.map(gameCard).join('') + '</div>' : '';
+  }
+  views.sportsHub = function (jump) {
+    var since = new Date(Date.now() - 36 * 3600e3).toISOString(), until = new Date(Date.now() + 4 * 86400e3).toISOString();
+    var leagues = ['nfl', 'nba', 'ncaaf', 'ncaab', 'wwe'];
+    var queries = [
+      listPosts({ section: 'sports', limit: 1000 }),
+      sb.from('news_scores').select('*').gte('start_time', since).lte('start_time', until).order('start_time', { ascending: true }).limit(400),
+      sb.from('news_streams').select('*').eq('active', true).neq('league', 'news').order('sort', { ascending: true }).order('created_at', { ascending: false }).limit(30),
+      sb.from('news_posts').select(POST_COLS).eq('status', 'published').neq('section', 'sports').filter('title', 'match', SPORTY).order('created_at', { ascending: false }).limit(1000),
+      sb.from('news_reports').select('id,dateline,headline,ts,image_url').eq('published', true).filter('headline', 'match', SPORTY).order('ts', { ascending: false }).limit(1000)
+    ].concat(leagues.map(function (l) {
+      return sb.from('news_headlines').select('id,league,title,url,source,published').eq('league', l).order('published', { ascending: false, nullsFirst: false }).limit(8);
+    }));
+    return Promise.all(queries).then(function (r) {
+      var posts = r[0], games = r[1].data || [], streams = r[2].data || [], heads = {};
+      leagues.forEach(function (l, i) { heads[l] = r[5 + i].data || []; });
+      var seen = {};
+      posts.forEach(function (p) { seen[titleKey(p.title)] = 1; });
+      var extra = (r[3].data || []).concat((r[4].data || []).map(function (x) { return { report: true, id: x.id, title: x.headline, dateline: x.dateline, image_url: x.image_url, created_at: x.ts }; }));
+      posts = posts.concat(extra.filter(function (p) { var k = titleKey(p.title); if (seen[k]) return false; seen[k] = 1; return true; }))
+        .sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
       state.streams = streams;
-      var live = games.filter(function (g) { return g.status === 'in'; });
-      var upcoming = games.filter(function (g) { return g.status === 'pre'; }).slice(0, league === 'all' ? 12 : 30);
-      var finals = games.filter(function (g) { return g.status === 'post'; }).reverse().slice(0, league === 'all' ? 12 : 30);
-      var tabs = '<div class="tabs">' + LEAGUES.map(function (t) { return '<a class="' + (t[0] === league ? 'on' : '') + '" href="#/scores' + (t[0] === 'all' ? '' : '/' + t[0]) + '">' + t[1] + '</a>'; }).join('') + '</div>';
-      var out = '<div class="chead"><div style="margin-bottom:14px"><span class="badge">Live</span><h1>Scores &amp; Live Sports</h1><p class="muted">Scores update automatically. Local high school results come from stories in the <a href="#/sports" style="text-decoration:underline">Sports</a> section.</p></div></div>' + tabs;
-
-      out += '<div class="sech"><h2>Watch</h2></div>';
-      if (streams.length) {
-        out += '<div id="vplayer">' + player(streams[0]) + '</div><div class="chips" id="vlist">' + streams.map(function (st, i) {
-          return '<span class="chip"><button type="button" class="linkbtn" style="text-decoration:none;color:inherit" data-play="' + i + '">' + (st.kind === 'live' ? '🔴 ' : '▶ ') + esc(st.title) + '</button>' +
-            (isStaff() ? '<button type="button" data-delstream="' + esc(st.id) + '" aria-label="Remove">×</button>' : '') + '</span>';
-        }).join('') + '</div>';
-      } else {
-        out += empty('No video yet', isStaff() ? 'Add a YouTube video, live stream or playlist below.' : 'Live streams and highlights will appear here.');
+      var buckets = { local: [], college: [], nfl: [], nba: [], wwe: [], more: [] };
+      state.hub = buckets;
+      posts.forEach(function (p) { buckets[hubBucket(p)].push(p); });
+      function stories(id, n) {
+        var list = buckets[id];
+        n = Math.max(n, (state.shown || {})[id] || 0);   /* stays open when scores refresh */
+        return list.length ? '<div class="grid">' + list.slice(0, n).map(hubCard).join('') + '</div>' +
+          (list.length > n ? '<p><button class="btn dark" type="button" data-more="' + id + '" data-shown="' + n + '">Show more (' + (list.length - n) + ')</button></p>' : '') : '';
       }
+      function scores(ids) {
+        var mine = games.filter(function (g) { return ids.indexOf(g.league) >= 0; });
+        function st(s) { return mine.filter(function (g) { return g.status === s; }); }
+        return gameRow('Live now', st('in')) + gameRow('Upcoming', st('pre').slice(0, 8)) + gameRow('Final scores', st('post').reverse().slice(0, 8));
+      }
+      function section(id, title, inner) {
+        return '<section id="sp-' + id + '" style="scroll-margin-top:90px;margin-top:30px"><div class="sech"><h2>' + title + '</h2></div>' + (inner || '<p class="muted">Nothing new right now.</p>') + '</section>';
+      }
+      function pro(id, title, ids) {
+        var h = [].concat.apply([], ids.map(function (l) { return heads[l]; }));
+        return section(id, title, scores(ids) + stories(id, 6) + (h.length ? '<h3>ESPN headlines</h3>' + headList(h.slice(0, 8)) : ''));
+      }
+      var all = [].concat.apply([], leagues.map(function (l) { return heads[l]; })).sort(function (a, b) { return new Date(b.published || 0) - new Date(a.published || 0); });
+      var watch = streams.length ? '<div id="vplayer">' + player(streams[0]) + '</div><div class="chips" id="vlist">' + streams.map(function (st, i) {
+        return '<span class="chip"><button type="button" class="linkbtn" style="text-decoration:none;color:inherit" data-play="' + i + '">' + (st.kind === 'live' ? '🔴 ' : '▶ ') + esc(st.title) + '</button>' +
+          (isStaff() ? '<button type="button" data-delstream="' + esc(st.id) + '" aria-label="Remove">×</button>' : '') + '</span>';
+      }).join('') + '</div>' : '<p class="muted">Live streams and highlights will appear here.</p>';
       if (isStaff()) {
-        out += '<form id="streamForm" class="panel pad" style="margin:12px 0 24px"><b>Add video (editors)</b><div class="hint">Paste a link from YouTube, Facebook, TikTok, X, Instagram, Vimeo or Twitch, or a direct .m3u8 / .mp4 stream. Only use streams you have the right to embed.</div>' +
+        watch += '<form id="streamForm" class="panel pad" style="margin:12px 0 24px"><b>Add video (editors)</b><div class="hint">Paste a link from YouTube, Facebook, TikTok, X, Instagram, Vimeo or Twitch, or a direct .m3u8 / .mp4 stream. Only use streams you have the right to embed.</div>' +
           '<input name="title" placeholder="Title" maxlength="120" required><input name="url" placeholder="https://www.youtube.com/watch?v=…" required>' +
-          '<select name="league">' + ['general', 'nfl', 'nba', 'ncaaf', 'ncaab', 'wwe'].map(function (l) { return '<option value="' + l + '">' + LEAGUE_NAME[l] + '</option>'; }).join('') + '</select>' +
+          '<select name="league">' + ['general'].concat(leagues).map(function (l) { return '<option value="' + l + '">' + LEAGUE_NAME[l] + '</option>'; }).join('') + '</select>' +
           '<select name="kind"><option value="video">Video</option><option value="live">Live stream</option><option value="playlist">Playlist</option></select><button class="btn" type="submit">Add</button></form>';
       }
-
-      if (live.length) out += '<div class="sech"><h2>Live now</h2></div><div class="games">' + live.map(gameCard).join('') + '</div>';
-      if (league !== 'wwe') {
-        out += '<div class="sech"><h2>Upcoming</h2></div>' + (upcoming.length ? '<div class="games">' + upcoming.map(gameCard).join('') + '</div>' : '<p class="muted" style="margin-bottom:22px">No games scheduled in the next few days.</p>');
-        out += '<div class="sech"><h2>Final scores</h2></div>' + (finals.length ? '<div class="games">' + finals.map(gameCard).join('') + '</div>' : '<p class="muted" style="margin-bottom:22px">No recent finals.</p>');
-      }
-      out += '<div class="sech"><h2>Headlines</h2></div>' + (heads.length ? '<div class="wire">' + heads.map(function (h) {
-        return '<a href="' + esc(h.url) + '" target="_blank" rel="noopener noreferrer"><div><span class="badge">' + esc(LEAGUE_NAME[h.league] || h.league) + '</span></div><div><h3>' + esc(h.title) + '</h3><span class="muted">' + esc(h.source || '') + (h.published ? ' · ' + esc(ago(h.published)) : '') + '</span></div></a>';
-      }).join('') + '</div>' : '<p class="muted">No headlines yet.</p>');
-      out += '<p class="muted" style="margin-top:18px">Scores and headlines from ESPN and other public feeds; links open the original publisher.</p>';
+      var out = '<div class="chead"><div style="margin-bottom:14px"><h1>Sports</h1><p class="muted">Local, college, pro and ESPN, all on one page.</p></div><button class="btn" data-submit="sports">Post a score or story</button></div>' +
+        '<div class="tabs">' + HUB.map(function (t) { return '<a href="#/sports/' + t[0] + '">' + t[1] + '</a>'; }).join('') + '<a href="#/teams">⭐ My Teams</a></div>' +
+        section('local', 'Local: high school &amp; youth', stories('local', 12)) +
+        section('college', 'College', scores(['ncaaf', 'ncaab']) + stories('college', 9) + (heads.ncaaf.length + heads.ncaab.length ? '<h3>ESPN headlines</h3>' + headList(heads.ncaaf.slice(0, 4).concat(heads.ncaab.slice(0, 4))) : '')) +
+        pro('nfl', 'NFL', ['nfl']) + pro('nba', 'NBA', ['nba']) + pro('wwe', 'WWE', ['wwe']) +
+        section('more', 'More sports', stories('more', 6)) +
+        section('espn', 'ESPN: latest from every league', all.length ? headList(all.slice(0, 15)) : '') +
+        section('watch', 'Watch', watch) +
+        '<p class="muted" style="margin-top:18px">Scores and headlines from ESPN and other public feeds; links open the original publisher.</p>';
+      if (jump && jump !== 'local') setTimeout(function () { var el = $('#sp-' + jump); if (el) el.scrollIntoView(); }, 60);
       return out;
     });
   };
@@ -776,7 +828,7 @@
     return { name: parts[0] || 'home', a: parts[1], b: parts[2] };
   }
   function setActive(name) {
-    var map = { home: '#/home', forecast: '#/forecast', news: '#/news', sports: '#/sports', scores: '#/scores',  outdoors: '#/outdoors', classifieds: '#/classifieds', community: '#/community', teams: '#/sports', alerts: '#/alerts', yardsales: '#/yardsales', perks: '#/perks', games: '#/perks', government: '#/government', schools: '#/schools' };
+    var map = { home: '#/home', forecast: '#/forecast', news: '#/news', sports: '#/sports', scores: '#/sports',  outdoors: '#/outdoors', classifieds: '#/classifieds', community: '#/community', teams: '#/sports', alerts: '#/alerts', yardsales: '#/yardsales', perks: '#/perks', games: '#/perks', government: '#/government', schools: '#/schools' };
     document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === map[name]); });
   }
   function render() {
@@ -793,7 +845,11 @@
     app.innerHTML = '<p class="muted">Loading…</p>';
     var p;
     try {
-      if (SECTIONS[rt.name]) {
+      var jump = rt.a ? (HUB_ALIAS[rt.a] || rt.a) : '';
+      if (rt.name === 'scores' || (rt.name === 'sports' && (!jump || HUB.some(function (t) { return t[0] === jump; })))) {
+        p = views.sportsHub(jump);
+        document.title = 'Sports • 423.news';
+      } else if (SECTIONS[rt.name]) {
         var topic = rt.a;
         if (rt.name === 'community' && topic === 'all') topic = 'all';
         p = sectionView(rt.name, topic);
@@ -803,7 +859,6 @@
       else if (rt.name === 'alerts') { p = views.alerts(rt.a); }
       else if (rt.name === 'yardsales') { p = views.yardsales(rt.a); }
       else if (rt.name === 'perks') { p = views.perks(rt.a); }
-      else if (rt.name === 'scores') { p = views.scores(rt.a); document.title = 'Scores & Live • 423.news'; }
       else if (views[rt.name]) p = views[rt.name](rt.a, rt.b);
       else p = views.home();
     } catch (e) { p = Promise.reject(e); }
@@ -927,7 +982,7 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-resend-confirm],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-resend-confirm],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost],[data-more]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
     if (t.hasAttribute('data-resend-confirm')) {
@@ -939,6 +994,13 @@
       return;
     }
     if (t.hasAttribute('data-retry')) { render(); return; }
+    if (t.hasAttribute('data-more')) {
+      var key = t.getAttribute('data-more'), shown = parseInt(t.getAttribute('data-shown'), 10), list = (state.hub || {})[key] || [];
+      t.parentNode.previousElementSibling.insertAdjacentHTML('beforeend', list.slice(shown, shown + 24).map(hubCard).join(''));
+      shown += 24; t.setAttribute('data-shown', shown); (state.shown = state.shown || {})[key] = shown;
+      if (shown >= list.length) t.parentNode.remove(); else t.textContent = 'Show more (' + (list.length - shown) + ')';
+      return;
+    }
     if (t.hasAttribute('data-play')) {
       var st = state.streams[parseInt(t.getAttribute('data-play'), 10)];
       var pv = $('#vplayer'); if (st && pv) pv.innerHTML = player(st);
