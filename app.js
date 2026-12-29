@@ -687,10 +687,19 @@
   state.streams = [];
 
   /* ---------- one sports page: local, college, NFL, NBA, WWE and ESPN, each in its own section ---------- */
-  var HUB = [['local', 'Local'], ['college', 'College'], ['nfl', 'NFL'], ['nba', 'NBA'], ['wwe', 'WWE'], ['espn', 'ESPN'], ['watch', 'Watch']];
+  var HUB = [['local', 'Local'], ['college', 'College'], ['nfl', 'NFL'], ['nba', 'NBA'], ['wwe', 'WWE'], ['more', 'More Sports'], ['espn', 'ESPN'], ['watch', 'Watch']];
   var HUB_ALIAS = { ncaaf: 'college', ncaab: 'college' };
-  var COLLEGE_RE = /\b(?:college|university|NCAA|CFP|SEC|ACC|SoCon|Vols|Volunteers|Lady Vols|UT|UTC|Mocs|ETSU|Buccaneers|Hokies|Virginia Tech|UVa|Vanderbilt|Alabama|LSU|Clemson|Kentucky|Georgia Tech|Lee Flames|Milligan|King Tornado|Emory & Henry|Tusculum|Carson-Newman|JMU)\b/;
-  var PRO_RE = { nfl: /\b(?:NFL|Titans|Super Bowl)\b/, nba: /\b(?:NBA|Grizzlies)\b/, wwe: /\bWWE\b/ };
+  var COLLEGE_RE = /\b(?:college|university|NCAA|CFP|SEC|ACC|SoCon|Vols|Volunteers|Lady Vols|UT|UTC|Mocs|ETSU|Buccaneers|Hokies|Virginia Tech|UVa|Vanderbilt|Alabama|LSU|Clemson|Kentucky|Georgia Tech|Lee Flames|Milligan|King Tornado|Emory & Henry|Tusculum|Carson-Newman|JMU|Gators|Wake Forest|Notre Dame|Nebraska|Ohio State|Big 12|Big Ten|Virginia (?:football|basketball)|(?:[Cc]ollege|[Bb]owl) (?:football|projections))\b/;
+  var PRO_RE = { more: /\b(?:NASCAR|LIV|PGA|UEFA|MLB|MLS|NHL|Predators|WrestleMania(?!))\b/, nfl: /\b(?:NFL|Titans|Super Bowl|[Ff]antasy [Ff]ootball)\b/, nba: /\b(?:NBA|Grizzlies)\b/, wwe: /\b(?:WWE|WrestleMania)\b/ };
+  /* Database search (case matters, so "online predators" is not the hockey team). */
+  var SPORTY = '\\y([Ff]ootball|FOOTBALL|[Bb]asketball|[Bb]aseball|[Ss]oftball|[Ss]occer|[Vv]olleyball|[Ww]restling|WrestleMania|[Gg]olf|[Tt]ennis|[Cc]ross [Cc]ountry|[Ll]acrosse|[Aa]thletes?|[Aa]thletics?|[Qq]uarterback|[Tt]ouchdown|[Pp]layoffs?|Vols|Mocs|Lookouts|TSSAA|NFL|NBA|MLB|NASCAR|WWE|UEFA|Titans|Grizzlies|Predators|Red Wolves|[Hh]ead [Cc]oach)\\y';
+  function titleKey(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  function reportCard(p) {
+    var u = 'report.html?id=' + encodeURIComponent(p.id);
+    return '<article class="panel pad article-card">' + media({ id: p.id, story_type: 'sports', section: 'sports', title: p.title, image_url: p.image_url }) +
+      '<span class="badge">Claudia’s Report</span><h3 style="margin:10px 0 6px"><a href="' + esc(u) + '">' + esc(p.title) + '</a></h3><p class="muted">' + esc(p.dateline || '423 Area') + ' · ' + esc(ago(p.created_at)) + '</p></article>';
+  }
+  function hubCard(p) { return p.report ? reportCard(p) : card(p); }
   function hubBucket(p) {
     var t = String(p.title || '');
     if (p.topic === 'college') return 'college';
@@ -712,19 +721,32 @@
     var since = new Date(Date.now() - 36 * 3600e3).toISOString(), until = new Date(Date.now() + 4 * 86400e3).toISOString();
     var leagues = ['nfl', 'nba', 'ncaaf', 'ncaab', 'wwe'];
     var queries = [
-      listPosts({ section: 'sports', limit: 150 }),
+      listPosts({ section: 'sports', limit: 1000 }),
       sb.from('news_scores').select('*').gte('start_time', since).lte('start_time', until).order('start_time', { ascending: true }).limit(400),
-      sb.from('news_streams').select('*').eq('active', true).neq('league', 'news').order('sort', { ascending: true }).order('created_at', { ascending: false }).limit(30)
+      sb.from('news_streams').select('*').eq('active', true).neq('league', 'news').order('sort', { ascending: true }).order('created_at', { ascending: false }).limit(30),
+      sb.from('news_posts').select(POST_COLS).eq('status', 'published').neq('section', 'sports').filter('title', 'match', SPORTY).order('created_at', { ascending: false }).limit(1000),
+      sb.from('news_reports').select('id,dateline,headline,ts,image_url').eq('published', true).filter('headline', 'match', SPORTY).order('ts', { ascending: false }).limit(1000)
     ].concat(leagues.map(function (l) {
       return sb.from('news_headlines').select('id,league,title,url,source,published').eq('league', l).order('published', { ascending: false, nullsFirst: false }).limit(8);
     }));
     return Promise.all(queries).then(function (r) {
       var posts = r[0], games = r[1].data || [], streams = r[2].data || [], heads = {};
-      leagues.forEach(function (l, i) { heads[l] = r[3 + i].data || []; });
+      leagues.forEach(function (l, i) { heads[l] = r[5 + i].data || []; });
+      var seen = {};
+      posts.forEach(function (p) { seen[titleKey(p.title)] = 1; });
+      var extra = (r[3].data || []).concat((r[4].data || []).map(function (x) { return { report: true, id: x.id, title: x.headline, dateline: x.dateline, image_url: x.image_url, created_at: x.ts }; }));
+      posts = posts.concat(extra.filter(function (p) { var k = titleKey(p.title); if (seen[k]) return false; seen[k] = 1; return true; }))
+        .sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
       state.streams = streams;
-      var buckets = { local: [], college: [], nfl: [], nba: [], wwe: [] };
+      var buckets = { local: [], college: [], nfl: [], nba: [], wwe: [], more: [] };
+      state.hub = buckets;
       posts.forEach(function (p) { buckets[hubBucket(p)].push(p); });
-      function stories(list, n) { return list.length ? '<div class="grid">' + list.slice(0, n).map(card).join('') + '</div>' : ''; }
+      function stories(id, n) {
+        var list = buckets[id];
+        n = Math.max(n, (state.shown || {})[id] || 0);   /* stays open when scores refresh */
+        return list.length ? '<div class="grid">' + list.slice(0, n).map(hubCard).join('') + '</div>' +
+          (list.length > n ? '<p><button class="btn dark" type="button" data-more="' + id + '" data-shown="' + n + '">Show more (' + (list.length - n) + ')</button></p>' : '') : '';
+      }
       function scores(ids) {
         var mine = games.filter(function (g) { return ids.indexOf(g.league) >= 0; });
         function st(s) { return mine.filter(function (g) { return g.status === s; }); }
@@ -735,7 +757,7 @@
       }
       function pro(id, title, ids) {
         var h = [].concat.apply([], ids.map(function (l) { return heads[l]; }));
-        return section(id, title, scores(ids) + stories(buckets[id], 6) + (h.length ? '<h3>ESPN headlines</h3>' + headList(h.slice(0, 8)) : ''));
+        return section(id, title, scores(ids) + stories(id, 6) + (h.length ? '<h3>ESPN headlines</h3>' + headList(h.slice(0, 8)) : ''));
       }
       var all = [].concat.apply([], leagues.map(function (l) { return heads[l]; })).sort(function (a, b) { return new Date(b.published || 0) - new Date(a.published || 0); });
       var watch = streams.length ? '<div id="vplayer">' + player(streams[0]) + '</div><div class="chips" id="vlist">' + streams.map(function (st, i) {
@@ -750,9 +772,10 @@
       }
       var out = '<div class="chead"><div style="margin-bottom:14px"><h1>Sports</h1><p class="muted">Local, college, pro and ESPN, all on one page.</p></div><button class="btn" data-submit="sports">Post a score or story</button></div>' +
         '<div class="tabs">' + HUB.map(function (t) { return '<a href="#/sports/' + t[0] + '">' + t[1] + '</a>'; }).join('') + '<a href="#/teams">⭐ My Teams</a></div>' +
-        section('local', 'Local: high school &amp; youth', stories(buckets.local, 12)) +
-        section('college', 'College', scores(['ncaaf', 'ncaab']) + stories(buckets.college, 9) + (heads.ncaaf.length + heads.ncaab.length ? '<h3>ESPN headlines</h3>' + headList(heads.ncaaf.slice(0, 4).concat(heads.ncaab.slice(0, 4))) : '')) +
+        section('local', 'Local: high school &amp; youth', stories('local', 12)) +
+        section('college', 'College', scores(['ncaaf', 'ncaab']) + stories('college', 9) + (heads.ncaaf.length + heads.ncaab.length ? '<h3>ESPN headlines</h3>' + headList(heads.ncaaf.slice(0, 4).concat(heads.ncaab.slice(0, 4))) : '')) +
         pro('nfl', 'NFL', ['nfl']) + pro('nba', 'NBA', ['nba']) + pro('wwe', 'WWE', ['wwe']) +
+        section('more', 'More sports', stories('more', 6)) +
         section('espn', 'ESPN: latest from every league', all.length ? headList(all.slice(0, 15)) : '') +
         section('watch', 'Watch', watch) +
         '<p class="muted" style="margin-top:18px">Scores and headlines from ESPN and other public feeds; links open the original publisher.</p>';
@@ -959,7 +982,7 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-resend-confirm],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost]');
+    var t = e.target.closest('[data-submit],[data-auth],[data-close],[data-resend-confirm],[data-cancelreply],[data-share],[data-react],[data-bookmark],[data-follow],[data-reply],[data-editpost],[data-delpost],[data-delcmt],[data-unfollow],[data-setstatus],[data-signout],[data-retry],[data-play],[data-delstream],[data-tip],[data-tipclip],[data-tipstatus],[data-tipsend],[data-tippost],[data-more]');
     if (!t) { if (e.target.id === 'modal') closeModal(); return; }
     if (t.hasAttribute('data-close')) { closeModal(); return; }
     if (t.hasAttribute('data-resend-confirm')) {
@@ -971,6 +994,13 @@
       return;
     }
     if (t.hasAttribute('data-retry')) { render(); return; }
+    if (t.hasAttribute('data-more')) {
+      var key = t.getAttribute('data-more'), shown = parseInt(t.getAttribute('data-shown'), 10), list = (state.hub || {})[key] || [];
+      t.parentNode.previousElementSibling.insertAdjacentHTML('beforeend', list.slice(shown, shown + 24).map(hubCard).join(''));
+      shown += 24; t.setAttribute('data-shown', shown); (state.shown = state.shown || {})[key] = shown;
+      if (shown >= list.length) t.parentNode.remove(); else t.textContent = 'Show more (' + (list.length - shown) + ')';
+      return;
+    }
     if (t.hasAttribute('data-play')) {
       var st = state.streams[parseInt(t.getAttribute('data-play'), 10)];
       var pv = $('#vplayer'); if (st && pv) pv.innerHTML = player(st);
