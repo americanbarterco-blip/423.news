@@ -414,7 +414,7 @@
         rows.push({
           id: p.id, slug: p.slug, headline: p.title, kind: 'News',
           dateline: '423 Area', ts: p.created_at,
-          summary: String(p.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 900),
+          summary: String(window.News423 && window.News423.preview ? window.News423.preview(p.body) : p.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 900),
           tags: [p.section, p.topic].filter(Boolean), image_url: p.image_url || null
         });
       });
