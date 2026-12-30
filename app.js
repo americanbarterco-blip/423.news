@@ -101,7 +101,7 @@
   }
   function isEmailVerified(user) { return !!(user && (user.email_confirmed_at || user.confirmed_at)); }
   function isStaff() { return !!(state.profile && (state.profile.role === 'editor' || state.profile.role === 'admin')); }
-  window.News423 = { sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
+  window.News423 = { preview: preview, sb: sb, key: SB_KEY, isStaff: isStaff, profileLoaded: function () { return !!state.authReady; } };
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.style.display = 'block';
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = 'none'; }, 3600);
@@ -125,6 +125,17 @@
         u.indexOf(SB_URL + '/storage/v1/object/public/claudia-source-images/') === 0) return u;
     if (/^https:\/\//i.test(u) && !/^https:\/\/news\.google\.com\/rss\/articles\//i.test(u)) return u;
     return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length <= 1800000 ? u : '';
+  }
+  /* Card previews show the story, never the desk's working notes. */
+  function preview(body) {
+    var text = String(body || '').replace(/<!--[\s\S]*?-->/g, '');
+    if (/^\s*Claudia Green.s Live Wire desk has archived/.test(text)) {
+      var src = /^Source:\s*(.+?) - /m.exec(text), area = /^Reported area:\s*(.+)$/m.exec(text);
+      return [src ? 'Reported by ' + src[1] : '', area ? area[1].trim() : ''].filter(Boolean).join(' · ');
+    }
+    return text.split(/\n\s*###\s+(?:Sources|Fuentes)/)[0].split('\n').filter(function (line) {
+      return !/^\s*>?\s*\*\*(?:Editorial status|Sensitivity flag|Source-attributed developing report)|^\s*\*(?:Image|Original image)|^\s*This item is being carried as reported by/i.test(line);
+    }).join('\n');
   }
   function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
@@ -181,7 +192,7 @@
       '<div class="pad"><span class="badge">' + esc(label(p)) + '</span>' +
       '<h3>' + esc(p.title) + '</h3>' +
       (p.price != null ? '<div class="price">' + esc(money(p.price)) + '</div>' : '') +
-      '<p class="muted">' + esc(excerpt(splitGps(p.body).text, 110)) + '</p>' +
+      '<p class="muted">' + esc(excerpt(preview(splitGps(p.body).text), 110)) + '</p>' +
       '<p class="muted">' + esc(p.author_name) + ' · ' + esc(ago(p.created_at)) + '</p></div></a>';
   }
   function tile(p) {
@@ -197,7 +208,7 @@
   function ugc(p) {
     return '<article class="panel ugc"><div class="byline"><b>' + esc(p.author_name) + '</b><span class="muted">' + esc(ago(p.created_at)) + ' · ' + esc(label(p)) + '</span></div>' +
       (safeImg(p.image_url) ? media(p) : '') + vid(p) +
-      '<h3>' + esc(p.title) + '</h3><p class="muted">' + esc(excerpt(splitGps(p.body).text, 160)) + '</p>' +
+      '<h3>' + esc(p.title) + '</h3><p class="muted">' + esc(excerpt(preview(splitGps(p.body).text), 160)) + '</p>' +
       '<div class="foot"><a href="' + href(p) + '">💬 Read &amp; comment</a><button type="button" data-share="' + esc(p.slug) + '">↗ Share</button><button type="button" data-flagpost="' + esc(p.id) + '">🚩 Flag</button></div></article>';
   }
   function empty(title, text, btn) {
@@ -276,7 +287,7 @@
         var rail = news.filter(function (_, index) { return index !== leadIndex; }).slice(0, 3);
         out += '<div class="hero"><a class="lead" href="' + href(lead) + '">' + media(lead) +
           '<div class="lc"><span class="badge">' + esc(label(lead)) + '</span><h1>' + esc(lead.title) + '</h1>' +
-          '<p>' + esc(excerpt(splitGps(lead.body).text, 160)) + '</p><p class="muted">' + esc(lead.author_name) + ' · ' + esc(ago(lead.created_at)) + '</p></div></a>' +
+          '<p>' + esc(excerpt(preview(splitGps(lead.body).text), 160)) + '</p><p class="muted">' + esc(lead.author_name) + ' · ' + esc(ago(lead.created_at)) + '</p></div></a>' +
           '<div class="rail">' + rail.map(mini).join('') + '</div></div>';
       } else {
         out += '<div class="panel pad" style="margin-bottom:18px"><span class="badge">Welcome</span><h1>Local news, written by the people who live here</h1>' +
