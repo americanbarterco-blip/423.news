@@ -84,7 +84,67 @@ async function stripeWebhook(request, env) {
   return json({received:true},200,request);
 }
 
+// Coin packs. Coins are for play only and can never be redeemed for cash.
+// Set COIN_SALES_OPEN to true to start charging, after a Stripe test-mode purchase works.
+const COIN_SALES_OPEN = false;
+const COIN_PACKS = { p1: {cents:100, coins:200}, p5: {cents:500, coins:1200} };
+const COIN_GAMES = new Set(["trumps", "shoveler", "atv", "apex"]);
+
+async function coinCheckout(request, env) {
+  if (request.method !== "POST") return json({error:"method_not_allowed"},405,request);
+  const origin = request.headers.get("Origin") || "";
+  if (!ALLOWED_ORIGINS.has(origin)) return json({error:"origin_not_allowed"},403,request);
+  if (!COIN_SALES_OPEN || !env.STRIPE_SECRET_KEY || !env.ARCADE_DB) return json({error:"coins_not_open"},503,request);
+  let payload;
+  try { payload = await request.json(); } catch { return json({error:"invalid_json"},400,request); }
+  const pack = Object.hasOwn(COIN_PACKS, payload?.pack) ? COIN_PACKS[payload.pack] : null;
+  if (!pack || !COIN_GAMES.has(payload.game)) return json({error:"product_unavailable"},400,request);
+  const back = origin+"/arcade/?game="+payload.game;
+  const params = new URLSearchParams({
+    mode:"payment",
+    "line_items[0][quantity]":"1",
+    "line_items[0][price_data][currency]":"usd",
+    "line_items[0][price_data][unit_amount]":String(pack.cents),
+    "line_items[0][price_data][product_data][name]":pack.coins+" Arcade coins",
+    "line_items[0][price_data][product_data][description]":"For play only. Coins have no cash value.",
+    "metadata[product]":"arcade_coins",
+    "metadata[coins]":String(pack.coins),
+    success_url:back+"&coin_session={CHECKOUT_SESSION_ID}",
+    cancel_url:back
+  });
+  const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method:"POST",
+    headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY,"Content-Type":"application/x-www-form-urlencoded"},
+    body:params.toString()
+  });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok || !data.url) return json({error:"checkout_creation_failed"},502,request);
+  return json({url:data.url},200,request);
+}
+
+// Coins are handed out only for a session Stripe reports as paid, and each session belongs to one browser.
+async function coinClaim(request, env) {
+  if (request.method !== "POST") return json({error:"method_not_allowed"},405,request);
+  if (!ALLOWED_ORIGINS.has(request.headers.get("Origin") || "")) return json({error:"origin_not_allowed"},403,request);
+  if (!env.STRIPE_SECRET_KEY || !env.ARCADE_DB) return json({error:"coins_not_open"},503,request);
+  let payload;
+  try { payload = await request.json(); } catch { return json({error:"invalid_json"},400,request); }
+  const {session, claimant} = payload || {};
+  if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(session || "") || !/^[A-Za-z0-9-]{16,64}$/.test(claimant || "")) return json({error:"invalid_claim"},400,request);
+  const response = await fetch("https://api.stripe.com/v1/checkout/sessions/"+session, {headers:{Authorization:"Bearer "+env.STRIPE_SECRET_KEY}});
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) return json({error:"lookup_failed"},502,request);
+  if (data.payment_status !== "paid" || data.metadata?.product !== "arcade_coins") return json({error:"not_paid"},402,request);
+  await env.ARCADE_DB.prepare("CREATE TABLE IF NOT EXISTS coin_claims (session_id TEXT PRIMARY KEY, claimant TEXT NOT NULL, coins INTEGER NOT NULL, claimed_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+  await env.ARCADE_DB.prepare("INSERT OR IGNORE INTO coin_claims (session_id, claimant, coins) VALUES (?, ?, ?)").bind(session, claimant, Number(data.metadata.coins)).run();
+  const row = await env.ARCADE_DB.prepare("SELECT claimant, coins FROM coin_claims WHERE session_id = ?").bind(session).first();
+  if (row.claimant !== claimant) return json({error:"already_claimed"},409,request);
+  return json({coins:row.coins},200,request);
+}
+
 export async function handleArcadeStripe(request, env, path) {
+  if (path === "/api/arcade/coins/checkout") return coinCheckout(request,env);
+  if (path === "/api/arcade/coins/claim") return coinClaim(request,env);
   if (path === "/api/arcade/checkout") return arcadeCheckout(request,env);
   if (path === "/api/arcade/stripe-webhook") return stripeWebhook(request,env);
   return json({error:"not_found"},404);

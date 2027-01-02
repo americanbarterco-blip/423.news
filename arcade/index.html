@@ -63,4 +63,45 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-game]");if
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&playActive)pauseGame();else if(!document.hidden&&playActive)resumeGame();});
 const initial=new URLSearchParams(location.search).get("game");if(initial)launch(initial);paint();
 })();
+</script><script>
+/* Coin purchases: games ask with {bdfm:'p1'|'p5'|'ad'}; coins are added to the shared 'bdfm.coins' wallet. */
+(function(){
+"use strict";
+const frame=document.getElementById("player"),PENDING="423.arcade.coin.pending",DONE="423.arcade.coin.done",ME="423.arcade.coin.claimant";
+const post=(path,body)=>fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+let busy=false;
+window.addEventListener("message",async e=>{
+  if(e.origin!==location.origin||e.source!==frame.contentWindow||!e.data||!e.data.bdfm||busy)return;
+  if(e.data.bdfm==="ad"){alert("Rewarded ads aren't available yet.");return;}
+  const game=new URLSearchParams(location.search).get("game")||({"game-trumps-quarters":"trumps","game-quarter-shoveler":"shoveler","game-atv-deer-dodge":"atv","game-apex-society-hunt":"apex"})[(frame.src.match(/(game-[a-z-]+)\.html/)||[])[1]];
+  busy=true;
+  try{const r=await post("/api/arcade/coins/checkout",{pack:e.data.bdfm,game}),d=await r.json();
+    if(d.url){location.href=d.url;return;}
+    alert(d.error==="coins_not_open"?"Coin purchases aren't open yet.":"Checkout couldn't start. You were not charged.");
+  }catch(_){alert("Checkout couldn't start. You were not charged.");}
+  busy=false;
+});
+async function claim(){
+  const url=new URL(location.href),fresh=url.searchParams.get("coin_session");
+  const session=fresh||localStorage.getItem(PENDING);
+  if(!session)return;
+  localStorage.setItem(PENDING,session);
+  let me=localStorage.getItem(ME);if(!me){me=crypto.randomUUID();localStorage.setItem(ME,me);}
+  url.searchParams.delete("coin_session");
+  try{
+    const r=await post("/api/arcade/coins/claim",{session,claimant:me}),d=await r.json();
+    if(!r.ok){if(r.status===409||r.status===400)localStorage.removeItem(PENDING);else if(fresh)alert("We couldn't add your coins yet. Reopen the Arcade to try again.");return;}
+    const done=JSON.parse(localStorage.getItem(DONE)||"[]");
+    localStorage.removeItem(PENDING);
+    if(done.includes(session))return;
+    frame.src="about:blank";
+    const v=localStorage.getItem("bdfm.coins"),have=v===null?100:Math.max(0,parseInt(v,10)||0);
+    localStorage.setItem("bdfm.coins",String(have+d.coins));
+    localStorage.setItem(DONE,JSON.stringify(done.concat(session).slice(-50)));
+    alert(d.coins+" coins added.");
+    location.replace(url.toString());
+  }catch(_){if(fresh)alert("We couldn't add your coins yet. Reopen the Arcade to try again.");}
+}
+claim();
+})();
 </script></body></html>
