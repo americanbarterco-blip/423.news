@@ -323,6 +323,7 @@ let gutterBatch = 0, gutterLast = -99;             // gutter money counted in th
 let apexQueue = [], apexTimer = 0;                 // recycled Apex coins waiting to drop
 let bonusTimer = 0;                                // seconds until the next bonus coin drop
 let streak = 0, streakTierIdx = 0;                 // current win streak and which tier it has reached
+let fundsStuckTimer = 0;   // seconds spent out of quarters with the Funds coin still on the table
 let fundsCoinActive = false, fundsCoinLost = false;   // the Add funds coin: one on the table at a time; lost for the run if it falls in a gutter
 let bursts = [];                                     // firework bursts
 let fundsOpen = false;                             // Add funds screen is up (game paused)
@@ -852,6 +853,13 @@ function step() {
       bonusTimer = rand(BONUS_SPAWN_MIN, BONUS_SPAWN_MAX);
     }
   }
+
+  // Out of quarters, nothing feeds the pusher, so the Funds coin can sit there forever: pay it out after 10 seconds
+  if (playing && fundsCoinActive && coinsLeft <= 0 && drops.length === 0 && spills.length === 0) {
+    fundsStuckTimer += DT;
+    const deck = [coins, topCoins].find(list => list.some(c => c.type === 3));   // pusher deck or top shelf
+    if (fundsStuckTimer >= 10 && deck) { fundsStuckTimer = 0; awardFunds(deck.splice(deck.findIndex(c => c.type === 3), 1)[0]); }
+  } else fundsStuckTimer = 0;
 
   if (playing) {
     const canRefill = pocketCents >= CENTS[0] || apexQueue.length > 0 || gutterBatch > 0 || fundsCoinActive;
