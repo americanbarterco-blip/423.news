@@ -33,5 +33,12 @@
   "browser": {
     "binding": "BROWSER"
   },
+  "d1_databases": [
+    {
+      "binding": "ARCADE_DB",
+      "database_name": "423-arcade",
+      "database_id": "4739dc2a-6598-4eed-8727-a9242be6201f"
+    }
+  ],
   "main": "_worker.js"
 }
