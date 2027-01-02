@@ -227,7 +227,7 @@ window.addEventListener("423:arcade-resume",function(){held=false;ctx.forEach(fu
         <p id="fundsNote" style="font-size:.8em"></p>
         <p id="fundsSociety">Apex Society $0.00</p>
         <div style="display:flex;flex-direction:column;gap:.4em;margin-top:.6em"><button class="fbtn" data-buy="p1">Buy $1 &middot; 200 coins</button>
-<button class="fbtn" data-buy="p5">Buy $5 &middot; 1200 coins</button>
+<button class="fbtn" data-buy="p5">Buy $5 &middot; 1200 coins</button><button class="fbtn" data-buy="p10">Buy $10 &middot; 2600 coins</button><button class="fbtn" data-buy="p20">Buy $20 &middot; 5500 coins</button>
 <button class="fbtn" data-buy="ad">Watch ad &middot; +50 coins</button>
 </div>
         <button id="fundsClose" class="fbtn ghost">Back to game</button>
@@ -240,7 +240,7 @@ window.addEventListener("423:arcade-resume",function(){held=false;ctx.forEach(fu
         <p id="newBest" hidden>New best winnings!</p>
         <p id="bestLine">Best: $0.00</p>
         <button class="fbtn" data-buy="p1">Buy $1 &middot; 200 coins</button>
-        <button class="fbtn" data-buy="p5">Buy $5 &middot; 1200 coins</button>
+        <button class="fbtn" data-buy="p5">Buy $5 &middot; 1200 coins</button><button class="fbtn" data-buy="p10">Buy $10 &middot; 2600 coins</button><button class="fbtn" data-buy="p20">Buy $20 &middot; 5500 coins</button>
         <button class="fbtn" data-buy="ad">Watch ad &middot; +50 coins</button>
         <button id="again" hidden>Play again</button>
       </div>
@@ -281,7 +281,7 @@ const TRAY_FLOOR = 520;
 const START_COINS = 100;           // every new player starts with 100 free coins, shared by all machines
 const BDFM_TEST = false;           // true = Buy/Ad buttons grant coins directly (testing only)
 const AD_COINS = 50;               // coins for a rewarded ad
-const PACKS = { p1: 200, p5: 1200 };   // $1 = 200 coins, $5 = 1200 coins
+const PACKS = { p1: 200, p5: 1200, p10: 2600, p20: 5500 };   // $1 = 200 coins, $5 = 1200 coins
 const WALLET_KEY = 'bdfm.coins';
 function walletGet() { try { const v = localStorage.getItem(WALLET_KEY); return v === null ? START_COINS : Math.max(0, parseInt(v, 10) || 0); } catch (e) { return START_COINS; } }
 function walletSave() { try { localStorage.setItem(WALLET_KEY, String(Math.max(0, coinsLeft))); } catch (e) {} }
