@@ -1055,10 +1055,10 @@ function bdfmBadge() { bdfmBadgeEl.textContent = '\u25CF ' + walletGet() + ' coi
 const bdfmPay = document.createElement('div');
 bdfmPay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:20px';
 bdfmPay.innerHTML = '<div style="font:800 24px system-ui;color:#ffd24a">OUT OF COINS</div><div id="bdfmMsg" style="opacity:.85"></div>'
-  + ['p1|Buy $1 \u00B7 200 coins','p5|Buy $5 \u00B7 1200 coins','ad|Watch ad \u00B7 +50 coins'].map(function (x) { x = x.split('|'); return '<button data-k="' + x[0] + '" style="min-width:230px;padding:12px;border:0;border-radius:10px;background:#ffd24a;color:#111;font:800 15px system-ui">' + x[1] + '</button>'; }).join('');
+  + ['p1|Buy $1 \u00B7 200 coins','p5|Buy $5 \u00B7 1200 coins','p10|Buy $10 \u00B7 2600 coins','p20|Buy $20 \u00B7 5500 coins','ad|Watch ad \u00B7 +50 coins'].map(function (x) { x = x.split('|'); return '<button data-k="' + x[0] + '" style="min-width:230px;padding:12px;border:0;border-radius:10px;background:#ffd24a;color:#111;font:800 15px system-ui">' + x[1] + '</button>'; }).join('');
 document.body.appendChild(bdfmPay);
 bdfmPay.addEventListener('click', function (e) { const b = e.target.closest('[data-k]'); if (b) bdfmRequest(b.dataset.k); });
-const BDFM_PACKS = { p1: 200, p5: 1200 };
+const BDFM_PACKS = { p1: 200, p5: 1200, p10: 2600, p20: 5500 };
 function bdfmRequest(kind) {
   if (BDFM_TEST) { bdfmGrant(kind === 'ad' ? AD_COINS : BDFM_PACKS[kind]); return; }
   try { parent.postMessage({ bdfm: kind }, '*'); } catch (e) {}

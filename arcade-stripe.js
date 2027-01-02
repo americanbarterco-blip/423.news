@@ -87,7 +87,7 @@ async function stripeWebhook(request, env) {
 // Coin packs. Coins are for play only and can never be redeemed for cash.
 // Set COIN_SALES_OPEN to true to start charging, after a Stripe test-mode purchase works.
 const COIN_SALES_OPEN = true;
-const COIN_PACKS = { p1: {cents:100, coins:200}, p5: {cents:500, coins:1200} };
+const COIN_PACKS = { p1: {cents:100, coins:200}, p5: {cents:500, coins:1200}, p10: {cents:1000, coins:2600}, p20: {cents:2000, coins:5500} };
 const COIN_GAMES = new Set(["trumps", "shoveler", "atv", "apex"]);
 
 async function coinCheckout(request, env) {
